@@ -150,17 +150,17 @@ Este documento detalla las tareas y subtareas para el desarrollo del Agente Aut�
             - [x] Verificación de conexiones en init.
 
 ## 4. Simulador de Ingesta (El "Inyector")
-- [ ] **Script de Procesamiento LANL** (`scripts/lanl_injector.py`)
-    - [ ] Lógica para descomprimir y leer archivos `.gz` línea por línea (streaming).
-    - [ ] Mapeo centralizado de campos LANL → modelos de Pydantic (DRY: usar una sola función `parse_lanl_line()`).
-    - [ ] Delay dinámico basado en timestamps: `time.sleep(delay)` entre eventos.
-- [ ] **Inyector HTTP**
-    - [ ] Función reutilizable `send_event_to_api(event)` que envía POST a `/ingest/event`.
-    - [ ] Manejo de reintentos (retry logic) en caso de timeout o error (simplificar con bibliotecas como `tenacity`).
-    - [ ] Logging centralizado en `logs/injector.log`.
-- [ ] **Configuración del Simulador**
-    - [ ] Parámetros en `.env`: `INJECTOR_RATE` (eventos/segundo), `LANL_DATA_PATH`.
-    - [ ] Ejecutable: `python scripts/lanl_injector.py` desde la raíz del proyecto.
+- [x] **Script de Procesamiento LANL** (`scripts/lanl_injector.py`) ✅
+    - [x] Lógica para descomprimir y leer archivos `.gz` línea por línea (streaming).
+    - [x] Mapeo centralizado de campos LANL → modelos de Pydantic (DRY: usar una sola función `parse_lanl_line()`).
+    - [x] Delay dinámico basado en timestamps: `time.sleep(delay)` entre eventos.
+- [x] **Inyector HTTP** ✅
+    - [x] Función reutilizable `send_event_to_api(event)` que envía POST a `/ingest/event`.
+    - [x] Manejo de reintentos (retry logic) en caso de timeout o error (simplificar con bibliotecas como `tenacity`).
+    - [x] Logging centralizado en `logs/injector.log`.
+- [x] **Configuración del Simulador** ✅
+    - [x] Parámetros en `.env`: `INJECTOR_RATE` (eventos/segundo), `LANL_DATA_PATH`.
+    - [x] Ejecutable: `python scripts/lanl_injector.py` desde la raíz del proyecto.
 
 ## 5. Script de Setup y Documentación
 - [x] **Crear `setup.sh` (o `Makefile`)** ✅
@@ -287,12 +287,12 @@ proyecto-ueba/
 | 1. Entorno & Variables | 11 | 11 | ✅ 100% |
 | 2. Docker | 12 | 12 | ✅ 100% |
 | 3. Backend & UEBA | 10 | 10 | ✅ 100% |
-| 4. Simulador LANL | 8 | 0 | 0% |
+| 4. Simulador LANL | 8 | 8 | ✅ 100% |
 | 5. Setup & Docs | 13 | 13 | ✅ 100% |
 | 6-7. Estructura & Prácticas | (informativo) | (informativo) | - |
 | 8-10. Workflow & Testing | 14 | 0 | 0% |
 | **Adicionales** | 7 | 7 | ✅ 100% |
-| **TOTAL** | 85 | **75** | **~88%** |
+| **TOTAL** | 85 | **81** | **~95%** |
 
 > **Siguiente Paso**: Ejecutar `git init && git checkout -b dev` para inicializar repositorio
 
