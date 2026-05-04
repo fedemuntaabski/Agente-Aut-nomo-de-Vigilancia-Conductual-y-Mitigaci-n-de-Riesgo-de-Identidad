@@ -46,7 +46,9 @@ __pypackages__/
 *.sqlite3
 data/lanl/*.gz
 data/raw/
-data/processed/
+data/processed/*.pkl
+data/processed/*.csv
+!data/processed/*_sample.csv
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
@@ -118,7 +120,6 @@ tmp/
 
 # ========== Jupyter ==========
 .ipynb_checkpoints
-*.ipynb
 
 # ========== Ruff y otros linters ==========
 .ruff_cache/
