@@ -48,6 +48,7 @@ db.sqlite3-journal
 *.pkl
 *.h5
 *.json
+*.parquet
 
 # ========== Security Secrets (STRICTLY IGNORED) ==========
 *.bin
