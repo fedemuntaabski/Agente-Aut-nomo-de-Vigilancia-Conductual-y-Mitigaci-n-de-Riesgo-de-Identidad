@@ -1,20 +1,12 @@
-# ========== Entornos Virtuales Python ==========
+# ========== Environments ==========
 venv/
 .venv/
 env/
 ENV/
 *.venv
 .python-version
-
-# ========== Variables de Entorno (CONFIDENCIAL) ==========
-.env
-.env.local
-.env.*.local
-.env.prod
-.env.*.prod
-# Nota: .env.example DEBE estar commiteado como referencia
-
-# ========== Caché Python ==========
+node_modules/
+.next/
 __pycache__/
 *.py[cod]
 *$py.class
@@ -40,20 +32,37 @@ share/python-wheels/
 MANIFEST
 __pypackages__/
 
-# ========== Bases de Datos y Datos (VOLUMINOSOS) ==========
+# ========== Data (STRICTLY IGNORED) ==========
+data/raw/*
+data/processed/*
+data2/raw/*
+data2/processed/*
 *.db
 *.sqlite
 *.sqlite3
-data/lanl/*.gz
-data/raw/
-data/processed/*.pkl
-data/processed/*.csv
-!data/processed/*_sample.csv
-local_settings.py
 db.sqlite3
 db.sqlite3-journal
 
-# ========== Logs (NO commitear) ==========
+# ========== ML Models (STRICTLY IGNORED) ==========
+*.joblib
+*.pkl
+*.h5
+*.json
+
+# ========== Security Secrets (STRICTLY IGNORED) ==========
+*.bin
+*.key
+.env
+.env.local
+.env.*.local
+.env.prod
+.env.*.prod
+api/security/keys/*
+secrets/
+config.local.py
+# Note: .env.example should be tracked if it exists, but real .env files are ignored.
+
+# ========== Logs ==========
 logs/
 *.log
 *.log.*
@@ -71,7 +80,7 @@ coverage.xml
 *.cover
 *.py.cover
 
-# ========== IDE y Editores ==========
+# ========== IDE & OS ==========
 .vscode/
 .idea/
 *.swp
@@ -86,33 +95,18 @@ coverage.xml
 *.iml
 vscode-settings.json
 .cursorignore
-
-# ========== Docker (opcional) ==========
-docker-compose.override.yml
-
-# ========== macOS ==========
+.cursorindexingignore
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 .AppleDouble
 .LSOverride
 ._*
 .Spotlight-V100
 .Trashes
 
-# ========== Windows ==========
-Thumbs.db
-ehthumbs.db
-Desktop.ini
-$RECYCLE.BIN/
-
-# ========== Node (si se agregan herramientas frontend) ==========
-node_modules/
-npm-debug.log
-yarn-error.log
-
-# ========== Secretos y Configuración Local ==========
-secrets/
-config.local.py
-
-# ========== Temporales ==========
+# ========== Temp ==========
 *.tmp
 temp/
 tmp/
@@ -120,17 +114,9 @@ tmp/
 
 # ========== Jupyter ==========
 .ipynb_checkpoints
+*.checkpoint_*.ipynb
+data/_cells/
+data/build_notebook.py
 
-# ========== Ruff y otros linters ==========
+# ========== Linters ==========
 .ruff_cache/
-
-# ========== Archivos de Sistema ==========
-.envrc
-
-.cursorignore
-.cursorindexingignore
-
-# Marimo
-marimo/_static/
-marimo/_lsp/
-__marimo__/
