@@ -51,7 +51,10 @@ db.sqlite3-journal
 *.parquet
 *.npy
 *.keras
+*.csv
+*.png
 data/feature/*.npy
+reports/
 
 # ========== Security Secrets (STRICTLY IGNORED) ==========
 *.bin
