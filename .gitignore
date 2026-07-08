@@ -49,6 +49,9 @@ db.sqlite3-journal
 *.h5
 *.json
 *.parquet
+*.npy
+*.keras
+data/feature/*.npy
 
 # ========== Security Secrets (STRICTLY IGNORED) ==========
 *.bin
@@ -118,6 +121,7 @@ tmp/
 *.checkpoint_*.ipynb
 data/_cells/
 data/build_notebook.py
+
 
 # ========== Linters ==========
 .ruff_cache/
