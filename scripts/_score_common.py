@@ -1,0 +1,101 @@
+"""Funciones reutilizables para el score híbrido de confianza (Fase 6).
+
+Reúne la normalización percentil validada en Auditoria3_normalizacion_scores.ipynb,
+los métodos de combinación IsoForest+LSTM y el decaimiento temporal, para que
+Fase6_score_hibrido.ipynb no duplique esta lógica.
+"""
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+REPO_DIR = SCRIPTS_DIR.parent
+FEATURE_DIR = REPO_DIR / "data" / "feature"
+ISOFOREST_MODEL_DIR = SCRIPTS_DIR / "models"  # artefactos existentes (Fase4/Fase5), solo lectura
+
+OUTPUT_DATA_DIR = REPO_DIR / "data" / "processed" / "score_hibrido"
+OUTPUT_MODEL_DIR = REPO_DIR / "models" / "score_hibrido"
+OUTPUT_REPORT_DIR = REPO_DIR / "reports" / "score_hibrido"
+
+DEFAULT_THRESHOLDS = {
+    "bajo": (0.0, 40.0),
+    "medio": (40.0, 70.0),
+    "alto": (70.0, 90.0),
+    "critico": (90.0, 100.0001),
+}
+
+NIVEL_ORDEN = ["bajo", "medio", "alto", "critico"]
+
+
+def to_risk_percentile(raw_scores: np.ndarray, train_reference: np.ndarray, higher_is_riskier: bool) -> np.ndarray:
+    """Percentil empírico (0-100) de cada score dentro de la distribución de train.
+    Rank-based, no Min-Max (necesario por la cola extrema del LSTM). Siempre
+    devuelve 'más alto = más riesgo', igual criterio que Auditoria3."""
+    oriented_ref = np.sort(train_reference if higher_is_riskier else -train_reference)
+    oriented_query = raw_scores if higher_is_riskier else -raw_scores
+    ranks = np.searchsorted(oriented_ref, oriented_query, side="right")
+    return 100.0 * ranks / len(oriented_ref)
+
+
+def combine_weighted_average(risk_iso: np.ndarray, risk_lstm: np.ndarray, w_iso: float = 0.5) -> np.ndarray:
+    return w_iso * risk_iso + (1 - w_iso) * risk_lstm
+
+
+def combine_max(risk_iso: np.ndarray, risk_lstm: np.ndarray) -> np.ndarray:
+    return np.maximum(risk_iso, risk_lstm)
+
+
+def combine_noisy_or(risk_iso: np.ndarray, risk_lstm: np.ndarray) -> np.ndarray:
+    """1-(1-p_iso)(1-p_lstm) tratando risk/100 como pseudo-probabilidad de riesgo."""
+    p_iso, p_lstm = risk_iso / 100.0, risk_lstm / 100.0
+    return 100.0 * (1 - (1 - p_iso) * (1 - p_lstm))
+
+
+def apply_temporal_decay(dates: pd.Series, scores: pd.Series, half_life_days: float) -> np.ndarray:
+    """score_t = w_t*score_evento_actual + (1-w_t)*score_(t-1), con
+    w_t = 1 - 0.5**(delta_dias/vida_media). Generaliza el alpha fijo clásico
+    para tolerar huecos irregulares entre días con actividad: si delta_dias
+    == vida_media, w_t=0.5 (un solo paso clásico); tras una inactividad larga
+    w_t -> 1 y el historial deja de pesar.
+
+    `dates` y `scores` deben venir ordenados cronológicamente y pertenecer a
+    un único uid.
+    """
+    if half_life_days <= 0:
+        raise ValueError(f"half_life_days debe ser positivo, recibido {half_life_days}")
+
+    dates = pd.to_datetime(pd.Series(dates).reset_index(drop=True))
+    scores = pd.Series(scores).reset_index(drop=True).astype(float)
+    decayed = scores.copy()
+    for i in range(1, len(decayed)):
+        delta_days = (dates.iloc[i] - dates.iloc[i - 1]).days
+        weight = 1 - 0.5 ** (delta_days / half_life_days)
+        decayed.iloc[i] = weight * scores.iloc[i] + (1 - weight) * decayed.iloc[i - 1]
+    return decayed.to_numpy()
+
+
+def assign_nivel(score: float, thresholds: dict = DEFAULT_THRESHOLDS) -> str:
+    for nivel, (low, high) in thresholds.items():
+        if low <= score < high:
+            return nivel
+    raise ValueError(f"score {score} fuera de rango de thresholds {thresholds}")
+
+
+def assign_nivel_con_piso(
+    score: float,
+    is_anomaly_iso: bool,
+    is_anomaly_lstm_user: bool,
+    thresholds: dict = DEFAULT_THRESHOLDS,
+    nivel_piso: str = "alto",
+) -> str:
+    """Igual que assign_nivel, pero aplica una regla de piso: si IsoForest o
+    LSTM ya marcaron is_anomaly de forma independiente, el nivel no puede
+    quedar por debajo de `nivel_piso` aunque el promedio ponderado lo diluya.
+    No degrada niveles ya superiores al piso (ej. no baja "critico" a "alto")."""
+    nivel_base = assign_nivel(score, thresholds)
+    if not (is_anomaly_iso or is_anomaly_lstm_user):
+        return nivel_base
+    if NIVEL_ORDEN.index(nivel_base) < NIVEL_ORDEN.index(nivel_piso):
+        return nivel_piso
+    return nivel_base
