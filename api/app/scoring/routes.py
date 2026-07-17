@@ -7,8 +7,15 @@ from fastapi import APIRouter, HTTPException
 from app.scoring.artifacts import get_artifacts
 from app.scoring.config_store import get_umbrales, set_umbrales
 from app.scoring.hybrid_service import process_event
-from app.scoring.redis_state import get_redis_client, load_state
-from app.scoring.schemas import EventoIn, EventoScoreOut, HealthStatus, UmbralesConfig
+from app.scoring.redis_state import get_redis_client, list_uids, load_state
+from app.scoring.schemas import (
+    EventoIn,
+    EventoScoreOut,
+    HealthStatus,
+    UmbralesConfig,
+    UsuarioResumen,
+    UsuariosListOut,
+)
 
 router = APIRouter()
 
@@ -32,6 +39,27 @@ def get_score(uid: str) -> EventoScoreOut:
         cobertura=state.last_cobertura,
         accion_sugerida=state.last_accion_sugerida,
     )
+
+
+@router.get("/usuarios", response_model=UsuariosListOut)
+def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
+    limit = max(1, min(limit, 200))
+    offset = max(0, offset)
+    all_uids = sorted(list_uids())
+    page = all_uids[offset : offset + limit]
+    items = []
+    for uid in page:
+        state = load_state(uid)
+        items.append(
+            UsuarioResumen(
+                uid=uid,
+                risk_score_hibrido=state.last_risk_score_hibrido,
+                nivel_sugerido=state.last_nivel_sugerido,
+                cobertura=state.last_cobertura or "sin_score",
+                ultima_actividad=state.continuity.last_time,
+            )
+        )
+    return UsuariosListOut(items=items, total=len(all_uids), limit=limit, offset=offset)
 
 
 @router.get("/config/umbrales", response_model=UmbralesConfig)

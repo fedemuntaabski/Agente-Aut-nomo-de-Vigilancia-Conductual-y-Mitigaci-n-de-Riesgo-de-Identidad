@@ -40,6 +40,12 @@ class _InMemoryRedis:
     def ping(self) -> bool:
         return True
 
+    def scan_iter(self, match: str | None = None):
+        prefix = match[:-1] if match and match.endswith("*") else match
+        for key in list(self._store.keys()):
+            if prefix is None or key.startswith(prefix):
+                yield key
+
 
 _redis_client: redis.Redis | _InMemoryRedis | None = None
 
@@ -114,6 +120,21 @@ class UserScoringState:
 
 def _redis_key(uid: str) -> str:
     return f"scoring:{uid}"
+
+
+CONFIG_KEY_SUFFIX = "config:umbrales"
+
+
+def list_uids() -> list[str]:
+    """Uids con estado conocido, via SCAN (nunca KEYS) sobre scoring:*."""
+    prefix = "scoring:"
+    uids = []
+    for key in get_redis_client().scan_iter(match=f"{prefix}*"):
+        suffix = key[len(prefix):]
+        if suffix == CONFIG_KEY_SUFFIX:
+            continue
+        uids.append(suffix)
+    return uids
 
 
 def load_state(uid: str) -> UserScoringState:

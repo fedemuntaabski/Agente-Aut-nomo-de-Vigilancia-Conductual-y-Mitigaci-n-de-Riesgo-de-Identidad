@@ -25,6 +25,21 @@ class EventoScoreOut(BaseModel):
     accion_sugerida: str
 
 
+class UsuarioResumen(BaseModel):
+    uid: str
+    risk_score_hibrido: float | None
+    nivel_sugerido: str | None
+    cobertura: str
+    ultima_actividad: str | None
+
+
+class UsuariosListOut(BaseModel):
+    items: list[UsuarioResumen]
+    total: int
+    limit: int
+    offset: int
+
+
 class UmbralesConfig(BaseModel):
     bajo: tuple[float, float]
     medio: tuple[float, float]

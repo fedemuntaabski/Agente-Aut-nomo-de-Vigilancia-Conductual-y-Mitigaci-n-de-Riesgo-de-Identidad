@@ -7,9 +7,11 @@ reales de Supabase) — corre standalone:
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.scoring.artifacts import load_artifacts
 from app.scoring.routes import router
@@ -32,6 +34,13 @@ def create_scoring_app() -> FastAPI:
         description="API de inferencia en tiempo real: IsolationForest + LSTM Autoencoder + score hibrido",
         version="0.1.0",
         lifespan=lifespan,
+    )
+    origins = os.getenv("SCORING_CORS_ORIGINS", "http://localhost:5173").split(",")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["GET", "POST", "PUT"],
+        allow_headers=["*"],
     )
     app.include_router(router)
     return app
