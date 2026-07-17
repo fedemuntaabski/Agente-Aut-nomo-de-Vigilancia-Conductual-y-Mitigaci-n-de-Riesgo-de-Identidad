@@ -1,0 +1,126 @@
+"""Orquestador del score híbrido en tiempo real: combina IsoForest + LSTM,
+aplica la regla de piso y el decaimiento exponencial (Fase 6).
+
+Maneja el cierre de día calendario que la Decisión B necesita: la fórmula de
+decaimiento (`_score_common.apply_temporal_decay`) fue validada con una
+observación por día, así que el "ancla" (`hybrid_anchor`) solo avanza cuando
+el día efectivamente cierra (llega el primer evento de un día distinto).
+Cada evento dentro del mismo día calcula un score PROVISIONAL plegando el
+acumulado parcial de hoy sobre el ancla del último día cerrado, sin persistir
+ese resultado como nueva ancla — así el endpoint es reactivo evento a evento
+sin romper la recursión del decaimiento.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+
+from app.scoring.artifacts import Artifacts, score_common
+from app.scoring.config_store import get_umbrales
+from app.scoring.coverage import COBERTURA_COMPLETA, COBERTURA_SIN_SCORE, determine_coverage
+from app.scoring.features import compute_lstm_event_features, location_country, parse_event_time
+from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
+from app.scoring.lstm_service import compute_lstm_user_risk, update_lstm_buffer
+from app.scoring.redis_state import ContinuityState, HybridAnchorState, load_state, save_state
+
+SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000
+
+ACCION_SUGERIDA = {
+    "bajo": "Sin accion. Comportamiento dentro de lo esperado.",
+    "medio": "Registrar para revision periodica. Sin alerta activa.",
+    "alto": "Alertar a equipo de seguridad. Revision manual.",
+    "critico": "Alerta inmediata y restriccion preventiva de permisos hasta revision.",
+}
+ACCION_FUERA_DE_ALCANCE = "Fuera de alcance del scoring."
+
+
+def _fold_in_closed_day(
+    anchor: HybridAnchorState, closed_day_date: str, closed_day_score: float, vida_media_dias: float
+) -> HybridAnchorState:
+    if anchor.date is None:
+        return HybridAnchorState(date=closed_day_date, score=closed_day_score)
+    decayed = score_common.apply_temporal_decay(
+        [anchor.date, closed_day_date], [anchor.score, closed_day_score], vida_media_dias
+    )
+    return HybridAnchorState(date=closed_day_date, score=float(decayed[1]))
+
+
+def _sin_score_response(uid: str) -> dict:
+    return {
+        "uid": uid,
+        "risk_score_hibrido": None,
+        "nivel_sugerido": None,
+        "cobertura": COBERTURA_SIN_SCORE,
+        "accion_sugerida": ACCION_FUERA_DE_ALCANCE,
+    }
+
+
+def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
+    event_time = parse_event_time(event)
+    event_date = event_time.date().isoformat()
+    uid_type = event["uidType"]
+
+    state = load_state(uid)
+    state.total_events += 1
+
+    if uid_type == "ipaddress" or state.total_events > SERVICE_ACCOUNT_VOLUME_THRESHOLD:
+        save_state(uid, state)
+        return _sin_score_response(uid)
+
+    if state.iso_day.date is not None and state.iso_day.date != event_date and state.last_day_score is not None:
+        state.hybrid_anchor = _fold_in_closed_day(
+            state.hybrid_anchor, state.iso_day.date, state.last_day_score, artifacts.config["vida_media_dias"]
+        )
+
+    country = location_country(event)
+    last_time = None if state.continuity.last_time is None else datetime.fromisoformat(state.continuity.last_time)
+
+    lstm_features = compute_lstm_event_features(
+        event_time, event["type"], country,
+        last_time, state.continuity.last_country, state.continuity.last_type,
+        artifacts.type_encoding,
+    )
+    state.lstm, _chunk_result = update_lstm_buffer(state.lstm, lstm_features, artifacts)
+    state.continuity = ContinuityState(last_time=event_time.isoformat(), last_country=country, last_type=event["type"])
+
+    state.iso_day, feature_dict = update_daily_aggregate(state.iso_day, event, event_date)
+    iso_result = score_isoforest(feature_dict, artifacts)
+
+    coverage = determine_coverage(uid_type, state.total_events, state.lstm.chunks_completed)
+
+    if coverage == COBERTURA_COMPLETA:
+        lstm_risk = compute_lstm_user_risk(state.lstm, artifacts)
+        risk_score_hibrido_dia = score_common.combine_weighted_average(
+            iso_result.risk_score_iso, lstm_risk.lstm_risk_user, artifacts.config["w_iso"]
+        )
+        is_anomaly_lstm_user = lstm_risk.is_anomaly_lstm_user
+    else:
+        risk_score_hibrido_dia = iso_result.risk_score_iso
+        is_anomaly_lstm_user = False
+
+    state.last_day_score = float(risk_score_hibrido_dia)
+
+    provisional_anchor = _fold_in_closed_day(
+        state.hybrid_anchor, event_date, state.last_day_score, artifacts.config["vida_media_dias"]
+    )
+    risk_score_hibrido = provisional_anchor.score
+
+    umbrales = get_umbrales(artifacts)
+    nivel_sugerido = score_common.assign_nivel_con_piso(
+        risk_score_hibrido, iso_result.is_anomaly, is_anomaly_lstm_user,
+        thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
+    )
+    accion_sugerida = ACCION_SUGERIDA[nivel_sugerido]
+
+    state.last_risk_score_hibrido = risk_score_hibrido
+    state.last_nivel_sugerido = nivel_sugerido
+    state.last_cobertura = coverage
+    state.last_accion_sugerida = accion_sugerida
+    save_state(uid, state)
+
+    return {
+        "uid": uid,
+        "risk_score_hibrido": risk_score_hibrido,
+        "nivel_sugerido": nivel_sugerido,
+        "cobertura": coverage,
+        "accion_sugerida": accion_sugerida,
+    }
