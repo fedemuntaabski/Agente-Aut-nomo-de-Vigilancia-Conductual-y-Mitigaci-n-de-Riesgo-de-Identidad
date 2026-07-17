@@ -1,0 +1,95 @@
+"""Carga read-only, una sola vez, de los artefactos ya entrenados (Fase 3-6).
+
+No reentrena ni refitea nada: solo joblib.load / load_model / pickle.load
+sobre los artefactos que ya existen en el repo. Reusa `_score_common` y
+`_audit_common` de scripts/ (agregando scripts/ a sys.path) en vez de duplicar
+las fórmulas de normalización/decaimiento/inferencia LSTM.
+"""
+from __future__ import annotations
+
+import json
+import pickle
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+import joblib
+import numpy as np
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+import _audit_common as audit_common  # noqa: E402 (requiere el sys.path.insert de arriba)
+import _score_common as score_common  # noqa: E402 (reexportado para los servicios)
+
+FEATURE_DIR = REPO_ROOT / "data" / "feature"
+ISOFOREST_MODEL_DIR = SCRIPTS_DIR / "models"
+SCORE_HIBRIDO_MODEL_DIR = REPO_ROOT / "models" / "score_hibrido"
+
+
+@dataclass
+class Artifacts:
+    isolation_forest: object
+    scaler_isoforest: object
+    lstm_autoencoder: object
+    lstm_get_target: Callable[[np.ndarray, np.ndarray], np.ndarray]
+    scaler_lstm: object
+    type_encoding: dict[str, int]
+    lstm_threshold: float
+    config: dict
+    iso_train_reference: np.ndarray
+    lstm_user_mean_error_train_reference: np.ndarray
+
+
+_artifacts: Artifacts | None = None
+
+
+def load_artifacts() -> Artifacts:
+    """Carga todos los artefactos en memoria. Llamar una sola vez desde el
+    lifespan de la app; llamadas posteriores devuelven la misma instancia."""
+    global _artifacts
+    if _artifacts is not None:
+        return _artifacts
+
+    isolation_forest = joblib.load(ISOFOREST_MODEL_DIR / "isolation_forest.joblib")
+    with open(FEATURE_DIR / "scaler_isoforest.pkl", "rb") as f:
+        scaler_isoforest = pickle.load(f)
+
+    lstm_autoencoder = audit_common.load_autoencoder()
+    lstm_get_target = audit_common.build_get_target(lstm_autoencoder)
+    with open(FEATURE_DIR / "scaler_lstm.pkl", "rb") as f:
+        scaler_lstm = pickle.load(f)
+    with open(FEATURE_DIR / "type_encoding.pkl", "rb") as f:
+        type_encoding = pickle.load(f)
+    with open(ISOFOREST_MODEL_DIR / "lstm_threshold.pkl", "rb") as f:
+        lstm_threshold = pickle.load(f)
+
+    with open(SCORE_HIBRIDO_MODEL_DIR / "config_score_hibrido.json", encoding="utf-8") as f:
+        config = json.load(f)
+    with open(SCORE_HIBRIDO_MODEL_DIR / "iso_train_reference.pkl", "rb") as f:
+        iso_train_reference = pickle.load(f)
+    with open(SCORE_HIBRIDO_MODEL_DIR / "lstm_user_mean_error_train_reference.pkl", "rb") as f:
+        lstm_user_mean_error_train_reference = pickle.load(f)
+
+    _artifacts = Artifacts(
+        isolation_forest=isolation_forest,
+        scaler_isoforest=scaler_isoforest,
+        lstm_autoencoder=lstm_autoencoder,
+        lstm_get_target=lstm_get_target,
+        scaler_lstm=scaler_lstm,
+        type_encoding=type_encoding,
+        lstm_threshold=float(lstm_threshold),
+        config=config,
+        iso_train_reference=iso_train_reference,
+        lstm_user_mean_error_train_reference=lstm_user_mean_error_train_reference,
+    )
+    return _artifacts
+
+
+def get_artifacts() -> Artifacts:
+    if _artifacts is None:
+        raise RuntimeError("Artefactos no cargados todavia: llamar a load_artifacts() en el startup de la app.")
+    return _artifacts

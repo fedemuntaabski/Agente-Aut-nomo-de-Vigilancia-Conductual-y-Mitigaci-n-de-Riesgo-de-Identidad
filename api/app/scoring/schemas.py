@@ -1,0 +1,42 @@
+"""Esquemas Pydantic de la API de scoring. `EventoIn` sigue el esquema crudo
+de CLUE-LDS (id, time, uid, uidType, type, params, location opcional)."""
+from __future__ import annotations
+
+from pydantic import BaseModel, Field
+
+
+class EventoIn(BaseModel):
+    id: int
+    time: str  # ISO8601, ej. '2017-07-07T08:57:57Z'
+    uid: str
+    uidType: str
+    type: str
+    params: dict = Field(default_factory=dict)
+    location: dict | None = None
+    role: str | None = None
+    isLocalIP: bool | None = None
+
+
+class EventoScoreOut(BaseModel):
+    uid: str
+    risk_score_hibrido: float | None
+    nivel_sugerido: str | None
+    cobertura: str
+    accion_sugerida: str
+
+
+class UmbralesConfig(BaseModel):
+    bajo: tuple[float, float]
+    medio: tuple[float, float]
+    alto: tuple[float, float]
+    critico: tuple[float, float]
+
+    def as_dict(self) -> dict[str, tuple[float, float]]:
+        return {"bajo": self.bajo, "medio": self.medio, "alto": self.alto, "critico": self.critico}
+
+
+class HealthStatus(BaseModel):
+    status: str
+    artefactos_cargados: bool
+    redis_ok: bool
+    detalle: dict[str, bool]

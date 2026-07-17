@@ -8,3 +8,12 @@ python-jose
 pydantic==2.4.2
 pydantic-settings==2.0.3
 python-dotenv==1.0.0
+
+# Fase 7 - motor de scoring (api/app/scoring): carga de artefactos ya
+# entrenados en Fase 3-6, sin reentrenar nada.
+joblib
+scikit-learn==1.4.2
+tensorflow
+pandas
+numpy
+scipy
