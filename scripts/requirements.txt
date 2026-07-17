@@ -8,3 +8,16 @@ scikit-learn==1.4.2
 pyarrow==16.0.0
 tqdm==4.66.4
 python-docx==1.2.0
+
+# Usados diretamente pelos notebooks/scripts mas sem pin neste manifest
+# (detectado por import real, não estava declarado antes):
+scipy==1.13.0
+joblib==1.4.2
+duckdb==1.5.2
+tensorflow==2.16.1
+
+# Necessários apenas para scripts/run_regression_test.py (TestClient in-process
+# contra api/app/scoring, sem servidor real):
+fastapi==0.104.1
+httpx==0.25.1
+redis==5.0.0

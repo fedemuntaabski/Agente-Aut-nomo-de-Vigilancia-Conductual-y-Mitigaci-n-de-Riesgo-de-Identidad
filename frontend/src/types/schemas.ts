@@ -1,0 +1,75 @@
+import { z } from 'zod'
+
+export const NivelSchema = z.enum(['bajo', 'medio', 'alto', 'critico']).nullable()
+export const CoberturaSchema = z.enum(['completa', 'parcial', 'sin_score'])
+
+export const EventoScoreOutSchema = z.object({
+  uid: z.string(),
+  risk_score_hibrido: z.number().nullable(),
+  nivel_sugerido: NivelSchema,
+  cobertura: CoberturaSchema,
+  accion_sugerida: z.string(),
+})
+
+export const UsuarioResumenSchema = z.object({
+  uid: z.string(),
+  risk_score_hibrido: z.number().nullable(),
+  nivel_sugerido: NivelSchema,
+  cobertura: CoberturaSchema,
+  ultima_actividad: z.string().nullable(),
+})
+
+export const UsuariosListOutSchema = z.object({
+  items: z.array(UsuarioResumenSchema),
+  total: z.number(),
+  limit: z.number(),
+  offset: z.number(),
+})
+
+const RangoSchema = z.tuple([z.number(), z.number()])
+
+export const NIVEL_ORDEN = ['bajo', 'medio', 'alto', 'critico'] as const
+
+export const UmbralesConfigSchema = z.object({
+  bajo: RangoSchema,
+  medio: RangoSchema,
+  alto: RangoSchema,
+  critico: RangoSchema,
+})
+
+/** Replica las reglas de `_validate_umbrales` (api/app/scoring/config_store.py)
+ * para dar feedback en el cliente antes de golpear la API, que sigue siendo
+ * la fuente de verdad de la validación. */
+export const UmbralesConfigWithRulesSchema = UmbralesConfigSchema.superRefine((data, ctx) => {
+  const ordered = NIVEL_ORDEN.map((nivel) => data[nivel])
+
+  if (ordered[0][0] !== 0) {
+    ctx.addIssue({ code: 'custom', message: "el umbral de 'bajo' debe empezar en 0" })
+  }
+  ordered.forEach(([low, high], i) => {
+    if (low >= high) {
+      ctx.addIssue({ code: 'custom', message: `rango invalido en ${NIVEL_ORDEN[i]}: [${low}, ${high})` })
+    }
+  })
+  for (let i = 0; i < ordered.length - 1; i++) {
+    const [, high] = ordered[i]
+    const [nextLow] = ordered[i + 1]
+    if (high !== nextLow) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `los rangos deben ser contiguos, sin huecos ni solapes (${NIVEL_ORDEN[i]}=${high} != ${NIVEL_ORDEN[i + 1]}=${nextLow})`,
+      })
+    }
+  }
+  const [, ultimoHigh] = ordered[ordered.length - 1]
+  if (ultimoHigh < 100) {
+    ctx.addIssue({ code: 'custom', message: "el umbral de 'critico' debe cubrir hasta >=100" })
+  }
+})
+
+export const HealthStatusSchema = z.object({
+  status: z.enum(['healthy', 'degraded']),
+  artefactos_cargados: z.boolean(),
+  redis_ok: z.boolean(),
+  detalle: z.record(z.string(), z.boolean()),
+})

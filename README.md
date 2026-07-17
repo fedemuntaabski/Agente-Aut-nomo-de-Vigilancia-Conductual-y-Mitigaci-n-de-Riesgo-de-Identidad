@@ -8,7 +8,7 @@ This repository is structured as a Monorepo containing the following components:
 - `/agent`: Python-based Event Ingestor optimized for stream-processing large JSON datasets.
 - `/api`: FastAPI Central Orchestrator managing Risk Scores, PostgreSQL, Redis state, and Security configurations.
 - `/ml_core`: Machine Learning Logic for session reconstruction, feature engineering, and Isolation Forest training.
-- `/dashboard`: React + Tailwind dashboard for Risk Visualization and alert management.
+- `/frontend`: React + Tailwind dashboard for Risk Visualization and alert management (Fase 8).
 - `/data`: Local storage ignored by git (contains `raw/` and `processed/` data).
 
 ## Setup Instructions
@@ -48,13 +48,20 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 5. Dashboard
-Navigate to the `dashboard` directory to set up the UI:
+### 5. Dashboard (Frontend)
+The dashboard consumes the standalone Fase 7 scoring API (`app.scoring`, port
+`8001`), not the main `api/app/main.py` app (port 8000, requires Supabase
+credentials). Start the scoring API first:
 ```bash
-cd dashboard
-# Example using npm (ensure Node.js is installed)
-# npm install
-# npm run dev
+cd api
+uvicorn app.scoring.main:app --reload --port 8001
+```
+Then, in another terminal, set up and run the frontend:
+```bash
+cd frontend
+cp .env.example .env   # set VITE_API_URL if the API isn't on localhost:8001
+npm install
+npm run dev
 ```
 
 ---
