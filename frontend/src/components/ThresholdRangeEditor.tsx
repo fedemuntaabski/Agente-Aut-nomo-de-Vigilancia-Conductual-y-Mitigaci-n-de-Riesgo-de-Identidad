@@ -6,27 +6,37 @@ type ThresholdRangeEditorProps = {
   lowDisabled?: boolean
 }
 
+const NIVEL_ACCENT: Record<string, string> = {
+  bajo: 'border-l-2 border-l-risk-low-text',
+  medio: 'border-l-2 border-l-risk-medium-text',
+  alto: 'border-l-2 border-l-risk-high-text',
+  critico: 'border-l-2 border-l-risk-critical-text',
+}
+
+const inputClass =
+  'w-20 rounded-md border border-border bg-surface px-2 py-1.5 font-mono text-text transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-muted'
+
 function ThresholdRangeEditor({ nivel, low, high, onChange, lowDisabled }: ThresholdRangeEditorProps) {
   return (
-    <div className="flex items-center gap-3 rounded-md border border-slate-200 p-3">
-      <span className="w-20 shrink-0 text-sm font-medium capitalize text-slate-700">{nivel}</span>
-      <label className="flex items-center gap-1 text-sm text-slate-500">
+    <div className={`flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface p-3 ${NIVEL_ACCENT[nivel]}`}>
+      <span className="w-20 shrink-0 text-sm font-medium capitalize text-text">{nivel}</span>
+      <label className="flex items-center gap-1 text-sm text-text-secondary">
         desde
         <input
           type="number"
           value={low}
           disabled={lowDisabled}
           onChange={(e) => onChange(Number(e.target.value), high)}
-          className="w-20 rounded-md border border-slate-300 px-2 py-1 text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+          className={inputClass}
         />
       </label>
-      <label className="flex items-center gap-1 text-sm text-slate-500">
+      <label className="flex items-center gap-1 text-sm text-text-secondary">
         hasta
         <input
           type="number"
           value={high}
           onChange={(e) => onChange(low, Number(e.target.value))}
-          className="w-20 rounded-md border border-slate-300 px-2 py-1 text-slate-900"
+          className={inputClass}
         />
       </label>
     </div>
