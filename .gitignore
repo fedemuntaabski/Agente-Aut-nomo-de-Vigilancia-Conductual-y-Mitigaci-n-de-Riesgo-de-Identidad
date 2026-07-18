@@ -35,25 +35,32 @@ __pypackages__/
 # ========== Data (STRICTLY IGNORED) ==========
 data/raw/*
 data/processed/*
-data2/raw/*
-data2/processed/*
 *.db
 *.sqlite
 *.sqlite3
 db.sqlite3
 db.sqlite3-journal
 
-# ========== ML Models (STRICTLY IGNORED) ==========
+# ========== ML Models & data outputs (STRICTLY IGNORED) ==========
+# Extensiones que solo existen como artefactos binarios generados, nunca
+# como codigo/config fuente: se pueden ignorar globalmente sin riesgo.
 *.joblib
 *.pkl
 *.h5
-*.json
+*.keras
 *.parquet
 *.npy
-*.keras
-*.csv
-*.png
-data/feature/*.npy
+# json/csv/png SI pueden ser codigo/config fuente legitimo en otras partes
+# del repo (ej. frontend/package.json, tsconfig.json) - se scopean solo a
+# las carpetas donde efectivamente se generan artefactos de ML/datos, para
+# no romper el tracking de archivos esenciales del proyecto.
+data/**/*.json
+data/**/*.csv
+data/**/*.png
+models/**/*.json
+models/**/*.csv
+models/**/*.png
+scripts/models/**
 reports/
 
 # ========== Security Secrets (STRICTLY IGNORED) ==========
@@ -128,3 +135,6 @@ data/build_notebook.py
 
 # ========== Linters ==========
 .ruff_cache/
+
+# ========== Claude skills (local tooling, not project code) ==========
+.claude/skills/ui-ux-pro-max/

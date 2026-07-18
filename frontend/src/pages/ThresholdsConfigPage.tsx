@@ -11,7 +11,7 @@ function ThresholdsConfigPage() {
 
   return (
     <div>
-      <h1 className="mb-4 text-lg font-semibold text-slate-900">Configuración de umbrales</h1>
+      <h1 className="mb-4 text-lg font-semibold text-text">Configuración de umbrales</h1>
       <ThresholdsForm
         initial={data}
         onSave={async (config) => {

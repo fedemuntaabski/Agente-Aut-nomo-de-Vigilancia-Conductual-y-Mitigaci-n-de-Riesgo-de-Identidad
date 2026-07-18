@@ -1,4 +1,4 @@
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
+import { LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts'
 
 export type RiskTimelinePoint = { fecha: string; risk_score_hibrido: number }
 
@@ -7,10 +7,26 @@ function RiskTimeline({ data }: { data: RiskTimelinePoint[] }) {
     <div className="h-48 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data}>
-          <XAxis dataKey="fecha" tick={{ fontSize: 12 }} />
-          <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
-          <Tooltip />
-          <Line type="monotone" dataKey="risk_score_hibrido" stroke="#0f172a" dot />
+          <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
+          <XAxis dataKey="fecha" tick={{ fontSize: 12, fill: 'var(--color-text-secondary)' }} stroke="var(--color-border-strong)" />
+          <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: 'var(--color-text-secondary)' }} stroke="var(--color-border-strong)" />
+          <Tooltip
+            contentStyle={{
+              backgroundColor: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 6,
+              fontSize: 12,
+              color: 'var(--color-text)',
+            }}
+            labelStyle={{ color: 'var(--color-text-secondary)' }}
+          />
+          <Line
+            type="monotone"
+            dataKey="risk_score_hibrido"
+            stroke="var(--color-brand)"
+            strokeWidth={2}
+            dot={{ r: 3, fill: 'var(--color-brand)' }}
+          />
         </LineChart>
       </ResponsiveContainer>
     </div>

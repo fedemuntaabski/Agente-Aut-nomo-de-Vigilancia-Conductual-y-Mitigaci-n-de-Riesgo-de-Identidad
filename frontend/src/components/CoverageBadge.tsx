@@ -1,9 +1,9 @@
 import type { Cobertura } from '../types'
 
 const STYLES: Record<Cobertura, string> = {
-  completa: 'bg-blue-100 text-blue-800',
-  parcial: 'bg-slate-200 text-slate-700',
-  sin_score: 'bg-slate-100 text-slate-400',
+  completa: 'bg-coverage-full-bg text-coverage-full-text border-coverage-full-border',
+  parcial: 'bg-coverage-partial-bg text-coverage-partial-text border-coverage-partial-border',
+  sin_score: 'bg-coverage-none-bg text-coverage-none-text border-coverage-none-border',
 }
 
 const LABELS: Record<Cobertura, string> = {
@@ -14,7 +14,9 @@ const LABELS: Record<Cobertura, string> = {
 
 function CoverageBadge({ cobertura }: { cobertura: Cobertura }) {
   return (
-    <span className={`rounded-full px-2 py-1 text-xs font-medium ${STYLES[cobertura]}`}>
+    <span
+      className={`inline-flex items-center rounded-full border px-2 py-1 text-xs font-medium ${STYLES[cobertura]}`}
+    >
       {LABELS[cobertura]}
     </span>
   )

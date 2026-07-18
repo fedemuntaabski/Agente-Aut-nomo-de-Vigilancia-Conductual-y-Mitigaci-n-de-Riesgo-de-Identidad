@@ -65,20 +65,22 @@ function ThresholdsForm({ initial, onSave }: ThresholdsFormProps) {
       ))}
 
       {errors.length > 0 && (
-        <ul className="list-inside list-disc rounded-md bg-red-50 p-3 text-sm text-red-800">
+        <ul className="list-inside list-disc rounded-md border border-risk-critical-border bg-risk-critical-bg p-3 text-sm text-risk-critical-text">
           {errors.map((msg) => (
             <li key={msg}>{msg}</li>
           ))}
         </ul>
       )}
       {status === 'success' && (
-        <p className="rounded-md bg-green-50 p-3 text-sm text-green-800">Umbrales guardados.</p>
+        <p className="rounded-md border border-risk-low-border bg-risk-low-bg p-3 text-sm text-risk-low-text">
+          Umbrales guardados.
+        </p>
       )}
 
       <button
         type="submit"
         disabled={status === 'saving'}
-        className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {status === 'saving' ? 'Guardando...' : 'Guardar umbrales'}
       </button>
