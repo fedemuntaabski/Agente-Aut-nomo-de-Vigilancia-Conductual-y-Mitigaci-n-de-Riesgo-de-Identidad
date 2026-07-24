@@ -27,17 +27,11 @@ if not SUPABASE_URL or not SUPABASE_SERVICE_KEY:
 supabase_client = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
 
 # ========== Redis Configuration ==========
-REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
-REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
-REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", None)
-REDIS_DB = int(os.getenv("REDIS_DB", 0))
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
 # Singleton: Redis client
-redis_client = redis.Redis(
-    host=REDIS_HOST,
-    port=REDIS_PORT,
-    password=REDIS_PASSWORD,
-    db=REDIS_DB,
+redis_client = redis.Redis.from_url(
+    REDIS_URL,
     decode_responses=True,
     socket_connect_timeout=5,
 )

@@ -10,6 +10,12 @@ import logging
 import os
 from contextlib import asynccontextmanager
 
+from dotenv import load_dotenv
+
+# Cargar .env antes de importar los modulos del motor: redis_state.py lee
+# REDIS_URL y history_store.py lee SUPABASE_DB_URL a nivel de modulo (import-time).
+load_dotenv()
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 

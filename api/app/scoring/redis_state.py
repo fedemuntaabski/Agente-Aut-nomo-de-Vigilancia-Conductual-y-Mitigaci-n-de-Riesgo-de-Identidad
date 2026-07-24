@@ -3,21 +3,20 @@
 Se usa un único key JSON por uid (`scoring:{uid}`): se lee el estado completo
 al empezar a procesar un evento y se escribe de vuelta al terminar. Es
 suficiente para el volumen de esta fase y evita coordinar transacciones
-Redis campo por campo; el único caso no cubierto es que el mismo uid mande
-dos eventos en paralelo exactamente al mismo tiempo (fuera de alcance aquí).
+Redis campo por campo. Dos eventos del mismo uid en paralelo se resuelven
+con `update_state()` (WATCH/MULTI/EXEC + reintento) en vez de `load_state`
++ `save_state` sueltos.
 """
 from __future__ import annotations
 
 import json
 import os
 from dataclasses import asdict, dataclass, field
+from typing import Callable
 
 import redis
 
-REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
-REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
-REDIS_DB = int(os.getenv("REDIS_DB", "0"))
-REDIS_PASSWORD = os.getenv("REDIS_PASSWORD") or None
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
 
 class _InMemoryRedis:
@@ -46,6 +45,39 @@ class _InMemoryRedis:
             if prefix is None or key.startswith(prefix):
                 yield key
 
+    def pipeline(self, transaction: bool = True) -> "_InMemoryPipeline":
+        return _InMemoryPipeline(self._store)
+
+
+class _InMemoryPipeline:
+    """Imita lo mínimo del pipeline transaccional de redis-py que usa
+    `update_state()` (watch/get/multi/set/execute/reset). Proceso único en
+    tests, así que no hay concurrencia real que WatchError necesite detectar."""
+
+    def __init__(self, store: dict[str, str]) -> None:
+        self._store = store
+        self._pending: tuple[str, str] | None = None
+
+    def watch(self, key: str) -> None:
+        pass
+
+    def get(self, key: str) -> str | None:
+        return self._store.get(key)
+
+    def multi(self) -> None:
+        pass
+
+    def set(self, key: str, value: str) -> None:
+        self._pending = (key, value)
+
+    def execute(self) -> list:
+        if self._pending is not None:
+            self._store[self._pending[0]] = self._pending[1]
+        return [True]
+
+    def reset(self) -> None:
+        self._pending = None
+
 
 _redis_client: redis.Redis | _InMemoryRedis | None = None
 
@@ -56,9 +88,8 @@ def get_redis_client() -> redis.Redis:
         if os.getenv("SCORING_FAKE_REDIS") == "1":
             _redis_client = _InMemoryRedis()
         else:
-            _redis_client = redis.Redis(
-                host=REDIS_HOST, port=REDIS_PORT, db=REDIS_DB, password=REDIS_PASSWORD,
-                decode_responses=True, socket_connect_timeout=5,
+            _redis_client = redis.Redis.from_url(
+                REDIS_URL, decode_responses=True, socket_connect_timeout=5,
             )
     return _redis_client
 
@@ -137,8 +168,7 @@ def list_uids() -> list[str]:
     return uids
 
 
-def load_state(uid: str) -> UserScoringState:
-    raw = get_redis_client().get(_redis_key(uid))
+def _deserialize(raw: str | None) -> UserScoringState:
     if raw is None:
         return UserScoringState()
     data = json.loads(raw)
@@ -156,9 +186,42 @@ def load_state(uid: str) -> UserScoringState:
     )
 
 
+def load_state(uid: str) -> UserScoringState:
+    return _deserialize(get_redis_client().get(_redis_key(uid)))
+
+
 def save_state(uid: str, state: UserScoringState) -> None:
     get_redis_client().set(_redis_key(uid), json.dumps(asdict(state)))
 
 
 def reset_state(uid: str) -> None:
     get_redis_client().delete(_redis_key(uid))
+
+
+def update_state(
+    uid: str,
+    mutate_fn: Callable[[UserScoringState], UserScoringState],
+    max_retries: int = 5,
+) -> UserScoringState:
+    """Lee, muta y persiste el estado de `uid` como una transacción
+    optimista (WATCH/MULTI/EXEC): si otro evento del mismo uid escribe el
+    estado entre el GET y el SET, reintenta desde el GET. `mutate_fn` debe
+    ser puro respecto a I/O externo (se puede reintentar sin efectos
+    secundarios)."""
+    client = get_redis_client()
+    key = _redis_key(uid)
+    for _ in range(max_retries):
+        pipe = client.pipeline(transaction=True)
+        try:
+            pipe.watch(key)
+            state = _deserialize(pipe.get(key))
+            new_state = mutate_fn(state)
+            pipe.multi()
+            pipe.set(key, json.dumps(asdict(new_state)))
+            pipe.execute()
+            return new_state
+        except redis.WatchError:
+            continue
+        finally:
+            pipe.reset()
+    raise RuntimeError(f"No se pudo actualizar scoring:{uid} tras {max_retries} intentos concurrentes")

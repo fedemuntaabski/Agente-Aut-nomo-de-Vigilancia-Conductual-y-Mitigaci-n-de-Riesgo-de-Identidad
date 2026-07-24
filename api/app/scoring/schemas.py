@@ -40,6 +40,19 @@ class UsuariosListOut(BaseModel):
     offset: int
 
 
+class HistorialScoreItem(BaseModel):
+    fecha: str
+    risk_score_hibrido: float | None
+    nivel_sugerido: str | None
+    cobertura: str
+    accion_sugerida: str
+
+
+class HistorialScoresOut(BaseModel):
+    uid: str
+    items: list[HistorialScoreItem]
+
+
 class UmbralesConfig(BaseModel):
     bajo: tuple[float, float]
     medio: tuple[float, float]
@@ -55,3 +68,8 @@ class HealthStatus(BaseModel):
     artefactos_cargados: bool
     redis_ok: bool
     detalle: dict[str, bool]
+
+
+class ResetOut(BaseModel):
+    uid: str
+    reset: bool

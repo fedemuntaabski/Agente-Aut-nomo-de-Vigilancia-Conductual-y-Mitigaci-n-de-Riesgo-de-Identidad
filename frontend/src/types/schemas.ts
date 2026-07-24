@@ -26,6 +26,19 @@ export const UsuariosListOutSchema = z.object({
   offset: z.number(),
 })
 
+export const HistorialScoreItemSchema = z.object({
+  fecha: z.string(),
+  risk_score_hibrido: z.number().nullable(),
+  nivel_sugerido: NivelSchema,
+  cobertura: CoberturaSchema,
+  accion_sugerida: z.string(),
+})
+
+export const HistorialScoresOutSchema = z.object({
+  uid: z.string(),
+  items: z.array(HistorialScoreItemSchema),
+})
+
 const RangoSchema = z.tuple([z.number(), z.number()])
 
 export const NIVEL_ORDEN = ['bajo', 'medio', 'alto', 'critico'] as const

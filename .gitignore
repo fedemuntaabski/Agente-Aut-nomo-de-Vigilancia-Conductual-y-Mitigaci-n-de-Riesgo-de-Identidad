@@ -138,3 +138,6 @@ data/build_notebook.py
 
 # ========== Claude skills (local tooling, not project code) ==========
 .claude/skills/ui-ux-pro-max/
+
+# ========== Generadores de informes .docx (no aportan valor al sistema) ==========
+scripts/generar_word_*.py
