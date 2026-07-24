@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useUserScore } from '../hooks/useUserScore'
+import { useUserHistorial } from '../hooks/useUserHistorial'
 import UserScoreCard from '../components/UserScoreCard'
 import RiskTimeline from '../components/RiskTimeline'
 import LoadingState from '../components/LoadingState'
@@ -9,14 +10,22 @@ import ErrorState from '../components/ErrorState'
 function UserDetailPage() {
   const { uid = '' } = useParams<{ uid: string }>()
   const { data, isPending, isError, error, refetch } = useUserScore(uid)
+  const historial = useUserHistorial(uid)
 
   if (isPending) return <LoadingState label="Cargando score..." />
   if (isError) return <ErrorState message={(error as Error).message} onRetry={refetch} />
 
+  const historialPoints = (historial.data?.items ?? [])
+    .filter((item): item is typeof item & { risk_score_hibrido: number } => item.risk_score_hibrido !== null)
+    .map((item) => ({ fecha: item.fecha, risk_score_hibrido: item.risk_score_hibrido }))
+    .reverse() // backend devuelve mas reciente primero; el grafico se lee cronologicamente
+
   const timelineData =
-    data.risk_score_hibrido !== null
-      ? [{ fecha: 'Actual', risk_score_hibrido: data.risk_score_hibrido }]
-      : []
+    historialPoints.length > 0
+      ? historialPoints
+      : data.risk_score_hibrido !== null
+        ? [{ fecha: 'Actual', risk_score_hibrido: data.risk_score_hibrido }]
+        : []
 
   return (
     <div>
@@ -37,8 +46,8 @@ function UserDetailPage() {
       <div className="mt-6 rounded-md border border-border bg-surface p-4">
         <h2 className="mb-2 text-sm font-medium text-text">Histórico de score</h2>
         <p className="mb-3 text-xs text-text-muted">
-          Histórico no disponible en esta versión de la API — el motor de scoring (Fase 7) solo
-          persiste el último snapshot por usuario. Se muestra el punto actual.
+          El punto de hoy es provisional (día aún no cerrado); el histórico incluye solo días ya
+          cerrados.
         </p>
         {timelineData.length > 0 ? (
           <RiskTimeline data={timelineData} />

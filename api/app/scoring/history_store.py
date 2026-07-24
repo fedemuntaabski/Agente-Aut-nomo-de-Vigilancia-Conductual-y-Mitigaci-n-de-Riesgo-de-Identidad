@@ -1,0 +1,104 @@
+"""Persistencia de historial diario de scores en Postgres (Supabase, Direct
+Connect). Espejo de solo-agregado para graficar tendencias — nunca se lee
+de vuelta para el cálculo de scoring, Redis sigue siendo la única fuente de
+verdad operacional. Cualquier falla acá se loguea y se traga: Postgres
+caído/pausado nunca debe tumbar `POST /eventos`."""
+from __future__ import annotations
+
+import logging
+import os
+
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine
+
+logger = logging.getLogger(__name__)
+
+SUPABASE_DB_URL = os.getenv("SUPABASE_DB_URL")
+
+_engine: Engine | None = None
+
+
+def get_engine() -> Engine:
+    global _engine
+    if _engine is None:
+        if not SUPABASE_DB_URL:
+            raise RuntimeError("SUPABASE_DB_URL no configurada")
+        _engine = create_engine(
+            SUPABASE_DB_URL,
+            pool_size=2,
+            max_overflow=3,
+            pool_pre_ping=True,
+            connect_args={"connect_timeout": 3},
+        )
+    return _engine
+
+
+def write_closed_day(
+    uid: str,
+    fecha: str,
+    risk_score_hibrido: float | None,
+    nivel_sugerido: str | None,
+    cobertura: str,
+    accion_sugerida: str,
+) -> None:
+    try:
+        engine = get_engine()
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO historial_scores
+                        (uid, fecha, risk_score_hibrido, nivel_sugerido, cobertura, accion_sugerida)
+                    VALUES
+                        (:uid, :fecha, :risk_score_hibrido, :nivel_sugerido, :cobertura, :accion_sugerida)
+                    ON CONFLICT (uid, fecha) DO UPDATE SET
+                        risk_score_hibrido = EXCLUDED.risk_score_hibrido,
+                        nivel_sugerido = EXCLUDED.nivel_sugerido,
+                        cobertura = EXCLUDED.cobertura,
+                        accion_sugerida = EXCLUDED.accion_sugerida
+                    """
+                ),
+                {
+                    "uid": uid,
+                    "fecha": fecha,
+                    "risk_score_hibrido": risk_score_hibrido,
+                    "nivel_sugerido": nivel_sugerido,
+                    "cobertura": cobertura,
+                    "accion_sugerida": accion_sugerida,
+                },
+            )
+    except Exception:
+        logger.exception("No se pudo persistir historial_scores uid=%r fecha=%r", uid, fecha)
+
+
+def get_historial(
+    uid: str,
+    desde: str | None = None,
+    hasta: str | None = None,
+    limit: int = 90,
+) -> list[dict]:
+    try:
+        engine = get_engine()
+        clauses = ["uid = :uid"]
+        params: dict = {"uid": uid, "limit": limit}
+        if desde is not None:
+            clauses.append("fecha >= :desde")
+            params["desde"] = desde
+        if hasta is not None:
+            clauses.append("fecha <= :hasta")
+            params["hasta"] = hasta
+
+        query = text(
+            f"""
+            SELECT fecha, risk_score_hibrido, nivel_sugerido, cobertura, accion_sugerida
+            FROM historial_scores
+            WHERE {' AND '.join(clauses)}
+            ORDER BY fecha DESC
+            LIMIT :limit
+            """
+        )
+        with engine.connect() as conn:
+            return [dict(row) for row in conn.execute(query, params).mappings().all()]
+    except Exception:
+        logger.exception("No se pudo leer historial_scores uid=%r", uid)
+        return []

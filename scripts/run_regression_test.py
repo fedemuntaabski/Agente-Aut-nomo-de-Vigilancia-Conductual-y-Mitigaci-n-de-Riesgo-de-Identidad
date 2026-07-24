@@ -41,6 +41,7 @@ CRITERIO DE ÉXITO (ver hallazgo documentado más abajo):
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 os.environ.setdefault("SCORING_FAKE_REDIS", "1")
@@ -49,11 +50,16 @@ REPO_DIR = Path(__file__).resolve().parent.parent
 API_DIR = REPO_DIR / "api"
 sys.path.insert(0, str(API_DIR))
 
-import pandas as pd  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+# app.scoring.main (via artifacts.py -> _audit_common.py) importa tensorflow.
+# En Windows, si pandas/numpy cargan primero, su DLL de MKL/OpenMP pisa la
+# que tensorflow necesita y su init falla (0x45A) - hay que importar
+# tensorflow (indirectamente, acá) antes que pandas.
 from app.scoring.main import app  # noqa: E402
 from app.scoring.redis_state import reset_state  # noqa: E402
+
+import pandas as pd  # noqa: E402
 
 EVENTS_DIR = REPO_DIR / "reports" / "score_hibrido" / "regresion_fase7"
 DECAIMIENTO_CSV = REPO_DIR / "reports" / "score_hibrido" / "ejemplos_decaimiento.csv"
@@ -67,6 +73,11 @@ FULL_HISTORY_TOLERANCE = 0.5
 # Usuario data-rich (5 años, 59k eventos) usado para probar convergencia con
 # el historial completo — ver punto 2 del criterio de éxito.
 FULL_HISTORY_CONVERGENCE_UID = "big-maroon-lynx-radiocontroller"
+
+# Cada cuántos eventos loguear progreso/latencia durante replay() — visibilidad
+# necesaria contra Redis/Postgres reales (round-trips TLS por evento), donde
+# una corrida larga puede tardar horas y cortarse a mitad de camino.
+PROGRESS_EVERY = 500
 
 
 def load_events(uid: str, max_date: str | None = None) -> list[dict]:
@@ -87,12 +98,22 @@ def replay(client: TestClient, uid: str, max_date: str | None = None) -> pd.Data
     vez truncado y otra con el historial completo) no arrastre estado de la
     corrida anterior."""
     reset_state(uid)
+    events = load_events(uid, max_date)
+    total = len(events)
     rows = []
-    for event in load_events(uid, max_date):
+    start = time.monotonic()
+    for i, event in enumerate(events, start=1):
         resp = client.post("/eventos", json=event)
         resp.raise_for_status()
         data = resp.json()
         rows.append({"date": event["time"][:10], **data})
+        if i % PROGRESS_EVERY == 0 or i == total:
+            elapsed = time.monotonic() - start
+            print(
+                f"    ... {uid} evento {i}/{total} "
+                f"(elapsed={elapsed:.1f}s, {elapsed / i * 1000:.1f} ms/evento)",
+                flush=True,
+            )
     df = pd.DataFrame(rows)
     # último valor por día calendario = día ya cerrado, comparable al agregado
     # completo offline (ver hybrid_service.py para el porqué).
@@ -183,6 +204,7 @@ def main() -> None:
         for uid in decaimiento["uid"].unique():
             expected = decaimiento[decaimiento["uid"] == uid]
             max_date = expected["date"].max()
+            print(f"\n--- Replay: {uid} (hasta {max_date}) ---", flush=True)
             actual = replay(client, uid, max_date)
             all_errors.extend(compare_documented_dates(uid, actual, expected, offline_cobertura))
 

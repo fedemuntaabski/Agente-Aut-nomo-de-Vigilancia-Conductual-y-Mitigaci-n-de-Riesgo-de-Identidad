@@ -18,9 +18,10 @@ from app.scoring.artifacts import Artifacts, score_common
 from app.scoring.config_store import get_umbrales
 from app.scoring.coverage import COBERTURA_COMPLETA, COBERTURA_SIN_SCORE, determine_coverage
 from app.scoring.features import compute_lstm_event_features, location_country, parse_event_time
+from app.scoring.history_store import write_closed_day
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import compute_lstm_user_risk, update_lstm_buffer
-from app.scoring.redis_state import ContinuityState, HybridAnchorState, load_state, save_state
+from app.scoring.redis_state import ContinuityState, HybridAnchorState, UserScoringState, update_state
 
 SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000
 
@@ -55,72 +56,97 @@ def _sin_score_response(uid: str) -> dict:
 
 
 def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
+    """Delega la lectura/mutación/escritura del estado a `update_state()`
+    (WATCH/MULTI/EXEC + reintento en redis_state.py) para que dos eventos
+    del mismo uid en paralelo no se pisen: `_mutate` recalcula desde cero en
+    cada reintento, así que debe ser puro respecto a I/O externo (no hace
+    falta más que leer `artifacts`/`event`, ya inmutables acá)."""
     event_time = parse_event_time(event)
     event_date = event_time.date().isoformat()
     uid_type = event["uidType"]
-
-    state = load_state(uid)
-    state.total_events += 1
-
-    if uid_type == "ipaddress" or state.total_events > SERVICE_ACCOUNT_VOLUME_THRESHOLD:
-        save_state(uid, state)
-        return _sin_score_response(uid)
-
-    if state.iso_day.date is not None and state.iso_day.date != event_date and state.last_day_score is not None:
-        state.hybrid_anchor = _fold_in_closed_day(
-            state.hybrid_anchor, state.iso_day.date, state.last_day_score, artifacts.config["vida_media_dias"]
-        )
-
     country = location_country(event)
-    last_time = None if state.continuity.last_time is None else datetime.fromisoformat(state.continuity.last_time)
 
-    lstm_features = compute_lstm_event_features(
-        event_time, event["type"], country,
-        last_time, state.continuity.last_country, state.continuity.last_type,
-        artifacts.type_encoding,
-    )
-    state.lstm, _chunk_result = update_lstm_buffer(state.lstm, lstm_features, artifacts)
-    state.continuity = ContinuityState(last_time=event_time.isoformat(), last_country=country, last_type=event["type"])
+    response: dict = {}
+    closed_day: dict = {}
 
-    state.iso_day, feature_dict = update_daily_aggregate(state.iso_day, event, event_date)
-    iso_result = score_isoforest(feature_dict, artifacts)
+    def _mutate(state: UserScoringState) -> UserScoringState:
+        closed_day.clear()
+        state.total_events += 1
 
-    coverage = determine_coverage(uid_type, state.total_events, state.lstm.chunks_completed)
+        if uid_type == "ipaddress" or state.total_events > SERVICE_ACCOUNT_VOLUME_THRESHOLD:
+            response.clear()
+            response.update(_sin_score_response(uid))
+            return state
 
-    if coverage == COBERTURA_COMPLETA:
-        lstm_risk = compute_lstm_user_risk(state.lstm, artifacts)
-        risk_score_hibrido_dia = score_common.combine_weighted_average(
-            iso_result.risk_score_iso, lstm_risk.lstm_risk_user, artifacts.config["w_iso"]
+        if state.iso_day.date is not None and state.iso_day.date != event_date and state.last_day_score is not None:
+            closing_date = state.iso_day.date
+            state.hybrid_anchor = _fold_in_closed_day(
+                state.hybrid_anchor, closing_date, state.last_day_score, artifacts.config["vida_media_dias"]
+            )
+            closed_day.update({
+                "uid": uid,
+                "fecha": closing_date,
+                "risk_score_hibrido": state.hybrid_anchor.score,
+                "nivel_sugerido": state.last_nivel_sugerido,
+                "cobertura": state.last_cobertura,
+                "accion_sugerida": state.last_accion_sugerida,
+            })
+
+        last_time = None if state.continuity.last_time is None else datetime.fromisoformat(state.continuity.last_time)
+
+        lstm_features = compute_lstm_event_features(
+            event_time, event["type"], country,
+            last_time, state.continuity.last_country, state.continuity.last_type,
+            artifacts.type_encoding,
         )
-        is_anomaly_lstm_user = lstm_risk.is_anomaly_lstm_user
-    else:
-        risk_score_hibrido_dia = iso_result.risk_score_iso
-        is_anomaly_lstm_user = False
+        state.lstm, _chunk_result = update_lstm_buffer(state.lstm, lstm_features, artifacts)
+        state.continuity = ContinuityState(last_time=event_time.isoformat(), last_country=country, last_type=event["type"])
 
-    state.last_day_score = float(risk_score_hibrido_dia)
+        state.iso_day, feature_dict = update_daily_aggregate(state.iso_day, event, event_date)
+        iso_result = score_isoforest(feature_dict, artifacts)
 
-    provisional_anchor = _fold_in_closed_day(
-        state.hybrid_anchor, event_date, state.last_day_score, artifacts.config["vida_media_dias"]
-    )
-    risk_score_hibrido = provisional_anchor.score
+        coverage = determine_coverage(uid_type, state.total_events, state.lstm.chunks_completed)
 
-    umbrales = get_umbrales(artifacts)
-    nivel_sugerido = score_common.assign_nivel_con_piso(
-        risk_score_hibrido, iso_result.is_anomaly, is_anomaly_lstm_user,
-        thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
-    )
-    accion_sugerida = ACCION_SUGERIDA[nivel_sugerido]
+        if coverage == COBERTURA_COMPLETA:
+            lstm_risk = compute_lstm_user_risk(state.lstm, artifacts)
+            risk_score_hibrido_dia = score_common.combine_weighted_average(
+                iso_result.risk_score_iso, lstm_risk.lstm_risk_user, artifacts.config["w_iso"]
+            )
+            is_anomaly_lstm_user = lstm_risk.is_anomaly_lstm_user
+        else:
+            risk_score_hibrido_dia = iso_result.risk_score_iso
+            is_anomaly_lstm_user = False
 
-    state.last_risk_score_hibrido = risk_score_hibrido
-    state.last_nivel_sugerido = nivel_sugerido
-    state.last_cobertura = coverage
-    state.last_accion_sugerida = accion_sugerida
-    save_state(uid, state)
+        state.last_day_score = float(risk_score_hibrido_dia)
 
-    return {
-        "uid": uid,
-        "risk_score_hibrido": risk_score_hibrido,
-        "nivel_sugerido": nivel_sugerido,
-        "cobertura": coverage,
-        "accion_sugerida": accion_sugerida,
-    }
+        provisional_anchor = _fold_in_closed_day(
+            state.hybrid_anchor, event_date, state.last_day_score, artifacts.config["vida_media_dias"]
+        )
+        risk_score_hibrido = provisional_anchor.score
+
+        umbrales = get_umbrales(artifacts)
+        nivel_sugerido = score_common.assign_nivel_con_piso(
+            risk_score_hibrido, iso_result.is_anomaly, is_anomaly_lstm_user,
+            thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
+        )
+        accion_sugerida = ACCION_SUGERIDA[nivel_sugerido]
+
+        state.last_risk_score_hibrido = risk_score_hibrido
+        state.last_nivel_sugerido = nivel_sugerido
+        state.last_cobertura = coverage
+        state.last_accion_sugerida = accion_sugerida
+
+        response.clear()
+        response.update({
+            "uid": uid,
+            "risk_score_hibrido": risk_score_hibrido,
+            "nivel_sugerido": nivel_sugerido,
+            "cobertura": coverage,
+            "accion_sugerida": accion_sugerida,
+        })
+        return state
+
+    update_state(uid, _mutate)
+    if closed_day:
+        write_closed_day(**closed_day)
+    return response
