@@ -1,6 +1,6 @@
 import RiskBadge from './RiskBadge'
 import CoverageBadge from './CoverageBadge'
-import type { EventoScoreOut } from '../types'
+import type { EventoScoreOut, FeatureContribucion } from '../types'
 
 type UserScoreCardProps = {
   uid: string
@@ -8,6 +8,16 @@ type UserScoreCardProps = {
   nivel: EventoScoreOut['nivel_sugerido']
   cobertura: EventoScoreOut['cobertura']
   accionSugerida: string
+  explicacion?: EventoScoreOut['explicacion']
+}
+
+const DIRECCION_TEXTO: Record<FeatureContribucion['direccion'], string> = {
+  por_encima: 'por encima',
+  por_debajo: 'por debajo',
+}
+
+function describirContribucion({ feature, z_score, direccion }: FeatureContribucion) {
+  return `${feature} ${DIRECCION_TEXTO[direccion]} de lo habitual (z=${z_score})`
 }
 
 const SCORE_COLOR: Record<string, string> = {
@@ -17,7 +27,7 @@ const SCORE_COLOR: Record<string, string> = {
   critico: 'text-risk-critical-text',
 }
 
-function UserScoreCard({ uid, riskScore, nivel, cobertura, accionSugerida }: UserScoreCardProps) {
+function UserScoreCard({ uid, riskScore, nivel, cobertura, accionSugerida, explicacion }: UserScoreCardProps) {
   const scoreColor = nivel ? SCORE_COLOR[nivel] : 'text-text'
 
   return (
@@ -33,6 +43,11 @@ function UserScoreCard({ uid, riskScore, nivel, cobertura, accionSugerida }: Use
         {riskScore !== null ? riskScore.toFixed(2) : '—'}
       </p>
       <p className="mt-2 text-sm text-text-secondary">{accionSugerida}</p>
+      {explicacion && explicacion.length > 0 && (
+        <p className="mt-2 text-xs text-text-muted">
+          Por qué: {explicacion.map(describirContribucion).join('; ')}
+        </p>
+      )}
     </div>
   )
 }

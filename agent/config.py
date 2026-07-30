@@ -1,0 +1,76 @@
+"""Configuración del agente PEP: valores por defecto seguros + overrides por CLI/env.
+
+`DEMO_ROOT` acota por diseño qué rutas puede tocar el enforcement: `deny_folder`
+sólo actúa sobre rutas que resuelven dentro de esa raíz, así un error de tipeo en
+`--protected-path` no puede denegar el acceso a una carpeta arbitraria del sistema.
+"""
+from __future__ import annotations
+
+import getpass
+import os
+import platform
+from dataclasses import dataclass, field
+from pathlib import Path
+
+DEMO_ROOT = Path("C:/PFI_DEMO")
+DEFAULT_WATCH_DIR = DEMO_ROOT / "confidencial"
+DEFAULT_PROTECTED_PATH = DEMO_ROOT / "confidencial"
+DEFAULT_ACL_BACKUP = DEMO_ROOT / "acl_backup.txt"
+
+DEFAULT_API_URL = "http://localhost:8001"
+DEFAULT_COUNTRY = "AR"
+DEFAULT_PROCESS_MARKERS = ("demo_exfil",)
+
+# El escenario de riesgo escribe el codigo de pais aca para simular una IP de
+# salida en otro pais (VPN). Es una simulacion declarada: un agente productivo
+# resolveria el pais desde su IP publica.
+COUNTRY_OVERRIDE_FILE = DEMO_ROOT / "country_override.txt"
+
+# Debe ser menor que la pausa entre operaciones de scripts/demo_exfil.py: el
+# sondeo no ve una operación que ocurra y se deshaga dentro del mismo ciclo.
+DEFAULT_POLL_INTERVAL_SEC = 1.0
+DEFAULT_DEBOUNCE_SEC = 2.0
+DEFAULT_MAX_EVENTS_PER_MINUTE = 40
+
+
+def default_uid() -> str:
+    return f"{platform.node()}-{getpass.getuser()}"
+
+
+@dataclass(frozen=True)
+class AgentConfig:
+    uid: str = field(default_factory=default_uid)
+    country: str = DEFAULT_COUNTRY
+    api_url: str = DEFAULT_API_URL
+    api_key: str | None = field(default_factory=lambda: os.getenv("SCORING_ADMIN_KEY"))
+
+    watch_dir: Path = DEFAULT_WATCH_DIR
+    protected_path: Path = DEFAULT_PROTECTED_PATH
+    acl_backup_path: Path = DEFAULT_ACL_BACKUP
+    process_markers: tuple[str, ...] = DEFAULT_PROCESS_MARKERS
+    country_override_file: Path = COUNTRY_OVERRIDE_FILE
+
+    poll_interval_sec: float = DEFAULT_POLL_INTERVAL_SEC
+    debounce_sec: float = DEFAULT_DEBOUNCE_SEC
+    max_events_per_minute: int = DEFAULT_MAX_EVENTS_PER_MINUTE
+    dry_run_enforcement: bool = False
+    # Hora local argentina con la que se sellan los eventos. None = hora real.
+    hora_simulada: int | None = None
+
+    def validate(self) -> None:
+        if not self.watch_dir.is_dir():
+            raise ValueError(f"La carpeta vigilada no existe: {self.watch_dir}")
+        if not self.uid:
+            raise ValueError("uid vacio: el motor lo usa como clave de estado")
+        if self.hora_simulada is not None and not 0 <= self.hora_simulada <= 23:
+            raise ValueError(f"hora simulada fuera de rango 0..23: {self.hora_simulada}")
+        resolved = self.protected_path.resolve()
+        if DEMO_ROOT.resolve() not in (resolved, *resolved.parents):
+            raise ValueError(
+                f"protected_path debe estar dentro de {DEMO_ROOT}, recibido {resolved}"
+            )
+        # Se verifica al arrancar y no al aplicar la accion: descubrir que la
+        # carpeta no existe recien cuando el score cruza el umbral significa
+        # descubrirlo en medio de la demostracion.
+        if not self.protected_path.is_dir():
+            raise ValueError(f"La carpeta protegida no existe: {self.protected_path}")

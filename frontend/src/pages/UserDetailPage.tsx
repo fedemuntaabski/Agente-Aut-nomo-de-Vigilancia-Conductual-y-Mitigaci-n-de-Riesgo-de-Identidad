@@ -41,6 +41,7 @@ function UserDetailPage() {
         nivel={data.nivel_sugerido}
         cobertura={data.cobertura}
         accionSugerida={data.accion_sugerida}
+        explicacion={data.explicacion}
       />
 
       <div className="mt-6 rounded-md border border-border bg-surface p-4">

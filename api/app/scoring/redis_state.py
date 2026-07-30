@@ -82,10 +82,16 @@ class _InMemoryPipeline:
 _redis_client: redis.Redis | _InMemoryRedis | None = None
 
 
+def fake_redis_activo() -> bool:
+    """¿El stand-in en memoria reemplaza a Redis? Expuesto para que el arranque
+    de la API pueda anunciar el modo degradado sin duplicar la condición."""
+    return os.getenv("SCORING_FAKE_REDIS") == "1"
+
+
 def get_redis_client() -> redis.Redis:
     global _redis_client
     if _redis_client is None:
-        if os.getenv("SCORING_FAKE_REDIS") == "1":
+        if fake_redis_activo():
             _redis_client = _InMemoryRedis()
         else:
             _redis_client = redis.Redis.from_url(
@@ -153,7 +159,10 @@ def _redis_key(uid: str) -> str:
     return f"scoring:{uid}"
 
 
-CONFIG_KEY_SUFFIX = "config:umbrales"
+# Las claves de configuracion viven bajo el mismo prefijo scoring:, asi que
+# se excluyen por prefijo (no por nombre exacto): cualquier config nueva se
+# excluye sola en vez de aparecer como un uid fantasma.
+CONFIG_KEY_PREFIX = "config:"
 
 
 def list_uids() -> list[str]:
@@ -162,7 +171,7 @@ def list_uids() -> list[str]:
     uids = []
     for key in get_redis_client().scan_iter(match=f"{prefix}*"):
         suffix = key[len(prefix):]
-        if suffix == CONFIG_KEY_SUFFIX:
+        if suffix.startswith(CONFIG_KEY_PREFIX):
             continue
         uids.append(suffix)
     return uids

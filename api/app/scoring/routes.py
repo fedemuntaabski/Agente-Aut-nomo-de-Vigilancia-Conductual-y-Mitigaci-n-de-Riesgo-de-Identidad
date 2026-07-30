@@ -1,14 +1,25 @@
 """Endpoints de la API de scoring en tiempo real (Fase 7)."""
 from __future__ import annotations
 
+from dataclasses import asdict
+
 import redis
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.scoring.artifacts import get_artifacts
 from app.scoring.auth import require_admin_key, require_api_key
-from app.scoring.config_store import get_umbrales, set_umbrales
-from app.scoring.history_store import get_historial
+from app.scoring.config_store import (
+    get_periodo_reentrenamiento,
+    get_umbrales,
+    set_periodo_reentrenamiento,
+    set_umbrales,
+)
+from app.scoring.coverage import COBERTURA_SIN_SCORE
+from app.scoring.explainability import explicar_features
+from app.scoring.history_store import get_historial, list_historial_uids
 from app.scoring.hybrid_service import process_event
+from app.scoring.isoforest_service import feature_dict_desde
 from app.scoring.redis_state import get_redis_client, list_uids, load_state, reset_state
 from app.scoring.schemas import (
     EventoIn,
@@ -16,9 +27,12 @@ from app.scoring.schemas import (
     HealthStatus,
     HistorialScoreItem,
     HistorialScoresOut,
+    ReentrenamientoConfig,
     ResetOut,
     UmbralesConfig,
+    UsuarioHistorialItem,
     UsuarioResumen,
+    UsuariosHistorialOut,
     UsuariosListOut,
 )
 
@@ -37,12 +51,19 @@ def get_score(uid: str) -> EventoScoreOut:
     state = load_state(uid)
     if state.last_cobertura is None:
         raise HTTPException(status_code=404, detail=f"No hay eventos registrados para uid={uid!r}")
+
+    explicacion = None
+    if state.last_cobertura != COBERTURA_SIN_SCORE and state.iso_day.date is not None:
+        contribuciones = explicar_features(feature_dict_desde(state.iso_day), get_artifacts())
+        explicacion = [asdict(contribucion) for contribucion in contribuciones]
+
     return EventoScoreOut(
         uid=uid,
         risk_score_hibrido=state.last_risk_score_hibrido,
         nivel_sugerido=state.last_nivel_sugerido,
         cobertura=state.last_cobertura,
         accion_sugerida=state.last_accion_sugerida,
+        explicacion=explicacion,
     )
 
 
@@ -69,6 +90,23 @@ def get_historial_usuario(
         for row in rows
     ]
     return HistorialScoresOut(uid=uid, items=items)
+
+
+@router.get("/usuarios/historial", response_model=UsuariosHistorialOut, dependencies=[Depends(require_api_key)])
+def list_usuarios_historial(limit: int = 500) -> UsuariosHistorialOut:
+    limit = max(1, min(limit, 1000))
+    try:
+        uids = list_historial_uids(limit)
+        postgres_ok = True
+    except (SQLAlchemyError, RuntimeError):
+        # Unicas fallas esperadas del acceso a Postgres: la jerarquia de SQLAlchemy
+        # (conexion, timeout, tabla ausente, URL invalida) y el RuntimeError de
+        # `get_engine` sin SUPABASE_DB_URL. `list_historial_uids` ya logueo el
+        # stacktrace antes de re-lanzar; aca solo se degrada. Cualquier otra
+        # excepcion se propaga en vez de disfrazarse de "Postgres no disponible".
+        uids, postgres_ok = [], False
+    items = [UsuarioHistorialItem(uid=uid) for uid in uids]
+    return UsuariosHistorialOut(items=items, total=len(items), postgres_ok=postgres_ok)
 
 
 @router.get("/usuarios", response_model=UsuariosListOut, dependencies=[Depends(require_api_key)])
@@ -105,6 +143,22 @@ def put_config_umbrales(config: UmbralesConfig) -> UmbralesConfig:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return config
+
+
+@router.get("/config/reentrenamiento", response_model=ReentrenamientoConfig, dependencies=[Depends(require_api_key)])
+def get_config_reentrenamiento() -> ReentrenamientoConfig:
+    return ReentrenamientoConfig(periodo_dias=get_periodo_reentrenamiento())
+
+
+@router.put("/config/reentrenamiento", response_model=ReentrenamientoConfig, dependencies=[Depends(require_api_key)])
+def put_config_reentrenamiento(config: ReentrenamientoConfig) -> ReentrenamientoConfig:
+    """Persiste la periodicidad deseada. No programa ni ejecuta ningun
+    reentrenamiento: ver el docstring de config_store.py."""
+    try:
+        set_periodo_reentrenamiento(config.periodo_dias)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return ReentrenamientoConfig(periodo_dias=config.periodo_dias)
 
 
 @router.get("/health", response_model=HealthStatus)

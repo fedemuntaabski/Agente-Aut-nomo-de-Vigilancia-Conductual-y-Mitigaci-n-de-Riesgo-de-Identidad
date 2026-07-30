@@ -16,18 +16,9 @@ services:
     volumes:
       - ../api:/app
 
-  agent:
-    build:
-      context: ..
-      dockerfile: docker_config/Dockerfile.agent
-    environment:
-      - API_URL=http://api:8000/ingestion/logs
-      - DATA_PATH=/data/raw/auth.json
-    volumes:
-      - ../agent:/app
-      - ../data:/data
-    depends_on:
-      - api
+  # El agente PEP (agent/) no se containeriza: corre en el host porque debe
+  # observar procesos y archivos reales del endpoint y aplicar restricciones
+  # sobre esa maquina. Ver README, seccion "Agente PEP".
 
   ml_core:
     build:

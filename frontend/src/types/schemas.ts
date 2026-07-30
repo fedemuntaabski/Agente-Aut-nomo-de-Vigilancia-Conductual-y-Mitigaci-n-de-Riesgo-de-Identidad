@@ -3,12 +3,19 @@ import { z } from 'zod'
 export const NivelSchema = z.enum(['bajo', 'medio', 'alto', 'critico']).nullable()
 export const CoberturaSchema = z.enum(['completa', 'parcial', 'sin_score'])
 
+export const FeatureContribucionSchema = z.object({
+  feature: z.string(),
+  z_score: z.number(),
+  direccion: z.enum(['por_encima', 'por_debajo']),
+})
+
 export const EventoScoreOutSchema = z.object({
   uid: z.string(),
   risk_score_hibrido: z.number().nullable(),
   nivel_sugerido: NivelSchema,
   cobertura: CoberturaSchema,
   accion_sugerida: z.string(),
+  explicacion: z.array(FeatureContribucionSchema).nullable().optional(),
 })
 
 export const UsuarioResumenSchema = z.object({
@@ -24,6 +31,16 @@ export const UsuariosListOutSchema = z.object({
   total: z.number(),
   limit: z.number(),
   offset: z.number(),
+})
+
+export const UsuarioHistorialItemSchema = z.object({
+  uid: z.string(),
+})
+
+export const UsuariosHistorialOutSchema = z.object({
+  items: z.array(UsuarioHistorialItemSchema),
+  total: z.number(),
+  postgres_ok: z.boolean(),
 })
 
 export const HistorialScoreItemSchema = z.object({
@@ -79,6 +96,15 @@ export const UmbralesConfigWithRulesSchema = UmbralesConfigSchema.superRefine((d
     ctx.addIssue({ code: 'custom', message: "el umbral de 'critico' debe cubrir hasta >=100" })
   }
 })
+
+export const ReentrenamientoConfigSchema = z.object({
+  periodo_dias: z.number(),
+  reentrenamiento_automatico: z.boolean(),
+  nota: z.string(),
+})
+
+export const PERIODO_REENTRENAMIENTO_MIN_DIAS = 1
+export const PERIODO_REENTRENAMIENTO_MAX_DIAS = 365
 
 export const HealthStatusSchema = z.object({
   status: z.enum(['healthy', 'degraded']),
