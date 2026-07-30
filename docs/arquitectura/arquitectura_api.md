@@ -13,8 +13,14 @@ puerto **8001**:
 La app se construye en `create_scoring_app()` (`api/app/scoring/main.py:56`) y la instancia
 de módulo está en `api/app/scoring/main.py:74`.
 
-`api/app/` ya **no** contiene la app anterior: fue movida a `legacy/app/` (rename staged en
-git). Ver §2.2.
+`api/app/` ya **no** contiene la app anterior: fue movida a `legacy/app/`. El rename está
+**commiteado** (working tree limpio, HEAD `c2d3ed3`). Ver §2.2.
+
+**Precondición no satisfecha hoy:** `scripts/models/`, `data/feature/` y
+`models/score_hibrido/` no existen en un clon limpio (gitignoreados). `load_artifacts()`
+(`artifacts.py:57`) lanza `FileNotFoundError` dentro del `lifespan` (`main.py:51`) y
+**la app no arranca**. Ver §7 y el detalle en
+[arquitectura_scripts.md](arquitectura_scripts.md).
 
 ---
 
@@ -51,23 +57,24 @@ mantiene el estado por usuario en Redis y espeja el historial de días cerrados 
 |---|---|
 | `__init__.py` | Marcador de paquete, vacío. |
 | `main.py` | Factory FastAPI, `load_dotenv()` **antes** de importar módulos que leen env en import-time, `lifespan` que carga artefactos, CORS, y los WARNINGs de modo degradado. |
-| `routes.py` | Los 9 endpoints HTTP. `APIRouter` sin prefijo. |
-| `schemas.py` | Modelos Pydantic de request/response (`EventoIn`, `EventoScoreOut`, `UmbralesConfig`, `HealthStatus`, ...). |
+| `routes.py` | Los **11** endpoints HTTP. `APIRouter` sin prefijo. |
+| `schemas.py` | Modelos Pydantic de request/response (`EventoIn`, `FeatureContribucion`, `EventoScoreOut`, `UmbralesConfig`, `ReentrenamientoConfig`, `HealthStatus`, ...). |
 | `auth.py` | Dependencias de auth por `X-API-Key` en dos tiers, con fail-open deliberado. |
 | `artifacts.py` | Carga read-only y única de los artefactos de Fase 3-6; inyecta `scripts/` en `sys.path` para reusar `_score_common` y `_audit_common`. |
 | `features.py` | Feature engineering evento a evento: 8 features de secuencia LSTM + acumulador diario incremental de 8 features IsoForest (con entropía de Shannon). |
 | `coverage.py` | `determine_coverage()` → `completa` / `parcial` / `sin_score`. |
-| `isoforest_service.py` | Agregado diario incremental + `score_isoforest()` (decision_function → percentil empírico contra la referencia de train). |
+| `explainability.py` | **Nuevo.** `explicar_features()`: interpreta el vector ya escalado por IsoForest como z-scores y devuelve hasta 3 features que más se desvían de train (`TOP_N_FEATURES = 3`, `Z_SCORE_MINIMO = 1.0`). Explicabilidad, no altera el scoring. |
+| `isoforest_service.py` | Agregado diario incremental + `score_isoforest()` (decision_function → percentil empírico contra la referencia de train) + `feature_dict_desde()` para reconstruir features sin nuevo evento. |
 | `lstm_service.py` | Buffer de chunks no solapados de 50 eventos, error de reconstrucción, `lstm_risk_user` como percentil. |
-| `hybrid_service.py` | Orquestador `process_event()`: combina IF+LSTM, regla de piso, decaimiento exponencial, cierre de día, escritura a Postgres. |
-| `config_store.py` | Umbrales editables en caliente, persistidos en Redis con fallback al JSON de artefactos + validación. |
+| `hybrid_service.py` | Orquestador `process_event()`: combina IF+LSTM, regla de piso, decaimiento exponencial, cierre de día, explicabilidad, escritura a Postgres. |
+| `config_store.py` | Umbrales **y** periodicidad de reentrenamiento editables en caliente, persistidos en Redis con fallback/default + validación. |
 | `redis_state.py` | Estado JSON por uid en Redis, dataclasses del estado, `update_state()` optimista (WATCH/MULTI/EXEC), stand-in de Redis en memoria. |
 | `history_store.py` | Acceso SQLAlchemy a Postgres/Supabase: upsert de día cerrado + lecturas de historial. |
 | `sql/001_create_historial_scores.sql` | DDL manual de `historial_scores`. Se ejecuta una sola vez a mano; sin Alembic (razón en `sql/001_create_historial_scores.sql:5-9`). |
 
 ### 2.2 `legacy/app/` — código muerto confirmado
 
-Movido desde `api/app/` (renames staged, sin commitear). **Nada fuera de `legacy/` lo
+Movido desde `api/app/` (rename commiteado). **Nada fuera de `legacy/` lo
 importa**: un grep de `legacy` en el repo devuelve solo los propios archivos de la carpeta y
 `README.md:34-35`. Además es estructuralmente inimportable:
 
@@ -99,7 +106,7 @@ Si `load_artifacts()` falla, **la app no arranca**.
 
 ### 3.1 Flujo de escritura — `POST /eventos`
 
-Es el único endpoint que muta el estado de scoring. `routes.py:31-35`:
+Es el único endpoint que muta el estado de scoring. `routes.py:42-46`:
 
 ```
 post_evento(evento: EventoIn)
@@ -108,90 +115,123 @@ post_evento(evento: EventoIn)
   → EventoScoreOut(**result)
 ```
 
-`process_event()` (`hybrid_service.py:58-152`) prepara valores puros fuera de la transacción
-(`parse_event_time`, `event_date`, `uid_type`, `country` — `hybrid_service.py:64-67`) y luego
+`process_event()` (`hybrid_service.py:60-156`) prepara valores puros fuera de la transacción
+(`parse_event_time`, `event_date`, `uid_type`, `country` — `hybrid_service.py:66-70`) y luego
 delega todo a `update_state(uid, _mutate)`. `_mutate` debe ser puro respecto a I/O porque se
 reejecuta en cada reintento; por eso la escritura a Postgres queda **fuera**, en
-`hybrid_service.py:149-151`.
+`hybrid_service.py:154-155`.
 
-Dentro de `_mutate` (`hybrid_service.py:72-147`), en orden:
+Dentro de `_mutate` (`hybrid_service.py:74-151`), en orden:
 
-1. `closed_day.clear()` y `state.total_events += 1` — `hybrid_service.py:73-74`.
-2. **Corte temprano** (`hybrid_service.py:76-79`): si `uidType == "ipaddress"` **o**
+1. `closed_day.clear()` y `state.total_events += 1` — `hybrid_service.py:75-76`.
+2. **Corte temprano** (`hybrid_service.py:78-81`): si `uidType == "ipaddress"` **o**
    `total_events > SERVICE_ACCOUNT_VOLUME_THRESHOLD` (500 000) → respuesta `sin_score` con
    `accion_sugerida = "Fuera de alcance del scoring."` y retorno inmediato. No se calcula nada.
-3. **Cierre de día calendario** (`hybrid_service.py:81-93`): si el `iso_day.date` guardado
+3. **Cierre de día calendario** (`hybrid_service.py:83-95`): si el `iso_day.date` guardado
    difiere del `event_date` y existe `last_day_score`, se pliega el día anterior dentro del
-   ancla con `_fold_in_closed_day()` (`hybrid_service.py:37-45`) y se arma el dict
+   ancla con `_fold_in_closed_day()` (`hybrid_service.py:39-47`) y se arma el dict
    `closed_day` para Postgres. **El ancla solo avanza acá.**
 4. **Camino LSTM**: `compute_lstm_event_features()` (`features.py:59-98`) produce
    `type_encoded, hour_sin, hour_cos, dow_sin, dow_cos, time_delta_sec, country_changed, type_changed`
    (`features.py:19-22`). `update_lstm_buffer()` (`lstm_service.py:29-48`) descarta el evento
    del buffer si su `type` no estaba en el vocabulario de train (`lstm_service.py:33-34`); al
    llegar a `SEQUENCE_LENGTH = 50` (`lstm_service.py:19`) corre inferencia sobre el chunk,
-   acumula el error y **reinicia el buffer** (ventanas no solapadas).
+   acumula el error y **reinicia el buffer** (ventanas no solapadas). El `LstmChunkResult`
+   devuelto se asigna a `_chunk_result` (`hybrid_service.py:104`) y **nunca se usa** — ver §8.
 5. Se actualiza `state.continuity` con `(time, country, type)` de este evento
-   (`hybrid_service.py:103`).
+   (`hybrid_service.py:105`).
 6. **Camino IsoForest**: `update_daily_aggregate()` (`isoforest_service.py:48-59`) acumula el
    evento en el día; si el día cambió, arranca un acumulador limpio. `score_isoforest()`
-   (`isoforest_service.py:69-82`) escala las 8 features (`features.py:25-28`), corre
+   (`isoforest_service.py:76-89`) escala las 8 features (`features.py:25-28`), corre
    `decision_function` y `predict`, y convierte a percentil con
    `to_risk_percentile(..., higher_is_riskier=False)`.
    Off-hours definido como `hour < 7 or hour > 20` (`features.py:129`).
-7. **Cobertura**: `determine_coverage(uid_type, total_events, chunks_completed)`
+7. **Explicabilidad** (`hybrid_service.py:109`, nuevo): `explicar_features(feature_dict, artifacts)`
+   (`explainability.py:35-52`) vuelve a transformar el **mismo** `feature_dict` con
+   `scaler_isoforest.transform` — un segundo `transform` sobre el vector que
+   `score_isoforest` ya había escalado en el paso anterior (ver §8, doble cómputo) — y
+   devuelve hasta 3 features con `abs(z_score) >= 1.0`. Corre **dentro** de `_mutate`, o
+   sea que se recalcula en cada reintento de la transacción.
+8. **Cobertura**: `determine_coverage(uid_type, total_events, chunks_completed)`
    (`coverage.py:26-33`).
-8. **Combinación** (`hybrid_service.py:110-118`):
+9. **Combinación** (`hybrid_service.py:113-121`):
    - `cobertura == "completa"` → `combine_weighted_average(risk_iso, lstm_risk_user, w_iso=0.5)`
    - si no → solo IsoForest, y `is_anomaly_lstm_user = False`
-9. `state.last_day_score` se guarda como el score del día **pre-decaimiento**
-   (`hybrid_service.py:120`).
-10. **Decaimiento provisional** (`hybrid_service.py:122-125`): se pliega el score de hoy
+10. `state.last_day_score` se guarda como el score del día **pre-decaimiento**
+    (`hybrid_service.py:123`).
+11. **Decaimiento provisional** (`hybrid_service.py:125-128`): se pliega el score de hoy
     sobre el ancla del último día cerrado, con `vida_media_dias = 3.0`. El resultado es el
     `risk_score_hibrido` devuelto, **pero el ancla no se persiste** — el modelo de
     decaimiento fue validado con una observación por día (`hybrid_service.py:4-11`).
-11. **Nivel con regla de piso** (`hybrid_service.py:127-132`): `get_umbrales(artifacts)` lee
+12. **Nivel con regla de piso** (`hybrid_service.py:130-134`): `get_umbrales(artifacts)` lee
     Redis en **cada evento**; `assign_nivel_con_piso` eleva el nivel a `alto` si
     `is_anomaly_iso OR is_anomaly_lstm_user`, sin degradar un nivel ya superior.
-12. Se guarda el snapshot `last_risk_score_hibrido` / `last_nivel_sugerido` /
-    `last_cobertura` / `last_accion_sugerida` (`hybrid_service.py:134-137`) para que
-    `GET /usuarios/{uid}/score` no recalcule.
+13. Se guarda el snapshot `last_risk_score_hibrido` / `last_nivel_sugerido` /
+    `last_cobertura` / `last_accion_sugerida` (`hybrid_service.py:137-140`), más la clave
+    nueva `explicacion` en el `response` (`hybrid_service.py:143-150`), para que
+    `GET /usuarios/{uid}/score` **casi** no tenga que recalcular (ver §3.2: sí recalcula
+    la explicación).
 
 Fuera de `_mutate`: si `closed_day` quedó poblado, `write_closed_day(**closed_day)`
-(`hybrid_service.py:150-151`).
+(`hybrid_service.py:154-155`). `_sin_score_response()` (`hybrid_service.py:50-57`, el
+camino del corte temprano del paso 2) **no** incluye la clave `explicacion`; el default de
+`schemas.py:33` la deja en `None`.
 
 ### 3.2 Flujos de lectura
 
 **Contra Redis (estado vivo):**
 
-- `GET /usuarios/{uid}/score` (`routes.py:38-49`): `load_state(uid)` y devuelve los campos
-  `last_*`. **No recalcula nada.** 404 si `state.last_cobertura is None`.
-- `GET /usuarios` (`routes.py:94-112`): `list_uids()` (SCAN sobre `scoring:*`), ordena en
+- `GET /usuarios/{uid}/score` (`routes.py:49-67`): `load_state(uid)` y devuelve los campos
+  `last_*`. **Ya no es un pass-through puro**: si `last_cobertura != "sin_score"` y
+  `state.iso_day.date is not None` (`routes.py:56`), reconstruye el `feature_dict` del día
+  con `feature_dict_desde()` (`isoforest_service.py:62-66`) y llama
+  `explicar_features()` (`routes.py:57`) para devolver `explicacion`. Esto significa que
+  el endpoint **ahora depende de `get_artifacts()`** — antes no tocaba artefactos — y que
+  la explicación puede describir un día distinto al del score guardado (ver §8). 404 si
+  `state.last_cobertura is None`.
+- `GET /usuarios` (`routes.py:112-130`): `list_uids()` (SCAN sobre `scoring:*`), ordena en
   Python, corta la página, y hace un `GET` por uid de la página. `total` es la cantidad
   total de uids, no la de la página.
-- `GET /config/umbrales` (`routes.py:115-118`): override de Redis, o el JSON de artefactos.
+- `GET /config/umbrales` (`routes.py:133-136`): override de Redis, o el JSON de artefactos.
+- `GET /config/reentrenamiento` (`routes.py:148-150`, nuevo): `get_periodo_reentrenamiento()`
+  lee Redis con fallback al default de 30 días (`config_store.py:60-64`).
 
 **Contra Postgres (historial de días cerrados):**
 
-- `GET /usuarios/historial` (`routes.py:77-91`): `SELECT DISTINCT uid`, con degradación
+- `GET /usuarios/historial` (`routes.py:95-109`): `SELECT DISTINCT uid`, con degradación
   explícita a `postgres_ok=false`.
-- `GET /usuarios/{uid}/historial` (`routes.py:58-74`): filas del uid, `ORDER BY fecha DESC`.
+- `GET /usuarios/{uid}/historial` (`routes.py:76-92`): filas del uid, `ORDER BY fecha DESC`.
 
 **Sin dependencia de estado:**
 
-- `GET /health` (`routes.py:130-156`): booleanos por artefacto + `redis.ping()`.
+- `GET /health` (`routes.py:164-190`): booleanos por artefacto + `redis.ping()`.
 
 ### 3.3 Flujo de escritura de configuración — `PUT /config/umbrales`
 
-`routes.py:121-127` → `set_umbrales(config.as_dict())` → `_validate_umbrales()`
-(`config_store.py:30-44`) → `SET scoring:config:umbrales`. Un `ValueError` de validación se
+`routes.py:139-145` → `set_umbrales(config.as_dict())` → `_validate_umbrales()`
+(`config_store.py:43-57`) → `SET scoring:config:umbrales`. Un `ValueError` de validación se
 traduce a **400**. Como `get_umbrales` se llama dentro de `_mutate` en cada evento
-(`hybrid_service.py:127`), el cambio tiene efecto en el evento siguiente, sin reinicio.
+(`hybrid_service.py:130`), el cambio tiene efecto en el evento siguiente, sin reinicio.
 
 ### 3.4 Flujo de reset — `POST /usuarios/{uid}/reset`
 
-`routes.py:52-55` → `reset_state(uid)` → `DEL scoring:{uid}`. **No toca Postgres ni
+`routes.py:70-73` → `reset_state(uid)` → `DEL scoring:{uid}`. **No toca Postgres ni
 `scoring:config:umbrales`**: el historial de ese uid y los umbrales modificados sobreviven al
 reset. Consecuencia documentada en [DEMO.md](../../DEMO.md).
+
+### 3.5 Flujo de escritura de configuración — `PUT /config/reentrenamiento` (nuevo)
+
+`routes.py:153-161` → `set_periodo_reentrenamiento(config.periodo_dias)` →
+`_validate_periodo_reentrenamiento()` (`config_store.py:72-77`, rango 1..365) →
+`SET scoring:config:reentrenamiento`. Un `ValueError` se traduce a **400**. El body puede
+incluir `reentrenamiento_automatico` y `nota`; ambos se **ignoran silenciosamente** — solo
+`periodo_dias` se persiste, y la respuesta se reconstruye con los defaults del schema
+(`routes.py:161`, `schemas.py:87-91`). **No existe ningún endpoint, scheduler ni background
+task que ejecute un reentrenamiento**; el docstring de la ruta lo declara explícitamente
+(`routes.py:155-156`) y `config_store.py:9-14` explica por qué: no hay pipeline de
+entrenamiento reutilizable en el repositorio, solo notebooks manuales
+(`scripts/Fase4_forest.ipynb`, `scripts/Fase5_autoencoders.ipynb`). Detalle completo en
+[docs/xai_y_reentrenamiento.md](../xai_y_reentrenamiento.md).
 
 ---
 
@@ -200,8 +240,11 @@ reset. Consecuencia documentada en [DEMO.md](../../DEMO.md).
 ### Librerías
 
 `fastapi`, `uvicorn`, `pydantic`, `python-dotenv`, `redis`, `sqlalchemy`, `psycopg2-binary`,
-`joblib`, `numpy`, `tensorflow`/`keras` (vía `_audit_common`), `scikit-learn` (los modelos
-serializados). `api/requirements.txt` además arrastra dependencias del app legacy (§8).
+`joblib`, `numpy`, `pandas`, `scipy`, `requests`, `tensorflow`/`keras` (vía `_audit_common`),
+`scikit-learn` (los modelos serializados). `api/requirements.txt` además arrastra
+dependencias del app legacy (§8). `pandas`/`scipy`/`requests` no se importan directamente
+desde `api/app/scoring/` — llegan arrastradas por `scripts/_score_common.py` y
+`scripts/_audit_common.py` (ver §8, dependencia inversa hacia `scripts/`).
 
 ### Servicios externos
 
@@ -216,7 +259,7 @@ serializados). `api/requirements.txt` además arrastra dependencias del app lega
 | Contraparte | Medio | Detalle |
 |---|---|---|
 | `agent/` | HTTP entrante | Solo `POST /eventos`, con `X-API-Key` = `SCORING_ADMIN_KEY`. La API no inicia ninguna conexión hacia el agente. |
-| `frontend/` | HTTP entrante cross-origin | 6 endpoints de lectura + `PUT /config/umbrales`. CORS controlado por `SCORING_CORS_ORIGINS` (`main.py:63`), default `http://localhost:5173`. |
+| `frontend/` | HTTP entrante cross-origin | 7 endpoints de lectura + `PUT /config/umbrales` + `PUT /config/reentrenamiento` (2 escrituras). CORS controlado por `SCORING_CORS_ORIGINS` (`main.py:63`), default `http://localhost:5173`. |
 | `scripts/` | HTTP entrante **y** import in-process | `simulator.py` habla por HTTP; `run_regression_test.py` y `ensayo_demo_pep.py` importan `app.scoring.main` directamente con `SCORING_FAKE_REDIS=1`. |
 | `scripts/` | Import de módulo | `artifacts.py:22-26` inserta `scripts/` en `sys.path` para importar `_score_common` y `_audit_common`. **La API depende de `scripts/` en runtime**, no solo en desarrollo. |
 
@@ -230,8 +273,9 @@ Cliente singleton de módulo (`get_redis_client`, `redis_state.py:91-100`).
 
 | Clave | Tipo | Escrita por | Contenido |
 |---|---|---|---|
-| `scoring:{uid}` | string con un blob JSON | `save_state` (`redis_state.py:199-200`), `update_state` (`redis_state.py:226`) | El `UserScoringState` completo |
-| `scoring:config:umbrales` | string JSON | `set_umbrales` (`config_store.py:25-27`) | Override global de umbrales |
+| `scoring:{uid}` | string con un blob JSON | `update_state` (`redis_state.py:229`). `save_state` (`redis_state.py:202-203`) existe pero **nunca se llama** (código muerto, ver §8) | El `UserScoringState` completo |
+| `scoring:config:umbrales` | string JSON | `set_umbrales` (`config_store.py:38-40`) | Override global de umbrales |
+| `scoring:config:reentrenamiento` | string JSON | `set_periodo_reentrenamiento` (`config_store.py:69`, nuevo) | `{"periodo_dias": int}` |
 
 **No hay TTL en ninguna clave.** No existe ninguna llamada a `expire`, `setex` ni `ttl` en el
 código. Cada `scoring:{uid}` vive indefinidamente hasta un `POST /reset` explícito.
@@ -249,12 +293,16 @@ Contenido de `UserScoringState` (`redis_state.py:103-155`):
 - `total_events`, `last_day_score`, y el snapshot de respuesta `last_risk_score_hibrido` /
   `last_nivel_sugerido` / `last_cobertura` / `last_accion_sugerida`.
 
-**Concurrencia**: `update_state()` (`redis_state.py:207-233`) hace
+**Concurrencia**: `update_state()` (`redis_state.py:210-236`) hace
 `WATCH key → GET → mutate → MULTI → SET → EXEC`, reintentando hasta 5 veces ante
 `WatchError` y lanzando `RuntimeError` al agotarlas.
 
-**Enumeración**: `list_uids()` (`redis_state.py:165-174`) usa `scan_iter(match="scoring:*")`,
-nunca `KEYS`, y filtra la clave de config vía `CONFIG_KEY_SUFFIX` (`redis_state.py:162`).
+**Enumeración**: `list_uids()` (`redis_state.py:168-177`) usa `scan_iter(match="scoring:*")`,
+nunca `KEYS`, y filtra las claves de config vía **prefijo** `CONFIG_KEY_PREFIX = "config:"`
+(`redis_state.py:165`, `:174`) — antes era `CONFIG_KEY_SUFFIX` con match por nombre exacto;
+el prefijo cubre ahora ambas claves de config (umbrales y reentrenamiento) sin tener que
+listarlas una por una. Efecto secundario: un uid real que empezara con `config:` quedaría
+excluido por error (irrelevante con uids de CLUE-LDS).
 
 **Stand-in en memoria**: con `SCORING_FAKE_REDIS=1`, `get_redis_client()` devuelve
 `_InMemoryRedis` (`redis_state.py:22-49`) con su `_InMemoryPipeline`
@@ -300,10 +348,18 @@ Las cinco primeras se cargan vía `load_dotenv()` (`main.py:17`).
 
 ### Configuración en caliente
 
-**Solo `umbrales`.** `PUT /config/umbrales` persiste en Redis y `get_umbrales()`
-(`config_store.py:19-22`) lo lee en cada evento con fallback al JSON. Reglas de validación
-(`config_store.py:30-44`): exactamente los 4 niveles, `bajo.low == 0.0`, `low < high` en cada
-rango, contigüidad sin huecos ni solapes, y `critico.high >= 100.0`.
+Son **dos**, no una:
+
+1. **Umbrales.** `PUT /config/umbrales` persiste en Redis y `get_umbrales()`
+   (`config_store.py:32-35`) lo lee en cada evento con fallback al JSON. Reglas de
+   validación (`config_store.py:43-57`): exactamente los 4 niveles, `bajo.low == 0.0`,
+   `low < high` en cada rango, contigüidad sin huecos ni solapes, y `critico.high >= 100.0`.
+2. **Periodicidad de reentrenamiento** (nuevo). `PUT /config/reentrenamiento` persiste
+   `periodo_dias` en Redis con default 30 y rango válido 1..365
+   (`config_store.py:26-29`, `:72-77`); `get_periodo_reentrenamiento()`
+   (`config_store.py:60-64`) puede lanzar `KeyError`/`ValueError` sin capturar si la clave
+   existe con un JSON sin `periodo_dias` o no numérico (mismo patrón de fragilidad que
+   `get_umbrales`). **No dispara ningún reentrenamiento** — ver §3.5.
 
 El paso de demo que baja el umbral `alto`, y el hecho de que el reset **no** lo revierte,
 están documentados en [DEMO.md](../../DEMO.md); no se reproducen acá.
@@ -320,13 +376,15 @@ De `models/score_hibrido/config_score_hibrido.json`:
 ```
 
 `w_iso`, `vida_media_dias` y `regla_piso` son deliberadamente fijos
-(`config_store.py:3-6`).
+(`config_store.py:3-7`).
 
 Constantes hardcodeadas en código: `SEQUENCE_LENGTH = 50` (`lstm_service.py:19`),
 `LSTM_USER_PERCENTIL_PISO = 95.0` (`lstm_service.py:20`),
-`SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000` (`hybrid_service.py:26` **y**
+`SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000` (`hybrid_service.py:28` **y**
 `coverage.py:19`), off-hours `hour < 7 or hour > 20` (`features.py:129`),
-`max_retries = 5` de `update_state` (`redis_state.py:210`).
+`max_retries = 5` de `update_state` (`redis_state.py:213`),
+`TOP_N_FEATURES = 3` y `Z_SCORE_MINIMO = 1.0` de la explicabilidad
+(`explainability.py:21-22`, nuevo).
 
 ### Sin flags de CLI
 
@@ -356,15 +414,15 @@ Header `X-API-Key`, comparado con `hmac.compare_digest` (`auth.py:43`, `auth.py:
 - **Fail-open en dos niveles**: sin ninguna key, ambas dependencias retornan sin validar
   (`auth.py:41-42`, `auth.py:51-52`); con solo `SCORING_API_KEY`, las lecturas quedan
   protegidas pero las escrituras no. Es deliberado y está declarado en `auth.py:8-12`.
-- `GET /health` **no tiene ninguna dependencia de auth** (`routes.py:130`).
+- `GET /health` **no tiene ninguna dependencia de auth** (`routes.py:164`).
 
 ### Redis caído
 
 | Endpoint | Comportamiento |
 |---|---|
-| `GET /health` | Captura `redis.exceptions.RedisError` (`routes.py:152-153`) → `redis_ok=false`, `status="degraded"`. |
-| Todos los demás | **Sin protección.** `POST /eventos`, `GET /usuarios`, `GET /usuarios/{uid}/score`, `GET`/`PUT /config/umbrales` llaman a Redis sin `try/except`: un `ConnectionError` se propaga como **500 no manejado**. No existe exception handler global en `create_scoring_app()` (`main.py:56-71`). |
-| `update_state` con 5 reintentos agotados | `RuntimeError` (`redis_state.py:233`) → también 500. |
+| `GET /health` | Captura `redis.exceptions.RedisError` (`routes.py:183-189`) → `redis_ok=false`, `status="degraded"`. |
+| Todos los demás | **Sin protección**, incluidos los dos endpoints nuevos. `POST /eventos`, `GET /usuarios`, `GET /usuarios/{uid}/score`, `GET`/`PUT /config/umbrales` **y** `GET`/`PUT /config/reentrenamiento` (`routes.py:150`, `:158`) llaman a Redis sin `try/except`: un `ConnectionError` se propaga como **500 no manejado**. No existe exception handler global en `create_scoring_app()` (`main.py:56-71`). |
+| `update_state` con 5 reintentos agotados | `RuntimeError` (`redis_state.py:236`) → también 500. |
 
 ### Postgres caído o `SUPABASE_DB_URL` ausente
 
@@ -377,16 +435,25 @@ Header `X-API-Key`, comparado con `hmac.compare_digest` (`auth.py:43`, `auth.py:
 ### Artefactos ausentes o ilegibles
 
 `load_artifacts()` (`main.py:51`) lanza `FileNotFoundError` dentro del lifespan y **la app no
-arranca**. Si por algún motivo se llega a `get_artifacts()` sin haberlos cargado, lanza
-`RuntimeError` (`artifacts.py:94`), que `GET /health` captura (`routes.py:146-147`) pero
-`POST /eventos` no.
+arranca** (precondición no satisfecha hoy, ver cabecera del documento). Si por algún motivo
+se llega a `get_artifacts()` sin haberlos cargado, lanza `RuntimeError` (`artifacts.py:93-94`),
+que `GET /health` captura (`routes.py:180-181`) pero `POST /eventos` no.
+
+**Regresión nueva:** `GET /usuarios/{uid}/score` ahora también llama `get_artifacts()`
+(`routes.py:57`) para la explicación, sin ningún `try/except` — antes de esta feature el
+endpoint no dependía de los artefactos en absoluto.
 
 ### Validación de entrada
 
 - `EventoIn` (`schemas.py:8-17`) valida tipos; un payload mal formado da 422 de FastAPI.
-- `PUT /config/umbrales` mapea `ValueError` → **400** (`routes.py:125-126`).
-- Los límites de paginación se **recortan en vez de rechazarse**: `routes.py:62` (1..365),
-  `routes.py:79` (1..1000), `routes.py:96-97` (limit 1..200, offset ≥ 0).
+  Acepta también `role` e `isLocalIP` opcionales (`schemas.py:16-17`), no usados por el
+  scoring.
+- `PUT /config/umbrales` mapea `ValueError` → **400** (`routes.py:143-144`).
+- `PUT /config/reentrenamiento` mapea `ValueError` → **400** de igual modo
+  (`routes.py:159-160`), pero acepta el body completo de `ReentrenamientoConfig` y descarta
+  en silencio los campos `reentrenamiento_automatico`/`nota` — solo persiste `periodo_dias`.
+- Los límites de paginación se **recortan en vez de rechazarse**: `routes.py:80` (1..365),
+  `routes.py:97` (1..1000), `routes.py:114-115` (limit 1..200, offset ≥ 0).
 - `parse_event_time` (`features.py:37-38`) no está protegido: un `time` no ISO produce
   `ValueError` → 500.
 
@@ -428,20 +495,23 @@ Sin corregir. Ordenadas por relevancia.
    `api/app/scoring/main.py:3` mencionan `api/app/main.py`; ese archivo fue movido a
    `legacy/app/main.py`.
 
-7. **`PUT /config/umbrales` es una escritura de política protegida solo por el tier de
-   dashboard** (`routes.py:121`, `require_api_key`). Esa key la hornea Vite en el bundle del
-   frontend, y `.env.example:40-42` lo admite explícitamente ("no es secreto real"). Como los
-   umbrales determinan cuándo el agente PEP mata procesos (`alto`) y deniega la carpeta
-   (`critico`), cualquiera con acceso a devtools puede cambiar el comportamiento de
-   enforcement del endpoint. Es la superficie de escalación de privilegios más directa del
-   sistema.
+7. **Dos escrituras de política protegidas solo por el tier de dashboard, no una.**
+   `PUT /config/umbrales` (`routes.py:139`, `require_api_key`) y, ahora también,
+   `PUT /config/reentrenamiento` (`routes.py:153`, mismo `require_api_key`). Esa key la
+   hornea Vite en el bundle del frontend, y `.env.example:40-42` lo admite explícitamente
+   ("no es secreto real"). Como los umbrales determinan cuándo el agente PEP mata procesos
+   (`alto`) y deniega la carpeta (`critico`), cualquiera con acceso a devtools puede cambiar
+   el comportamiento de enforcement del endpoint. Es la superficie de escalación de
+   privilegios más directa del sistema; el endpoint de reentrenamiento hoy solo persiste una
+   preferencia sin efecto ejecutable, así que su impacto práctico es menor, pero comparte la
+   misma falla de tier.
 
 8. **El fail-open parcial es más peligroso que el total.** Con `SCORING_API_KEY` seteada y
    `SCORING_ADMIN_KEY` sin setear, la API *parece* protegida (las lecturas piden key) pero
    `POST /eventos` y `POST /usuarios/{uid}/reset` quedan completamente abiertos
    (`auth.py:51-52`). Se avisa, pero solo en una línea de log al arrancar.
 
-9. **`GET /health` es público y expone internals.** `routes.py:130` no tiene dependencia de
+9. **`GET /health` es público y expone internals.** `routes.py:164` no tiene dependencia de
    auth y devuelve el detalle de qué artefactos cargaron más `redis_ok`.
 
 10. **Ninguna clave de Redis tiene TTL.** `scoring:{uid}` crece con una clave por uid, sin
@@ -454,7 +524,7 @@ Sin corregir. Ordenadas por relevancia.
 12. **Degradación de Postgres inconsistente entre endpoints hermanos.**
     `list_historial_uids` re-lanza para que la ruta reporte `postgres_ok=false`
     (`history_store.py:86-88`), mientras `get_historial` devuelve `[]` y enmascara la caída
-    (`history_store.py:119-121`). `HistorialScoresOut` (`schemas.py:61-63`) no tiene campo
+    (`history_store.py:119-121`). `HistorialScoresOut` (`schemas.py:69-71`) no tiene campo
     equivalente a `postgres_ok`.
 
 13. **No hay exception handler global.** `create_scoring_app()` (`main.py:56-71`) no registra
@@ -462,11 +532,12 @@ Sin corregir. Ordenadas por relevancia.
     limpio. La app legacy sí tenía uno (`legacy/app/main.py:84-105`).
 
 14. **Constante duplicada: `SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000`** está definida dos
-    veces, en `hybrid_service.py:26` y en `coverage.py:19`. Deben mantenerse sincronizadas y
-    nada lo verifica. Lo mismo aplica a `NIVEL_ORDEN`, presente en `config_store.py:16`, en
-    `scripts/_score_common.py` y en `agent/enforcement.py:42`; y al literal de la clave de
-    umbrales, en `config_store.py:15` (`"scoring:config:umbrales"`) versus el sufijo
-    `CONFIG_KEY_SUFFIX = "config:umbrales"` de `redis_state.py:162`.
+    veces, en `hybrid_service.py:28` y en `coverage.py:19`. Deben mantenerse sincronizadas y
+    nada lo verifica. Lo mismo aplica a `NIVEL_ORDEN`, presente en `config_store.py:24`, en
+    `scripts/_score_common.py` y en `agent/enforcement.py:42`; y a
+    `PERIODO_REENTRENAMIENTO_MIN_DIAS`/`MAX_DIAS` (`config_store.py:28-29`), que el frontend
+    vuelve a hardcodear en `frontend/src/types/schemas.ts` (ver
+    [arquitectura_frontend.md](arquitectura_frontend.md)).
 
 15. **La columna `cierre_de_dia` nunca se escribe.** Está en el DDL
     (`sql/001_create_historial_scores.sql:19`) pero `write_closed_day`
@@ -497,20 +568,47 @@ Sin corregir. Ordenadas por relevancia.
     (evitar duplicar las fórmulas), pero significa que `scripts/` no es una carpeta auxiliar:
     es una dependencia de producción de la API.
 
-20. **Fragilidad de orden de rutas.** `/usuarios/historial` (`routes.py:77`) se declara
-    *después* de `/usuarios/{uid}/score` (`routes.py:38`) y `/usuarios/{uid}/historial`
-    (`routes.py:58`). Hoy resuelve bien porque tiene un segmento menos, pero agregar una ruta
+20. **Fragilidad de orden de rutas.** `/usuarios/historial` (`routes.py:95`) se declara
+    *después* de `/usuarios/{uid}/score` (`routes.py:49`) y `/usuarios/{uid}/historial`
+    (`routes.py:76`). Hoy resuelve bien porque tiene un segmento menos, pero agregar una ruta
     `/usuarios/{uid}` la sombrearía.
 
-21. **`EventoScoreOut(**result)` sin garantía de forma.** `routes.py:35` desempaqueta el dict
+21. **`EventoScoreOut(**result)` sin garantía de forma.** `routes.py:46` desempaqueta el dict
     que devuelve `process_event`; una discrepancia de claves sería un 500, no un error de
-    validación legible.
+    validación legible. Se agrava con la clave `explicacion`: existe en el branch normal de
+    `_mutate` (`hybrid_service.py:149`) pero no en `_sin_score_response()`
+    (`hybrid_service.py:50-57`) — dos formas de dict distintas para el mismo modelo Pydantic,
+    cubiertas solo porque `explicacion` tiene default `None` (`schemas.py:33`).
 
-22. **Working tree grande y sin commitear.** Los renames `api/app/* → legacy/app/*`, el
-    borrado de `Dockerfile.agent` y la reescritura del compose están *staged pero no
-    commiteados*. Los últimos commits (`inicio DB`, `Comienzo Dashboard`) son anteriores a
-    toda esta reestructuración, así que el HEAD commiteado todavía apunta al `app.main:app`
-    roto.
+22. **Código muerto confirmado: `save_state()` nunca se llama.** Definida en
+    `redis_state.py:202-203`, referenciada solo en el docstring de módulo (`:8`). El único
+    escritor real de `scoring:{uid}` es `update_state` (`redis_state.py:229`).
+
+23. **Doble `scaler_isoforest.transform()` por evento.** `score_isoforest()` transforma el
+    vector en `isoforest_service.py:78` y `explicar_features()` vuelve a transformar el
+    **mismo** `feature_dict` en `explainability.py:40`, sin reutilizar el resultado ya
+    calculado. `docs/xai_y_reentrenamiento.md:38-39` afirma que la explicabilidad no agrega
+    costo de cómputo; en la práctica hay un `transform` redundante por evento.
+
+24. **`GET /usuarios/{uid}/score` puede explicar un día distinto al del score que devuelve.**
+    El snapshot `last_*` (usado para el score) es del último evento procesado
+    (`redis_state.py:150-155`); la explicación se calcula sobre `state.iso_day`
+    (`routes.py:56-58`), el acumulador del día **en curso**. Si el último evento cerró un día
+    y `iso_day` arrancó limpio, la explicación describe el día nuevo mientras el score
+    devuelto sigue siendo el del día cerrado.
+
+25. **`PUT /config/reentrenamiento` acepta campos que ignora.** El body puede traer
+    `reentrenamiento_automatico` y `nota`; solo se persiste `periodo_dias`
+    (`config_store.py:69`), y la respuesta se reconstruye con los defaults del schema
+    (`routes.py:161`), descartando en silencio lo que el cliente envió.
+
+26. **`get_periodo_reentrenamiento()` sin guarda ante Redis corrupto.** Si la clave existe
+    con un JSON sin `periodo_dias` o no numérico, `int(json.loads(raw)["periodo_dias"])`
+    (`config_store.py:64`) lanza `KeyError`/`ValueError` sin capturar → 500. Mismo patrón sin
+    guarda en `get_umbrales` (`config_store.py:34-35`).
+
+27. **`EventoIn` acepta `role` e `isLocalIP`, sin uso documentado.** `schemas.py:16-17`
+    declara ambos campos opcionales; ningún módulo de `api/app/scoring/` los lee.
 
 **No son inconsistencias — son decisiones deliberadas y documentadas:** la separación
 día-cerrado / score provisional en `hybrid_service.py:4-11`; el fail-open de auth

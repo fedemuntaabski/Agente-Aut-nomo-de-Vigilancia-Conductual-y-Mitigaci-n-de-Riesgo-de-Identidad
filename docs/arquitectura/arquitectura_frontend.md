@@ -6,15 +6,24 @@ del proyecto.
 Stack: React 19 + TypeScript + Vite 8 + Tailwind 4, con TanStack Query v5, React Router v7,
 zod v4, recharts v3 y lucide-react. Sin tests.
 
+**Precondición no satisfecha hoy:** `frontend/src/lib/queryConfig.ts` **no existe** — ni en
+disco ni en el historial de git (`git log --all -- 'frontend/src/lib/*'` no devuelve nada) —
+pero 5 hooks lo importan (`useHealth.ts:3`, `useUsersList.ts:3`, `useUserScore.ts:4`,
+`useUserHistorial.ts:3`, `useUsuariosHistorial.ts:3`). **El repo tal como está commiteado no
+compila**: `npm run build` y `npm run dev` fallan con el módulo no encontrado. El archivo
+debió existir solo en la máquina donde se escribió la feature de reentrenamiento y nunca se
+agregó a git. Ver §8.
+
 ---
 
 ## 1. Propósito y responsabilidad
 
 Es la **capa de visualización y configuración**: consume por HTTP los endpoints de lectura
 de la API de scoring y los muestra (listado de usuarios con su nivel de riesgo, detalle por
-usuario con gráfico de evolución, listado de usuarios con historial en Postgres, estado de
-salud del sistema), y expone la única superficie de escritura del dashboard: la edición de
-los umbrales de nivel.
+usuario con gráfico de evolución y explicación XAI, listado de usuarios con historial en
+Postgres, estado de salud del sistema), y expone **dos** superficies de escritura: la
+edición de los umbrales de nivel y la edición de la periodicidad de reentrenamiento (ambas
+en `/umbrales`).
 
 **Qué NO hace (límites explícitos frente a las otras carpetas):**
 
@@ -34,7 +43,7 @@ los umbrales de nivel.
 
 ## 2. Inventario de archivos
 
-Excluidos: `node_modules/`, `dist/`, `frontend/README.md` (ver §8).
+Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md` (ver §8).
 
 ### Arranque y configuración
 
@@ -43,10 +52,15 @@ Excluidos: `node_modules/`, `dist/`, `frontend/README.md` (ver §8).
 | `frontend/index.html` | Shell HTML, título "UEBA Dashboard", monta `/src/main.tsx`. |
 | `frontend/vite.config.ts` | 7 líneas. Solo los plugins `react()` y `tailwindcss()`. **Sin proxy, sin config de server, sin alias de paths.** |
 | `frontend/src/main.tsx` | `createRoot(...).render(<StrictMode><App/></StrictMode>)`. |
-| `frontend/src/App.tsx` | `QueryClient` (`App.tsx:11`, sin opciones por defecto), `Navbar` (`App.tsx:20-50`), y `App` con `BrowserRouter` + 5 rutas (`App.tsx:52-69`). |
+| `frontend/src/App.tsx` | `QueryClient` (`App.tsx:11`, sin opciones por defecto), `Navbar` (`App.tsx:20-50`), y `App` con `BrowserRouter` + 5 rutas (`App.tsx:52-69`). Sin ruta catch-all `*`. |
 | `frontend/src/index.css` | Import de fuentes, `@import "tailwindcss"`, tokens de diseño como custom properties para tema oscuro (`:root`) y claro (`:root[data-theme='light']`), y mapeo a `@theme` de Tailwind. |
-| `frontend/src/lib/queryConfig.ts` | `POLL_INTERVAL_MS = 7000` (`queryConfig.ts:4`), única perilla compartida de polling, con la razón comentada en `queryConfig.ts:1-3`. |
+| ⚠️ `frontend/src/lib/queryConfig.ts` | **No existe** (ver precondición al inicio del documento). Debería exportar `POLL_INTERVAL_MS = 7000`; 5 hooks lo importan igual y el build falla. |
 | `frontend/src/vite-env.d.ts` | Tipa `VITE_API_URL` (obligatoria) y `VITE_SCORING_API_KEY` (opcional). |
+| `frontend/.env.example` | Plantilla de las 2 env vars de Vite + advertencia de que la key queda horneada en el bundle. |
+| `frontend/.oxlintrc.json` | Config de oxlint — plantilla de Vite sin modificar (2 reglas: `react/rules-of-hooks`, `react/only-export-components`). |
+| `frontend/tsconfig.json` / `tsconfig.app.json` / `tsconfig.node.json` | Config de TypeScript. `tsconfig.app.json` **no activa `strict`**. |
+| `frontend/public/favicon.svg` | Ícono del sitio, referenciado en `index.html`. |
+| `frontend/public/icons.svg` | Código muerto: sprite de íconos sociales (Bluesky) de la plantilla de Vite, sin referencias en `src/` (ver §8). |
 
 ### Capa de API — `src/api/` (una función por endpoint, todas validadas con zod)
 
@@ -59,6 +73,7 @@ Excluidos: `node_modules/`, `dist/`, `frontend/README.md` (ver §8).
 | `usuarios.ts` | `getUsuarios({limit, offset})` → `GET /usuarios?limit&offset`. |
 | `usuariosHistorial.ts` | `getUsuariosHistorial()` → `GET /usuarios/historial`. |
 | `umbrales.ts` | `getUmbrales()` y `putUmbrales(config)` → `GET`/`PUT /config/umbrales`. |
+| `reentrenamiento.ts` | **Nuevo.** `getReentrenamiento()` (`:5`) y `putReentrenamiento(periodoDias)` (`:9`) → `GET`/`PUT /config/reentrenamiento`. `putReentrenamiento` manda **solo** `{periodo_dias}`, un body parcial respecto del schema de respuesta (ver §8). |
 
 ### Hooks — `src/hooks/` (todos TanStack Query)
 
@@ -69,16 +84,17 @@ Excluidos: `node_modules/`, `dist/`, `frontend/README.md` (ver §8).
 | `useUserScore.ts` | `useQuery(['userScore', uid])`, polling 7 s, con `retry` custom: **no reintenta ante 404** y corta en 2 intentos (`useUserScore.ts:12-15`). |
 | `useUserHistorial.ts` | `useQuery(['userHistorial', uid])`, polling 7 s. |
 | `useUsuariosHistorial.ts` | `useQuery(['usuariosHistorial'])`, polling 7 s. |
-| `useUmbrales.ts` | El único con escritura: `useQuery(['umbrales'])` **sin polling** + `useMutation` que en `onSuccess` escribe la respuesta directo en la caché (`useUmbrales.ts:9`). Devuelve `{ ...query, save }`. |
+| `useUmbrales.ts` | `useQuery(['umbrales'])` **sin polling** + `useMutation` que en `onSuccess` escribe la respuesta directo en la caché (`useUmbrales.ts:9`). Devuelve `{ ...query, save }`. |
+| `useReentrenamiento.ts` | **Nuevo.** Calco exacto de `useUmbrales.ts` para `['reentrenamiento']`: sin polling, `useMutation` con `setQueryData` en `onSuccess`. Devuelve `{ ...query, save }`. |
 
 ### Páginas — `src/pages/`
 
 | Archivo | Qué hace |
 |---|---|
 | `UsersListPage.tsx` | Vista principal (`/`). Tabla de uids con nivel, cobertura y última actividad; filtro por nivel y ordenamiento, ambos del lado del cliente (`UsersListPage.tsx:26-34`). |
-| `UserDetailPage.tsx` | Detalle de un uid (`/usuarios/:uid`): tarjeta de score + gráfico de evolución. |
+| `UserDetailPage.tsx` | Detalle de un uid (`/usuarios/:uid`): tarjeta de score + explicación XAI + gráfico de evolución. |
 | `HistorialUsuariosPage.tsx` | Pestaña "Con historial" (`/historial`): uids con historial cerrado en Postgres. |
-| `ThresholdsConfigPage.tsx` | Configuración de umbrales (`/umbrales`). Envuelve `ThresholdsForm`. |
+| `ThresholdsConfigPage.tsx` | Configuración de umbrales (`/umbrales`). Envuelve `ThresholdsForm` **y**, en una sección separada, `RetrainingPeriodForm` (`:25-44`) con un triaje de estados propio, distinto al del resto de la página (ver §7). |
 | `SystemHealthPage.tsx` | Estado del sistema (`/salud`): status global, artefactos, Redis. |
 
 ### Componentes — `src/components/`
@@ -87,10 +103,11 @@ Excluidos: `node_modules/`, `dist/`, `frontend/README.md` (ver §8).
 |---|---|
 | `RiskBadge.tsx` | Pastilla de nivel con estilo, etiqueta e ícono; `null` → "Sin datos" (`RiskBadge.tsx:27-28`). |
 | `CoverageBadge.tsx` | Pastilla de cobertura completa/parcial/sin_score. |
-| `UserScoreCard.tsx` | Tarjeta con el score numérico grande, badges y `accion_sugerida`. |
+| `UserScoreCard.tsx` | Tarjeta con el score numérico grande, badges y `accion_sugerida`, más un bloque XAI "Por qué: …" cuando `explicacion` no está vacía (`UserScoreCard.tsx:14-21`, `:46-50`). |
 | `RiskTimeline.tsx` | `LineChart` de recharts, eje Y fijo en `[0, 100]` (`RiskTimeline.tsx:12`), colores por CSS custom properties. |
 | `ThresholdsForm.tsx` | Estado local + validación zod previa + submit (`ThresholdsForm.tsx:35-52`); `handleRangeChange` propaga los límites a los niveles vecinos para mantener contigüidad (`ThresholdsForm.tsx:16-33`). |
 | `ThresholdRangeEditor.tsx` | Una fila de rango `[low, high)`, con `lowDisabled` para `bajo`. |
+| `RetrainingPeriodForm.tsx` | **Nuevo.** Input numérico + validación de rango **manual** (`:16-22`, sin zod, único formulario del proyecto así) + estados idle/saving/success/error. |
 | `LoadingState.tsx` | Spinner + etiqueta. |
 | `ErrorState.tsx` | Mensaje de error + botón "Reintentar". |
 | `HealthArtifactList.tsx` | Lista OK/FALLA a partir del dict `detalle` de `/health`. |
@@ -100,8 +117,8 @@ Excluidos: `node_modules/`, `dist/`, `frontend/README.md` (ver §8).
 
 | Archivo | Qué hace |
 |---|---|
-| `schemas.ts` | Todos los schemas zod, `NIVEL_ORDEN` (`schemas.ts:54`) y `UmbralesConfigWithRulesSchema` (`schemas.ts:66-91`), que replica `_validate_umbrales` del backend. |
-| `index.ts` | Reexporta los tipos vía `z.infer<>` + dos uniones escritas a mano: `Nivel` y `Cobertura` (`index.ts:14-15`). |
+| `schemas.ts` | Todos los schemas zod, incluidos `FeatureContribucionSchema` (`:6-10`) y `ReentrenamientoConfigSchema` (`:100-104`, nuevos), `NIVEL_ORDEN` (`schemas.ts:61`), `UmbralesConfigWithRulesSchema` (`schemas.ts:73-98`, replica `_validate_umbrales` del backend) y las constantes duplicadas `PERIODO_REENTRENAMIENTO_MIN_DIAS`/`MAX_DIAS` (`:106-107`, ver §8). |
+| `index.ts` | Reexporta los tipos vía `z.infer<>` (incluidos `FeatureContribucion` y `ReentrenamientoConfig`, nuevos) + dos uniones escritas a mano: `Nivel` y `Cobertura` (`index.ts:16-17`). |
 
 ---
 
@@ -151,14 +168,17 @@ La página filtra por nivel y ordena `critico → alto → medio → bajo → si
 
 Dos queries en paralelo (`UserDetailPage.tsx:12-13`):
 
-- `useUserScore(uid)` → `GET /usuarios/{uid}/score` (Redis, snapshot vivo). 404 si el uid
-  nunca tuvo eventos; el hook no reintenta ante 404.
+- `useUserScore(uid)` → `GET /usuarios/{uid}/score` (Redis, snapshot vivo, ahora incluye
+  `explicacion`). 404 si el uid nunca tuvo eventos; el hook no reintenta ante 404.
 - `useUserHistorial(uid)` → `GET /usuarios/{uid}/historial` (Postgres, días cerrados).
+
+`UserScoreCard` recibe `explicacion={data.explicacion}` (`UserDetailPage.tsx:44`, nuevo) y
+renderiza el bloque XAI "Por qué: …" cuando la lista no está vacía.
 
 El gráfico se arma en `UserDetailPage.tsx:18-28`: filtra los puntos con score `null`, invierte
 el orden (el backend devuelve más reciente primero) y, **si no hay historial**, cae a un único
 punto sintético etiquetado `"Actual"` con el score vivo. El texto de
-`UserDetailPage.tsx:48-51` explica que el punto de hoy es provisional.
+`UserDetailPage.tsx:49-52` explica que el punto de hoy es provisional.
 
 Solo el estado de la query de *score* controla loading y error (`UserDetailPage.tsx:15-16`).
 
@@ -177,13 +197,11 @@ isError          → ErrorState(mensaje de transporte)
 ```
 
 La tabla tiene una sola columna (uid) porque `UsuarioHistorialItemSchema`
-(`schemas.ts:29-31`) solo trae `uid`, replicando `UsuarioHistorialItem` del backend. El texto
+(`schemas.ts:36-38`) solo trae `uid`, replicando `UsuarioHistorialItem` del backend. El texto
 de `HistorialUsuariosPage.tsx:28-31` explica por qué esta lista puede diferir del listado
 operacional: un uid reseteado en Redis conserva su historial en Postgres.
 
-### 3.4 Escritura — `/umbrales`
-
-Único flujo de escritura del dashboard:
+### 3.4 Escritura de umbrales — `/umbrales`
 
 ```
 ThresholdsConfigPage (useUmbrales → GET /config/umbrales)
@@ -195,14 +213,35 @@ ThresholdsConfigPage (useUmbrales → GET /config/umbrales)
 
 `handleRangeChange` (`ThresholdsForm.tsx:16-33`) propaga el límite modificado al nivel vecino
 para no dejar huecos; `bajo.low` está bloqueado (`ThresholdsForm.tsx:63`). La validación
-cliente (`schemas.ts:66-91`) replica las cuatro reglas del backend: empezar en 0, `low < high`,
+cliente (`schemas.ts:73-98`) replica las cuatro reglas del backend: empezar en 0, `low < high`,
 contigüidad, y `critico.high >= 100`. La API revalida y devuelve 400 si falla.
+`save.isError`/`save.error` de la mutación nunca se leen en `ThresholdsConfigPage.tsx:20-22`
+(el único camino de error cableado es el `catch` dentro de `ThresholdsForm`, ver §8).
 
 ### 3.5 Estado del sistema — `/salud`
 
 `useHealth()` → `GET /health` (endpoint sin auth en el backend), repoll cada 7 s. Muestra
 `status` (`healthy`/`degraded`), `artefactos_cargados`, `redis_ok`, y la lista de artefactos
 del dict `detalle` (`SystemHealthPage.tsx:46`).
+
+### 3.6 Escritura de reentrenamiento — `/umbrales` (nuevo)
+
+Segunda sección de la misma página, independiente del formulario de umbrales:
+
+```
+ThresholdsConfigPage (useReentrenamiento → GET /config/reentrenamiento)
+  → RetrainingPeriodForm (estado local, validación manual de rango, sin zod)
+  → onSave → reentrenamiento.save.mutateAsync(periodoDias) → PUT /config/reentrenamiento
+  → onSuccess: queryClient.setQueryData(['reentrenamiento'], data)
+```
+
+`putReentrenamiento` (`api/reentrenamiento.ts:9-10`) manda **solo** `{periodo_dias}`, un body
+parcial respecto de `ReentrenamientoConfigSchema` (que exige también
+`reentrenamiento_automatico` y `nota`); funciona porque el modelo Pydantic del backend tiene
+defaults para esos dos campos. `RetrainingPeriodForm.tsx:16-22` valida el rango a mano
+(`< MIN || > MAX`), no con zod — el único formulario del proyecto que no pasa por
+`safeParse`. El triaje de carga/error de esta sección (`ThresholdsConfigPage.tsx:27`,
+`:38-43`) no sigue el patrón `LoadingState`/`ErrorState` del resto de la app (ver §7).
 
 ---
 
@@ -240,14 +279,14 @@ URLs base hardcodeadas fuera de `.env`: `docker_config/docker-compose.yml:45`.
 
 | Contraparte | Medio | Detalle |
 |---|---|---|
-| `api/app/scoring/` | HTTP saliente | 6 lecturas + 1 escritura (ver §3). Requiere que la API tenga `SCORING_CORS_ORIGINS` incluyendo el origen del dashboard. |
+| `api/app/scoring/` | HTTP saliente | 7 lecturas + 2 escrituras (ver §3). Requiere que la API tenga `SCORING_CORS_ORIGINS` incluyendo el origen del dashboard. |
 | `agent/` | **Ninguno directo** | Influencia indirecta: `PUT /config/umbrales` cambia los umbrales que determinan el `nivel_sugerido` que dispara el enforcement en el agente. |
 | `scripts/` | **Ninguno** | |
 
 ### Endpoints de la API que el dashboard nunca llama
 
-`POST /eventos` y `POST /usuarios/{uid}/reset` (`api/app/scoring/routes.py:31`,
-`api/app/scoring/routes.py:52`), ambos del tier admin.
+`POST /eventos` y `POST /usuarios/{uid}/reset` (`api/app/scoring/routes.py:42`,
+`api/app/scoring/routes.py:70`), ambos del tier admin.
 
 ---
 
@@ -255,9 +294,10 @@ URLs base hardcodeadas fuera de `.env`: `docker_config/docker-compose.yml:45`.
 
 | Estado | Dónde | Vida |
 |---|---|---|
-| Caché de queries (`usuarios`, `userScore`, `userHistorial`, `usuariosHistorial`, `umbrales`, `health`) | Memoria del navegador, `QueryClient` de `App.tsx:11` | Hasta recargar la página. `staleTime = 7000` en todas las queries con polling; `useUmbrales` no define `staleTime`. |
+| Caché de queries (`usuarios`, `userScore`, `userHistorial`, `usuariosHistorial`, `umbrales`, `reentrenamiento`, `health`) | Memoria del navegador, `QueryClient` de `App.tsx:11` | Hasta recargar la página. `staleTime = 7000` en las queries con polling; `useUmbrales` **y** `useReentrenamiento` (nuevo) no definen `staleTime` ni `refetchInterval`. |
 | `filtro` de nivel | `useState` en `UsersListPage.tsx:23` | Hasta desmontar la página. Se pierde al navegar. |
-| `umbrales`, `errors`, `status` del formulario | `useState` en `ThresholdsForm.tsx:12-14` | Hasta desmontar. |
+| `umbrales`, `errors`, `status` del formulario | `useState` en `ThresholdsForm.tsx:12-14` | Hasta desmontar. `initial` se congela en el primer render: un refetch posterior de la query no lo actualiza (ver §8). |
+| `periodoDias`, `error`, `status` del formulario de reentrenamiento | `useState` en `RetrainingPeriodForm.tsx:10-12` | Hasta desmontar. Mismo problema de `initial` congelado. |
 | Preferencia de tema | `localStorage["ueba-theme"]` (`ThemeToggle.tsx:5`, `ThemeToggle.tsx:17`) | **Permanente**, hasta que se limpie el storage del navegador. |
 | Atributo `data-theme` del `<html>` | DOM (`ThemeToggle.tsx:16`) | Por sesión de página. |
 
@@ -265,7 +305,8 @@ URLs base hardcodeadas fuera de `.env`: `docker_config/docker-compose.yml:45`.
 vive en Redis o Postgres, del lado de la API. El `QueryClient` se construye a nivel de módulo
 (`App.tsx:11`), así que su caché es única para toda la app y sobrevive a los cambios de ruta.
 
-`dist/` existe como build estático, pero está desactualizado (ver §8).
+`frontend/dist/` **ya no existe** en el working tree (ver §8: la observación anterior sobre
+un build viejo quedó obsoleta).
 
 ---
 
@@ -279,18 +320,21 @@ vive en Redis o Postgres, del lado de la API. El `QueryClient` se construye a ni
 
 | Valor | Dónde | Default |
 |---|---|---|
-| Intervalo de polling | `lib/queryConfig.ts:4` | `7000` ms, compartido por 5 de las 6 queries |
+| Intervalo de polling | `lib/queryConfig.ts:4` (archivo ausente, ver §8) | `7000` ms, compartido por 5 de las 7 queries |
 | Tamaño de página del listado | `UsersListPage.tsx:24` | `{limit: 100, offset: 0}`, hardcodeado |
 | Tema inicial | `ThemeToggle.tsx:9` | `'dark'` si no hay nada en `localStorage` |
 | Dominio del eje Y del gráfico | `RiskTimeline.tsx:12` | `[0, 100]` |
-| Orden y pesos de niveles | `schemas.ts:54`, `UsersListPage.tsx:11` | `bajo, medio, alto, critico` |
+| Orden y pesos de niveles | `schemas.ts:61`, `UsersListPage.tsx:11` | `bajo, medio, alto, critico` |
+| Rango válido de periodicidad de reentrenamiento | `schemas.ts:106-107` (nuevo) | `1..365` días — duplica `PERIODO_REENTRENAMIENTO_MIN_DIAS`/`MAX_DIAS` de `config_store.py` del backend |
 
 ### Configuración en caliente desde la UI
 
-**Solo los umbrales de nivel**, vía `/umbrales` → `PUT /config/umbrales`. Es la única
-superficie de escritura de todo el dashboard. Su efecto sobre el enforcement del agente y el
-hecho de que el reset de un uid **no** los revierte están cubiertos en
-[DEMO.md](../../DEMO.md).
+**Dos**, no una: los umbrales de nivel (`/umbrales` → `PUT /config/umbrales`) y la
+periodicidad de reentrenamiento (`/umbrales` → `PUT /config/reentrenamiento`, nuevo). El
+efecto de los umbrales sobre el enforcement del agente y el hecho de que el reset de un uid
+**no** los revierte están cubiertos en [DEMO.md](../../DEMO.md). La periodicidad de
+reentrenamiento no tiene efecto ejecutable — ver §3.6 y
+[docs/xai_y_reentrenamiento.md](../xai_y_reentrenamiento.md).
 
 ### Sin flags de CLI
 
@@ -322,11 +366,18 @@ if (isError)   return <ErrorState message={(error as Error).message} onRetry={re
 ```
 
 (`UsersListPage.tsx:36-37`, `UserDetailPage.tsx:15-16`, `HistorialUsuariosPage.tsx:9-10`,
-`ThresholdsConfigPage.tsx:9-10`, `SystemHealthPage.tsx:10-11`.)
+`ThresholdsConfigPage.tsx:12-13`, `SystemHealthPage.tsx:10-11`.)
 
 Como el chequeo de `isError` ocurre **antes** de renderizar contenido, un fallo de refetch en
 segundo plano reemplaza la tabla ya visible por la tarjeta de error: no se sigue mostrando el
 último dato conocido.
+
+**La sección de reentrenamiento en `/umbrales` no sigue este patrón.**
+`ThresholdsConfigPage.tsx:27-43` usa un triaje ad-hoc: `reentrenamiento.data ? … : …`, sin
+pasar por `LoadingState`/`ErrorState`. El estado de carga es el literal
+`'Cargando periodicidad...'` (`:41`) y el de error es `(reentrenamiento.error as Error).message`
+en texto plano (`:40`), **sin botón "Reintentar"** — a diferencia de las cinco páginas de
+arriba y de la sección de umbrales en la misma página.
 
 ### Por tipo de falla
 
@@ -341,7 +392,11 @@ segundo plano reemplaza la tabla ya visible por la tarjeta de error: no se sigue
 | Postgres caído en el detalle de usuario | **Silencioso**: `UserDetailPage.tsx:18` usa `historial.data?.items ?? []`, así que el gráfico cae al punto único "Actual" sin ningún aviso. |
 | Fallo al guardar umbrales | `ThresholdsForm.tsx:48-51` captura la rechazo de `onSave` y lo muestra en la lista de errores del formulario. |
 | Validación de umbrales inválida antes de enviar | `safeParse` (`ThresholdsForm.tsx:37-42`) muestra los mensajes sin llegar a la API. |
+| Fallo al cargar periodicidad de reentrenamiento | Texto plano sin `ErrorState` ni "Reintentar" (`ThresholdsConfigPage.tsx:38-43`, ver arriba). |
+| Fallo al guardar periodicidad de reentrenamiento | `RetrainingPeriodForm.tsx:28-31` captura el rechazo y lo muestra en un párrafo de error del formulario. |
+| Validación de periodicidad inválida antes de enviar | Comparación manual `< MIN \|\| > MAX` (`RetrainingPeriodForm.tsx:16-22`), no zod. |
 | `VITE_API_URL` sin definir | No hay guarda: las URLs quedan como `"undefined/health"` y todas las queries fallan con error de red. |
+| `frontend/src/lib/queryConfig.ts` ausente | El repo commiteado no compila ni levanta el dev server (ver precondición al inicio del documento). |
 
 Botón **Reintentar** en `ErrorState.tsx:9-17`, cableado a `refetch` de la query
 correspondiente.
@@ -356,13 +411,13 @@ Sin corregir.
    `oxlint-tsgolint`; no menciona el dashboard UEBA, ni las variables de entorno, ni la API
    que necesita. La documentación real de setup del frontend está en `README.md:53-67`.
 
-2. **Duplicación entre `types/index.ts` y `types/schemas.ts`.** `index.ts:14-15` escribe a
+2. **Duplicación entre `types/index.ts` y `types/schemas.ts`.** `index.ts:16-17` escribe a
    mano `Nivel` y `Cobertura` como uniones de literales, mientras `schemas.ts:3-4` ya define
    `NivelSchema` y `CoberturaSchema`, cuyo `z.infer` es idéntico. Dos fuentes de verdad que
    hay que editar juntas.
 
-3. **Tipos exportados sin ningún consumidor.** `UsuarioResumen` (`index.ts:18`),
-   `UsuarioHistorialItem` (`index.ts:20`) y `HistorialScoreItem` (`index.ts:22`) no se
+3. **Tipos exportados sin ningún consumidor.** `UsuarioResumen` (`index.ts:21`),
+   `UsuarioHistorialItem` (`index.ts:23`) y `HistorialScoreItem` (`index.ts:25`) no se
    importan en ningún lado. `RiskTimelinePoint` (`RiskTimeline.tsx:3`) se exporta pero solo se
    usa dentro de su propio archivo.
 
@@ -370,7 +425,7 @@ Sin corregir.
    `{limit: 100, offset: 0}` sin controles de siguiente/anterior, pero
    `UsersListPage.tsx:43` muestra `data.total`, que es el total real de uids en Redis. Con más
    de 100 usuarios el encabezado y la tabla se contradicen en silencio. La API admite hasta
-   200 (`api/app/scoring/routes.py:96`).
+   200 (`api/app/scoring/routes.py:114`).
 
 5. **Los errores del historial se tragan en el detalle de usuario.**
    `UserDetailPage.tsx:15-16` condiciona el render solo al estado de la query de *score*;
@@ -379,7 +434,7 @@ Sin corregir.
    `/historial`.
 
 6. **Los parámetros `desde` / `hasta` / `limit` de `/usuarios/{uid}/historial` nunca se
-   usan.** La API los acepta (`api/app/scoring/routes.py:58-60`) pero `historial.ts:6` no
+   usan.** La API los acepta (`api/app/scoring/routes.py:77-80`) pero `historial.ts:6` no
    manda ninguno, así que el gráfico es siempre el default de 90 días y no hay selector de
    rango en la UI.
 
@@ -393,32 +448,39 @@ Sin corregir.
    datos solo cambian al cerrar un día. Cada pestaña abierta mantiene un loop de consultas a
    Supabase cada 7 segundos.
 
-9. **El estado de error de la mutación nunca llega a la página.**
-   `ThresholdsConfigPage.tsx:17-19` hace `await save.mutateAsync(config)`; el rechazo lo
+9. **El estado de error de la mutación de umbrales nunca llega a la página.**
+   `ThresholdsConfigPage.tsx:20-22` hace `await save.mutateAsync(config)`; el rechazo lo
    captura `ThresholdsForm.tsx:48-51`. Funciona, pero `save.isError` y `save.error` quedan sin
-   usar: hay dos caminos de error posibles y solo uno está cableado.
+   usar: hay dos caminos de error posibles y solo uno está cableado. **El mismo patrón se
+   repite en la mutación de reentrenamiento**: `reentrenamiento.save.isError`/`.error`
+   tampoco se leen (`ThresholdsConfigPage.tsx:31-33` vs. `RetrainingPeriodForm.tsx:28-31`).
 
-10. **`frontend/dist/` es un build viejo sin trackear**, anterior a
-    `HistorialUsuariosPage.tsx`. Servir ese `dist/` daría un dashboard sin la pestaña
-    "Con historial".
+10. ~~`frontend/dist/` es un build viejo sin trackear~~ — **obsoleta**: `frontend/dist/` ya
+    no existe en el working tree.
 
-11. **El feature `/historial` está sin commitear.** `HistorialUsuariosPage.tsx`,
-    `useUsuariosHistorial.ts` y `usuariosHistorial.ts` figuran como untracked, mientras
-    `App.tsx`, `types/index.ts` y `types/schemas.ts` están modificados sin stagear.
+11. ~~El feature `/historial` está sin commitear~~ — **obsoleta**: todo el árbol está
+    commiteado (`git status --porcelain` vacío, HEAD `c2d3ed3`). `HistorialUsuariosPage.tsx`,
+    `useUsuariosHistorial.ts` y `usuariosHistorial.ts` están trackeados normalmente.
 
-12. **`PUT /config/umbrales` solo exige el tier de lectura.** `api/app/scoring/routes.py:121`
-    usa `require_api_key`, y esa key la hornea Vite en el bundle. Cualquiera con devtools
-    puede reescribir los umbrales globales que gobiernan el enforcement del agente.
-    Detallado en [arquitectura_api.md](arquitectura_api.md).
+12. **Dos escrituras de política protegidas solo por el tier de lectura, no una.**
+    `PUT /config/umbrales` (`api/app/scoring/routes.py:139`) y, ahora también,
+    `PUT /config/reentrenamiento` (`api/app/scoring/routes.py:153`) usan `require_api_key`,
+    y esa key la hornea Vite en el bundle. Cualquiera con devtools puede reescribir los
+    umbrales globales que gobiernan el enforcement del agente (el reentrenamiento hoy no
+    tiene efecto ejecutable, pero comparte la misma falla de tier). Detallado en
+    [arquitectura_api.md](arquitectura_api.md).
 
 13. **El servicio `frontend` de Docker no pasa `VITE_SCORING_API_KEY`**
     (`docker_config/docker-compose.yml:44-45`): contra una API con `SCORING_API_KEY` seteada,
     todas las queries darían 401. Además apunta a `http://localhost:8001`, que el servicio
-    `api` del mismo compose no publica (mapea `8000:8000`).
+    `api` del mismo compose no publica (mapea `8000:8000`). Y con
+    `src/lib/queryConfig.ts` ausente (hallazgo 18), este contenedor ni siquiera levanta el
+    dev server correctamente.
 
 14. **`README.md:13` describe el frontend como dashboard de "Risk Visualization and alert
     management"**; no existe ninguna UI de gestión de alertas — ni acuse, ni asignación, ni
-    cierre. Lo único accionable es la edición de umbrales.
+    cierre. Lo único accionable es la edición de umbrales y, ahora, de la periodicidad de
+    reentrenamiento.
 
 15. **Sin tests y sin runner de tests.** No hay Vitest, Jest ni Testing Library en
     `package.json`, ni ningún archivo `.test.tsx` en `src/`.
@@ -427,3 +489,46 @@ Sin corregir.
     que indexe `STYLES` en `CoverageBadge.tsx:17`) deja la pantalla en blanco sin fallback.
 
 17. **No hay marcadores `TODO` / `FIXME` / `HACK` en `frontend/src`.**
+
+18. 🔴 **`frontend/src/lib/queryConfig.ts` no existe, ni en disco ni en git, pero 5 hooks lo
+    importan.** `useHealth.ts:3`, `useUsersList.ts:3`, `useUserScore.ts:4`,
+    `useUserHistorial.ts:3`, `useUsuariosHistorial.ts:3`. El repo tal como está commiteado
+    **no compila** (`npm run build`) ni levanta el dev server (`npm run dev`). Contradice
+    `docs/xai_y_reentrenamiento.md:270`, que afirma que el build compila sin errores de
+    tipos. Es el hallazgo de mayor prioridad de este documento.
+
+19. **`putReentrenamiento` manda un body parcial contra un schema de respuesta que exige
+    tres campos.** `api/reentrenamiento.ts:10` solo envía `{periodo_dias}`, mientras
+    `ReentrenamientoConfigSchema` (`schemas.ts:100-104`) requiere también
+    `reentrenamiento_automatico` y `nota`. Funciona únicamente porque el modelo Pydantic del
+    backend (`api/app/scoring/schemas.py:84-91`) tiene defaults para esos dos campos — un
+    acoplamiento implícito no documentado en ningún lado.
+
+20. **`initial` se congela en ambos formularios de configuración.** `useState(initial)` en
+    `ThresholdsForm.tsx:12` y `RetrainingPeriodForm.tsx:10` toma el valor de la query en el
+    primer render; un refetch posterior (p. ej. tras que otra pestaña cambie el valor) no
+    actualiza el formulario ya montado.
+
+21. **Constantes de periodicidad de reentrenamiento duplicadas con el backend.**
+    `PERIODO_REENTRENAMIENTO_MIN_DIAS`/`MAX_DIAS` (`schemas.ts:106-107`) repiten a mano los
+    valores de `config_store.py` del backend; nada verifica que se mantengan sincronizados,
+    igual que `NIVEL_ORDEN` (obs. 14 de [arquitectura_api.md](arquitectura_api.md)).
+
+22. **Triaje de carga/error inconsistente dentro de la misma página.** La sección de
+    umbrales de `/umbrales` sigue el patrón `LoadingState`/`ErrorState` del resto de la app;
+    la sección de reentrenamiento, agregada en el mismo commit, usa un triaje ad-hoc sin
+    botón "Reintentar" (`ThresholdsConfigPage.tsx:27`, `:38-43`, ver §7).
+
+23. **`RetrainingPeriodForm` es el único formulario que no valida con zod.** Compara a mano
+    contra `PERIODO_REENTRENAMIENTO_MIN_DIAS`/`MAX_DIAS` (`RetrainingPeriodForm.tsx:16-22`),
+    mientras `ThresholdsForm` usa `UmbralesConfigWithRulesSchema.safeParse`
+    (`ThresholdsForm.tsx:37`).
+
+24. **Sin ruta catch-all `*`.** `App.tsx:58-64` declara solo las 5 rutas conocidas; una URL
+    desconocida renderiza el `Navbar` con un `<main>` vacío en vez de un 404 propio.
+
+25. **`strict` de TypeScript no está activado.** `frontend/tsconfig.app.json` no incluye
+    `"strict": true`.
+
+26. **`frontend/public/icons.svg` es código muerto.** Sprite de íconos sociales (Bluesky) de
+    la plantilla de Vite, sin ninguna referencia en `src/` ni en `index.html`.

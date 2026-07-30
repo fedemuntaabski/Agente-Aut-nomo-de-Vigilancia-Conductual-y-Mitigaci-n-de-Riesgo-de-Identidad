@@ -3,15 +3,31 @@
 Relevamiento del código tal como está hoy. Documento de análisis, no documentación oficial
 del proyecto.
 
+**Precondición no satisfecha hoy.** En un clon limpio de este repo (working tree limpio,
+HEAD `c2d3ed3`) **no existen** `reports/`, `models/`, `scripts/models/`, `data/processed/`,
+`data/feature/` ni `data/clue.json` — todos gitignoreados. `data/` contiene un único
+archivo: `user_profile_entropy.csv`. Consecuencia: **ningún script de la cadena de datos
+corre** (`extract_user_events.py` → `export_train_references.py` →
+`run_regression_test.py`/`simulator.py`), y la ausencia de `scripts/models/` es además lo
+que impide arrancar la API (`_audit_common.py:13`, `api/app/scoring/artifacts.py:29`; ver
+[arquitectura_api.md](arquitectura_api.md)). Cada sección de abajo describe el código *tal
+como está escrito*, no como corre hoy en un checkout nuevo — se marca puntualmente dónde
+pega esta ausencia.
+
+**Los 12 generadores de informe Word que describía una versión anterior de este documento
+ya no existen.** Fueron borrados en el commit `74a2454` ("inicio de DB") y quedaron
+excluidos explícitamente por `.gitignore:142-143` (`# Generadores de informes .docx (no
+aportan valor al sistema)` / `scripts/generar_word_*.py`). No se documentan como código
+activo; ver la nota histórica en §8.
+
 ---
 
 ## 1. Propósito y responsabilidad
 
 `scripts/` es la carpeta de **herramientas de línea de comandos**: escenario de riesgo para la
 demo en vivo, ensayo del guion sin tocar la máquina, replay de historiales reales contra la
-API, test de regresión obligatorio, extracción de datos del dataset crudo, exportación de
-artefactos de referencia y generadores de informes Word. Además contiene los notebooks de las
-Fases 1-6 y las auditorías.
+API, test de regresión obligatorio, extracción de datos del dataset crudo y exportación de
+artefactos de referencia. Además contiene los notebooks de las Fases 1-6 y las auditorías.
 
 **Particularidad estructural:** `scripts/` **no es solo una carpeta auxiliar**. Los módulos
 `_score_common.py` y `_audit_common.py` son dependencias de **runtime de la API**:
@@ -32,8 +48,10 @@ Fases 1-6 y las auditorías.
 
 ## 2. Inventario de archivos
 
-Excluidos: `scripts/__pycache__/`, `scripts/models/` (artefactos binarios) y los 12 notebooks
-`.ipynb` (`Fase1`-`Fase6`, `Auditoria1`-`Auditoria6`).
+Excluidos: `scripts/__pycache__/` (ya no existe, ver §8) y los 12 notebooks `.ipynb`
+(`Fase1`-`Fase6`, `Auditoria1`-`Auditoria6`). `scripts/models/` no se excluye por ser
+binario: directamente **no existe** en el working tree (gitignoreado, ver precondición al
+inicio del documento).
 
 ### Demo y ensayo
 
@@ -60,8 +78,8 @@ Excluidos: `scripts/__pycache__/`, `scripts/models/` (artefactos binarios) y los
 
 | Archivo | Qué hace |
 |---|---|
-| `_score_common.py` | Matemática del score híbrido: `to_risk_percentile` (`_score_common.py:31`), las tres funciones de combinación (`_score_common.py:41-52`), `apply_temporal_decay` (`_score_common.py:55`), `assign_nivel` (`_score_common.py:78`), `assign_nivel_con_piso` (`_score_common.py:85`), `DEFAULT_THRESHOLDS` (`_score_common.py:21`) y `NIVEL_ORDEN` (`_score_common.py:28`). **Importado por la API.** |
-| `_audit_common.py` | Recarga read-only del pipeline LSTM de Fase 5: `load_autoencoder` (`_audit_common.py:44`), `build_get_target` (`_audit_common.py:48`), `reconstruction_error` (`_audit_common.py:60`), `load_lstm_split_arrays` (`_audit_common.py:16`). **Importado por la API.** |
+| `_score_common.py` | Matemática del score híbrido: `to_risk_percentile` (`_score_common.py:31`), `combine_weighted_average` (`:41-42`, la única de las tres funciones de combinación que la API usa — `combine_max`/`combine_noisy_or`, `:45-52`, son código muerto respecto de la API, ver §8), `apply_temporal_decay` (`:55`), `assign_nivel` (`:78`), `assign_nivel_con_piso` (`:85`), `DEFAULT_THRESHOLDS` (`:21`) y `NIVEL_ORDEN` (`:28`). **Importado por la API.** |
+| `_audit_common.py` | Recarga read-only del pipeline LSTM de Fase 5: `load_autoencoder` (`_audit_common.py:44`), `build_get_target` (`_audit_common.py:48`) y `reconstruction_error` (`_audit_common.py:60`), **importadas por la API**; `load_lstm_split_arrays` (`_audit_common.py:16`) solo la usan los notebooks de auditoría (código muerto respecto de la API, ver §8). |
 
 ### Residual
 
@@ -69,26 +87,12 @@ Excluidos: `scripts/__pycache__/`, `scripts/models/` (artefactos binarios) y los
 |---|---|
 | `DuckClue1.py` | 30 líneas de exploración DuckDB ad-hoc. Sin funciones, sin guarda `__main__`. Superado por `extract_user_events.py`. |
 
-### Generadores de informe (12 archivos, mismo patrón)
+### Dato presente en `data/`
 
-Todos: sin CLI, `REPO_DIR`/`OUTPUT_DIR`/`DOC_PATH` a nivel de módulo, un `Document()` de
-`python-docx` construido con prosa hardcodeada, `OUTPUT_DIR.mkdir(parents=True, exist_ok=True)`
-y `doc.save(DOC_PATH)`. Los docstrings declaran que no recalculan nada.
-
-| Archivo | Salida |
-|---|---|
-| `generar_word_agente_pep.py` | `reports/agente_pep/informe_agente_pep.docx` |
-| `generar_word_auth_reset.py` | `reports/auth_reset/informe_auth_reset.docx` |
-| `generar_word_corrida_integracion.py` | `reports/corrida_integracion/informe_corrida_integracion.docx` |
-| `generar_word_demo_pep_hora.py` | `reports/demo_pep_hora/informe_demo_pep_hora.docx` |
-| `generar_word_fase10_visibilidad.py` | `reports/fase10_visibilidad/informe_fase10_visibilidad.docx` |
-| `generar_word_fase7.py` | `reports/fase7_api/informe_fase7_api.docx` |
-| `generar_word_fase8.py` | `reports/fase8_dashboard/informe_fase8_dashboard.docx` |
-| `generar_word_fase9_historial.py` | `reports/fase9_historial/informe_fase9_historial.docx` |
-| `generar_word_migracion_upstash.py` | `reports/fase7_api/informe_migracion_upstash.docx` |
-| `generar_word_revision_demo_sistema.py` | `reports/revision_demo_sistema/informe_revision_demo_sistema.docx` |
-| `generar_word_score_hibrido.py` | `reports/score_hibrido/metodologia_score_hibrido.docx` — **único que lee datos** (CSVs vía `import _score_common as sc`) |
-| `generar_word_simulador.py` | `reports/agente_simulador/informe_simulador.docx` |
+`data/user_profile_entropy.csv` es, hoy, el **único** archivo bajo `data/` — ni
+`data/clue.json` ni `data/feature/` ni `data/processed/` existen en el working tree. Ningún
+script de `scripts/` lo referencia directamente (grep sin coincidencias); no está claro qué
+lo produjo ni qué lo consume.
 
 ---
 
@@ -238,13 +242,7 @@ corre las dos exportaciones: `export_iso_train_reference()` lee
 `lstm_risk_full.parquet` y promedia el error de reconstrucción por uid del split `train`
 (`export_train_references.py:33-41`). Ambos hacen `pickle.dump`.
 
-### 3.7 `generar_word_*.py`
-
-`python scripts/generar_word_<x>.py` → construye el `Document` en memoria y lo guarda en
-`reports/<subcarpeta>/informe_<x>.docx`, sobrescribiendo. No leen datos ni recalculan nada
-(excepto `generar_word_score_hibrido.py`, que lee CSVs).
-
-### 3.8 `DuckClue1.py`
+### 3.7 `DuckClue1.py`
 
 Sin guarda `__main__`: **se ejecuta al importarse**. Corre una query DuckDB de 200 filas sobre
 `file_path = "data2/raw/clue.json"` (`DuckClue1.py:6`) e imprime el resultado.
@@ -255,12 +253,15 @@ Sin guarda `__main__`: **se ejecuta al importarse**. Corre una query DuckDB de 2
 
 ### Librerías declaradas (`scripts/requirements.txt`)
 
-`pandas==2.2.2`, `numpy==1.26.4`, `matplotlib`, `seaborn`, `jupyter`, `ipykernel`,
-`scikit-learn`, `pyarrow`, `tqdm`, `python-docx==1.2.0`, `scipy`, `joblib`,
-`duckdb==1.5.2`, `tensorflow==2.16.1`, `fastapi==0.104.1`, `httpx==0.25.1`, `redis==5.0.0`.
+Todas **pineadas** con versión exacta, no solo pandas/numpy: `pandas==2.2.2`,
+`numpy==1.26.4`, `matplotlib==3.8.4`, `seaborn==0.13.2`, `jupyter==1.0.0`,
+`ipykernel==6.29.4`, `scikit-learn==1.4.2`, `pyarrow==16.0.0`, `tqdm==4.66.4`,
+`python-docx==1.2.0` (remanente de los generadores Word ya borrados, ver §8),
+`scipy`, `joblib`, `duckdb==1.5.2`, `tensorflow==2.16.1`, `fastapi==0.104.1`,
+`httpx==0.25.1`, `redis==5.0.0`.
 
 **Faltan del manifiesto:** `requests` (usado en `simulator.py:42`) y `psutil` (que llega
-transitivamente por `agent.enforcement` en `ensayo_demo_pep.py`).
+transitivamente por `agent.enforcement` en `ensayo_demo_pep.py:52`).
 
 ### Servicios externos y recursos por script
 
@@ -270,9 +271,8 @@ transitivamente por `agent.enforcement` en `ensayo_demo_pep.py`).
 | `demo_exfil.py` | **Solo filesystem** y `subprocess` para el proceso auxiliar. Nunca habla con la API. |
 | `ensayo_demo_pep.py` | Motor de scoring **in-process** (`from app.scoring.main import app`) + fake Redis en memoria. Sin red, sin disco. |
 | `run_regression_test.py` | Motor in-process + fake Redis; lee 2 CSVs y los `.jsonl`. |
-| `extract_user_events.py` | DuckDB sobre `data/clue.json`; escribe `.jsonl`. |
-| `export_train_references.py` | Lee 2 `.parquet`; escribe 2 `.pkl`. |
-| `generar_word_*.py` | Escriben `.docx` en `reports/`. |
+| `extract_user_events.py` | DuckDB sobre `data/clue.json` (ausente hoy, ver precondición). Escribe `.jsonl`. |
+| `export_train_references.py` | Lee 2 `.parquet` (ausentes hoy). Escribe 2 `.pkl`. |
 | `DuckClue1.py` | DuckDB sobre una ruta inexistente (§8). |
 
 ### Variables de entorno
@@ -296,9 +296,13 @@ transitivamente por `agent.enforcement` en `ensayo_demo_pep.py`).
 ### Rutas de datos y artefactos
 
 `data/clue.json`, `data/feature/*.pkl`, `data/processed/score_hibrido/*.{csv,parquet}`,
-`models/score_hibrido/*`, `scripts/models/*`, `reports/score_hibrido/regresion_fase7/*.jsonl`,
-`reports/**/*.docx`. Todas derivadas de `REPO_DIR = Path(__file__).resolve().parent.parent`,
-salvo `DuckClue1.py:6`, que usa una ruta relativa al directorio de trabajo.
+`models/score_hibrido/*`, `scripts/models/*`, `reports/score_hibrido/regresion_fase7/*.jsonl`.
+Todas derivadas de `REPO_DIR = Path(__file__).resolve().parent.parent`, salvo
+`DuckClue1.py:6`, que usa una ruta relativa al directorio de trabajo.
+
+**Ninguna de esas rutas existe hoy en el working tree** (ver precondición al inicio del
+documento) — toda la cadena `extract_user_events.py` → `export_train_references.py` →
+`run_regression_test.py`/`simulator.py` es inejecutable en un clon limpio.
 
 ---
 
@@ -312,7 +316,6 @@ Ningún script mantiene estado entre corridas en memoria: todos son procesos de 
 | `demo_exfil.py` | `C:/PFI_DEMO/country_override.txt` (`demo_exfil.py:92`) | **Nunca** | **Permanente** hasta `python -m agent.main --revert`. |
 | `extract_user_events.py` | `reports/score_hibrido/regresion_fase7/{uid}.jsonl` | Sobrescribe | Permanente. |
 | `export_train_references.py` | `models/score_hibrido/iso_train_reference.pkl` y `lstm_user_mean_error_train_reference.pkl` | Sobrescribe | Permanente. **La API no arranca sin ellos.** |
-| `generar_word_*.py` | `reports/**/*.docx` | Sobrescribe | Permanente. |
 | `simulator.py` | Nada en disco | Nada | **Pero muta el estado real en Redis** del uid, vía la API. Persiste hasta un reset. |
 | `run_regression_test.py` | Nada en disco | `reset_state(uid)` sobre el fake Redis | Solo en memoria del proceso. |
 | `ensayo_demo_pep.py` | Nada | `POST /reset` sobre el fake Redis | Solo en memoria del proceso. |
@@ -368,8 +371,7 @@ Constantes: `UID_ENSAYO = "ensayo-pep"` (`ensayo_demo_pep.py:54`, sin flag),
 `run_regression_test.py` (constantes `TOLERANCE = 0.05` en `run_regression_test.py:67`,
 `FULL_HISTORY_TOLERANCE = 0.5` en `:71`, `FULL_HISTORY_CONVERGENCE_UID` en `:75`,
 `PROGRESS_EVERY = 500` en `:80`), `extract_user_events.py` (`REGRESSION_TEST_UIDS` en
-`extract_user_events.py:22-26`), `export_train_references.py`, `DuckClue1.py` y los 12
-`generar_word_*.py`.
+`extract_user_events.py:22-26`), `export_train_references.py` y `DuckClue1.py`.
 
 ### Uso normal vs. demo
 
@@ -377,7 +379,6 @@ Constantes: `UID_ENSAYO = "ensayo-pep"` (`ensayo_demo_pep.py:54`, sin flag),
   de país de salida) y `ensayo_demo_pep.py`.
 - **Verificación / desarrollo:** `run_regression_test.py`, `simulator.py`.
 - **Pipeline de datos, una sola vez:** `extract_user_events.py`, `export_train_references.py`.
-- **Documentación:** `generar_word_*.py`.
 
 Los pasos operativos de la demo, el orden obligatorio de reversión y por qué
 `country_override.txt` debe limpiarse están en [DEMO.md](../../DEMO.md) y `README.md`; no se
@@ -397,10 +398,9 @@ Se documenta lo que efectivamente hay.
 | `demo_exfil.py` | Chequeo previo del directorio → `return 1` (`demo_exfil.py:81-83`). Solo captura `PermissionError` (`demo_exfil.py:96-98`), que **es el resultado esperado** de la demo, no un error, y devuelve el código 2 para distinguirlo. Cualquier otro `OSError` (disco lleno, ruta bloqueada) sale como traceback. |
 | `ensayo_demo_pep.py` | Usa códigos de salida semánticamente: **1 = el guion no alcanza `alto`/`critico`** (`ensayo_demo_pep.py:162-165`). Pero `resp.raise_for_status()` (`ensayo_demo_pep.py:144`) no está protegido: una falla del motor es un traceback. El `POST /reset` de `ensayo_demo_pep.py:122` ignora su status a propósito. |
 | `run_regression_test.py` | `sys.exit(1)` ante discrepancias reales (`run_regression_test.py:214-218`), pero no ante fallas de infraestructura: `raise_for_status()` (`run_regression_test.py:107`) y los `read_csv` sin guarda revientan. |
-| `extract_user_events.py` | **Ninguno.** Un `data/clue.json` ausente o una query fallida salen como traceback de DuckDB. |
-| `export_train_references.py` | **Ninguno.** |
+| `extract_user_events.py` | **Ninguno.** Un `data/clue.json` ausente (precondición no satisfecha hoy) o una query fallida salen como traceback de DuckDB. |
+| `export_train_references.py` | **Ninguno.** Los `.parquet` de entrada están ausentes hoy (ver precondición): revienta con `FileNotFoundError` sin mensaje propio. |
 | `DuckClue1.py` | **Ninguno**, y su ruta hardcodeada no existe (§8). |
-| `generar_word_*.py` | **Ninguno.** Un `reports/` no escribible revienta en `doc.save`. |
 
 No hay ningún `except:` desnudo ni `except Exception:` en los scripts. No hay marcadores
 `TODO` / `FIXME` / `HACK`.
@@ -411,89 +411,133 @@ No hay ningún `except:` desnudo ni `except Exception:` en los scripts. No hay m
 
 Sin corregir.
 
-1. **`--target local|upstash` de `simulator.py` es decorativo.** `simulator.py:143-148` solo
+1. **`--vpn-desde-ciclo` compara por igualdad exacta, no "a partir de".**
+   `demo_exfil.py:91` usa `indice == args.vpn_desde_ciclo`; el help del flag
+   (`demo_exfil.py:75`) dice *"ciclo a partir del cual se activa"*. Con
+   `--vpn-desde-ciclo 7 --ciclos 5` el país simulado **nunca se activa, en silencio** —
+   ningún ciclo llega a 7. El nombre del flag promete un umbral; el código implementa un
+   disparo puntual.
+
+2. **`--target local|upstash` de `simulator.py` es decorativo.** `simulator.py:143-148` solo
    emite un `logger.warning`; ninguna rama del código cambia. El backend real es aquel contra
    el que ya esté configurada la API en marcha. Un usuario que pase `--target local` contra
    una API apuntada a Upstash no obtiene ninguna protección, pese a que el docstring
    (`simulator.py:8-10`) lo presenta como el interruptor de seguridad.
 
-2. **`DuckClue1.py` es código muerto con una ruta rota.** `DuckClue1.py:6` usa
-   `"data2/raw/clue.json"`; el repositorio tiene `data/clue.json`. Además no tiene guarda
-   `__main__`, así que importarlo dispara una query de 200 filas. Superado por
-   `extract_user_events.py`.
+3. **`DuckClue1.py` es código muerto con una ruta rota.** `DuckClue1.py:6` usa
+   `"data2/raw/clue.json"`; el repositorio nunca tuvo `data2/`, y `data/clue.json` tampoco
+   existe hoy (ver precondición). Además no tiene guarda `__main__`, así que importarlo
+   dispara una query de 200 filas. Superado por `extract_user_events.py`.
 
-3. **El default de `--ciclos` contradice la documentación.** `demo_exfil.py:69` usa `5`,
+4. **El default de `--ciclos` contradice la documentación.** `demo_exfil.py:69` usa `5`,
    mientras `README.md:189-190` y `DEMO.md:215` indican `--ciclos 2` o `3` porque 5 ciclos
    "sólo entran si la máquina está realmente quieta". El valor seguro no es el default.
 
-4. **`demo_exfil.py` escribe `country_override.txt` y no tiene ninguna ruta de limpieza.**
+5. **`demo_exfil.py` escribe `country_override.txt` y no tiene ninguna ruta de limpieza.**
    `demo_exfil.py:92` lo crea; nada en el script lo borra, ni siquiera en el camino de salida
    0. `DEMO.md:338-340` describe explícitamente el modo de falla resultante (el uid se va a
    `critico` en cada corrida siguiente). Una corrida con `--vpn` que termina normalmente deja
    la máquina armada.
 
-5. **Import de un símbolo privado cruzando el límite de módulo.** `ensayo_demo_pep.py:52`
+6. **Import de un símbolo privado cruzando el límite de módulo.** `ensayo_demo_pep.py:52`
    importa `_alcanza` de `agent.enforcement`.
 
-6. **`replay()` duplicado con semánticas distintas.** `simulator.py:100-117` y
+7. **`replay()` duplicado con semánticas distintas.** `simulator.py:100-117` y
    `run_regression_test.py:95-120` son dos loops independientes sobre el mismo formato
    `.jsonl`: el segundo resetea el estado y agrupa por día, el primero no. Además
-   `simulator.py:67 parse_time` duplica el parseo de timestamps que también existe en
-   `api/app/scoring/features.py:37-38`.
+   `--max-date` tiene semántica opuesta entre ambos: `simulator.py:83-84` usa `continue`
+   (salta el evento y sigue leyendo el archivo entero), `run_regression_test.py:89-90` usa
+   `break` (corta la lectura). Y `simulator.py:67 parse_time` duplica el parseo de
+   timestamps que también existe en `api/app/scoring/features.py:37-38`.
 
-7. **Bootstrap manual de `sys.path` en tres scripts, con órdenes distintos.**
-   `simulator.py:44-46`, `run_regression_test.py:49-51`, `ensayo_demo_pep.py:41-43`. Dos de
-   ellos llevan además el mismo comentario copiado sobre importar TensorFlow antes que pandas
-   en Windows (`run_regression_test.py:55-58`, `ensayo_demo_pep.py:47-48`).
+8. **Bootstrap manual de `sys.path`, con órdenes y contenido distintos en cada script.**
+   `simulator.py:44-46` y `demo_exfil.py:23-25` insertan `REPO_DIR`; `ensayo_demo_pep.py:41-43`
+   inserta `api/` y luego `REPO_DIR`; `run_regression_test.py:49-51` inserta **solo** `api/`,
+   sin `REPO_DIR` — asimetría que no está declarada en ningún comentario. Dos de los cuatro
+   llevan además el mismo comentario copiado sobre importar TensorFlow antes que pandas en
+   Windows (`run_regression_test.py:55-58`, `ensayo_demo_pep.py:47-48`).
 
-8. **`scripts/__pycache__/` está commiteado**, con `.pyc` de `demo_exfil`, `ensayo_demo_pep` y
-   `simulator`.
+9. ~~`scripts/__pycache__/` está commiteado~~ — **obsoleta**: no existe en el working tree
+   (gitignoreado por `.gitignore:10`) y `git ls-files scripts` no lo lista.
 
-9. **`scripts/requirements.txt` está desactualizado y mezcla idiomas.** Los comentarios de
-   `requirements.txt:12-13` y `:19-20` están en portugués; pinea `fastapi==0.104.1` y
-   `redis==5.0.0` para uso de scripts; y **omite `requests`** (necesario para
-   `simulator.py:42`) y `psutil` (necesario transitivamente por `ensayo_demo_pep.py`).
+10. **`scripts/requirements.txt` está desactualizado y mezcla idiomas.** Los comentarios de
+    `requirements.txt:12-13` y `:19-20` están en portugués; pinea `fastapi==0.104.1` y
+    `redis==5.0.0` "solo para `run_regression_test.py`" cuando `ensayo_demo_pep.py` los usa
+    igual; y **omite `requests`** (necesario para `simulator.py:42`) y `psutil` (necesario
+    transitivamente por `agent.enforcement` en `ensayo_demo_pep.py:52`).
 
-10. **Tres documentos, tres juegos de números para la misma medición.** El docstring de
+11. **Tres documentos, tres juegos de números para la misma medición.** El docstring de
     `ensayo_demo_pep.py:15-18` documenta la curva sin override como
     `06:00 → bajo 6.5 · 11:00 → 16.6 · 16:00 → 62`, mientras `README.md:131-136` y
-    `DEMO.md:41-46` usan `09:00 → 6.5 · 11:00 → 17-24 · 16:00 → 76`.
+    `DEMO.md:41-46` usan `09:00 → 6.5 · 11:00 → 17-24 · 16:00 → 76`. Sigue divergente.
 
-11. **`ensayo_demo_pep.py` fija `UID_ENSAYO = "ensayo-pep"` sin flag**
-    (`ensayo_demo_pep.py:54`), mientras la demo del README usa `demo-pfi`. El ensayo no se
-    puede apuntar al uid que efectivamente se usa en la defensa.
+12. **`ensayo_demo_pep.py` fija `UID_ENSAYO = "ensayo-pep"` sin flag**
+    (`ensayo_demo_pep.py:54`), mientras la demo del README usa `demo-pfi`
+    (`README.md:147`). El ensayo no se puede apuntar al uid que efectivamente se usa en la
+    defensa.
 
-12. **`extract_user_events.py` tiene los 3 uids hardcodeados** (`extract_user_events.py:22-26`)
+13. **`extract_user_events.py` tiene los 3 uids hardcodeados** (`extract_user_events.py:22-26`)
     y no acepta argumentos: agregar un uid de prueba exige editar el script.
 
-13. **`generar_word_migracion_upstash.py` escribe en la carpeta de otro informe**
-    (`reports/fase7_api/` en vez de una propia), rompiendo la convención un-script-una-carpeta
-    de los otros 11 generadores.
+14. ~~`generar_word_migracion_upstash.py` escribe en la carpeta de otro informe~~ —
+    **obsoleta**: los 12 generadores Word ya no existen en el repo (ver cabecera del
+    documento).
 
-14. **La API depende de `scripts/` en runtime.** `api/app/scoring/artifacts.py:22-26` inyecta
+15. **La API depende de `scripts/` en runtime.** `api/app/scoring/artifacts.py:21-26` inyecta
     `scripts/` en `sys.path` para importar `_score_common` y `_audit_common`. Es una decisión
     declarada (no duplicar las fórmulas), pero significa que `scripts/` no puede tratarse como
-    carpeta descartable de desarrollo: mover o renombrar esos dos archivos rompe la API.
+    carpeta descartable de desarrollo: mover o renombrar esos dos archivos rompe la API. Las
+    constantes de ruta de `_score_common.py:12-19` (`SCRIPTS_DIR`, `REPO_DIR`, `FEATURE_DIR`,
+    `ISOFOREST_MODEL_DIR`, `OUTPUT_DATA_DIR`, `OUTPUT_MODEL_DIR`, `OUTPUT_REPORT_DIR`) son
+    API pública del módulo: `export_train_references.py:18-19` depende de `sc.REPO_DIR` y
+    `sc.OUTPUT_MODEL_DIR`.
 
-15. **`_score_common.DEFAULT_THRESHOLDS` es una cuarta copia de los umbrales.**
+16. **`_score_common.DEFAULT_THRESHOLDS` es una cuarta copia de los umbrales.**
     `_score_common.py:21-26` los define igual que `models/score_hibrido/config_score_hibrido.json`.
     En el path activo se pasan siempre explícitamente desde `config_store.get_umbrales`, así
     que el default no se usa en producción, pero sigue siendo un valor duplicado que puede
     divergir. Lo mismo con `NIVEL_ORDEN` (`_score_common.py:28`), presente también en
-    `api/app/scoring/config_store.py:16` y `agent/enforcement.py:42`.
+    `api/app/scoring/config_store.py:24` y `agent/enforcement.py:42`.
 
-16. **Ni `demo_exfil.py` ni el agente crean `C:\PFI_DEMO\confidencial`.** `README.md:108`
+17. **Ni `demo_exfil.py` ni el agente crean `C:\PFI_DEMO\confidencial`.** `README.md:108`
     indica crearla a mano; sin eso, `demo_exfil.py:81-83` falla con `return 1` y
     `AgentConfig.validate` (`agent/config.py:61-62`) tampoco deja arrancar al agente. La
     dependencia de una ruta absoluta de Windows llega a `scripts/` a través del import de
     `agent.config` en `demo_exfil.py:27`.
 
-17. **12 generadores de Word con prosa hardcodeada.** Cada informe reproduce a mano hallazgos,
-    números y decisiones que también viven en el código, el README y `DEMO.md`. No hay
-    mecanismo que detecte cuándo un informe queda desactualizado respecto del código que
-    describe (el punto 10 de esta lista es un caso concreto de esa divergencia).
-
 18. **`run_regression_test.py` no tiene CLI ni forma de saltear el tramo largo.** El
     `check_full_history_convergence` (`run_regression_test.py:162`) replica ~59 k eventos
     siempre; contra Redis/Postgres reales el propio código anticipa corridas de horas
-    (`run_regression_test.py:77-79`), sin manera de acotarlas.
+    (`run_regression_test.py:77-79`), sin manera de acotarlas. Además `main()`
+    (`run_regression_test.py:194-225`) no devuelve `int` y el bloque `if __name__` llama
+    `main()` sin `sys.exit()` (`:224-225`) — asimetría con los demás scripts, que sí usan
+    `sys.exit(main())`.
+
+19. **`run_regression_test.py` importa `reset_state` de un módulo interno de la API**
+    (`from app.scoring.redis_state import reset_state`, `run_regression_test.py:60`, usado en
+    `:100`), cruzando el límite HTTP — a diferencia de `ensayo_demo_pep.py:122`, que usa
+    `POST /reset`.
+
+20. **`--vpn-desde-ciclo`, `--max-date` y `--max-events` de `simulator.py` interactúan de
+    forma no obvia.** `--max-events` (`simulator.py:86-87`) corta con `break` **después** del
+    filtro de `--max-date`, así que el conteo es sobre eventos ya filtrados por fecha, no
+    sobre el total del archivo.
+
+21. **Divergencia de comportamiento en `ensayo_demo_pep.py`**: el offset horario ART está
+    **hardcodeado inline** en dos `print` (`(reloj_real.hour - 3) % 24`,
+    `(base.hour - 3) % 24`, `ensayo_demo_pep.py:125-127`) en vez de importar
+    `col.ART_UTC_OFFSET_HORAS` (`agent/collectors.py:239`), que el propio script ya podría
+    usar. Además `col.base_simulada(args.hora_art, ...)` (`ensayo_demo_pep.py:110`) no tiene
+    guarda: un `--hora-art` o `--hora-simulada` fuera de 0..23 revienta con `ValueError` sin
+    mensaje propio del script. El `GET /usuarios/{uid}/score` final
+    (`ensayo_demo_pep.py:151`) tampoco tiene `raise_for_status` ni guarda: un `KeyError`
+    sobre `final['cobertura']` (`:157`) sale como traceback.
+
+22. **Código muerto real en las bibliotecas compartidas.**
+    `_audit_common.load_lstm_split_arrays()` (`_audit_common.py:16-41`) no tiene ningún
+    llamador fuera de los notebooks de auditoría; la API solo usa `load_autoencoder`
+    (`:44-45`), `build_get_target` (`:48-57`) y `reconstruction_error` (`:60-64`). Es
+    además la única función que depende de `models/lstm_split_users.pkl` y
+    `data/feature/lstm_sequences.npy`. De igual modo, `_score_common.combine_max`
+    (`:45-46`) y `combine_noisy_or` (`:49-52`) solo se usan en los notebooks: el path
+    activo llama únicamente `combine_weighted_average` (`hybrid_service.py:115`).
