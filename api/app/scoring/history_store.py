@@ -71,6 +71,23 @@ def write_closed_day(
         logger.exception("No se pudo persistir historial_scores uid=%r fecha=%r", uid, fecha)
 
 
+def list_historial_uids(limit: int = 500) -> list[str]:
+    """uids distintos con historial cerrado en Postgres. A diferencia de
+    `get_historial`, NO traga el error: loguea y re-lanza para que la ruta pueda
+    reportar un estado explícito (nunca confundir "sin historial" con "Postgres
+    caído")."""
+    query = text(
+        "SELECT DISTINCT uid FROM historial_scores ORDER BY uid LIMIT :limit"
+    )
+    try:
+        engine = get_engine()
+        with engine.connect() as conn:
+            return [row[0] for row in conn.execute(query, {"limit": limit}).all()]
+    except Exception:
+        logger.exception("No se pudo listar uids de historial_scores")
+        raise
+
+
 def get_historial(
     uid: str,
     desde: str | None = None,

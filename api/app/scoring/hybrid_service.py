@@ -12,11 +12,13 @@ sin romper la recursión del decaimiento.
 """
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import datetime
 
 from app.scoring.artifacts import Artifacts, score_common
 from app.scoring.config_store import get_umbrales
 from app.scoring.coverage import COBERTURA_COMPLETA, COBERTURA_SIN_SCORE, determine_coverage
+from app.scoring.explainability import explicar_features
 from app.scoring.features import compute_lstm_event_features, location_country, parse_event_time
 from app.scoring.history_store import write_closed_day
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
@@ -104,6 +106,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
 
         state.iso_day, feature_dict = update_daily_aggregate(state.iso_day, event, event_date)
         iso_result = score_isoforest(feature_dict, artifacts)
+        explicacion = explicar_features(feature_dict, artifacts)
 
         coverage = determine_coverage(uid_type, state.total_events, state.lstm.chunks_completed)
 
@@ -143,6 +146,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             "nivel_sugerido": nivel_sugerido,
             "cobertura": coverage,
             "accion_sugerida": accion_sugerida,
+            "explicacion": [asdict(contribucion) for contribucion in explicacion],
         })
         return state
 

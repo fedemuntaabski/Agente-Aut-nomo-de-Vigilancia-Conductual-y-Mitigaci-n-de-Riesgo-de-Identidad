@@ -17,12 +17,20 @@ class EventoIn(BaseModel):
     isLocalIP: bool | None = None
 
 
+class FeatureContribucion(BaseModel):
+    """Desvío de una feature del día respecto de la distribución de entrenamiento."""
+    feature: str
+    z_score: float
+    direccion: str  # 'por_encima' | 'por_debajo'
+
+
 class EventoScoreOut(BaseModel):
     uid: str
     risk_score_hibrido: float | None
     nivel_sugerido: str | None
     cobertura: str
     accion_sugerida: str
+    explicacion: list[FeatureContribucion] | None = None
 
 
 class UsuarioResumen(BaseModel):
@@ -38,6 +46,16 @@ class UsuariosListOut(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class UsuarioHistorialItem(BaseModel):
+    uid: str
+
+
+class UsuariosHistorialOut(BaseModel):
+    items: list[UsuarioHistorialItem]
+    total: int
+    postgres_ok: bool
 
 
 class HistorialScoreItem(BaseModel):
@@ -61,6 +79,16 @@ class UmbralesConfig(BaseModel):
 
     def as_dict(self) -> dict[str, tuple[float, float]]:
         return {"bajo": self.bajo, "medio": self.medio, "alto": self.alto, "critico": self.critico}
+
+
+class ReentrenamientoConfig(BaseModel):
+    periodo_dias: int
+    # Informativos: la API persiste la preferencia pero no ejecuta el reentrenamiento.
+    reentrenamiento_automatico: bool = False
+    nota: str = (
+        "Preferencia de periodicidad. El reentrenamiento es manual: no hay pipeline "
+        "de entrenamiento reutilizable en el repositorio."
+    )
 
 
 class HealthStatus(BaseModel):

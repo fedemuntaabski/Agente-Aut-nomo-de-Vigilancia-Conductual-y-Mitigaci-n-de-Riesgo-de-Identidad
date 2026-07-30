@@ -1,10 +1,13 @@
 import { useUmbrales } from '../hooks/useUmbrales'
+import { useReentrenamiento } from '../hooks/useReentrenamiento'
 import ThresholdsForm from '../components/ThresholdsForm'
+import RetrainingPeriodForm from '../components/RetrainingPeriodForm'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 
 function ThresholdsConfigPage() {
   const { data, isPending, isError, error, refetch, save } = useUmbrales()
+  const reentrenamiento = useReentrenamiento()
 
   if (isPending) return <LoadingState label="Cargando umbrales..." />
   if (isError) return <ErrorState message={(error as Error).message} onRetry={refetch} />
@@ -18,6 +21,27 @@ function ThresholdsConfigPage() {
           await save.mutateAsync(config)
         }}
       />
+
+      <div className="mt-6 rounded-md border border-border bg-surface p-4">
+        <h2 className="mb-2 text-sm font-medium text-text">Periodicidad de reentrenamiento</h2>
+        {reentrenamiento.data ? (
+          <>
+            <RetrainingPeriodForm
+              initial={reentrenamiento.data.periodo_dias}
+              onSave={async (periodoDias) => {
+                await reentrenamiento.save.mutateAsync(periodoDias)
+              }}
+            />
+            <p className="mt-3 text-xs text-text-muted">{reentrenamiento.data.nota}</p>
+          </>
+        ) : (
+          <p className="text-sm text-text-muted">
+            {reentrenamiento.isError
+              ? (reentrenamiento.error as Error).message
+              : 'Cargando periodicidad...'}
+          </p>
+        )}
+      </div>
     </div>
   )
 }

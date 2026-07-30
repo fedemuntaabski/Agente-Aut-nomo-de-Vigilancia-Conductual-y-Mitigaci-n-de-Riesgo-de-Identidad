@@ -59,6 +59,13 @@ def update_daily_aggregate(state: IsoDayState, event: dict, event_date: str) -> 
     return _from_accumulator(acc), acc.as_feature_dict()
 
 
+def feature_dict_desde(state: IsoDayState) -> dict[str, float]:
+    """Reconstruye las 8 features del día ya acumulado, sin agregar eventos.
+    Permite a los endpoints de lectura explicar el último score sin volver a
+    procesar el evento."""
+    return _to_accumulator(state).as_feature_dict()
+
+
 @dataclass
 class IsoForestResult:
     decision_function_raw: float

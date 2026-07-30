@@ -42,6 +42,11 @@ from pathlib import Path
 import requests
 
 REPO_DIR = Path(__file__).resolve().parent.parent
+if str(REPO_DIR) not in sys.path:
+    sys.path.insert(0, str(REPO_DIR))
+
+from agent.api_client import ScoringClient  # noqa: E402 (requiere el sys.path.insert de arriba)
+
 EVENTS_DIR = REPO_DIR / "reports" / "score_hibrido" / "regresion_fase7"
 SECONDS_PER_DAY = 86400
 
@@ -92,14 +97,7 @@ def sleep_between(prev: dict | None, curr: dict, speed: float) -> None:
         time.sleep(delta * speed / SECONDS_PER_DAY)
 
 
-def post_event(session: requests.Session, api_url: str, event: dict) -> dict:
-    resp = session.post(f"{api_url}/eventos", json=event, timeout=30)
-    resp.raise_for_status()
-    return resp.json()
-
-
-def replay(events: list[dict], api_url: str, speed: float, dry_run: bool,
-           session: requests.Session) -> int:
+def replay(events: list[dict], speed: float, dry_run: bool, client: ScoringClient) -> int:
     prev: dict | None = None
     sent = 0
     for event in events:
@@ -108,7 +106,7 @@ def replay(events: list[dict], api_url: str, speed: float, dry_run: bool,
         if dry_run:
             logger.info("[dry-run] %s %s uid=%s", event["time"], event["type"], event["uid"])
             continue
-        result = post_event(session, api_url, event)
+        result = client.post_event(event)
         logger.info(
             "%s %s -> score=%s nivel=%s cobertura=%s",
             event["time"], event["type"],
@@ -160,11 +158,9 @@ def main(argv: list[str] | None = None) -> int:
                 uid, len(events), args.speed, args.target, args.dry_run, args.api_url)
 
     start = time.monotonic()
-    with requests.Session() as session:
-        if args.api_key:
-            session.headers["X-API-Key"] = args.api_key
+    with ScoringClient(args.api_url, args.api_key) as client:
         try:
-            sent = replay(events, args.api_url, args.speed, args.dry_run, session)
+            sent = replay(events, args.speed, args.dry_run, client)
         except requests.RequestException as exc:
             logger.error("Fallo POST contra %s: %s", args.api_url, exc)
             return 1

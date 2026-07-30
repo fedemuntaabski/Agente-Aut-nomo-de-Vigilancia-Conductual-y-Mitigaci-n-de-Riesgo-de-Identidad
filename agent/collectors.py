@@ -1,0 +1,308 @@
+"""Recolección de señales locales y traducción al vocabulario de eventos del motor.
+
+DECISIÓN DE DISEÑO CENTRAL: el modelo fue entrenado sobre CLUE-LDS, cuyo
+vocabulario (`data/feature/type_encoding.pkl`, 44 tipos) es de eventos de
+colaboración/archivos y NO incluye un tipo "proceso ejecutado". Un `type` fuera
+de ese vocabulario queda sin codificar y el motor lo descarta de la secuencia
+LSTM (`api/app/scoring/features.py`). Por eso cada señal del sistema operativo se
+traduce al tipo más cercano del vocabulario entrenado, según esta tabla:
+
+    archivo creado           -> file_created
+    archivo modificado       -> file_written
+    archivo renombrado       -> file_renamed
+    archivo borrado          -> file_deleted
+    proceso iniciado         -> app_enabled
+    proceso terminado        -> app_disabled
+    arranque del agente      -> login_successful
+    parada del agente        -> logout_occured
+
+Ambos colectores funcionan por sondeo comparando snapshots consecutivos, sin
+dependencias externas. Un agente productivo usaría notificaciones del sistema
+(ReadDirectoryChangesW para archivos, ETW o WMI para procesos): el sondeo puede
+perder operaciones que ocurran y se deshagan entre dos ciclos, y es la razón por
+la que `--poll-interval` debe ser menor que la pausa del escenario de demo.
+
+Las lecturas de archivo no generan señal: Windows no las notifica sin un driver
+de filtro, fuera del alcance de esta PoC.
+"""
+from __future__ import annotations
+
+import itertools
+import logging
+import os
+import time
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable
+
+import psutil
+
+logger = logging.getLogger("agent.collectors")
+
+FILE_CREATED = "file_created"
+FILE_WRITTEN = "file_written"
+FILE_RENAMED = "file_renamed"
+FILE_DELETED = "file_deleted"
+PROCESS_STARTED = "app_enabled"
+PROCESS_ENDED = "app_disabled"
+SESSION_STARTED = "login_successful"
+SESSION_ENDED = "logout_occured"
+
+
+@dataclass(frozen=True)
+class Signal:
+    """Señal local ya traducida al vocabulario del motor."""
+
+    event_type: str
+    params: dict[str, str]
+    dedup_key: str
+
+
+class Debouncer:
+    """Colapsa señales repetidas y limita el caudal total.
+
+    Sin el tope de caudal, una ráfaga de actividad podría superar los 50 eventos
+    (umbral de cobertura LSTM del motor) en segundos y volver el score de la
+    demostración impredecible.
+    """
+
+    def __init__(self, window_sec: float, max_events_per_minute: int) -> None:
+        self._window_sec = window_sec
+        self._max_per_minute = max_events_per_minute
+        self._last_seen: dict[str, float] = {}
+        self._recent: list[float] = []
+
+    def allow(self, signal: Signal) -> bool:
+        now = time.monotonic()
+        last = self._last_seen.get(signal.dedup_key)
+        if last is not None and now - last < self._window_sec:
+            return False
+
+        self._recent = [t for t in self._recent if now - t < 60.0]
+        if len(self._recent) >= self._max_per_minute:
+            logger.warning("Tope de %d eventos/minuto alcanzado, se descarta %s",
+                           self._max_per_minute, signal.event_type)
+            return False
+
+        self._last_seen[signal.dedup_key] = now
+        self._recent.append(now)
+        return True
+
+
+@dataclass(frozen=True)
+class _FileState:
+    size: int
+    mtime_ns: int
+
+
+class FileSystemCollector:
+    """Detecta altas, bajas, modificaciones y renombres en la carpeta vigilada.
+
+    Un renombre se infiere cuando en el mismo ciclo desaparece un archivo y
+    aparece otro con el mismo tamaño; de lo contrario se reporta como alta y
+    baja separadas.
+    """
+
+    def __init__(self, watch_dir: Path) -> None:
+        self._watch_dir = watch_dir
+        self._inaccesible = False
+        self._known = self._snapshot()
+
+    def _snapshot(self) -> dict[str, _FileState]:
+        snapshot: dict[str, _FileState] = {}
+        for entry in os.scandir(self._watch_dir):
+            if not entry.is_file():
+                continue
+            try:
+                stat = entry.stat()
+            except OSError as exc:
+                logger.debug("No se pudo leer %s: %s", entry.path, exc)
+                continue
+            snapshot[entry.name] = _FileState(size=stat.st_size, mtime_ns=stat.st_mtime_ns)
+        return snapshot
+
+    def _reportar_inaccesible(self, mensaje: str, *args) -> None:
+        """Un fallo de acceso a la carpeta persiste hasta que se lo revierta: se
+        reporta al entrar en ese estado y no en cada ciclo de sondeo."""
+        if self._inaccesible:
+            return
+        self._inaccesible = True
+        logger.error(mensaje, *args)
+
+    def poll(self) -> list[Signal]:
+        try:
+            current = self._snapshot()
+        except PermissionError:
+            # Esperado tras el enforcement: la denegacion se aplica al principal
+            # actual, que es tambien el que corre el agente.
+            self._reportar_inaccesible(
+                "Sin acceso a %s: la denegacion del enforcement alcanza tambien al agente. "
+                "No se detectan cambios de archivos hasta revertirla", self._watch_dir)
+            return []
+        except OSError as exc:
+            self._reportar_inaccesible("No se pudo inspeccionar %s: %s", self._watch_dir, exc)
+            return []
+
+        if self._inaccesible:
+            self._inaccesible = False
+            logger.info("Se recupero el acceso a %s", self._watch_dir)
+
+        added = [name for name in current if name not in self._known]
+        removed = [name for name in self._known if name not in current]
+        modified = [name for name in current
+                    if name in self._known and current[name] != self._known[name]]
+
+        signals = self._pair_renames(added, removed, current)
+        signals += [Signal(FILE_CREATED, {"file": name}, f"created:{name}") for name in added]
+        signals += [Signal(FILE_DELETED, {"file": name}, f"deleted:{name}") for name in removed]
+        signals += [Signal(FILE_WRITTEN, {"file": name}, f"written:{name}") for name in modified]
+
+        self._known = current
+        return signals
+
+    def _pair_renames(self, added: list[str], removed: list[str],
+                      current: dict[str, _FileState]) -> list[Signal]:
+        """Empareja altas y bajas del mismo tamaño. Muta `added`/`removed`
+        quitando los nombres consumidos."""
+        signals: list[Signal] = []
+        for new_name in list(added):
+            size = current[new_name].size
+            match = next((old for old in removed if self._known[old].size == size), None)
+            if match is None:
+                continue
+            added.remove(new_name)
+            removed.remove(match)
+            signals.append(Signal(FILE_RENAMED, {"file": new_name, "anterior": match},
+                                  f"renamed:{match}->{new_name}"))
+        return signals
+
+
+class ProcessCollector:
+    """Detecta procesos iniciados y terminados comparando snapshots de PIDs."""
+
+    def __init__(self) -> None:
+        self._known = self._snapshot()
+
+    @staticmethod
+    def _snapshot() -> dict[int, str]:
+        snapshot: dict[int, str] = {}
+        for proc in psutil.process_iter(["pid", "name"]):
+            try:
+                snapshot[proc.info["pid"]] = proc.info["name"] or "desconocido"
+            except psutil.Error:
+                continue
+        return snapshot
+
+    def poll(self) -> list[Signal]:
+        current = self._snapshot()
+        signals = [
+            Signal(PROCESS_STARTED, {"process": name}, f"start:{pid}")
+            for pid, name in current.items() if pid not in self._known
+        ]
+        signals += [
+            Signal(PROCESS_ENDED, {"process": name}, f"end:{pid}")
+            for pid, name in self._known.items() if pid not in current
+        ]
+        self._known = current
+        return signals
+
+
+class EventFactory:
+    """Construye el payload de POST /eventos a partir de una señal.
+
+    El motor sólo consume uid, uidType, time, type y location.countryCode; el
+    resto de los campos se completan para respetar el contrato de `EventoIn`.
+    """
+
+    def __init__(self, uid: str, country_provider: Callable[[], str],
+                 time_provider: Callable[[], datetime] | None = None) -> None:
+        self._uid = uid
+        self._country_provider = country_provider
+        self._time_provider = time_provider or _reloj_real
+        self._ids = itertools.count(int(time.time()))
+
+    def build(self, signal: Signal) -> dict:
+        return {
+            "id": next(self._ids),
+            "time": self._time_provider().strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "uid": self._uid,
+            "uidType": "name",  # 'ipaddress' haria que el motor descarte el evento
+            "type": signal.event_type,
+            "params": signal.params,
+            "location": {"countryCode": self._country_provider()},
+            "role": None,
+            "isLocalIP": True,
+        }
+
+
+ART_UTC_OFFSET_HORAS = 3  # ART = UTC-3, sin horario de verano
+
+
+def _reloj_real() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def base_simulada(hora_art: int, ahora: datetime | None = None) -> datetime:
+    """Instante UTC del mismo día que `ahora`, con la hora local argentina
+    forzada a `hora_art` (minutos y segundos en cero)."""
+    if not 0 <= hora_art <= 23:
+        raise ValueError(f"hora simulada fuera de rango 0..23: {hora_art}")
+    ahora = ahora or _reloj_real()
+    return ahora.replace(hour=(hora_art + ART_UTC_OFFSET_HORAS) % 24,
+                         minute=0, second=0, microsecond=0)
+
+
+def time_provider(hora_art: int | None) -> Callable[[], datetime]:
+    """Reloj con el que se sellan los eventos. Sin `hora_art` es el reloj real
+    (comportamiento por defecto).
+
+    Con `hora_art` se calcula UNA vez un desplazamiento fijo y se aplica a cada
+    lectura: la hora queda clavada en la simulada pero los minutos y segundos
+    siguen corriendo, así los eventos quedan ordenados y `time_delta_sec` (que
+    alimenta al LSTM) conserva los intervalos reales. Es la contraparte temporal
+    de `resolve_country`: un valor declarado para que la demo no dependa del
+    entorno de ejecución."""
+    if hora_art is None:
+        return _reloj_real
+    inicio = _reloj_real()
+    desfase = base_simulada(hora_art, inicio) - inicio
+    return lambda: _reloj_real() + desfase
+
+
+def resolve_country(configured: str, override_file: Path) -> str:
+    """País declarado por el agente. El archivo de override permite simular una
+    IP de salida en otro país durante la demo (un agente productivo lo
+    resolvería desde su IP pública)."""
+    try:
+        override = override_file.read_text(encoding="utf-8").strip().upper()
+    except FileNotFoundError:
+        return configured
+    except OSError as exc:
+        logger.error("No se pudo leer %s: %s", override_file, exc)
+        return configured
+    return override[:2] if len(override) >= 2 else configured
+
+
+def country_provider(configured: str, override_file: Path) -> Callable[[], str]:
+    """País con el que se declara cada evento. Contraparte espacial de
+    `time_provider`.
+
+    Avisa cuando el país declarado cambia, no en cada evento: el archivo de
+    override sobrevive en disco entre corridas, así que sin este aviso el agente
+    seguiría declarando un país simulado sin dejar rastro en el log."""
+    ultimo: str | None = None
+
+    def resolver() -> str:
+        nonlocal ultimo
+        pais = resolve_country(configured, override_file)
+        if pais != ultimo:
+            if pais != configured:
+                logger.warning("Pais SIMULADO: los eventos se declaran desde %s por %s, "
+                               "no desde el configurado (%s)", pais, override_file, configured)
+            elif ultimo is not None:
+                logger.info("Pais declarado de vuelta en el configurado (%s)", configured)
+            ultimo = pais
+        return pais
+
+    return resolver

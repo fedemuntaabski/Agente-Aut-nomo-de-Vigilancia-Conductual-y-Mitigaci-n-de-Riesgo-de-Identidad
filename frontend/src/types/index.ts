@@ -1,21 +1,29 @@
 import type { z } from 'zod'
 import type {
+  FeatureContribucionSchema,
   EventoScoreOutSchema,
   UsuarioResumenSchema,
   UsuariosListOutSchema,
+  UsuarioHistorialItemSchema,
+  UsuariosHistorialOutSchema,
   HistorialScoreItemSchema,
   HistorialScoresOutSchema,
   UmbralesConfigSchema,
+  ReentrenamientoConfigSchema,
   HealthStatusSchema,
 } from './schemas'
 
 export type Nivel = 'bajo' | 'medio' | 'alto' | 'critico' | null
 export type Cobertura = 'completa' | 'parcial' | 'sin_score'
 
+export type FeatureContribucion = z.infer<typeof FeatureContribucionSchema>
 export type EventoScoreOut = z.infer<typeof EventoScoreOutSchema>
 export type UsuarioResumen = z.infer<typeof UsuarioResumenSchema>
 export type UsuariosListOut = z.infer<typeof UsuariosListOutSchema>
+export type UsuarioHistorialItem = z.infer<typeof UsuarioHistorialItemSchema>
+export type UsuariosHistorialOut = z.infer<typeof UsuariosHistorialOutSchema>
 export type HistorialScoreItem = z.infer<typeof HistorialScoreItemSchema>
 export type HistorialScoresOut = z.infer<typeof HistorialScoresOutSchema>
 export type UmbralesConfig = z.infer<typeof UmbralesConfigSchema>
+export type ReentrenamientoConfig = z.infer<typeof ReentrenamientoConfigSchema>
 export type HealthStatus = z.infer<typeof HealthStatusSchema>
