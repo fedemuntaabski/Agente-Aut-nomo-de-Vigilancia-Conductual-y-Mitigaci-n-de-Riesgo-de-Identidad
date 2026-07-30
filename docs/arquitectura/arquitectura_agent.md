@@ -3,6 +3,11 @@
 Relevamiento del código tal como está hoy. No describe intención ni diseño original.
 Documento de análisis, no documentación oficial del proyecto.
 
+**Precondición no satisfecha hoy:** `C:/PFI_DEMO` no existe en un clon limpio de este
+repo. `AgentConfig.validate()` (`config.py:60-76`) aborta el arranque con
+`"La carpeta vigilada no existe"` en cuanto `run()` la llama (`main.py:121`). El agente
+**no puede correr sin crear antes la carpeta a mano** (`README.md:108`).
+
 ---
 
 ## 1. Propósito y responsabilidad
@@ -102,23 +107,42 @@ logger.info(score / nivel / cobertura)
 for action in enforcer.apply(nivel): logger.warning("ENFORCEMENT (%s): %s", ...)
 ```
 
+Antes de aplicar cualquier acción, hay una guarda no listada en el pseudocódigo de
+arriba: `if nivel is None: return` (`main.py:114-115`). Si el PDP responde 200 con un
+JSON sin `nivel_sugerido`, el agente loguea `nivel=None` y **no ejecuta ningún
+enforcement** — comportamiento fail-safe, no un bug.
+
 `Enforcer.apply(nivel)` (`enforcement.py:83-98`) es acumulativo:
 
 - `nivel >= "alto"` → `_terminate_marked_processes()` (`enforcement.py:87-88`).
 - `nivel >= "critico"` **y** no hay denegación vigente ni abandonada →
   `_deny_path()` (`enforcement.py:89-97`).
 
+La señal de arranque `login_successful` (paso 8 de arriba) se envía **dentro** del mismo
+`try` que captura `KeyboardInterrupt` (`main.py:136-148`): un Ctrl+C durante ese primer
+POST cae igual al bloque de `except` y dispara el envío de `logout_occured`, aunque la
+sesión nunca haya llegado a completar su primer evento.
+
 ### 3.2 Modo `--revert` — `python -m agent.main --revert`
 
 `main.py:157-163`. Corta **antes** de `run()` y por lo tanto **antes de `cfg.validate()`**:
 deliberado, para que funcione con la carpeta ya denegada.
 
-1. `build_enforcer(cfg).revert()` (`enforcement.py:100-120`):
+1. `build_enforcer(cfg).revert()` (`enforcement.py:100-120`): si `protected_path` **no
+   existe**, retorna `[]` de inmediato (`enforcement.py:101-102`), **antes** de tocar
+   `icacls` y antes de `_descartar_backup_acl()` — con la carpeta borrada, este paso no
+   hace nada, ni bien ni mal. Si existe, corre
    `icacls <protected_path> /remove:d <DOMAIN\user> /T /C`; si tiene éxito, borra
    `acl_backup.txt` (`_descartar_backup_acl`, `enforcement.py:219-236`).
-2. `cfg.country_override_file.unlink(missing_ok=True)` — `main.py:159`.
+2. `cfg.country_override_file.unlink(missing_ok=True)` — `main.py:159`. Sin `try`: un
+   `OSError` distinto de "no existe" (archivo bloqueado, sin permisos) escapa como
+   traceback no capturado.
 3. Append incondicional del texto `"pais simulado limpiado (...)"` — `main.py:160`.
 4. Loguea cada acción y retorna 0.
+
+Combinando 1 y 3: si `protected_path` no existe, `--revert` no toca ninguna ACL pero
+**igual** reporta `"pais simulado limpiado"` y sale con código 0, dando la impresión de
+una limpieza completa que no ocurrió.
 
 ### 3.3 Modo `--dry-run-enforcement`
 
@@ -213,7 +237,7 @@ Solo dos en todo el paquete:
 | Estado | Ubicación | Vida |
 |---|---|---|
 | `Debouncer._last_seen: dict[str, float]` | `collectors.py:73` | Toda la corrida. **Sin poda.** |
-| `Debouncer._recent: list[float]` | `collectors.py:74` | Ventana de 60 s, se filtra en cada `allow()` (`collectors.py:82`). |
+| `Debouncer._recent: list[float]` | `collectors.py:74` | Ventana de 60 s. El filtrado (`collectors.py:82`) ocurre **después** del `return False` por debounce (`collectors.py:79-80`): si una señal se colapsa por dedup, `_recent` no se poda en esa llamada. Solo se filtra cuando la señal supera el debounce. |
 | `FileSystemCollector._known` + `._inaccesible` | `collectors.py:109-110` | Toda la corrida. |
 | `ProcessCollector._known: dict[int, str]` | `collectors.py:185` | Toda la corrida. |
 | `EventFactory._ids` | `collectors.py:223` | Contador sembrado con `int(time.time())`. |
@@ -321,6 +345,10 @@ handler captura una clase nombrada. No hay marcadores `TODO`/`FIXME`/`HACK`.
   `psutil` a nivel de `process_iter` (no por proceso) escapa.
 - `factory.build()` se ejecuta fuera del `try` de `handle_signal` (`main.py:102`).
 - `enforcer.apply()` se ejecuta fuera de todo `try` (`main.py:116`).
+- `FileSystemCollector._pair_renames` (`collectors.py:164-178`) **muta** las listas
+  `added`/`removed` que recibe por parámetro (declarado en su propio docstring) y compara
+  tamaños contra `self._known[old]`, es decir contra el snapshot del ciclo **anterior**:
+  el emparejamiento de renombres solo puede ocurrir dentro de la ventana de un ciclo.
 
 ### Degradación funcional durante el enforcement
 
@@ -392,16 +420,21 @@ Sin corregir. Ubicación exacta en cada punto.
 13. **`docstring` de `enforcement.py:24` documenta un fallback que ningún código ejecuta** —
     `icacls /restore` es un procedimiento manual, no una ruta de recuperación automática.
 
-14. **El default `api_url` apunta a un puerto que Docker no publica** — `config.py:20` usa
-    `http://localhost:8001`, que coincide con el `--port 8001` de
-    `docker_config/Dockerfile.api` pero no con el mapeo `8000:8000` de
-    `docker_config/docker-compose.yml`. Solo funciona levantando la API a mano.
-    Detallado en [arquitectura_api.md](arquitectura_api.md).
+14. **El servicio containerizado no es alcanzable en ningún puerto, no solo un default
+    que no coincide** — `config.py:20` usa `http://localhost:8001`, que coincide con el
+    `--port 8001` de `docker_config/Dockerfile.api:10`, pero `docker_config/docker-compose.yml:9`
+    mapea `"8000:8000"`. Nada escucha en el 8000 del contenedor: el agente solo puede
+    hablar con la API levantada a mano fuera de Docker. Detallado en
+    [arquitectura_api.md](arquitectura_api.md).
 
-15. **Archivos eliminados sin referencias colgantes** — `agent/ingestor.py` (generador
-    `ijson` del ingestor batch anterior) y `docker_config/Dockerfile.agent` están
-    borrados en el working tree. Un grep case-insensitive por `ingestor` y
-    `Dockerfile.agent` en todo el repo no devuelve coincidencias fuera de `.git`.
-    `docker_config/docker-compose.yml:19-21` deja un comentario explicando por qué el
-    agente no se containeriza, y `agent/requirements.txt` fue reescrito acorde
-    (`ijson`/`httpx`/`pydantic` → `requests`/`psutil`). **Sin residuos.**
+15. **Archivos eliminados, ya commiteados (no pendientes)** — `agent/ingestor.py`
+    (generador `ijson` del ingestor batch anterior) y `docker_config/Dockerfile.agent`
+    están borrados y el borrado está **commiteado**: `git ls-files` no lista ninguno de
+    los dos y el working tree está limpio. `docker_config/docker-compose.yml:19-21` deja
+    un comentario explicando por qué el agente no se containeriza, y
+    `agent/requirements.txt` fue reescrito acorde (`ijson`/`httpx`/`pydantic` →
+    `requests`/`psutil`). Un grep por los strings literales `"ingestor"` y
+    `"Dockerfile.agent"` **sí** da coincidencias hoy fuera de `.git` — en
+    `docs/arquitectura/arquitectura_api.md` (esta misma carpeta de docs) y en
+    `legacy/app/routes/ingestion.py:7` (comentario `# Ingest logs from agent`) — pero
+    ningún código activo depende de los archivos borrados.
