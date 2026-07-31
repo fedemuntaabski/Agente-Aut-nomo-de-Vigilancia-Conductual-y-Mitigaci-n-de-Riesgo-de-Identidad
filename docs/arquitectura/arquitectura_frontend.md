@@ -6,13 +6,12 @@ del proyecto.
 Stack: React 19 + TypeScript + Vite 8 + Tailwind 4, con TanStack Query v5, React Router v7,
 zod v4, recharts v3 y lucide-react. Sin tests.
 
-**Precondición no satisfecha hoy:** `frontend/src/lib/queryConfig.ts` **no existe** — ni en
-disco ni en el historial de git (`git log --all -- 'frontend/src/lib/*'` no devuelve nada) —
-pero 5 hooks lo importan (`useHealth.ts:3`, `useUsersList.ts:3`, `useUserScore.ts:4`,
-`useUserHistorial.ts:3`, `useUsuariosHistorial.ts:3`). **El repo tal como está commiteado no
-compila**: `npm run build` y `npm run dev` fallan con el módulo no encontrado. El archivo
-debió existir solo en la máquina donde se escribió la feature de reentrenamiento y nunca se
-agregó a git. Ver §8.
+**Precondición (resuelta):** `frontend/src/lib/queryConfig.ts` no existía ni en disco ni en el
+historial de git. Causa raíz: `.gitignore` tenía una regla `lib/` sin anclar (boilerplate de
+entorno virtual Python) que ignoraba cualquier carpeta llamada `lib` en el repo, incluida
+`frontend/src/lib/` — nada ahí podía commitearse nunca. Se quitó esa regla y se creó el
+archivo con `export const POLL_INTERVAL_MS = 7000`. `npm run build` y `npm run dev` compilan.
+Ver §8.
 
 ---
 
@@ -470,12 +469,10 @@ Sin corregir.
     tiene efecto ejecutable, pero comparte la misma falla de tier). Detallado en
     [arquitectura_api.md](arquitectura_api.md).
 
-13. **El servicio `frontend` de Docker no pasa `VITE_SCORING_API_KEY`**
-    (`docker_config/docker-compose.yml:44-45`): contra una API con `SCORING_API_KEY` seteada,
-    todas las queries darían 401. Además apunta a `http://localhost:8001`, que el servicio
-    `api` del mismo compose no publica (mapea `8000:8000`). Y con
-    `src/lib/queryConfig.ts` ausente (hallazgo 18), este contenedor ni siquiera levanta el
-    dev server correctamente.
+13. **(Resuelto)** El servicio `frontend` de Docker no pasaba `VITE_SCORING_API_KEY` y el
+    servicio `api` del mismo compose no publicaba el puerto correcto. Ambos corregidos:
+    `docker-compose.yml` mapea `"8001:8001"` y pasa `VITE_SCORING_API_KEY` desde el
+    host/`.env`. `src/lib/queryConfig.ts` (hallazgo 18) también resuelto.
 
 14. **`README.md:13` describe el frontend como dashboard de "Risk Visualization and alert
     management"**; no existe ninguna UI de gestión de alertas — ni acuse, ni asignación, ni
@@ -490,12 +487,12 @@ Sin corregir.
 
 17. **No hay marcadores `TODO` / `FIXME` / `HACK` en `frontend/src`.**
 
-18. 🔴 **`frontend/src/lib/queryConfig.ts` no existe, ni en disco ni en git, pero 5 hooks lo
-    importan.** `useHealth.ts:3`, `useUsersList.ts:3`, `useUserScore.ts:4`,
-    `useUserHistorial.ts:3`, `useUsuariosHistorial.ts:3`. El repo tal como está commiteado
-    **no compila** (`npm run build`) ni levanta el dev server (`npm run dev`). Contradice
-    `docs/xai_y_reentrenamiento.md:270`, que afirma que el build compila sin errores de
-    tipos. Es el hallazgo de mayor prioridad de este documento.
+18. **(Resuelto)** `frontend/src/lib/queryConfig.ts` no existía ni en disco ni en git — causa
+    raíz: `.gitignore` tenía una regla `lib/` sin anclar (boilerplate de entorno virtual
+    Python) que matcheaba cualquier carpeta llamada `lib` en el repo, incluida
+    `frontend/src/lib/`, así que nada ahí podía commitearse nunca. Se quitó esa regla del
+    `.gitignore` y se creó el archivo con `export const POLL_INTERVAL_MS = 7000`. `npm run
+    build` y `npm run dev` funcionan.
 
 19. **`putReentrenamiento` manda un body parcial contra un schema de respuesta que exige
     tres campos.** `api/reentrenamiento.ts:10` solo envía `{periodo_dias}`, mientras

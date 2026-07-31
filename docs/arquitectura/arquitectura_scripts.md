@@ -3,16 +3,16 @@
 Relevamiento del código tal como está hoy. Documento de análisis, no documentación oficial
 del proyecto.
 
-**Precondición no satisfecha hoy.** En un clon limpio de este repo (working tree limpio,
-HEAD `c2d3ed3`) **no existen** `reports/`, `models/`, `scripts/models/`, `data/processed/`,
-`data/feature/` ni `data/clue.json` — todos gitignoreados. `data/` contiene un único
-archivo: `user_profile_entropy.csv`. Consecuencia: **ningún script de la cadena de datos
-corre** (`extract_user_events.py` → `export_train_references.py` →
-`run_regression_test.py`/`simulator.py`), y la ausencia de `scripts/models/` es además lo
-que impide arrancar la API (`_audit_common.py:13`, `api/app/scoring/artifacts.py:29`; ver
-[arquitectura_api.md](arquitectura_api.md)). Cada sección de abajo describe el código *tal
-como está escrito*, no como corre hoy en un checkout nuevo — se marca puntualmente dónde
-pega esta ausencia.
+**Precondición (depende del entorno).** Todos estos paths son gitignoreados — en un clon
+limpio sin los datos locales del equipo, `reports/`, `models/`, `scripts/models/`,
+`data/processed/`, `data/feature/` y `data/clue.json` no existen y `data/` solo trae
+`user_profile_entropy.csv`. En entornos donde sí se preservó el dataset local (`clue.json`,
+13.8GB) y su pipeline ya corrió, `data/processed/` y `data/feature/` sí existen, y
+`export_train_references.py` corre sin reentrenar nada — `models/score_hibrido/` ya no es un
+bloqueante en esos entornos. `scripts/models/` (los 4 binarios entrenados por
+`Fase4_forest.ipynb`/`Fase5_autoencoders.ipynb`) sigue siendo el único paso genuinamente
+manual: no hay pipeline scripteado para generarlo, solo notebooks interactivos. Ver
+[arquitectura_api.md](arquitectura_api.md).
 
 **Los 12 generadores de informe Word que describía una versión anterior de este documento
 ya no existen.** Fueron borrados en el commit `74a2454` ("inicio de DB") y quedaron
@@ -460,11 +460,10 @@ Sin corregir.
 9. ~~`scripts/__pycache__/` está commiteado~~ — **obsoleta**: no existe en el working tree
    (gitignoreado por `.gitignore:10`) y `git ls-files scripts` no lo lista.
 
-10. **`scripts/requirements.txt` está desactualizado y mezcla idiomas.** Los comentarios de
-    `requirements.txt:12-13` y `:19-20` están en portugués; pinea `fastapi==0.104.1` y
-    `redis==5.0.0` "solo para `run_regression_test.py`" cuando `ensayo_demo_pep.py` los usa
-    igual; y **omite `requests`** (necesario para `simulator.py:42`) y `psutil` (necesario
-    transitivamente por `agent.enforcement` en `ensayo_demo_pep.py:52`).
+10. **(Resuelto)** `scripts/requirements.txt` estaba desactualizado y mezclaba idiomas.
+    Corregido: comentarios traducidos al español, el comentario sobre `fastapi`/`redis`/`httpx`
+    ahora aclara que también los usa `ensayo_demo_pep.py`, y se agregaron `requests>=2.32` y
+    `psutil>=7.0`.
 
 11. **Tres documentos, tres juegos de números para la misma medición.** El docstring de
     `ensayo_demo_pep.py:15-18` documenta la curva sin override como
@@ -499,11 +498,12 @@ Sin corregir.
     divergir. Lo mismo con `NIVEL_ORDEN` (`_score_common.py:28`), presente también en
     `api/app/scoring/config_store.py:24` y `agent/enforcement.py:42`.
 
-17. **Ni `demo_exfil.py` ni el agente crean `C:\PFI_DEMO\confidencial`.** `README.md:108`
-    indica crearla a mano; sin eso, `demo_exfil.py:81-83` falla con `return 1` y
-    `AgentConfig.validate` (`agent/config.py:61-62`) tampoco deja arrancar al agente. La
-    dependencia de una ruta absoluta de Windows llega a `scripts/` a través del import de
-    `agent.config` en `demo_exfil.py:27`.
+17. **(Mitigado para el agente, sigue pendiente para `demo_exfil.py`).** Por defecto, ni
+    `demo_exfil.py` ni el agente crean `C:\PFI_DEMO\confidencial`; `README.md:108` sigue
+    indicando crearla a mano. Ahora `AgentConfig.validate()` (`agent/config.py`) acepta
+    `AGENT_AUTO_CREATE_DEMO_DIR=1` para crearla sola (dentro de `DEMO_ROOT`, misma guarda de
+    blast radius); sin la env var, sigue abortando igual que antes. `demo_exfil.py:81-83`
+    sigue fallando con `return 1` si la carpeta no existe — no fue tocado.
 
 18. **`run_regression_test.py` no tiene CLI ni forma de saltear el tramo largo.** El
     `check_full_history_convergence` (`run_regression_test.py:162`) replica ~59 k eventos

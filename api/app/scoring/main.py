@@ -48,7 +48,22 @@ def _avisar_modos_degradados() -> None:
 async def lifespan(app: FastAPI):
     _avisar_modos_degradados()
     logger.info("Cargando artefactos de Fase 3-6 (IsolationForest, LSTM, scalers, config)...")
-    load_artifacts()
+    try:
+        load_artifacts()
+    except FileNotFoundError as exc:
+        logger.error(
+            "No se pudo arrancar la API: falta un artefacto de modelo (%s). "
+            "Si falta algo bajo models/score_hibrido/ (iso_train_reference.pkl, "
+            "lstm_user_mean_error_train_reference.pkl, config_score_hibrido.json), "
+            "correr 'python scripts/export_train_references.py' desde scripts/. "
+            "Si falta algo bajo scripts/models/ (isolation_forest.joblib, "
+            "lstm_threshold.pkl, lstm_autoencoder.keras, lstm_split_users.pkl), "
+            "esos binarios no estan versionados y hay que generarlos corriendo "
+            "manualmente scripts/Fase4_forest.ipynb y scripts/Fase5_autoencoders.ipynb "
+            "(ver README, seccion 'Artefactos de modelo').",
+            exc,
+        )
+        raise SystemExit(1) from exc
     logger.info("Artefactos cargados.")
     yield
 

@@ -3,10 +3,12 @@
 Relevamiento del código tal como está hoy. No describe intención ni diseño original.
 Documento de análisis, no documentación oficial del proyecto.
 
-**Precondición no satisfecha hoy:** `C:/PFI_DEMO` no existe en un clon limpio de este
-repo. `AgentConfig.validate()` (`config.py:60-76`) aborta el arranque con
-`"La carpeta vigilada no existe"` en cuanto `run()` la llama (`main.py:121`). El agente
-**no puede correr sin crear antes la carpeta a mano** (`README.md:108`).
+**Precondición (mitigada):** `C:/PFI_DEMO` sigue sin existir por defecto en un clon limpio, y
+`AgentConfig.validate()` sigue abortando el arranque si no está — se mantiene ese
+comportamiento a propósito. Ahora existe una vía opcional: con
+`AGENT_AUTO_CREATE_DEMO_DIR=1`, `validate()` crea `watch_dir`/`protected_path` automáticamente
+(solo si resuelven dentro de `DEMO_ROOT`, misma guarda de blast radius). Sin la env var, el
+mensaje de error incluye el comando `mkdir` exacto.
 
 ---
 
@@ -420,12 +422,10 @@ Sin corregir. Ubicación exacta en cada punto.
 13. **`docstring` de `enforcement.py:24` documenta un fallback que ningún código ejecuta** —
     `icacls /restore` es un procedimiento manual, no una ruta de recuperación automática.
 
-14. **El servicio containerizado no es alcanzable en ningún puerto, no solo un default
-    que no coincide** — `config.py:20` usa `http://localhost:8001`, que coincide con el
-    `--port 8001` de `docker_config/Dockerfile.api:10`, pero `docker_config/docker-compose.yml:9`
-    mapea `"8000:8000"`. Nada escucha en el 8000 del contenedor: el agente solo puede
-    hablar con la API levantada a mano fuera de Docker. Detallado en
-    [arquitectura_api.md](arquitectura_api.md).
+14. **(Resuelto)** El servicio containerizado no era alcanzable en ningún puerto:
+    `config.py:20` usa `http://localhost:8001`, que coincide con el `--port 8001` de
+    `Dockerfile.api:10`, pero `docker-compose.yml` mapeaba `"8000:8000"`. Corregido: el
+    compose ahora mapea `"8001:8001"`. Detallado en [arquitectura_api.md](arquitectura_api.md).
 
 15. **Archivos eliminados, ya commiteados (no pendientes)** — `agent/ingestor.py`
     (generador `ijson` del ingestor batch anterior) y `docker_config/Dockerfile.agent`
