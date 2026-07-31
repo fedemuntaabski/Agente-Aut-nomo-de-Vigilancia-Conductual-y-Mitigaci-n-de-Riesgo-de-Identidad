@@ -37,6 +37,16 @@ def default_uid() -> str:
     return f"{platform.node()}-{getpass.getuser()}"
 
 
+def default_watch_dirs() -> tuple[Path, ...]:
+    """Carpetas vigiladas. `AGENT_WATCH_DIRS` (separadas por `os.pathsep`) permite
+    sumar mas de una sin flags repetidos; sin la env var, el default sigue siendo
+    la unica carpeta de demo de siempre."""
+    raw = os.getenv("AGENT_WATCH_DIRS")
+    if not raw:
+        return (DEFAULT_WATCH_DIR,)
+    return tuple(Path(part) for part in raw.split(os.pathsep) if part)
+
+
 @dataclass(frozen=True)
 class AgentConfig:
     uid: str = field(default_factory=default_uid)
@@ -44,7 +54,7 @@ class AgentConfig:
     api_url: str = DEFAULT_API_URL
     api_key: str | None = field(default_factory=lambda: os.getenv("SCORING_ADMIN_KEY"))
 
-    watch_dir: Path = DEFAULT_WATCH_DIR
+    watch_dirs: tuple[Path, ...] = field(default_factory=default_watch_dirs)
     protected_path: Path = DEFAULT_PROTECTED_PATH
     acl_backup_path: Path = DEFAULT_ACL_BACKUP
     process_markers: tuple[str, ...] = DEFAULT_PROCESS_MARKERS
@@ -75,16 +85,21 @@ class AgentConfig:
                 f"protected_path debe estar dentro de {DEMO_ROOT}, recibido {resolved}"
             )
 
+        if not self.watch_dirs:
+            raise ValueError("watch_dirs vacio: no hay ninguna carpeta para vigilar")
+
         if self.auto_create_dirs:
-            self.watch_dir.mkdir(parents=True, exist_ok=True)
+            for watch_dir in self.watch_dirs:
+                watch_dir.mkdir(parents=True, exist_ok=True)
             self.protected_path.mkdir(parents=True, exist_ok=True)
 
-        if not self.watch_dir.is_dir():
-            raise ValueError(
-                f"La carpeta vigilada no existe: {self.watch_dir}. "
-                f"Crearla con 'mkdir \"{self.watch_dir}\"' o arrancar con "
-                f"AGENT_AUTO_CREATE_DEMO_DIR=1 para que se cree sola."
-            )
+        for watch_dir in self.watch_dirs:
+            if not watch_dir.is_dir():
+                raise ValueError(
+                    f"La carpeta vigilada no existe: {watch_dir}. "
+                    f"Crearla con 'mkdir \"{watch_dir}\"' o arrancar con "
+                    f"AGENT_AUTO_CREATE_DEMO_DIR=1 para que se cree sola."
+                )
         # Se verifica al arrancar y no al aplicar la accion: descubrir que la
         # carpeta no existe recien cuando el score cruza el umbral significa
         # descubrirlo en medio de la demostracion.

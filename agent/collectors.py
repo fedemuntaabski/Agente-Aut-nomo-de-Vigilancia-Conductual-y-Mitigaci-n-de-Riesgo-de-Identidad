@@ -13,10 +13,18 @@ traduce al tipo más cercano del vocabulario entrenado, según esta tabla:
     archivo borrado          -> file_deleted
     proceso iniciado         -> app_enabled
     proceso terminado        -> app_disabled
+    conexion de red saliente -> public_share_accessed
     arranque del agente      -> login_successful
     parada del agente        -> logout_occured
 
-Ambos colectores funcionan por sondeo comparando snapshots consecutivos, sin
+La fila de red es la traducción más aproximada de las nueve: el vocabulario
+CLUE-LDS es de colaboración de archivos (Nextcloud/ownCloud), no de telemetría
+de red, así que no existe un tipo nativo de "conexión saliente". Se eligió
+`public_share_accessed` por ser, de los 44 tipos entrenados, el que más se
+acerca semánticamente a "acceso a un recurso externo/compartido" — decisión de
+diseño documentada, no un tipo "correcto" oculto en el vocabulario.
+
+Los tres colectores funcionan por sondeo comparando snapshots consecutivos, sin
 dependencias externas. Un agente productivo usaría notificaciones del sistema
 (ReadDirectoryChangesW para archivos, ETW o WMI para procesos): el sondeo puede
 perder operaciones que ocurran y se deshagan entre dos ciclos, y es la razón por
@@ -27,6 +35,7 @@ de filtro, fuera del alcance de esta PoC.
 """
 from __future__ import annotations
 
+import getpass
 import itertools
 import logging
 import os
@@ -46,6 +55,7 @@ FILE_RENAMED = "file_renamed"
 FILE_DELETED = "file_deleted"
 PROCESS_STARTED = "app_enabled"
 PROCESS_ENDED = "app_disabled"
+NETWORK_CONNECTION = "public_share_accessed"
 SESSION_STARTED = "login_successful"
 SESSION_ENDED = "logout_occured"
 
@@ -206,6 +216,66 @@ class ProcessCollector:
         ]
         self._known = current
         return signals
+
+
+class NetworkCollector:
+    """Detecta conexiones salientes ESTABLISHED de los procesos marcados.
+
+    Acota el alcance a los mismos `process_markers` que ya usa el enforcement
+    (`Enforcer._terminate_marked_processes`) en vez de barrer todas las
+    conexiones del sistema: `psutil.net_connections()` a nivel de módulo es
+    ruidoso (procesos ajenos al escenario de riesgo) y en Windows requiere
+    privilegios para ver conexiones de otros usuarios. Vigilar solo los
+    procesos que el enforcement ya trata como sospechosos liga la señal de red
+    directamente al mismo mecanismo de allowlist, sin inventar heurísticas de
+    comportamiento nuevas.
+    """
+
+    def __init__(self, process_markers: tuple[str, ...]) -> None:
+        self._markers = process_markers
+        self._own_user = getpass.getuser().lower()
+        self._known = self._snapshot()
+
+    def _matched_pids(self) -> list[int]:
+        pids: list[int] = []
+        for proc in psutil.process_iter(["pid", "cmdline", "username"]):
+            try:
+                username = (proc.info["username"] or "").lower()
+                if self._own_user not in username:
+                    continue
+                cmdline = " ".join(proc.info["cmdline"] or [])
+                if any(marker in cmdline for marker in self._markers):
+                    pids.append(proc.info["pid"])
+            except psutil.Error:
+                continue
+        return pids
+
+    def _snapshot(self) -> set[tuple[int, str, int]]:
+        conexiones: set[tuple[int, str, int]] = set()
+        for pid in self._matched_pids():
+            try:
+                for conn in psutil.Process(pid).net_connections(kind="inet"):
+                    if conn.status == psutil.CONN_ESTABLISHED and conn.raddr:
+                        conexiones.add((pid, conn.raddr.ip, conn.raddr.port))
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        return conexiones
+
+    def poll(self) -> list[Signal]:
+        try:
+            current = self._snapshot()
+        except psutil.Error as exc:
+            logger.error("No se pudo leer conexiones de red: %s", exc)
+            return []
+
+        added = current - self._known
+        self._known = current
+        return [
+            Signal(NETWORK_CONNECTION,
+                  {"pid": str(pid), "ip_remota": ip, "puerto_remoto": str(port)},
+                  f"net:{pid}:{ip}:{port}")
+            for pid, ip, port in added
+        ]
 
 
 class EventFactory:

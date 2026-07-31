@@ -30,6 +30,7 @@ class EventoScoreOut(BaseModel):
     nivel_sugerido: str | None
     cobertura: str
     accion_sugerida: str
+    accion_id: str | None = None
     explicacion: list[FeatureContribucion] | None = None
 
 

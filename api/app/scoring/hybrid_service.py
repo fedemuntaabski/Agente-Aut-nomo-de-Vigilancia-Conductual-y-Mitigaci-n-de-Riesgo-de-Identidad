@@ -35,6 +35,18 @@ ACCION_SUGERIDA = {
 }
 ACCION_FUERA_DE_ALCANCE = "Fuera de alcance del scoring."
 
+# Identificador canonico de la accion, para que el agente (PEP) la ejecute sin
+# parsear el texto libre de ACCION_SUGERIDA (pensado para mostrarse en UI, no
+# para logica de negocio). Contrato documentado en
+# docs/arquitectura/arquitectura_agent.md; debe reflejar exactamente lo que
+# Enforcer.apply() ya hace por nivel para no cambiar el comportamiento del PEP.
+ACCION_ID = {
+    "bajo": "alertar",
+    "medio": "alertar",
+    "alto": "terminar_procesos",
+    "critico": "terminar_y_denegar",
+}
+
 
 def _fold_in_closed_day(
     anchor: HybridAnchorState, closed_day_date: str, closed_day_score: float, vida_media_dias: float
@@ -133,6 +145,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
         )
         accion_sugerida = ACCION_SUGERIDA[nivel_sugerido]
+        accion_id = ACCION_ID[nivel_sugerido]
 
         state.last_risk_score_hibrido = risk_score_hibrido
         state.last_nivel_sugerido = nivel_sugerido
@@ -146,6 +159,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             "nivel_sugerido": nivel_sugerido,
             "cobertura": coverage,
             "accion_sugerida": accion_sugerida,
+            "accion_id": accion_id,
             "explicacion": [asdict(contribucion) for contribucion in explicacion],
         })
         return state

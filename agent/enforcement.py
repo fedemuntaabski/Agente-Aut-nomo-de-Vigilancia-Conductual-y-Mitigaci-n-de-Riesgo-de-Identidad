@@ -1,16 +1,26 @@
 """Acciones de mitigación locales: el Policy Enforcement Point propiamente dicho.
 
-Enforcement graduado, siguiendo el modelo RADAC (la autorización no es binaria):
+Enforcement graduado, siguiendo el modelo RADAC (la autorización no es binaria).
+La API decide la CLASE de acción a ejecutar vía `accion_id` en la respuesta de
+`POST /eventos` (contrato documentado en `docs/arquitectura/arquitectura_agent.md`,
+espejo de `ACCION_ID` en `api/app/scoring/hybrid_service.py`):
 
-    nivel 'alto'    -> termina los procesos marcados
-    nivel 'critico' -> además deniega el acceso a la carpeta protegida
+    accion_id='alertar'             -> sin acción concreta (el log del veredicto ya alerta)
+    accion_id='terminar_procesos'   -> termina los procesos marcados
+    accion_id='denegar_carpeta'     -> deniega el acceso a la carpeta protegida
+    accion_id='terminar_y_denegar'  -> ambas, acumulativo
+
+Si la respuesta no trae `accion_id` (API vieja o degradada), se cae a un fallback
+por `nivel_sugerido` que replica el mapeo de arriba (alto->terminar_procesos,
+critico->terminar_y_denegar) usando `NIVEL_ORDEN` local.
 
 RESTRICCIONES DE SEGURIDAD (son parte del diseño, no recomendaciones):
 
-1. La API nunca indica QUÉ proceso terminar: sólo devuelve un nivel de riesgo.
-   El objetivo lo elige el agente desde su allowlist local. El canal es HTTP
-   plano sin firma de respuesta, así que sin esta separación quien suplantara a
-   la API obtendría ejecución de acciones arbitrarias en el endpoint.
+1. La API nunca indica QUÉ proceso terminar ni QUÉ carpeta denegar más allá de
+   la ya configurada: sólo indica la CLASE de acción (`accion_id`). El objetivo
+   concreto lo elige siempre el agente desde su allowlist/policy local. El canal
+   es HTTP plano sin firma de respuesta, así que sin esta separación quien
+   suplantara a la API obtendría ejecución de acciones arbitrarias en el endpoint.
 2. El match de procesos es por marcador en la línea de comandos, nunca por
    nombre de intérprete: una allowlist con 'python.exe' terminaría el propio
    agente. Además se excluye el PID propio y los procesos de otros usuarios.
@@ -42,6 +52,14 @@ logger = logging.getLogger("agent.enforcement")
 NIVEL_ORDEN = ["bajo", "medio", "alto", "critico"]
 NIVEL_TERMINAR_PROCESO = "alto"
 NIVEL_DENEGAR_CARPETA = "critico"
+
+# Valores canonicos de `accion_id` (espejo de ACCION_ID en
+# api/app/scoring/hybrid_service.py). Cualquier otro string es fail-safe: no
+# ejecuta nada.
+ACCION_ALERTAR = "alertar"
+ACCION_TERMINAR_PROCESOS = "terminar_procesos"
+ACCION_DENEGAR_CARPETA = "denegar_carpeta"
+ACCION_TERMINAR_Y_DENEGAR = "terminar_y_denegar"
 
 _ICACLS_TIMEOUT_SEC = 30
 
@@ -80,22 +98,51 @@ class Enforcer:
         self._path_denied = False
         self._deny_abandonado = False
 
-    def apply(self, nivel: str) -> list[str]:
-        """Ejecuta las acciones que correspondan al nivel. Devuelve la lista de
-        acciones efectivamente aplicadas."""
+    def apply(self, nivel: str | None, accion_id: str | None = None) -> list[str]:
+        """Ejecuta la acción que indica `accion_id`. Sin `accion_id` (API vieja o
+        degradada) cae a un fallback por `nivel_sugerido`. Sin ninguno de los dos,
+        no hace nada (fail-safe: no hay veredicto que ejecutar)."""
+        if accion_id is not None:
+            return self._apply_accion(accion_id)
+        if nivel is not None:
+            logger.warning("accion_id ausente en la respuesta; fallback por nivel (%s)", nivel)
+            return self._apply_nivel(nivel)
+        return []
+
+    def _apply_nivel(self, nivel: str) -> list[str]:
         applied: list[str] = []
         if _alcanza(nivel, NIVEL_TERMINAR_PROCESO):
-            applied += self._terminate_marked_processes()
-        if _alcanza(nivel, NIVEL_DENEGAR_CARPETA) and not (self._deny_vigente() or self._deny_abandonado):
-            if self._deny_path():
-                applied.append(f"acceso denegado a {self._policy.protected_path}")
-            else:
-                # Un fallo de icacls se repetiria identico en cada evento: se
-                # reporta una vez y se deja de intentar.
-                self._deny_abandonado = True
-                logger.error("Se desiste de denegar %s hasta reiniciar el agente",
-                             self._policy.protected_path)
+            applied += self._do_terminate()
+        if _alcanza(nivel, NIVEL_DENEGAR_CARPETA):
+            applied += self._do_deny()
         return applied
+
+    def _apply_accion(self, accion_id: str) -> list[str]:
+        if accion_id == ACCION_ALERTAR:
+            return []
+        if accion_id == ACCION_TERMINAR_PROCESOS:
+            return self._do_terminate()
+        if accion_id == ACCION_DENEGAR_CARPETA:
+            return self._do_deny()
+        if accion_id == ACCION_TERMINAR_Y_DENEGAR:
+            return self._do_terminate() + self._do_deny()
+        logger.warning("accion_id desconocida: %s, no se ejecuta nada", accion_id)
+        return []
+
+    def _do_terminate(self) -> list[str]:
+        return self._terminate_marked_processes()
+
+    def _do_deny(self) -> list[str]:
+        if self._deny_vigente() or self._deny_abandonado:
+            return []
+        if self._deny_path():
+            return [f"acceso denegado a {self._policy.protected_path}"]
+        # Un fallo de icacls se repetiria identico en cada evento: se reporta
+        # una vez y se deja de intentar.
+        self._deny_abandonado = True
+        logger.error("Se desiste de denegar %s hasta reiniciar el agente",
+                     self._policy.protected_path)
+        return []
 
     def revert(self) -> list[str]:
         if not self._policy.protected_path.exists():
