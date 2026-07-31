@@ -1,237 +1,348 @@
 # Cloud-Native UEBA Security System
 
-## Project Objective
-A Cloud-Native security system that calculates a Dynamic Confidence Score for users based on behavioral logs from the CLUE-LDS dataset. The system detects anomalies (e.g., Account Hijacking, Impossible Travel) using Machine Learning and provides real-time risk mitigation in a Zero Trust Architecture.
+Sistema UEBA monorepo para scoreo de riesgo en tiempo real, visualización operativa y aplicación local de mitigaciones en el endpoint. El flujo activo del proyecto combina un motor de scoring FastAPI, un agente PEP en la máquina host, un frontend Vite/React y un conjunto de scripts para demo, replay y validación.
 
-## Architecture Structure
-This repository is structured as a Monorepo containing the following components:
-- `/agent`: local endpoint agent acting as **Policy Enforcement Point (PEP)**: collects OS
-  signals, sends them to the scoring API and executes real mitigation actions on the machine.
-  Runs on the host, not in a container. See "Agente PEP" below.
-- `/api`: FastAPI Central Orchestrator managing Risk Scores, PostgreSQL, Redis state, and Security configurations.
-- `/ml_core`: Machine Learning Logic for session reconstruction, feature engineering, and Isolation Forest training.
-- `/frontend`: React + Tailwind dashboard for Risk Visualization and alert management (Fase 8).
-- `/data`: Local storage ignored by git (contains `raw/` and `processed/` data).
+## Objetivo
 
-## Setup Instructions
+Calcular un score híbrido de riesgo por usuario a partir de eventos de comportamiento, mantener estado operacional por usuario en Redis, persistir historial diario agregado en Postgres/Supabase cuando corresponde y exponer un dashboard para observar usuarios, historial, umbrales y salud del sistema.
 
-### 1. Infrastructure (Database & Cache)
-Use Docker Compose to spin up the PostgreSQL database and Redis cache:
-```bash
-docker-compose up -d db redis
+## Estado actual
+
+El estado activo del repositorio es el siguiente:
+
+- La API vigente es [api/app/scoring/main.py](api/app/scoring/main.py), no la aplicación heredada de `legacy/`.
+- El frontend vigente está en [frontend/src/App.tsx](frontend/src/App.tsx) y navega entre usuarios, detalle de usuario, historial, umbrales y salud.
+- El agente PEP corre en el host desde [agent/main.py](agent/main.py) y aplica mitigación local según el `nivel_sugerido` devuelto por la API.
+- `ml_core/` contiene lógica de preparación/entrenamiento offline; la inferencia en tiempo real vive en `api/app/scoring/`.
+- `legacy/` se conserva sólo como referencia histórica.
+
+## Arquitectura
+
+El repositorio está organizado como un monorepo con estos subsistemas activos:
+
+- `api/`: FastAPI del motor de scoring en tiempo real. Carga artefactos, calcula score híbrido, expone endpoints de usuarios, configuración, historial y salud.
+- `agent/`: agente local tipo PEP. Recolecta señales de sistema, las envía a la API y ejecuta acciones locales de contención.
+- `frontend/`: dashboard en React + TypeScript + Vite, con React Router, React Query, Recharts y Tailwind CSS 4.
+- `ml_core/`: utilidades de entrenamiento/preparación offline y carga de datasets/artefactos.
+- `scripts/`: replayer, demo, regresión y utilidades de extracción/exportación.
+- `docs/`: documentación de arquitectura y de XAI/reentrenamiento.
+- `legacy/`: implementación anterior archivada y fuera del alcance operativo.
+- `docker_config/`: Dockerfiles y `docker-compose.yml` para API, Redis, frontend y ml_core.
+- `data/`: artefactos y datasets del proyecto, incluyendo CSV/PKL/NPY y resultados procesados.
+
+## Tecnologías utilizadas
+
+- Python 3.11
+- FastAPI
+- Uvicorn
+- Redis
+- SQLAlchemy + psycopg2-binary
+- Pydantic v2
+- scikit-learn
+- TensorFlow
+- pandas, numpy, scipy, joblib
+- React 19
+- TypeScript
+- Vite
+- React Router
+- TanStack Query
+- Recharts
+- Tailwind CSS 4
+- Oxlint
+
+## Estructura del proyecto
+
+```text
+agent/                  Agente PEP local y enforcement
+api/app/scoring/        API activa de scoring y persistencia operacional
+api/app/security/       Utilidades de seguridad compartidas
+api/security/           Criptografía y soporte de seguridad
+frontend/               Dashboard web
+ml_core/                Lógica offline de entrenamiento/preparación
+scripts/                Replays, demo, regresión y exportaciones
+docs/                   Arquitectura y documentación técnica
+legacy/                 Código heredado y archivado
+docker_config/          Dockerfiles y compose
+data/                   Datos y artefactos del proyecto
 ```
 
-### 2. API (FastAPI Orchestrator)
-Navigate to the `api` directory:
+## Requisitos previos
+
+- Python 3.11
+- Node.js 20 o superior recomendado para `frontend/`
+- Docker y Docker Compose para levantar Redis y los contenedores auxiliares
+- Windows para ejecutar el agente con enforcement real, ya que el PEP está pensado para esa plataforma
+
+## Variables de entorno
+
+### API de scoring
+
+- `REDIS_URL`: URL de Redis. Por defecto `redis://localhost:6379/0`.
+- `SCORING_FAKE_REDIS`: si vale `1`, usa un stand-in en memoria para pruebas locales.
+- `SCORING_API_KEY`: key para el tier dashboard.
+- `SCORING_ADMIN_KEY`: key para el tier admin/ops.
+- `SCORING_CORS_ORIGINS`: lista separada por comas para CORS. Por defecto `http://localhost:5173`.
+- `SUPABASE_DB_URL`: URL de Postgres/Supabase para persistir historial cerrado.
+
+### Agente
+
+- `SCORING_ADMIN_KEY`: key usada por defecto por el agente y por scripts que emiten `POST /eventos`.
+
+### Frontend
+
+- `VITE_API_URL`: URL base de la API de scoring. Por defecto `http://localhost:8001`.
+- `VITE_SCORING_API_KEY`: key del dashboard enviada como `X-API-Key` desde el frontend.
+
+## Dependencias principales
+
+### `api/requirements.txt`
+
+- fastapi
+- uvicorn[standard]
+- sqlalchemy
+- psycopg2-binary
+- redis
+- aioredis
+- cryptography
+- python-jose
+- pydantic
+- pydantic-settings
+- python-dotenv
+- joblib
+- scikit-learn
+- tensorflow
+- pandas
+- numpy
+- scipy
+- requests
+
+### `agent/requirements.txt`
+
+- requests
+- psutil
+
+### `ml_core/requirements.txt`
+
+- scikit-learn
+- pandas
+- numpy
+- joblib
+- duckdb
+- imbalanced-learn
+- python-dotenv
+
+### `scripts/requirements.txt`
+
+- pandas
+- numpy
+- matplotlib
+- seaborn
+- jupyter
+- ipykernel
+- scikit-learn
+- pyarrow
+- tqdm
+- python-docx
+- scipy
+- joblib
+- duckdb
+- tensorflow
+- fastapi
+- httpx
+- redis
+
+## Instalación
+
+### 1. Clonar y preparar entornos
+
+Crear entornos virtuales separados para cada componente Python si se quiere aislar dependencias:
+
+```bash
+python -m venv api/.venv
+python -m venv agent/.venv
+python -m venv ml_core/.venv
+python -m venv scripts/.venv
+```
+
+Activar el entorno correspondiente en cada carpeta antes de instalar.
+
+### 2. Instalar backend
+
 ```bash
 cd api
-python -m venv .venv
-# On Windows: .\.venv\Scripts\activate
-# On Unix: source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.scoring.main:app --reload --port 8001
 ```
-> The former Supabase/JWT ingest app (`app.main`) is archived under `legacy/`
-> and is not part of the final scope. See `legacy/README.md`.
 
-### 3. Agent (Policy Enforcement Point)
+### 3. Instalar agente
+
 ```bash
-pip install -r agent/requirements.txt
+cd agent
+pip install -r requirements.txt
 ```
-The agent runs on the host as a normal user — **do not run it elevated**, the actions it
-performs do not require it. See "Agente PEP" below for the demo procedure.
 
-### 4. ML Core
-Navigate to the `ml_core` directory:
+### 4. Instalar ML core
+
 ```bash
 cd ml_core
-python -m venv .venv
-# Activate environment...
 pip install -r requirements.txt
 ```
 
-### 5. Dashboard (Frontend)
-The dashboard consumes the standalone Fase 7 scoring API (`app.scoring`, port
-`8001`), not the main `api/app/main.py` app (port 8000, requires Supabase
-credentials). Start the scoring API first:
+### 5. Instalar scripts
+
+```bash
+cd scripts
+pip install -r requirements.txt
+```
+
+### 6. Instalar frontend
+
+```bash
+cd frontend
+npm install
+```
+
+## Ejecución local
+
+### Backend
+
+La API activa corre desde la carpeta `api/`:
+
 ```bash
 cd api
 uvicorn app.scoring.main:app --reload --port 8001
 ```
-Then, in another terminal, set up and run the frontend:
+
+Si se desea usar Redis y el frontend con Docker, el compose del repo usa el mismo servicio Redis y expone la API por `8001` dentro del contenedor.
+
+### Frontend
+
 ```bash
 cd frontend
-cp .env.example .env   # set VITE_API_URL if the API isn't on localhost:8001
-npm install
 npm run dev
 ```
 
----
+Por defecto consume `http://localhost:8001`. Si la API vive en otra URL, ajustar `VITE_API_URL` en `frontend/.env`.
 
-## Agente PEP
+### Agente
 
-El agente de `agent/` cierra el ciclo PDP→PEP: recolecta señales locales, las envía a la API
-de scoring (que decide) y ejecuta la mitigación en la máquina (que cumple). El disparo se
-decide por `nivel_sugerido`, no por un score numérico, así que cambiar los umbrales desde el
-dashboard modifica el comportamiento del agente en caliente.
-
-| Nivel | Acción local |
-|---|---|
-| `bajo` / `medio` | ninguna |
-| `alto` | termina los procesos de la allowlist local |
-| `critico` | además deniega el acceso a la carpeta protegida (`icacls`) |
-
-Las señales del sistema operativo se traducen al vocabulario de 44 tipos con el que se entrenó
-el modelo (CLUE-LDS); la tabla de mapeo está en el docstring de `agent/collectors.py`.
-
-### Restricciones de seguridad del diseño
-
-- La API **nunca** indica qué proceso terminar: sólo devuelve un nivel. El objetivo lo elige el
-  agente desde su allowlist local. El canal es HTTP plano sin firma de respuesta, así que sin
-  esta separación quien suplantara a la API obtendría ejecución arbitraria en el endpoint.
-- El match de procesos es por marcador de línea de comandos, nunca por nombre de intérprete.
-- La denegación sólo se aplica a rutas dentro de `agent.config.DEMO_ROOT` y sólo después de
-  guardar el ACL previo.
-- **Limitación conocida**: `POST /eventos` exige el tier admin, la misma key que habilita
-  `POST /usuarios/{uid}/reset`. Un tier propio del agente queda fuera del alcance de la PoC.
-
-### Demo en vivo
-
-> Antes de correr la demo, leer [`DEMO.md`](DEMO.md): lista qué partes del guion son
-> configuración de demostración y cuáles son comportamiento real del sistema.
-
-Preparación:
-```bash
-docker-compose up -d redis
-cd api && uvicorn app.scoring.main:app --reload --port 8001   # otra terminal
-cd frontend && npm run dev                                    # otra terminal
-mkdir C:\PFI_DEMO\confidencial
-```
-
-**La demo no depende de la hora real de ejecución.** `--hora-simulada 11` hace que el agente
-selle cada evento con las 11:00 hora argentina — igual que `--vpn RU` declara un país de salida
-simulado. Es un valor declarado, nunca el default: sin el flag se usa la hora real y el agente
-sólo lo activa con un log `WARNING` explícito. Con override, la curva
-`bajo → alto → critico` es la misma a cualquier hora del día.
-
-Ensayo previo (opcional, ya no hay que calibrar horario):
+El agente no se containeriza. Debe ejecutarse en la máquina host:
 
 ```bash
-python scripts/ensayo_demo_pep.py                # guion de la demo, tal como se hara
-python scripts/ensayo_demo_pep.py --hora-art 16  # simula correrlo a las 16: mismo resultado
-python scripts/ensayo_demo_pep.py --sin-override # fallback: como seria con la hora real
+python -m agent.main --uid demo-pfi --country AR
 ```
 
-No toca la máquina ni necesita Redis (usa el stand-in en memoria). Con `--hora-simulada 11`
-(default) la curva es siempre: calentamiento `bajo`, `alto` en el evento #28, `critico` en el #41.
+Opciones útiles:
 
-**Fallback sin override** (`--sin-override`, o el agente sin `--hora-simulada`): el score vuelve
-a depender de `avg_hour` y `off_hours_ratio` del agregado diario, y la curva medida es
+- `--hora-simulada 11`: sella eventos con una hora declarada para demo.
+- `--dry-run-enforcement`: simula acciones sin tocar el sistema.
+- `--revert`: restaura el ACL y limpia el override de país simulado.
 
-| Hora local | Calentamiento | Fase exfiltración | Con país simulado |
-|---|---|---|---|
-| 09:00 | `bajo` (6.5) | no pasa de `medio` | `critico` (98.3) |
-| 11:00 | `bajo` (17-24) | `alto` en el evento #28 | `critico` (98.6) |
-| 16:00 | ya arranca en `alto` (76) | `alto` | `critico` (99.1) |
-| 19:00 | ya arranca en `critico` | `critico` | `critico` |
-
-es decir, la ventana utilizable sería 10:00-13:00. Es exactamente la dependencia que el override
-elimina.
-
-Guion:
-```bash
-# 1. estado fresco
-curl -X POST -H "X-API-Key: $SCORING_ADMIN_KEY" http://localhost:8001/usuarios/demo-pfi/reset
-
-# 2. arrancar el agente (usuario normal, sin elevacion)
-python -m agent.main --uid demo-pfi --country AR --hora-simulada 11
-
-# 3. actividad normal: editar un par de archivos en C:\PFI_DEMO\confidencial -> nivel 'bajo'
-
-# 4. escenario de riesgo -> sube a 'alto' y el agente TERMINA este proceso en vivo
-python scripts/demo_exfil.py
-
-# 5. relanzar con pais simulado -> 'critico', el agente DENIEGA la carpeta
-python scripts/demo_exfil.py --vpn RU
-```
-
-### Cierre del día (para que la corrida aparezca en el historial)
-
-`historial_scores` sólo se escribe cuando el día calendario **cierra**, es decir cuando llega el
-primer evento de otra fecha UTC. Una demo del mismo día no deja fila y la pestaña de historial
-del dashboard no muestra la corrida. Para forzar el cierre, después del paso 5 y **con el agente
-ya detenido** (Ctrl+C; si sigue corriendo, sus eventos cierran también el día sintético y dejan
-una segunda fila con la fecha de mañana):
+### ML core
 
 ```bash
-# reemplazar <manana> por la fecha UTC siguiente (YYYY-MM-DD)
-curl -X POST -H "X-API-Key: $SCORING_ADMIN_KEY" -H "Content-Type: application/json" \
-  http://localhost:8001/eventos \
-  -d '{"id":1,"time":"<manana>T12:00:00Z","uid":"demo-pfi","uidType":"name",
-       "type":"logout_occured","params":{},"location":{"countryCode":"AR"},
-       "role":null,"isLocalIP":true}'
+cd ml_core
+python main.py
 ```
 
-El día de la demo queda persistido en Postgres con su score final y se ve en la pestaña de
-historial. El `reset` del paso de reversión limpia el estado residual de ese evento de cierre.
+El módulo usa `DATA_PATH` para ubicar el dataset de entrada; por defecto apunta a `../data/processed/auth.csv`.
 
-Mantener el total por debajo de 50 eventos: a partir de ahí se completa un chunk LSTM, la
-cobertura pasa a `completa` y el score deja de ser IsoForest puro. El ensayo avisa si se cruza.
+### Docker Compose
 
-**Presupuesto de eventos en la máquina real** (medido en la corrida de punta a punta): el
-`ProcessCollector` reporta *todo* proceso que arranca o termina en el equipo, no sólo los de la
-demo. Con la máquina en reposo son ~5-10 eventos/minuto; con aplicaciones abriéndose de fondo
-(Docker Desktop arrancando, navegador, terminales) el guion cruza los 50 eventos antes de la
-fase de país simulado, la cobertura pasa a `completa` y el score final baja de ~97 (`critico`) a
-~73 (`alto`): el escalón de denegación de carpeta no llega a dispararse. Para la defensa:
-
-- cerrar las aplicaciones de fondo antes de arrancar el agente;
-- usar `--ciclos 2` o `--ciclos 3` en `demo_exfil.py` (los 5 por defecto sólo entran si la
-  máquina está realmente quieta);
-- verificar en el log del agente que la cobertura sigue siendo `parcial` al llegar al país
-  simulado.
-
-Con ese presupuesto la corrida real da `bajo` (~20) → `medio` (~48) → `critico` (~97). El
-escalón `alto` intermedio es transitorio: el cambio de país mueve el score de ~48 a ~97 en un
-solo evento. Si se quiere mostrarlo como paso propio, bajar el umbral de `alto` desde
-`ThresholdsConfigPage` antes de la fase de exfiltración — el PDP es configurable en caliente y
-el agente responde al `nivel_sugerido`, no al número.
-
-Nota: el primer evento del día sale `medio` (~58) porque un agregado diario de un solo evento
-es atípico para el modelo; baja a `bajo` a partir del segundo.
-
-### Reversión (dejar la máquina como estaba)
-
-**Detener el agente primero** (Ctrl+C). El PEP verifica la denegación contra la máquina y no
-sólo en memoria, así que si sigue corriendo vuelve a aplicar la política mientras el uid siga en
-`critico` — es el comportamiento correcto, pero pelea contra la reversión:
-
-- revertir con el agente vivo y el uid todavía en `critico` → lo vuelve a denegar en el evento
-  siguiente;
-- resetear con el agente vivo y el país simulado todavía activo → el día nuevo acumula `RU` y
-  después `AR`, dos países en el mismo día vuelven a dar `critico`, y deniega de nuevo.
+El archivo de composición vive en `docker_config/docker-compose.yml`:
 
 ```bash
-# 1. Ctrl+C en la terminal del agente
-# 2. restaurar la ACL y limpiar el pais simulado
-python -m agent.main --revert
-# 3. limpiar el estado del uid
-curl -X POST -H "X-API-Key: $SCORING_ADMIN_KEY" http://localhost:8001/usuarios/demo-pfi/reset
+docker compose -f docker_config/docker-compose.yml up --build
 ```
-Verificar abriendo `C:\PFI_DEMO\confidencial`. El historial en Postgres no se borra con el
-reset, por diseño: la corrida queda registrada para mostrarla en la pestaña de historial.
 
-Con esta secuencia la demo se repite sin pasos manuales extra: relanzar el agente (paso 2 del
-guion) y volver a empezar. **Resetear siempre antes de relanzarlo**: si arranca con el uid en
-`critico`, deniega la carpeta en su primer evento.
+Servicios definidos:
 
-Para ensayar sin tocar la máquina: `python -m agent.main --dry-run-enforcement`.
+- `api`
+- `ml_core`
+- `redis`
+- `frontend`
 
----
+El agente PEP queda fuera de Docker y corre en el host.
 
-> [!CAUTION]
-> ## Security Warning
-> **NEVER commit `.bin`, `.key`, or `.env` files.**
-> This repository uses hashed UIDs and HMAC-SHA256 signatures to protect identity and data integrity.
-> The cryptographic keys and salts required for these operations are located inside `api/security/keys/` and are strictly ignored by `.gitignore`.
-> If you are setting up this project for the first time, coordinate with your team to securely obtain these credentials via your secrets manager.
+## Scripts disponibles
+
+- `python scripts/demo_exfil.py`: genera actividad anómala sobre la carpeta vigilada para la demo del agente.
+- `python scripts/demo_exfil.py --vpn RU`: agrega override de país simulado durante la demo.
+- `python scripts/ensayo_demo_pep.py`: ensayo guiado de la demo del agente.
+- `python scripts/run_regression_test.py`: test de regresión de Fase 7 contra historiales documentados.
+- `python scripts/simulator.py --uid <uid>`: replayer HTTP de eventos contra la API de scoring.
+- `python scripts/extract_user_events.py`: extracción de eventos por usuario.
+- `python scripts/export_train_references.py`: exportación de referencias de entrenamiento.
+
+## Módulos importantes
+
+### API de scoring
+
+- [api/app/scoring/routes.py](api/app/scoring/routes.py): endpoints de eventos, usuarios, historial, configuración y health.
+- [api/app/scoring/hybrid_service.py](api/app/scoring/hybrid_service.py): orquestación del score híbrido.
+- [api/app/scoring/isoforest_service.py](api/app/scoring/isoforest_service.py): features y score de Isolation Forest.
+- [api/app/scoring/lstm_service.py](api/app/scoring/lstm_service.py): parte LSTM del score.
+- [api/app/scoring/redis_state.py](api/app/scoring/redis_state.py): estado por usuario en Redis o stand-in en memoria.
+- [api/app/scoring/history_store.py](api/app/scoring/history_store.py): persistencia del historial cerrado.
+- [api/app/scoring/auth.py](api/app/scoring/auth.py): autenticación por API key.
+- [api/app/scoring/artifacts.py](api/app/scoring/artifacts.py): carga de artefactos entrenados.
+
+### Agente
+
+- [agent/main.py](agent/main.py): bucle principal del PEP.
+- [agent/collectors.py](agent/collectors.py): colectores de señales de sistema.
+- [agent/enforcement.py](agent/enforcement.py): acciones locales de mitigación.
+- [agent/config.py](agent/config.py): configuración y límites de seguridad del agente.
+- [agent/api_client.py](agent/api_client.py): cliente HTTP hacia la API.
+
+### Frontend
+
+- [frontend/src/App.tsx](frontend/src/App.tsx): rutas principales y navbar.
+- [frontend/src/pages/UsersListPage.tsx](frontend/src/pages/UsersListPage.tsx): listado de usuarios.
+- [frontend/src/pages/UserDetailPage.tsx](frontend/src/pages/UserDetailPage.tsx): detalle y score de usuario.
+- [frontend/src/pages/HistorialUsuariosPage.tsx](frontend/src/pages/HistorialUsuariosPage.tsx): usuarios con historial.
+- [frontend/src/pages/ThresholdsConfigPage.tsx](frontend/src/pages/ThresholdsConfigPage.tsx): configuración de umbrales y reentrenamiento.
+- [frontend/src/pages/SystemHealthPage.tsx](frontend/src/pages/SystemHealthPage.tsx): estado del sistema.
+
+### Scripts
+
+- [scripts/simulator.py](scripts/simulator.py): replay HTTP de historiales reales.
+- [scripts/run_regression_test.py](scripts/run_regression_test.py): regresión reproducible del motor.
+- [scripts/demo_exfil.py](scripts/demo_exfil.py): escenario de riesgo local.
+- [scripts/ensayo_demo_pep.py](scripts/ensayo_demo_pep.py): ensayo de la demo.
+
+## Documentación adicional
+
+- [docs/arquitectura/arquitectura_api.md](docs/arquitectura/arquitectura_api.md)
+- [docs/arquitectura/arquitectura_agent.md](docs/arquitectura/arquitectura_agent.md)
+- [docs/arquitectura/arquitectura_frontend.md](docs/arquitectura/arquitectura_frontend.md)
+- [docs/arquitectura/arquitectura_scripts.md](docs/arquitectura/arquitectura_scripts.md)
+- [docs/xai_y_reentrenamiento.md](docs/xai_y_reentrenamiento.md)
+- [DEMO.md](DEMO.md)
+
+## Funcionalidades implementadas
+
+- Ingesta de eventos en la API de scoring vía `POST /eventos`.
+- Cálculo de score híbrido con cobertura parcial/completa.
+- Estado operacional por usuario en Redis.
+- Persistencia de historial diario cerrado en Postgres/Supabase.
+- Consulta de usuarios, historial, umbrales y salud del sistema.
+- Dashboard web para navegación operacional.
+- Agente local con acciones de mitigación sobre procesos y carpeta protegida.
+- Replayer y utilidades para demo y regresión.
+
+## Funcionalidades pendientes o limitaciones inferibles
+
+- El agente no está pensado como servicio de Windows ni con arranque automático.
+- No hay TLS mutuo ni firma de respuestas del PDP.
+- La persistencia en Redis es operacional; el modo `SCORING_FAKE_REDIS=1` es sólo para pruebas locales.
+- `legacy/` permanece archivado y no forma parte del flujo activo.
+- El historial en Postgres depende de `SUPABASE_DB_URL`; si no está configurado, esa persistencia se degrada sin romper el scoreo.
+- El frontend depende de una API reachable desde `VITE_API_URL`.
+
+## Licencia y autores
+
+No se encontró un archivo de licencia en la raíz del repositorio. Tampoco hay autores o colaboradores declarados de forma explícita en el árbol actual.
+
+## Nota de seguridad
+
+No versionar archivos de secretos, llaves o `.env`. La autenticación del motor se controla por API keys y el agente usa rutas acotadas por `DEMO_ROOT` para evitar impacto fuera del escenario previsto.
