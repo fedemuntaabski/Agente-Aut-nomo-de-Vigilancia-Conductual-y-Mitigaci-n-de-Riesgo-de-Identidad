@@ -240,6 +240,14 @@ Opciones útiles:
 - `--hora-simulada 11`: sella eventos con una hora declarada para demo.
 - `--dry-run-enforcement`: simula acciones sin tocar el sistema.
 - `--revert`: restaura el ACL y limpia el override de país simulado.
+- `--watch-dir` (repetible) / env `AGENT_WATCH_DIRS`: agrega carpetas vigiladas además de la de demo.
+- `--process-marker` (repetible): agrega marcadores de línea de comandos para identificar procesos vigilados (default: `demo_exfil`).
+- `--log-file` / env `AGENT_LOG_FILE`: además de stdout, loguea a un archivo con rotación.
+
+El agente ejecuta la acción que indica `accion_id` en la respuesta de la API
+(`alertar`/`terminar_procesos`/`denegar_carpeta`/`terminar_y_denegar`); si la respuesta no
+trae ese campo (API vieja o degradada), cae a un fallback por `nivel_sugerido`. Además de
+archivos y procesos, observa conexiones de red salientes de los procesos marcados.
 
 ### ML core
 
@@ -353,7 +361,10 @@ Si falta cualquiera de estos archivos, la API loguea qué falta exactamente y ab
 
 ## Funcionalidades pendientes o limitaciones inferibles
 
-- El agente no está pensado como servicio de Windows ni con arranque automático.
+- El agente no está pensado como servicio de Windows ni con arranque automático. Tiene
+  logging opcional a archivo rotado (`--log-file`/env `AGENT_LOG_FILE`), pero eso es solo
+  persistencia de logs, no un servicio con arranque automático ni supervisión de caídas
+  (`sc.exe`/NSSM quedan como trabajo futuro).
 - No hay TLS mutuo ni firma de respuestas del PDP.
 - La persistencia en Redis es operacional; el modo `SCORING_FAKE_REDIS=1` es sólo para pruebas locales.
 - `legacy/` permanece archivado y no forma parte del flujo activo.

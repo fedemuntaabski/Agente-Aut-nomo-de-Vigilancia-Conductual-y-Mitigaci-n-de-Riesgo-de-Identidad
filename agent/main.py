@@ -4,9 +4,10 @@ Cierra el ciclo PDP->PEP: recolecta señales de la máquina, las envía a la API
 scoring (Policy Decision Point) y ejecuta acciones de mitigación reales sobre el
 endpoint cuando el nivel de riesgo devuelto lo justifica.
 
-El disparo se decide por `nivel_sugerido`, no por un score numérico: así, bajar
-los umbrales desde el dashboard (PUT /config/umbrales) cambia el comportamiento
-del agente en caliente, sin tocar código.
+El disparo se decide por `accion_id` (con `nivel_sugerido` como fallback si la
+respuesta no lo trae), no por un score numérico: así, bajar los umbrales desde
+el dashboard (PUT /config/umbrales) cambia el comportamiento del agente en
+caliente, sin tocar código.
 
 Uso:
     python -m agent.main --uid demo-pfi --country AR
@@ -27,8 +28,10 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 import time
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 import requests
@@ -39,6 +42,7 @@ from agent.collectors import (
     Debouncer,
     EventFactory,
     FileSystemCollector,
+    NetworkCollector,
     ProcessCollector,
     Signal,
 )
@@ -58,9 +62,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--api-url", default=defaults.api_url, help="base URL de la API de scoring")
     p.add_argument("--api-key", default=defaults.api_key,
                    help="key para X-API-Key (default: env SCORING_ADMIN_KEY)")
-    p.add_argument("--watch-dir", type=Path, default=defaults.watch_dir, help="carpeta vigilada")
+    p.add_argument("--watch-dir", type=Path, action="append", default=None,
+                   help="carpeta vigilada (repetible; default: AGENT_WATCH_DIRS separada "
+                        f"por '{os.pathsep}' o {defaults.watch_dirs[0]})")
     p.add_argument("--protected-path", type=Path, default=defaults.protected_path,
                    help="carpeta sobre la que se aplica la denegacion de acceso")
+    p.add_argument("--process-marker", action="append", default=None,
+                   help="marcador de linea de comandos para identificar procesos vigilados "
+                        f"(repetible; default: {', '.join(defaults.process_markers)})")
     p.add_argument("--poll-interval", type=float, default=defaults.poll_interval_sec,
                    help="segundos entre sondeos de procesos")
     p.add_argument("--hora-simulada", type=int, default=defaults.hora_simulada,
@@ -70,17 +79,22 @@ def build_parser() -> argparse.ArgumentParser:
                    help="loguea las acciones sin ejecutarlas")
     p.add_argument("--revert", action="store_true",
                    help="restaura el acceso a la carpeta protegida y termina")
+    p.add_argument("--log-file", type=Path, default=os.getenv("AGENT_LOG_FILE"),
+                   help="ademas de stdout, loguea a este archivo con rotacion "
+                        "(default: env AGENT_LOG_FILE, sin archivo si no se setea)")
     return p
 
 
 def config_from_args(args: argparse.Namespace) -> AgentConfig:
+    defaults = AgentConfig()
     return AgentConfig(
         uid=args.uid,
         country=args.country,
         api_url=args.api_url,
         api_key=args.api_key,
-        watch_dir=args.watch_dir,
+        watch_dirs=tuple(args.watch_dir) if args.watch_dir else defaults.watch_dirs,
         protected_path=args.protected_path,
+        process_markers=tuple(args.process_marker) if args.process_marker else defaults.process_markers,
         poll_interval_sec=args.poll_interval,
         dry_run_enforcement=args.dry_run_enforcement,
         hora_simulada=args.hora_simulada,
@@ -107,19 +121,24 @@ def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
         return
 
     nivel = verdict.get("nivel_sugerido")
-    logger.info("%s -> score=%s nivel=%s cobertura=%s",
+    accion_id = verdict.get("accion_id")
+    logger.info("%s -> score=%s nivel=%s cobertura=%s accion_id=%s",
                 signal.event_type, verdict.get("risk_score_hibrido"), nivel,
-                verdict.get("cobertura"))
+                verdict.get("cobertura"), accion_id)
 
-    if nivel is None:
+    if nivel is None and accion_id is None:
         return
-    for action in enforcer.apply(nivel):
-        logger.warning("ENFORCEMENT (%s): %s", nivel, action)
+    for action in enforcer.apply(nivel, accion_id):
+        logger.warning("ENFORCEMENT (%s): %s", accion_id or nivel, action)
 
 
 def run(cfg: AgentConfig) -> int:
     cfg.validate()
-    sources = (FileSystemCollector(cfg.watch_dir), ProcessCollector())
+    sources = (
+        *(FileSystemCollector(watch_dir) for watch_dir in cfg.watch_dirs),
+        ProcessCollector(),
+        NetworkCollector(cfg.process_markers),
+    )
     debouncer = Debouncer(cfg.debounce_sec, cfg.max_events_per_minute)
     factory = EventFactory(cfg.uid,
                            collectors.country_provider(cfg.country, cfg.country_override_file),
@@ -127,7 +146,7 @@ def run(cfg: AgentConfig) -> int:
     enforcer = build_enforcer(cfg)
 
     logger.info("Agente PEP activo. uid=%s api=%s vigilando=%s dry_run=%s",
-                cfg.uid, cfg.api_url, cfg.watch_dir, cfg.dry_run_enforcement)
+                cfg.uid, cfg.api_url, cfg.watch_dirs, cfg.dry_run_enforcement)
     if cfg.hora_simulada is not None:
         logger.warning("Timestamps SIMULADOS: los eventos se sellan a las %02d:00 hora "
                        "argentina, no con la hora real de la maquina", cfg.hora_simulada)
@@ -149,9 +168,20 @@ def run(cfg: AgentConfig) -> int:
     return 0
 
 
+def _configure_logging(log_file: Path | None) -> None:
+    """Stdout siempre; suma un archivo rotado si se pide (5 x 1 MB). No
+    reemplaza el stream a stdout, solo agrega un segundo handler."""
+    fmt = "%(asctime)s - %(levelname)s - %(message)s"
+    handlers: list[logging.Handler] = [logging.StreamHandler()]
+    if log_file is not None:
+        handlers.append(RotatingFileHandler(log_file, maxBytes=1_000_000,
+                                            backupCount=5, encoding="utf-8"))
+    logging.basicConfig(level=logging.INFO, format=fmt, handlers=handlers)
+
+
 def main(argv: list[str] | None = None) -> int:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
     args = build_parser().parse_args(argv)
+    _configure_logging(args.log_file)
     cfg = config_from_args(args)
 
     if args.revert:
