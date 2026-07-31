@@ -9,15 +9,21 @@ pyarrow==16.0.0
 tqdm==4.66.4
 python-docx==1.2.0
 
-# Usados diretamente pelos notebooks/scripts mas sem pin neste manifest
-# (detectado por import real, não estava declarado antes):
+# Usados directamente por los notebooks/scripts pero sin pin en este manifest
+# (detectado por import real, no estaba declarado antes):
 scipy==1.13.0
 joblib==1.4.2
 duckdb==1.5.2
 tensorflow==2.16.1
 
-# Necessários apenas para scripts/run_regression_test.py (TestClient in-process
-# contra api/app/scoring, sem servidor real):
+# Necesarios para scripts/run_regression_test.py (TestClient in-process contra
+# api/app/scoring, sin servidor real) y para scripts/ensayo_demo_pep.py, que
+# tambien depende de fastapi/httpx/redis via agent.enforcement:
 fastapi==0.104.1
 httpx==0.25.1
 redis==5.0.0
+
+# Necesarios para scripts/ensayo_demo_pep.py: requests para hablar con la API,
+# psutil de forma transitiva via agent.enforcement:
+requests>=2.32
+psutil>=7.0

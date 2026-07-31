@@ -87,6 +87,10 @@ data/                   Datos y artefactos del proyecto
 ### Agente
 
 - `SCORING_ADMIN_KEY`: key usada por defecto por el agente y por scripts que emiten `POST /eventos`.
+- `AGENT_AUTO_CREATE_DEMO_DIR`: si vale `1`, el agente crea `C:\PFI_DEMO\confidencial` (y
+  `watch_dir`/`protected_path` si son otras rutas dentro de `C:\PFI_DEMO`) en vez de abortar
+  si no existen. Sin esta variable hay que crear la carpeta a mano antes de arrancar el
+  agente o `scripts/demo_exfil.py`.
 
 ### Frontend
 
@@ -272,6 +276,23 @@ El agente PEP queda fuera de Docker y corre en el host.
 - `python scripts/simulator.py --uid <uid>`: replayer HTTP de eventos contra la API de scoring.
 - `python scripts/extract_user_events.py`: extracción de eventos por usuario.
 - `python scripts/export_train_references.py`: exportación de referencias de entrenamiento.
+
+## Artefactos de modelo
+
+`api/app/scoring/artifacts.py` necesita, para arrancar la API, los siguientes artefactos
+(todos gitignoreados, no se commitean):
+
+1. `data/feature/{scaler_isoforest,scaler_lstm,type_encoding}.pkl` — generados por
+   `Fase3_engineering.ipynb` a partir de `data/processed/`.
+2. `models/score_hibrido/{iso_train_reference.pkl,lstm_user_mean_error_train_reference.pkl,config_score_hibrido.json}`
+   — generados corriendo `python scripts/export_train_references.py` (no reentrena nada,
+   solo requiere que `data/processed/score_hibrido/*.parquet` ya exista).
+3. `scripts/models/{isolation_forest.joblib,lstm_threshold.pkl,lstm_autoencoder.keras,lstm_split_users.pkl}`
+   — **no hay pipeline scripteado**: se generan corriendo manualmente, en orden,
+   `scripts/Fase4_forest.ipynb` y `scripts/Fase5_autoencoders.ipynb` en Jupyter.
+
+Si falta cualquiera de estos archivos, la API loguea qué falta exactamente y aborta en el
+`lifespan` en vez de crashear con un `FileNotFoundError` sin contexto.
 
 ## Módulos importantes
 

@@ -16,11 +16,18 @@ de módulo está en `api/app/scoring/main.py:74`.
 `api/app/` ya **no** contiene la app anterior: fue movida a `legacy/app/`. El rename está
 **commiteado** (working tree limpio, HEAD `c2d3ed3`). Ver §2.2.
 
-**Precondición no satisfecha hoy:** `scripts/models/`, `data/feature/` y
-`models/score_hibrido/` no existen en un clon limpio (gitignoreados). `load_artifacts()`
-(`artifacts.py:57`) lanza `FileNotFoundError` dentro del `lifespan` (`main.py:51`) y
-**la app no arranca**. Ver §7 y el detalle en
-[arquitectura_scripts.md](arquitectura_scripts.md).
+**Precondición (parcialmente mitigada):** `scripts/models/`, `data/feature/` y
+`models/score_hibrido/` estaban gitignoreados y ausentes en un clon limpio. De los tres,
+`data/feature/*.pkl` ya se genera en este entorno vía el pipeline de notebooks, y los tres
+archivos de `models/score_hibrido/` (`iso_train_reference.pkl`,
+`lstm_user_mean_error_train_reference.pkl`, `config_score_hibrido.json`) ahora se generan
+corriendo `python scripts/export_train_references.py` (no requieren reentrenar). Los cuatro
+binarios de `scripts/models/` (`isolation_forest.joblib`, `lstm_threshold.pkl`,
+`lstm_autoencoder.keras`, `lstm_split_users.pkl`) siguen sin existir — solo se generan
+corriendo manualmente `Fase4_forest.ipynb`/`Fase5_autoencoders.ipynb` — así que
+`load_artifacts()` (`artifacts.py:57`) sigue fallando sin ellos, pero ahora con un mensaje de
+log explícito en el `lifespan` (`main.py`) en vez de un `FileNotFoundError` crudo. Ver §7 y el
+detalle en [arquitectura_scripts.md](arquitectura_scripts.md).
 
 ---
 
@@ -463,10 +470,10 @@ endpoint no dependía de los artefactos en absoluto.
 
 Sin corregir. Ordenadas por relevancia.
 
-1. **Docker publica el puerto equivocado.** `docker_config/docker-compose.yml:8-9` mapea
-   `"8000:8000"` mientras el contenedor escucha en **8001** (`docker_config/Dockerfile.api:10`).
-   La API containerizada no es alcanzable por ningún puerto. Solo funciona la ruta manual de
-   `README.md:32`.
+1. **(Resuelto)** Docker publicaba el puerto equivocado: `docker-compose.yml` mapeaba
+   `"8000:8000"` mientras el contenedor escucha en **8001** (`Dockerfile.api:10`). Corregido:
+   el compose ahora mapea `"8001:8001"`. El hallazgo #2 (rutas de artefactos rotas dentro del
+   contenedor) sigue sin corregir.
 
 2. **El servicio `api` de Docker no puede cargar artefactos.** `artifacts.py:20` calcula
    `REPO_ROOT = Path(__file__).resolve().parents[3]`. Dentro del contenedor el archivo es

@@ -56,21 +56,41 @@ class AgentConfig:
     dry_run_enforcement: bool = False
     # Hora local argentina con la que se sellan los eventos. None = hora real.
     hora_simulada: int | None = None
+    # Si esta activo, crea watch_dir/protected_path cuando no existen en vez de
+    # abortar. Solo aplica una vez que ambos ya pasaron el chequeo de blast
+    # radius (deben resolver dentro de DEMO_ROOT), asi no se relaja esa guarda.
+    auto_create_dirs: bool = field(
+        default_factory=lambda: os.getenv("AGENT_AUTO_CREATE_DEMO_DIR") == "1"
+    )
 
     def validate(self) -> None:
-        if not self.watch_dir.is_dir():
-            raise ValueError(f"La carpeta vigilada no existe: {self.watch_dir}")
         if not self.uid:
             raise ValueError("uid vacio: el motor lo usa como clave de estado")
         if self.hora_simulada is not None and not 0 <= self.hora_simulada <= 23:
             raise ValueError(f"hora simulada fuera de rango 0..23: {self.hora_simulada}")
+
         resolved = self.protected_path.resolve()
         if DEMO_ROOT.resolve() not in (resolved, *resolved.parents):
             raise ValueError(
                 f"protected_path debe estar dentro de {DEMO_ROOT}, recibido {resolved}"
             )
+
+        if self.auto_create_dirs:
+            self.watch_dir.mkdir(parents=True, exist_ok=True)
+            self.protected_path.mkdir(parents=True, exist_ok=True)
+
+        if not self.watch_dir.is_dir():
+            raise ValueError(
+                f"La carpeta vigilada no existe: {self.watch_dir}. "
+                f"Crearla con 'mkdir \"{self.watch_dir}\"' o arrancar con "
+                f"AGENT_AUTO_CREATE_DEMO_DIR=1 para que se cree sola."
+            )
         # Se verifica al arrancar y no al aplicar la accion: descubrir que la
         # carpeta no existe recien cuando el score cruza el umbral significa
         # descubrirlo en medio de la demostracion.
         if not self.protected_path.is_dir():
-            raise ValueError(f"La carpeta protegida no existe: {self.protected_path}")
+            raise ValueError(
+                f"La carpeta protegida no existe: {self.protected_path}. "
+                f"Crearla con 'mkdir \"{self.protected_path}\"' o arrancar con "
+                f"AGENT_AUTO_CREATE_DEMO_DIR=1 para que se cree sola."
+            )
