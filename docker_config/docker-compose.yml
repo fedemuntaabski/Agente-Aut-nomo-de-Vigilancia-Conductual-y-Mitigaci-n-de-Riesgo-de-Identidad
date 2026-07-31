@@ -6,7 +6,7 @@ services:
       context: ..
       dockerfile: docker_config/Dockerfile.api
     ports:
-      - "8000:8000"
+      - "8001:8001"
     environment:
       - REDIS_URL=redis://redis:6379
       - HMAC_SECRET_KEY=dev_secret_key
