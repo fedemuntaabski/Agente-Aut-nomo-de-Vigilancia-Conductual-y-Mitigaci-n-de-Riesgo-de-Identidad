@@ -1,7 +1,10 @@
 # Arquitectura actual — `agent/`
 
 Relevamiento del código tal como está hoy. No describe intención ni diseño original.
-Documento de análisis, no documentación oficial del proyecto.
+Documento de análisis, no documentación oficial del proyecto. Para el historial de qué
+cambió en cada ronda de trabajo y por qué, ver [ronda1_agente_cambios.md](ronda1_agente_cambios.md)
+y [ronda2_agente_cambios.md](ronda2_agente_cambios.md) (este archivo no se actualiza con
+ese detalle, solo con el estado resultante).
 
 **Precondición (mitigada):** `C:/PFI_DEMO` sigue sin existir por defecto en un clon limpio, y
 `AgentConfig.validate()` sigue abortando el arranque si no está — se mantiene ese
@@ -15,16 +18,22 @@ mensaje de error incluye el comando `mkdir` exacto.
 ## 1. Propósito y responsabilidad
 
 `agent/` es el **Policy Enforcement Point (PEP)**: corre en el endpoint Windows,
-observa señales locales (archivos de carpetas vigiladas, procesos del sistema y
-conexiones de red salientes de los procesos marcados), las traduce al vocabulario de
-eventos CLUE-LDS, las envía por HTTP al PDP (`POST /eventos`) y ejecuta acciones de
-mitigación reales sobre la máquina según la respuesta.
+observa señales locales (archivos de carpetas vigiladas, procesos del sistema,
+aplicaciones de una allowlist de vigilancia asociadas a exfiltración y conexiones de
+red salientes — de los procesos marcados por default, o de todos los procesos del
+usuario con `--network-scope=all`), las traduce al vocabulario de eventos CLUE-LDS,
+las envía por HTTP al PDP (`POST /eventos`) y ejecuta acciones de mitigación reales
+sobre la máquina según la respuesta.
 
 La mitigación la decide la API: la respuesta trae `accion_id`
-(`alertar`/`terminar_procesos`/`denegar_carpeta`/`terminar_y_denegar`,
-`hybrid_service.ACCION_ID`), que el agente ejecuta directamente. Si la respuesta no
-trae `accion_id` (API vieja o degradada), el agente cae a un fallback que replica el
-mismo mapeo a partir de `nivel_sugerido` (`enforcement.py:1-15`).
+(`alertar`/`terminar_procesos`/`denegar_carpeta`/`terminar_y_denegar`), calculado a
+partir de un mapeo nivel→acción **configurable** vía `PUT /config/acciones`
+(`config_store.get_acciones`/`set_acciones`, default en `ACCIONES_DEFAULT`; ver
+`arquitectura_api.md`), que el agente ejecuta directamente sin conocer el mapeo. Si la
+respuesta no trae `accion_id` (API vieja o degradada), el agente cae a un fallback
+local que replica el mapeo *default* a partir de `nivel_sugerido`
+(`enforcement.py:1-15`) — ese fallback no ve cambios hechos vía `PUT /config/acciones`,
+solo aplica cuando no hay `accion_id` en la respuesta.
 
 **Qué NO hace (límites explícitos frente a las otras carpetas):**
 
@@ -50,7 +59,7 @@ mismo mapeo a partir de `nivel_sugerido` (`enforcement.py:1-15`).
 |---|---|
 | `agent/__init__.py` | Solo docstring. Marca el paquete para que funcione `python -m agent.main`. Sin exports ni efectos. |
 | `agent/config.py` | Dataclass congelada `AgentConfig` (`watch_dirs` es tupla, no una sola carpeta) + constantes del entorno de demo (`DEMO_ROOT`, rutas por defecto) + `validate()` con las guardas de blast radius. |
-| `agent/collectors.py` | Tabla de traducción SO→CLUE-LDS, `Signal`, `Debouncer`, `FileSystemCollector`, `ProcessCollector`, `NetworkCollector`, `EventFactory`, y los proveedores declarados de hora (`time_provider`) y país (`country_provider`). |
+| `agent/collectors.py` | Tabla de traducción SO→CLUE-LDS, `Signal`, `Debouncer`, `FileSystemCollector`, `ProcessCollector`, `AppAccessCollector` (allowlist de vigilancia de apps de exfiltración), `NetworkCollector` (`scope="marked"`/`"all"`), `EventFactory`, y los proveedores declarados de hora (`time_provider`) y país (`country_provider`). |
 | `agent/api_client.py` | `ScoringClient`: envoltorio fino de `requests.Session` con header `X-API-Key`, context manager, `post_event()` y `reset_uid()`. Compartido con `scripts/simulator.py`. |
 | `agent/enforcement.py` | `EnforcementPolicy` + `Enforcer`: termina procesos de la allowlist, deniega la carpeta protegida vía `icacls`, backup y reversión de ACL. |
 | `agent/main.py` | Punto de entrada: argparse, cableado de componentes, loop de sondeo, modo `--revert`. |
@@ -212,11 +221,16 @@ Payload construido en `EventFactory.build` (`collectors.py:295-306`):
 `accion_id`, `risk_score_hibrido` y `cobertura`; `accion_sugerida` (texto libre para
 UI) se ignora — el agente ejecuta acciones a partir de `accion_id`, no del texto.
 
-`NIVEL_ORDEN` en `enforcement.py:52` y `ACCION_ID`/`ACCION_ALERTAR`/etc. en
-`enforcement.py:56-62` replican, respectivamente, el orden de niveles y el mapeo
-nivel→acción que también existen del lado de la API (`hybrid_service.ACCION_ID`) — dos
-definiciones independientes (una por lenguaje/paquete) que deben mantenerse
-sincronizadas; no hay un módulo compartido entre `agent/` y `api/` que las una.
+`NIVEL_ORDEN` en `enforcement.py:52` sigue existiendo solo para el fallback local. El
+mapeo nivel→acción primario ya NO está duplicado en el agente: vive únicamente del lado
+de la API, configurable vía `PUT /config/acciones` (`config_store.get_acciones`/
+`set_acciones`, default `ACCIONES_DEFAULT`). `ACCION_ALERTAR`/`ACCION_TERMINAR_PROCESOS`/
+`ACCION_DENEGAR_CARPETA`/`ACCION_TERMINAR_Y_DENEGAR` (`enforcement.py:59-62`) son solo
+las 4 etiquetas válidas de despacho (`Enforcer._apply_accion`), no una copia del mapeo.
+Lo que sigue siendo una copia local — ahora explícitamente fallback, no camino primario
+— es `_apply_nivel` (`enforcement.py:112-118`), que reconstruye el mapeo *default* a
+partir de `nivel_sugerido` cuando la API no manda `accion_id`; no ve cambios hechos vía
+`PUT /config/acciones` (ver §8, punto 14).
 
 ### Filesystem — comunicación con `scripts/`
 
@@ -251,32 +265,51 @@ código lo ejecuta**: es un procedimiento manual.
 
 ### Red
 
-`NetworkCollector` (`collectors.py:221-278`) detecta conexiones ESTABLISHED con
-`raddr` set de los procesos que matchean `process_markers` — **no** barre todas las
-conexiones del sistema (ver justificación en el docstring de la clase). Snapshot base
-en `__init__` (mismo contrato que los demás colectores: sin señal retroactiva de
-conexiones ya abiertas al arrancar).
+`NetworkCollector` detecta conexiones ESTABLISHED con `raddr`, en dos modos según
+`scope` (`--network-scope`, default `"marked"`):
+
+- `"marked"` (default, comportamiento original): solo procesos que matchean
+  `process_markers` — **no** barre todas las conexiones del sistema (menos ruido, pero
+  la señal de red depende de que la señal de proceso ya haya marcado sospechoso).
+- `"all"`: conexiones de **cualquier** proceso del usuario actual (excluye PID propio y
+  procesos de otros usuarios) — sensor de red independiente de `process_markers`, a
+  costa de más volumen. El tope global `max_events_per_minute` del `Debouncer`
+  (`--max-events-per-minute`, default 40) absorbe el peor caso; no hay mecanismo de
+  límite nuevo por colector.
+
+Snapshot base en `__init__` (mismo contrato que los demás colectores: sin señal
+retroactiva de conexiones ya abiertas al arrancar).
 
 | Llamada | Dónde |
 |---|---|
-| `psutil.process_iter(["pid", "cmdline", "username"])` — localizar PIDs marcados | `collectors.py:232` |
-| `psutil.Process(pid).net_connections(kind="inet")` — conexiones del PID | `collectors.py:254` |
+| `psutil.process_iter(["pid", "cmdline", "username"])` — localizar PIDs (marcados o todos según `scope`) | `collectors.py` (`NetworkCollector._matched_pids`) |
+| `psutil.Process(pid).net_connections(kind="inet")` — conexiones del PID | `collectors.py` (`NetworkCollector._snapshot`) |
 
 Traduce a `type=public_share_accessed` (ver tabla de traducción SO→CLUE-LDS al inicio
 del archivo) con `dedup_key=f"net:{pid}:{ip}:{port}"`.
 
 ### Procesos
 
-`psutil.process_iter` en `collectors.py:198` (snapshot de PIDs de `ProcessCollector`),
-`collectors.py:232` (`NetworkCollector`, ver arriba) y `enforcement.py:196`
-(barrido de terminación, con `pid`, `name`, `cmdline`, `username`). Terminación en
+`psutil.process_iter` en `collectors.py` (`ProcessCollector._snapshot`, `AppAccessCollector._snapshot`,
+`NetworkCollector._matched_pids`, ver arriba) y `enforcement.py:196` (barrido de
+terminación, con `pid`, `name`, `cmdline`, `username`). Terminación en
 `enforcement.py:213-217`: `terminate()` → `wait(timeout=3)` → `kill()`.
 
-Filtros de seguridad del barrido (`enforcement.py:198-205`): excluye el PID propio,
-excluye procesos de otros usuarios, y matchea por **marcador en la línea de comandos**,
-nunca por nombre de intérprete. `NetworkCollector._matched_pids()` (`collectors.py:232-241`)
-replica el mismo filtro por usuario + marcador (sin la exclusión de PID propio, que no
-aplica: el propio agente no corre con un marcador de proceso vigilado).
+Filtros de seguridad del barrido de terminación (`enforcement.py:198-205`): excluye el
+PID propio, excluye procesos de otros usuarios, y matchea por **marcador en la línea de
+comandos**, nunca por nombre de intérprete. `NetworkCollector._matched_pids()` replica
+el mismo filtro por usuario + marcador (con `scope="marked"`) y ahora también excluye el
+PID propio.
+
+`AppAccessCollector` filtra por **nombre exacto** de ejecutable
+(`psutil` `name`, no cmdline) contra una allowlist de vigilancia separada de
+`process_markers` (`--app-marker`, default `DEFAULT_APP_MARKERS` en `config.py`:
+compresores, clientes de sync a la nube, FTP/SFTP, clientes de email). Emite
+`app_enabled`/`app_disabled` igual que `ProcessCollector`, con `dedup_key` propio
+(`app_access:start:{pid}`/`app_access:end:{pid}`) — señal **adicional**, no reemplaza a
+`ProcessCollector`: un ejecutable de la allowlist genera dos eventos (uno por cada
+colector) para la misma apertura de proceso real. Limitación conocida, documentada en el
+docstring de la clase.
 
 ### Variables de entorno
 
@@ -302,6 +335,7 @@ Cuatro en todo el paquete:
 | `Debouncer._recent: list[float]` | `collectors.py:84` | Ventana de 60 s. El filtrado (`collectors.py:92`) ocurre **después** del `return False` por debounce: si una señal se colapsa por dedup, `_recent` no se poda en esa llamada. Solo se filtra cuando la señal supera el debounce. |
 | `FileSystemCollector._known` + `._inaccesible` | `collectors.py:118-120` | Toda la corrida, **por instancia**: cada carpeta de `watch_dirs` tiene su propio `FileSystemCollector` con su propio estado. |
 | `ProcessCollector._known: dict[int, str]` | `collectors.py:195` | Toda la corrida. |
+| `AppAccessCollector._known: dict[int, str]` | `collectors.py` | Toda la corrida. Solo PIDs que matchean `app_markers`. |
 | `NetworkCollector._known: set[tuple[int, str, int]]` | `collectors.py:237` | Toda la corrida. Snapshot de `(pid, ip_remota, puerto_remoto)`. |
 | `EventFactory._ids` | `collectors.py:293` | Contador sembrado con `int(time.time())`. |
 | Desfase horario de `time_provider` | `collectors.py:339` | Calculado una vez al arrancar. |
@@ -334,14 +368,18 @@ Cuatro en todo el paquete:
 | `--watch-dir` (repetible) | `Path` | `(C:/PFI_DEMO/confidencial,)` o `AGENT_WATCH_DIRS` | `config.py:40-47` | normal (valor de demo) |
 | `--protected-path` | `Path` | `C:/PFI_DEMO/confidencial` | `config.py:17` | normal (valor de demo) |
 | `--process-marker` (repetible) | str | `("demo_exfil",)` | `config.py:22` | normal (valor de demo) |
+| `--app-marker` (repetible) | str | `DEFAULT_APP_MARKERS` (compresores, sync nube, FTP/SFTP, email) | `config.py` | normal (allowlist de vigilancia) |
+| `--network-scope` | `"marked"`\|`"all"` | `"marked"` | `config.py` | normal (valor de demo) |
+| `--max-events-per-minute` | int | `40` | `config.py:33` | normal |
 | `--poll-interval` | float | `1.0` | `config.py:31` | normal |
 | `--hora-simulada` | int\|None | `None` (reloj real) | `config.py:68` | **solo demo** |
 | `--dry-run-enforcement` | store_true | `False` | — | ensayo |
 | `--revert` | store_true | `False` | — | limpieza post-demo |
 | `--log-file` | `Path`\|None | `os.getenv("AGENT_LOG_FILE")` | `main.py:82` | opcional, logging a archivo rotado |
 
-`--watch-dir` y `--process-marker` ahora **son** flags de CLI (antes solo alcanzables
-construyendo `AgentConfig` a mano); ya no hay campos de configuración "solo por código".
+`--watch-dir`, `--process-marker`, `--app-marker`, `--network-scope` y
+`--max-events-per-minute` **son** flags de CLI (antes solo `--watch-dir`/`--process-marker`;
+`max_events_per_minute` antes solo alcanzable por código, ahora flag).
 
 ### Configurables sin flag de CLI
 
@@ -353,7 +391,6 @@ no los propaga:
 | `acl_backup_path` | `C:/PFI_DEMO/acl_backup.txt` | `config.py:18` |
 | `country_override_file` | `C:/PFI_DEMO/country_override.txt` | `config.py:27` |
 | `debounce_sec` | `2.0` | `config.py:32` |
-| `max_events_per_minute` | `40` | `config.py:33` |
 
 ### Variables de entorno
 
@@ -364,13 +401,14 @@ no los propaga:
 ### Configuración en caliente
 
 El agente **no tiene** configuración en caliente propia. Lo que sí cambia su
-comportamiento sin reiniciarlo son los **umbrales del PDP**: como el disparo se decide
-por `accion_id`/`nivel_sugerido` y no por un score numérico (`main.py:7-10`,
-`main.py:123-124`), un `PUT /config/umbrales` desde el dashboard cambia qué eventos
-cruzan `alto`/`critico` y por lo tanto qué `accion_id` calcula la API. El agente no se
-entera del cambio y no lo puede leer; tampoco puede leer un cambio en el mapeo
-nivel→acción (`ACCION_ID` en `hybrid_service.py`), que sigue siendo estático en código,
-no editable desde el dashboard (ver §8).
+comportamiento sin reiniciarlo son los **umbrales y el mapeo nivel→acción del PDP**:
+como el disparo se decide por `accion_id`/`nivel_sugerido` y no por un score numérico
+(`main.py:7-10`, `main.py:123-124`), un `PUT /config/umbrales` cambia qué eventos cruzan
+`alto`/`critico`, y un `PUT /config/acciones` (`config_store.get_acciones`/`set_acciones`)
+cambia directamente qué `accion_id` calcula la API para cada nivel. El agente no se
+entera del cambio ni lo puede leer, pero como ya ejecuta el `accion_id` tal cual llega en
+la respuesta (`enforcement.py:101-110`), el cambio de política se refleja en el próximo
+evento sin tocar ni redeployar el agente (ver §8, punto 14).
 
 Los pasos de demo asociados a `--hora-simulada`, al `country_override.txt` y al orden
 obligatorio de reversión están en [DEMO.md](../../DEMO.md); no se reproducen acá.
@@ -513,22 +551,20 @@ Sin corregir. Ubicación exacta en cada punto.
     rearmarlo en caliente. Aplica igual por las dos vías (`accion_id` o fallback por
     nivel), porque ambas pasan por el mismo `_do_deny()`.
 
-13. **Dos definiciones independientes del mapeo nivel→acción** — `ACCION_ID` en
-    `api/app/scoring/hybrid_service.py:43-48` y las constantes `ACCION_*` +
-    `_apply_nivel`/`_apply_accion` en `agent/enforcement.py:56-62,112-130` deben
-    mantenerse sincronizadas a mano; no hay un módulo compartido entre `agent/` y `api/`
-    que las una (mismo patrón que ya existía con `NIVEL_ORDEN`, ver §4). Un cambio del
-    mapeo en un solo lado sin el otro degrada silenciosamente al fallback por nivel (si
-    se borra `accion_id` del lado API) o dispara la rama fail-safe "accion_id desconocida"
-    (si el lado API agrega un valor nuevo que el agente no reconoce).
+13. **El mapeo nivel→acción primario ya no está duplicado en el agente** — vive
+    únicamente del lado de la API (`config_store.get_acciones`/`set_acciones`), y el
+    agente solo despacha sobre el string `accion_id` recibido, no lo replica. Lo que
+    **sí** sigue siendo una copia local es `_apply_nivel` (`enforcement.py:112-118`), el
+    fallback para cuando la API no manda `accion_id`: reconstruye el mapeo *default*
+    (`ACCIONES_DEFAULT` en `config_store.py`), no el mapeo configurado en caliente. Si un
+    administrador cambia `PUT /config/acciones` y la API luego degrada (deja de mandar
+    `accion_id`), el agente cae al mapeo default, no al último configurado.
 
-14. **`ACCION_ID`/`accion_id` no es editable desde el dashboard** — a diferencia de los
-    umbrales de score→nivel (`PUT /config/umbrales`, `config_store.py`), el mapeo
-    nivel→`accion_id` sigue siendo estático en código (`hybrid_service.py`). Un
-    administrador puede mover cuándo algo es "alto", pero no puede redefinir qué hace el
-    PEP en "alto" sin tocar código y redeployar. Fuera de alcance de esta ronda de
-    trabajo (ver Descripción del PFI: "los administradores pueden definir qué acciones se
-    ejecutan en cada caso").
+14. **`accion_id` es editable desde el dashboard** — `GET`/`PUT /config/acciones` (mismo
+    patrón y tier de auth que `PUT /config/umbrales`, ver `arquitectura_api.md`),
+    persistido en Redis, validado contra los 4 `accion_id` conocidos. Cierra el punto de
+    la Descripción del PFI: "los administradores pueden definir qué acciones se ejecutan
+    en cada caso".
 
 15. **`docstring` de `enforcement.py:31-34` documenta un fallback que ningún código
     ejecuta** — `icacls /restore` es un procedimiento manual, no una ruta de
@@ -539,7 +575,26 @@ Sin corregir. Ubicación exacta en cada punto.
     `Dockerfile.api:10`, pero `docker-compose.yml` mapeaba `"8000:8000"`. Corregido: el
     compose ahora mapea `"8001:8001"`. Detallado en [arquitectura_api.md](arquitectura_api.md).
 
-17. **Archivos eliminados, ya commiteados (no pendientes)** — `agent/ingestor.py`
+17. **Hueco abierto: "acceso a sistemas" en el sentido de autenticación no está
+    cubierto** — ni `AppAccessCollector` ni `NetworkCollector(scope="all")` cubren
+    intentos de autenticación contra otros hosts/recursos corporativos. Requeriría
+    integrarse con logs de autenticación (Windows Security Event Log, IAM), fuera de
+    alcance por regla explícita (no tocar IAM). Documentado también en el docstring de
+    `AppAccessCollector` (`agent/collectors.py`).
+
+18. **`AppAccessCollector` duplica eventos con `ProcessCollector`** para los ejecutables
+    de su allowlist — señal *adicional*, no reemplaza a `ProcessCollector`: un ejecutable
+    que matchea `app_markers` genera dos eventos `app_enabled`/`app_disabled` (uno por
+    colector, `dedup_key` distinto) para la misma apertura de proceso real. Trade-off
+    aceptado en vez de acoplar los dos colectores (ver docstring de la clase).
+
+19. **`scripts/install_agent_task.ps1`/`uninstall_agent_task.ps1` sin verificar en el
+    entorno de desarrollo** — `schtasks /create` devuelve "Acceso denegado" en la cuenta
+    local incluso sin argumentos del script, restricción de la máquina, no bug del
+    código. Detalle de la verificación en
+    [ronda2_agente_cambios.md](ronda2_agente_cambios.md).
+
+20. **Archivos eliminados, ya commiteados (no pendientes)** — `agent/ingestor.py`
     (generador `ijson` del ingestor batch anterior) y `docker_config/Dockerfile.agent`
     están borrados y el borrado está **commiteado**: `git ls-files` no lista ninguno de
     los dos y el working tree está limpio. `docker_config/docker-compose.yml:19-21` deja

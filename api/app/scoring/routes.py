@@ -10,8 +10,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.scoring.artifacts import get_artifacts
 from app.scoring.auth import require_admin_key, require_api_key
 from app.scoring.config_store import (
+    get_acciones,
     get_periodo_reentrenamiento,
     get_umbrales,
+    set_acciones,
     set_periodo_reentrenamiento,
     set_umbrales,
 )
@@ -22,6 +24,7 @@ from app.scoring.hybrid_service import process_event
 from app.scoring.isoforest_service import feature_dict_desde
 from app.scoring.redis_state import get_redis_client, list_uids, load_state, reset_state
 from app.scoring.schemas import (
+    AccionesConfig,
     EventoIn,
     EventoScoreOut,
     HealthStatus,
@@ -140,6 +143,20 @@ def get_config_umbrales() -> UmbralesConfig:
 def put_config_umbrales(config: UmbralesConfig) -> UmbralesConfig:
     try:
         set_umbrales(config.as_dict())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return config
+
+
+@router.get("/config/acciones", response_model=AccionesConfig, dependencies=[Depends(require_api_key)])
+def get_config_acciones() -> AccionesConfig:
+    return AccionesConfig(**get_acciones())
+
+
+@router.put("/config/acciones", response_model=AccionesConfig, dependencies=[Depends(require_api_key)])
+def put_config_acciones(config: AccionesConfig) -> AccionesConfig:
+    try:
+        set_acciones(config.as_dict())
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return config

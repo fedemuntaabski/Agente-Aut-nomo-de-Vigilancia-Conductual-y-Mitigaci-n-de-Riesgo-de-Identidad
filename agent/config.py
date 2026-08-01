@@ -21,6 +21,16 @@ DEFAULT_API_URL = "http://localhost:8001"
 DEFAULT_COUNTRY = "AR"
 DEFAULT_PROCESS_MARKERS = ("demo_exfil",)
 
+# Allowlist de VIGILANCIA (no de bloqueo) para AppAccessCollector: ejecutables
+# tipicamente asociados a exfiltracion. Separada de DEFAULT_PROCESS_MARKERS,
+# que identifica al proceso de demo para terminarlo.
+DEFAULT_APP_MARKERS = (
+    "7z.exe", "winrar.exe", "peazip.exe",
+    "dropbox.exe", "onedrive.exe", "googledrivesync.exe", "megasync.exe",
+    "filezilla.exe", "winscp.exe", "psftp.exe",
+    "outlook.exe", "thunderbird.exe",
+)
+
 # El escenario de riesgo escribe el codigo de pais aca para simular una IP de
 # salida en otro pais (VPN). Es una simulacion declarada: un agente productivo
 # resolveria el pais desde su IP publica.
@@ -31,6 +41,13 @@ COUNTRY_OVERRIDE_FILE = DEMO_ROOT / "country_override.txt"
 DEFAULT_POLL_INTERVAL_SEC = 1.0
 DEFAULT_DEBOUNCE_SEC = 2.0
 DEFAULT_MAX_EVENTS_PER_MINUTE = 40
+
+# "marked": NetworkCollector solo mira conexiones de process_markers (default,
+# comportamiento de siempre). "all": mira conexiones de cualquier proceso del
+# usuario actual, sensor de red independiente de la señal de proceso.
+NETWORK_SCOPE_MARKED = "marked"
+NETWORK_SCOPE_ALL = "all"
+DEFAULT_NETWORK_SCOPE = NETWORK_SCOPE_MARKED
 
 
 def default_uid() -> str:
@@ -58,11 +75,13 @@ class AgentConfig:
     protected_path: Path = DEFAULT_PROTECTED_PATH
     acl_backup_path: Path = DEFAULT_ACL_BACKUP
     process_markers: tuple[str, ...] = DEFAULT_PROCESS_MARKERS
+    app_markers: tuple[str, ...] = DEFAULT_APP_MARKERS
     country_override_file: Path = COUNTRY_OVERRIDE_FILE
 
     poll_interval_sec: float = DEFAULT_POLL_INTERVAL_SEC
     debounce_sec: float = DEFAULT_DEBOUNCE_SEC
     max_events_per_minute: int = DEFAULT_MAX_EVENTS_PER_MINUTE
+    network_scope: str = DEFAULT_NETWORK_SCOPE
     dry_run_enforcement: bool = False
     # Hora local argentina con la que se sellan los eventos. None = hora real.
     hora_simulada: int | None = None
@@ -78,6 +97,11 @@ class AgentConfig:
             raise ValueError("uid vacio: el motor lo usa como clave de estado")
         if self.hora_simulada is not None and not 0 <= self.hora_simulada <= 23:
             raise ValueError(f"hora simulada fuera de rango 0..23: {self.hora_simulada}")
+        if self.network_scope not in (NETWORK_SCOPE_MARKED, NETWORK_SCOPE_ALL):
+            raise ValueError(
+                f"network_scope invalido: {self.network_scope!r} "
+                f"(valores validos: {NETWORK_SCOPE_MARKED!r}, {NETWORK_SCOPE_ALL!r})"
+            )
 
         resolved = self.protected_path.resolve()
         if DEMO_ROOT.resolve() not in (resolved, *resolved.parents):

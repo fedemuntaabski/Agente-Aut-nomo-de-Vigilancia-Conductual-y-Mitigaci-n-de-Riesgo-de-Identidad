@@ -3,8 +3,9 @@
 Umbrales de `nivel_sugerido` (PUT /config/umbrales): `w_iso`,
 `vida_media_dias` y la regla de piso quedan fijos (no fueron pedidos como
 configurables) y se leen siempre de `config_score_hibrido.json` a través de
-`artifacts.config`. Solo los rangos de `umbrales` se pueden sobreescribir,
-con fallback al JSON de artefactos.
+`artifacts.config`. Los rangos de `umbrales` y el mapeo nivel->accion_id
+(PUT /config/acciones) se pueden sobreescribir, con fallback a sus defaults
+de módulo.
 
 Periodicidad de reentrenamiento (PUT /config/reentrenamiento): ATENCIÓN,
 este valor persiste la preferencia pero NO dispara nada. El reentrenamiento
@@ -55,6 +56,36 @@ def _validate_umbrales(umbrales: dict[str, tuple[float, float]]) -> None:
             raise ValueError(f"los rangos deben ser contiguos, sin huecos ni solapes ({high} != {next_low})")
     if ordered[-1][1] < 100.0:
         raise ValueError("el umbral de 'critico' debe cubrir hasta >=100.0")
+
+
+ACCIONES_REDIS_KEY = "scoring:config:acciones"
+ACCIONES_VALIDAS = ("alertar", "terminar_procesos", "denegar_carpeta", "terminar_y_denegar")
+ACCIONES_DEFAULT = {
+    "bajo": "alertar",
+    "medio": "alertar",
+    "alto": "terminar_procesos",
+    "critico": "terminar_y_denegar",
+}
+
+
+def get_acciones() -> dict[str, str]:
+    raw = get_redis_client().get(ACCIONES_REDIS_KEY)
+    return json.loads(raw) if raw else dict(ACCIONES_DEFAULT)
+
+
+def set_acciones(acciones: dict[str, str]) -> None:
+    _validate_acciones(acciones)
+    get_redis_client().set(ACCIONES_REDIS_KEY, json.dumps(acciones))
+
+
+def _validate_acciones(acciones: dict[str, str]) -> None:
+    if set(acciones.keys()) != set(NIVEL_ORDEN):
+        raise ValueError(f"acciones debe tener exactamente los niveles {NIVEL_ORDEN}")
+    for nivel, accion_id in acciones.items():
+        if accion_id not in ACCIONES_VALIDAS:
+            raise ValueError(
+                f"accion_id invalida para nivel {nivel!r}: {accion_id!r} (validas: {ACCIONES_VALIDAS})"
+            )
 
 
 def get_periodo_reentrenamiento() -> int:

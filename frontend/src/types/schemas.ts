@@ -97,6 +97,17 @@ export const UmbralesConfigWithRulesSchema = UmbralesConfigSchema.superRefine((d
   }
 })
 
+export const ACCION_ID_VALUES = ['alertar', 'terminar_procesos', 'denegar_carpeta', 'terminar_y_denegar'] as const
+
+const AccionIdSchema = z.enum(ACCION_ID_VALUES)
+
+export const AccionesConfigSchema = z.object({
+  bajo: AccionIdSchema,
+  medio: AccionIdSchema,
+  alto: AccionIdSchema,
+  critico: AccionIdSchema,
+})
+
 export const ReentrenamientoConfigSchema = z.object({
   periodo_dias: z.number(),
   reentrenamiento_automatico: z.boolean(),
