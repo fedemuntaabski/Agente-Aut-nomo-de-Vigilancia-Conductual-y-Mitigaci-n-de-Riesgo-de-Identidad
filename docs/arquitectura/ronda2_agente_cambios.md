@@ -6,6 +6,14 @@ qué, cómo se verificó, y qué queda abierto. No se actualiza para reflejar re
 posteriores — para el estado actual del código, ver `arquitectura_agent.md`,
 `arquitectura_api.md` y `arquitectura_frontend.md`.
 
+> **Nota de actualización.** La ruta de artefactos que se menciona en "Fase 0" más abajo
+> (`models/score_hibrido/isolation_forest.joblib`, `models/score_hibrido/lstm_threshold.pkl`)
+> quedó desactualizada: hoy esos binarios viven en `scripts/models/` (la ejecución real
+> descripta en el propio texto ya los generó ahí). El resto de este changelog se deja tal
+> cual quedó escrito, como registro histórico. Ver
+> [arquitectura_models.md](arquitectura_models.md) para la ubicación y el desglose vigente
+> de cada artefacto.
+
 ## Contexto
 
 Ronda 1 ya había logrado: agente ejecuta `accion_id` de la API (no recalcula local),
