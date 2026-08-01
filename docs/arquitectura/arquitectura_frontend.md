@@ -1,7 +1,8 @@
 # Arquitectura actual — `frontend/` (dashboard)
 
 Relevamiento del código tal como está hoy. Documento de análisis, no documentación oficial
-del proyecto.
+del proyecto. Para el historial de cambios por ronda de trabajo, ver
+[ronda2_agente_cambios.md](ronda2_agente_cambios.md).
 
 Stack: React 19 + TypeScript + Vite 8 + Tailwind 4, con TanStack Query v5, React Router v7,
 zod v4, recharts v3 y lucide-react. Sin tests.
@@ -72,6 +73,7 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 | `usuarios.ts` | `getUsuarios({limit, offset})` → `GET /usuarios?limit&offset`. |
 | `usuariosHistorial.ts` | `getUsuariosHistorial()` → `GET /usuarios/historial`. |
 | `umbrales.ts` | `getUmbrales()` y `putUmbrales(config)` → `GET`/`PUT /config/umbrales`. |
+| `acciones.ts` | **Nuevo.** `getAcciones()` y `putAcciones(config)` → `GET`/`PUT /config/acciones`, calco exacto de `umbrales.ts`. |
 | `reentrenamiento.ts` | **Nuevo.** `getReentrenamiento()` (`:5`) y `putReentrenamiento(periodoDias)` (`:9`) → `GET`/`PUT /config/reentrenamiento`. `putReentrenamiento` manda **solo** `{periodo_dias}`, un body parcial respecto del schema de respuesta (ver §8). |
 
 ### Hooks — `src/hooks/` (todos TanStack Query)
@@ -84,6 +86,7 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 | `useUserHistorial.ts` | `useQuery(['userHistorial', uid])`, polling 7 s. |
 | `useUsuariosHistorial.ts` | `useQuery(['usuariosHistorial'])`, polling 7 s. |
 | `useUmbrales.ts` | `useQuery(['umbrales'])` **sin polling** + `useMutation` que en `onSuccess` escribe la respuesta directo en la caché (`useUmbrales.ts:9`). Devuelve `{ ...query, save }`. |
+| `useAcciones.ts` | **Nuevo.** Calco exacto de `useUmbrales.ts` para `['acciones']`. Devuelve `{ ...query, save }`. |
 | `useReentrenamiento.ts` | **Nuevo.** Calco exacto de `useUmbrales.ts` para `['reentrenamiento']`: sin polling, `useMutation` con `setQueryData` en `onSuccess`. Devuelve `{ ...query, save }`. |
 
 ### Páginas — `src/pages/`
@@ -93,7 +96,7 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 | `UsersListPage.tsx` | Vista principal (`/`). Tabla de uids con nivel, cobertura y última actividad; filtro por nivel y ordenamiento, ambos del lado del cliente (`UsersListPage.tsx:26-34`). |
 | `UserDetailPage.tsx` | Detalle de un uid (`/usuarios/:uid`): tarjeta de score + explicación XAI + gráfico de evolución. |
 | `HistorialUsuariosPage.tsx` | Pestaña "Con historial" (`/historial`): uids con historial cerrado en Postgres. |
-| `ThresholdsConfigPage.tsx` | Configuración de umbrales (`/umbrales`). Envuelve `ThresholdsForm` **y**, en una sección separada, `RetrainingPeriodForm` (`:25-44`) con un triaje de estados propio, distinto al del resto de la página (ver §7). |
+| `ThresholdsConfigPage.tsx` | Configuración de umbrales (`/umbrales`). Envuelve `ThresholdsForm` y, en secciones separadas, `AccionesForm` (nuevo, mismo triaje manual `data ? <Form/> : <p>...</p>` que `RetrainingPeriodForm`) **y** `RetrainingPeriodForm` con un triaje de estados propio, distinto al del resto de la página (ver §7). |
 | `SystemHealthPage.tsx` | Estado del sistema (`/salud`): status global, artefactos, Redis. |
 
 ### Componentes — `src/components/`
@@ -105,6 +108,7 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 | `UserScoreCard.tsx` | Tarjeta con el score numérico grande, badges y `accion_sugerida`, más un bloque XAI "Por qué: …" cuando `explicacion` no está vacía (`UserScoreCard.tsx:14-21`, `:46-50`). |
 | `RiskTimeline.tsx` | `LineChart` de recharts, eje Y fijo en `[0, 100]` (`RiskTimeline.tsx:12`), colores por CSS custom properties. |
 | `ThresholdsForm.tsx` | Estado local + validación zod previa + submit (`ThresholdsForm.tsx:35-52`); `handleRangeChange` propaga los límites a los niveles vecinos para mantener contigüidad (`ThresholdsForm.tsx:16-33`). |
+| `AccionesForm.tsx` | **Nuevo.** 4 `<select>` (uno por nivel de `NIVEL_ORDEN`), opciones = `ACCION_ID_VALUES` (4 valores canónicos). Mismo esqueleto de estado/status/errores que `ThresholdsForm`, sin lógica de contigüidad (no aplica a un mapeo nivel→string). Validación con `AccionesConfigSchema.safeParse`. |
 | `ThresholdRangeEditor.tsx` | Una fila de rango `[low, high)`, con `lowDisabled` para `bajo`. |
 | `RetrainingPeriodForm.tsx` | **Nuevo.** Input numérico + validación de rango **manual** (`:16-22`, sin zod, único formulario del proyecto así) + estados idle/saving/success/error. |
 | `LoadingState.tsx` | Spinner + etiqueta. |
@@ -293,7 +297,7 @@ URLs base hardcodeadas fuera de `.env`: `docker_config/docker-compose.yml:45`.
 
 | Estado | Dónde | Vida |
 |---|---|---|
-| Caché de queries (`usuarios`, `userScore`, `userHistorial`, `usuariosHistorial`, `umbrales`, `reentrenamiento`, `health`) | Memoria del navegador, `QueryClient` de `App.tsx:11` | Hasta recargar la página. `staleTime = 7000` en las queries con polling; `useUmbrales` **y** `useReentrenamiento` (nuevo) no definen `staleTime` ni `refetchInterval`. |
+| Caché de queries (`usuarios`, `userScore`, `userHistorial`, `usuariosHistorial`, `umbrales`, `acciones`, `reentrenamiento`, `health`) | Memoria del navegador, `QueryClient` de `App.tsx:11` | Hasta recargar la página. `staleTime = 7000` en las queries con polling; `useUmbrales`, `useAcciones` (nuevo) **y** `useReentrenamiento` no definen `staleTime` ni `refetchInterval`. |
 | `filtro` de nivel | `useState` en `UsersListPage.tsx:23` | Hasta desmontar la página. Se pierde al navegar. |
 | `umbrales`, `errors`, `status` del formulario | `useState` en `ThresholdsForm.tsx:12-14` | Hasta desmontar. `initial` se congela en el primer render: un refetch posterior de la query no lo actualiza (ver §8). |
 | `periodoDias`, `error`, `status` del formulario de reentrenamiento | `useState` en `RetrainingPeriodForm.tsx:10-12` | Hasta desmontar. Mismo problema de `initial` congelado. |

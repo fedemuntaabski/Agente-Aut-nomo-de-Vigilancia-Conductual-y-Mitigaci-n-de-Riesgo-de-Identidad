@@ -1,7 +1,8 @@
 # Arquitectura actual — API de scoring / PDP (`api/app/scoring/`)
 
 Relevamiento del código tal como está hoy. Documento de análisis, no documentación
-oficial del proyecto.
+oficial del proyecto. Para el historial de cambios por ronda de trabajo, ver
+[ronda2_agente_cambios.md](ronda2_agente_cambios.md).
 
 **Path real confirmado.** El módulo activo es `app.scoring.main:app`, servido en el
 puerto **8001**:
@@ -65,7 +66,7 @@ mantiene el estado por usuario en Redis y espeja el historial de días cerrados 
 | `__init__.py` | Marcador de paquete, vacío. |
 | `main.py` | Factory FastAPI, `load_dotenv()` **antes** de importar módulos que leen env en import-time, `lifespan` que carga artefactos, CORS, y los WARNINGs de modo degradado. |
 | `routes.py` | Los **11** endpoints HTTP. `APIRouter` sin prefijo. |
-| `schemas.py` | Modelos Pydantic de request/response (`EventoIn`, `FeatureContribucion`, `EventoScoreOut`, `UmbralesConfig`, `ReentrenamientoConfig`, `HealthStatus`, ...). |
+| `schemas.py` | Modelos Pydantic de request/response (`EventoIn`, `FeatureContribucion`, `EventoScoreOut`, `UmbralesConfig`, `AccionesConfig` (nuevo), `ReentrenamientoConfig`, `HealthStatus`, ...). |
 | `auth.py` | Dependencias de auth por `X-API-Key` en dos tiers, con fail-open deliberado. |
 | `artifacts.py` | Carga read-only y única de los artefactos de Fase 3-6; inyecta `scripts/` en `sys.path` para reusar `_score_common` y `_audit_common`. |
 | `features.py` | Feature engineering evento a evento: 8 features de secuencia LSTM + acumulador diario incremental de 8 features IsoForest (con entropía de Shannon). |
@@ -200,6 +201,8 @@ camino del corte temprano del paso 2) **no** incluye la clave `explicacion`; el 
   Python, corta la página, y hace un `GET` por uid de la página. `total` es la cantidad
   total de uids, no la de la página.
 - `GET /config/umbrales` (`routes.py:133-136`): override de Redis, o el JSON de artefactos.
+- `GET /config/acciones` (nuevo): `get_acciones()` lee Redis con fallback a
+  `ACCIONES_DEFAULT` (`config_store.py`) — mismo patrón que `get_umbrales`.
 - `GET /config/reentrenamiento` (`routes.py:148-150`, nuevo): `get_periodo_reentrenamiento()`
   lee Redis con fallback al default de 30 días (`config_store.py:60-64`).
 
@@ -219,6 +222,16 @@ camino del corte temprano del paso 2) **no** incluye la clave `explicacion`; el 
 (`config_store.py:43-57`) → `SET scoring:config:umbrales`. Un `ValueError` de validación se
 traduce a **400**. Como `get_umbrales` se llama dentro de `_mutate` en cada evento
 (`hybrid_service.py:130`), el cambio tiene efecto en el evento siguiente, sin reinicio.
+
+### 3.3b Flujo de escritura de configuración — `PUT /config/acciones`
+
+Mismo patrón que 3.3: `routes.py` → `set_acciones(config.as_dict())` →
+`_validate_acciones()` (`config_store.py`: exactamente los 4 niveles, cada `accion_id`
+uno de `ACCIONES_VALIDAS = ("alertar", "terminar_procesos", "denegar_carpeta",
+"terminar_y_denegar")`) → `SET scoring:config:acciones`. Un `ValueError` de validación se
+traduce a **400**. `get_acciones()` se llama dentro de `_mutate` en cada evento
+(`hybrid_service.py`), el cambio tiene efecto en el evento siguiente, sin reinicio ni
+redeploy (ver [arquitectura_agent.md](arquitectura_agent.md) §8 punto 14).
 
 ### 3.4 Flujo de reset — `POST /usuarios/{uid}/reset`
 
@@ -266,7 +279,7 @@ desde `api/app/scoring/` — llegan arrastradas por `scripts/_score_common.py` y
 | Contraparte | Medio | Detalle |
 |---|---|---|
 | `agent/` | HTTP entrante | Solo `POST /eventos`, con `X-API-Key` = `SCORING_ADMIN_KEY`. La API no inicia ninguna conexión hacia el agente. |
-| `frontend/` | HTTP entrante cross-origin | 7 endpoints de lectura + `PUT /config/umbrales` + `PUT /config/reentrenamiento` (2 escrituras). CORS controlado por `SCORING_CORS_ORIGINS` (`main.py:63`), default `http://localhost:5173`. |
+| `frontend/` | HTTP entrante cross-origin | 8 endpoints de lectura + `PUT /config/umbrales` + `PUT /config/acciones` (nuevo) + `PUT /config/reentrenamiento` (3 escrituras). CORS controlado por `SCORING_CORS_ORIGINS` (`main.py:63`), default `http://localhost:5173`. |
 | `scripts/` | HTTP entrante **y** import in-process | `simulator.py` habla por HTTP; `run_regression_test.py` y `ensayo_demo_pep.py` importan `app.scoring.main` directamente con `SCORING_FAKE_REDIS=1`. |
 | `scripts/` | Import de módulo | `artifacts.py:22-26` inserta `scripts/` en `sys.path` para importar `_score_common` y `_audit_common`. **La API depende de `scripts/` en runtime**, no solo en desarrollo. |
 
@@ -355,13 +368,18 @@ Las cinco primeras se cargan vía `load_dotenv()` (`main.py:17`).
 
 ### Configuración en caliente
 
-Son **dos**, no una:
+Son **tres**, no una:
 
 1. **Umbrales.** `PUT /config/umbrales` persiste en Redis y `get_umbrales()`
    (`config_store.py:32-35`) lo lee en cada evento con fallback al JSON. Reglas de
    validación (`config_store.py:43-57`): exactamente los 4 niveles, `bajo.low == 0.0`,
    `low < high` en cada rango, contigüidad sin huecos ni solapes, y `critico.high >= 100.0`.
-2. **Periodicidad de reentrenamiento** (nuevo). `PUT /config/reentrenamiento` persiste
+2. **Mapeo nivel→acción** (nuevo). `PUT /config/acciones` persiste en Redis y
+   `get_acciones()` (`config_store.py`) lo lee en cada evento con fallback a
+   `ACCIONES_DEFAULT` — mismo patrón exacto que `umbrales`, reemplaza al antiguo dict
+   `ACCION_ID` hardcodeado en `hybrid_service.py`. Reglas de validación: exactamente los 4
+   niveles, cada `accion_id` uno de `ACCIONES_VALIDAS` (4 valores conocidos).
+3. **Periodicidad de reentrenamiento** (nuevo). `PUT /config/reentrenamiento` persiste
    `periodo_dias` en Redis con default 30 y rango válido 1..365
    (`config_store.py:26-29`, `:72-77`); `get_periodo_reentrenamiento()`
    (`config_store.py:60-64`) puede lanzar `KeyError`/`ValueError` sin capturar si la clave
@@ -428,7 +446,7 @@ Header `X-API-Key`, comparado con `hmac.compare_digest` (`auth.py:43`, `auth.py:
 | Endpoint | Comportamiento |
 |---|---|
 | `GET /health` | Captura `redis.exceptions.RedisError` (`routes.py:183-189`) → `redis_ok=false`, `status="degraded"`. |
-| Todos los demás | **Sin protección**, incluidos los dos endpoints nuevos. `POST /eventos`, `GET /usuarios`, `GET /usuarios/{uid}/score`, `GET`/`PUT /config/umbrales` **y** `GET`/`PUT /config/reentrenamiento` (`routes.py:150`, `:158`) llaman a Redis sin `try/except`: un `ConnectionError` se propaga como **500 no manejado**. No existe exception handler global en `create_scoring_app()` (`main.py:56-71`). |
+| Todos los demás | **Sin protección**, incluidos los endpoints nuevos. `POST /eventos`, `GET /usuarios`, `GET /usuarios/{uid}/score`, `GET`/`PUT /config/umbrales`, `GET`/`PUT /config/acciones` **y** `GET`/`PUT /config/reentrenamiento` (`routes.py:150`, `:158`) llaman a Redis sin `try/except`: un `ConnectionError` se propaga como **500 no manejado**. No existe exception handler global en `create_scoring_app()` (`main.py:56-71`). |
 | `update_state` con 5 reintentos agotados | `RuntimeError` (`redis_state.py:236`) → también 500. |
 
 ### Postgres caído o `SUPABASE_DB_URL` ausente
@@ -456,6 +474,7 @@ endpoint no dependía de los artefactos en absoluto.
   Acepta también `role` e `isLocalIP` opcionales (`schemas.py:16-17`), no usados por el
   scoring.
 - `PUT /config/umbrales` mapea `ValueError` → **400** (`routes.py:143-144`).
+- `PUT /config/acciones` mapea `ValueError` → **400**, mismo patrón (nuevo).
 - `PUT /config/reentrenamiento` mapea `ValueError` → **400** de igual modo
   (`routes.py:159-160`), pero acepta el body completo de `ReentrenamientoConfig` y descarta
   en silencio los campos `reentrenamiento_automatico`/`nota` — solo persiste `periodo_dias`.
@@ -502,16 +521,16 @@ Sin corregir. Ordenadas por relevancia.
    `api/app/scoring/main.py:3` mencionan `api/app/main.py`; ese archivo fue movido a
    `legacy/app/main.py`.
 
-7. **Dos escrituras de política protegidas solo por el tier de dashboard, no una.**
-   `PUT /config/umbrales` (`routes.py:139`, `require_api_key`) y, ahora también,
-   `PUT /config/reentrenamiento` (`routes.py:153`, mismo `require_api_key`). Esa key la
-   hornea Vite en el bundle del frontend, y `.env.example:40-42` lo admite explícitamente
-   ("no es secreto real"). Como los umbrales determinan cuándo el agente PEP mata procesos
-   (`alto`) y deniega la carpeta (`critico`), cualquiera con acceso a devtools puede cambiar
-   el comportamiento de enforcement del endpoint. Es la superficie de escalación de
-   privilegios más directa del sistema; el endpoint de reentrenamiento hoy solo persiste una
-   preferencia sin efecto ejecutable, así que su impacto práctico es menor, pero comparte la
-   misma falla de tier.
+7. **Tres escrituras de política protegidas solo por el tier de dashboard, no una.**
+   `PUT /config/umbrales`, `PUT /config/acciones` y `PUT /config/reentrenamiento`
+   (`routes.py`, todos `require_api_key`). Esa key la hornea Vite en el bundle del
+   frontend, y `.env.example:40-42` lo admite explícitamente ("no es secreto real"). Los
+   umbrales determinan cuándo el agente PEP mata procesos (`alto`) y deniega la carpeta
+   (`critico`); el mapeo nivel→acción decide directamente qué hace el PEP en cada nivel:
+   cualquiera con acceso a devtools puede correr los umbrales o remapear `critico` a
+   `alertar` (desactivar el enforcement sin tocar los umbrales). Mismo tier de auth
+   insuficiente para los tres. El endpoint de reentrenamiento solo persiste una
+   preferencia sin efecto ejecutable, impacto práctico menor.
 
 8. **El fail-open parcial es más peligroso que el total.** Con `SCORING_API_KEY` seteada y
    `SCORING_ADMIN_KEY` sin setear, la API *parece* protegida (las lecturas piden key) pero

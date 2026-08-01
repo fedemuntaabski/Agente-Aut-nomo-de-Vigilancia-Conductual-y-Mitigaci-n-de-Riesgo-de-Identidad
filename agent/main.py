@@ -39,6 +39,7 @@ import requests
 from agent import collectors
 from agent.api_client import ScoringClient
 from agent.collectors import (
+    AppAccessCollector,
     Debouncer,
     EventFactory,
     FileSystemCollector,
@@ -70,6 +71,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--process-marker", action="append", default=None,
                    help="marcador de linea de comandos para identificar procesos vigilados "
                         f"(repetible; default: {', '.join(defaults.process_markers)})")
+    p.add_argument("--app-marker", action="append", default=None,
+                   help="nombre de ejecutable vigilado como app de exfiltracion "
+                        f"(repetible; default: {', '.join(defaults.app_markers)})")
+    p.add_argument("--network-scope", choices=["marked", "all"], default=defaults.network_scope,
+                   help="'marked': red solo de procesos marcados (default). "
+                        "'all': red de todos los procesos del usuario actual")
+    p.add_argument("--max-events-per-minute", type=int, default=defaults.max_events_per_minute,
+                   help=f"tope global de eventos/minuto del debouncer (default: {defaults.max_events_per_minute})")
     p.add_argument("--poll-interval", type=float, default=defaults.poll_interval_sec,
                    help="segundos entre sondeos de procesos")
     p.add_argument("--hora-simulada", type=int, default=defaults.hora_simulada,
@@ -95,6 +104,9 @@ def config_from_args(args: argparse.Namespace) -> AgentConfig:
         watch_dirs=tuple(args.watch_dir) if args.watch_dir else defaults.watch_dirs,
         protected_path=args.protected_path,
         process_markers=tuple(args.process_marker) if args.process_marker else defaults.process_markers,
+        app_markers=tuple(args.app_marker) if args.app_marker else defaults.app_markers,
+        network_scope=args.network_scope,
+        max_events_per_minute=args.max_events_per_minute,
         poll_interval_sec=args.poll_interval,
         dry_run_enforcement=args.dry_run_enforcement,
         hora_simulada=args.hora_simulada,
@@ -137,7 +149,8 @@ def run(cfg: AgentConfig) -> int:
     sources = (
         *(FileSystemCollector(watch_dir) for watch_dir in cfg.watch_dirs),
         ProcessCollector(),
-        NetworkCollector(cfg.process_markers),
+        AppAccessCollector(cfg.app_markers),
+        NetworkCollector(cfg.process_markers, scope=cfg.network_scope),
     )
     debouncer = Debouncer(cfg.debounce_sec, cfg.max_events_per_minute)
     factory = EventFactory(cfg.uid,

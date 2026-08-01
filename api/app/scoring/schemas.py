@@ -82,6 +82,16 @@ class UmbralesConfig(BaseModel):
         return {"bajo": self.bajo, "medio": self.medio, "alto": self.alto, "critico": self.critico}
 
 
+class AccionesConfig(BaseModel):
+    bajo: str
+    medio: str
+    alto: str
+    critico: str
+
+    def as_dict(self) -> dict[str, str]:
+        return {"bajo": self.bajo, "medio": self.medio, "alto": self.alto, "critico": self.critico}
+
+
 class ReentrenamientoConfig(BaseModel):
     periodo_dias: int
     # Informativos: la API persiste la preferencia pero no ejecuta el reentrenamiento.

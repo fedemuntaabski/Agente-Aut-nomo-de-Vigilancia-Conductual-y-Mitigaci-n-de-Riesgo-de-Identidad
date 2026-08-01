@@ -242,12 +242,48 @@ Opciones útiles:
 - `--revert`: restaura el ACL y limpia el override de país simulado.
 - `--watch-dir` (repetible) / env `AGENT_WATCH_DIRS`: agrega carpetas vigiladas además de la de demo.
 - `--process-marker` (repetible): agrega marcadores de línea de comandos para identificar procesos vigilados (default: `demo_exfil`).
+- `--app-marker` (repetible): agrega ejecutables a la allowlist de vigilancia de apps de exfiltración (default: compresores, clientes de sync a la nube, FTP/SFTP y clientes de email — ver `agent/config.py:DEFAULT_APP_MARKERS`).
+- `--network-scope {marked,all}`: `marked` (default) observa red solo de procesos marcados; `all` observa conexiones salientes de cualquier proceso del usuario actual, como sensor de red independiente.
+- `--max-events-per-minute`: tope global de eventos/minuto del debouncer (default: 40).
 - `--log-file` / env `AGENT_LOG_FILE`: además de stdout, loguea a un archivo con rotación.
 
 El agente ejecuta la acción que indica `accion_id` en la respuesta de la API
 (`alertar`/`terminar_procesos`/`denegar_carpeta`/`terminar_y_denegar`); si la respuesta no
-trae ese campo (API vieja o degradada), cae a un fallback por `nivel_sugerido`. Además de
-archivos y procesos, observa conexiones de red salientes de los procesos marcados.
+trae ese campo (API vieja o degradada), cae a un fallback por `nivel_sugerido`. El mapeo
+nivel→`accion_id` es configurable desde el dashboard (`PUT /config/acciones`, ver sección
+"Frontend" abajo). Además de archivos y procesos, observa conexiones de red salientes
+(`--network-scope`) y arranque/cierre de aplicaciones típicamente asociadas a
+exfiltración (`--app-marker`).
+
+#### Arranque en segundo plano (Tarea Programada de Windows)
+
+`scripts/install_agent_task.ps1` registra el agente como una Tarea Programada de Windows
+que arranca al iniciar la sesión del usuario actual, corriendo con `pythonw.exe` (sin
+ventana de consola visible):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install_agent_task.ps1 -Uid demo-pfi -Country AR -ApiUrl http://localhost:8001
+```
+
+Para desinstalarla:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\uninstall_agent_task.ps1
+```
+
+**Limitaciones, explícitas:**
+
+- Corre en la sesión interactiva del usuario logueado (`schtasks /sc onlogon`), **no** como
+  servicio de Windows con privilegios separados: si el usuario cierra sesión, el agente
+  también termina.
+- Sin supervisión de caídas ni reinicio automático si el proceso muere.
+- Requiere permisos para registrar tareas programadas en la cuenta que lo instala
+  (`schtasks /create`); en cuentas restringidas por política local puede fallar con
+  "Acceso denegado" — no hay bypass automático para eso, hay que resolverlo a nivel de
+  permisos de la cuenta/máquina.
+- **No es equivalente a un EDR real**: no tiene hardening anti-tamper (el usuario puede
+  terminar el proceso o deshabilitar la tarea desde el Programador de tareas), ni
+  aislamiento de privilegios frente al usuario que vigila.
 
 ### ML core
 
@@ -329,7 +365,7 @@ Si falta cualquiera de estos archivos, la API loguea qué falta exactamente y ab
 - [frontend/src/pages/UsersListPage.tsx](frontend/src/pages/UsersListPage.tsx): listado de usuarios.
 - [frontend/src/pages/UserDetailPage.tsx](frontend/src/pages/UserDetailPage.tsx): detalle y score de usuario.
 - [frontend/src/pages/HistorialUsuariosPage.tsx](frontend/src/pages/HistorialUsuariosPage.tsx): usuarios con historial.
-- [frontend/src/pages/ThresholdsConfigPage.tsx](frontend/src/pages/ThresholdsConfigPage.tsx): configuración de umbrales y reentrenamiento.
+- [frontend/src/pages/ThresholdsConfigPage.tsx](frontend/src/pages/ThresholdsConfigPage.tsx): configuración de umbrales, mapeo nivel→acción y reentrenamiento.
 - [frontend/src/pages/SystemHealthPage.tsx](frontend/src/pages/SystemHealthPage.tsx): estado del sistema.
 
 ### Scripts
@@ -338,6 +374,7 @@ Si falta cualquiera de estos archivos, la API loguea qué falta exactamente y ab
 - [scripts/run_regression_test.py](scripts/run_regression_test.py): regresión reproducible del motor.
 - [scripts/demo_exfil.py](scripts/demo_exfil.py): escenario de riesgo local.
 - [scripts/ensayo_demo_pep.py](scripts/ensayo_demo_pep.py): ensayo de la demo.
+- [scripts/install_agent_task.ps1](scripts/install_agent_task.ps1) / [scripts/uninstall_agent_task.ps1](scripts/uninstall_agent_task.ps1): registro/baja del agente como Tarea Programada de Windows.
 
 ## Documentación adicional
 
@@ -361,10 +398,17 @@ Si falta cualquiera de estos archivos, la API loguea qué falta exactamente y ab
 
 ## Funcionalidades pendientes o limitaciones inferibles
 
-- El agente no está pensado como servicio de Windows ni con arranque automático. Tiene
-  logging opcional a archivo rotado (`--log-file`/env `AGENT_LOG_FILE`), pero eso es solo
-  persistencia de logs, no un servicio con arranque automático ni supervisión de caídas
-  (`sc.exe`/NSSM quedan como trabajo futuro).
+- El agente puede arrancar automáticamente al iniciar sesión vía Tarea Programada
+  (`scripts/install_agent_task.ps1`), pero no es un servicio de Windows: corre en la
+  sesión del usuario, sin privilegios separados ni supervisión de caídas
+  (`sc.exe`/NSSM quedan como trabajo futuro). No se pudo verificar en este entorno de
+  desarrollo por falta de permisos de `schtasks` en la cuenta local (ver sección
+  "Arranque en segundo plano" arriba). Tiene logging opcional a archivo rotado
+  (`--log-file`/env `AGENT_LOG_FILE`).
+- "Intentos de acceso a sistemas" en el sentido de autenticación contra otros
+  hosts/recursos corporativos no está cubierto: requeriría integrarse con logs de
+  autenticación (Windows Security Event Log, IAM), fuera de alcance de esta ronda (ver
+  docstring de `AppAccessCollector` en `agent/collectors.py`).
 - No hay TLS mutuo ni firma de respuestas del PDP.
 - La persistencia en Redis es operacional; el modo `SCORING_FAKE_REDIS=1` es sólo para pruebas locales.
 - `legacy/` permanece archivado y no forma parte del flujo activo.

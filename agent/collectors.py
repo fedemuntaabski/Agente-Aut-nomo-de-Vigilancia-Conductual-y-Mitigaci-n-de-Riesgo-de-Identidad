@@ -218,30 +218,102 @@ class ProcessCollector:
         return signals
 
 
-class NetworkCollector:
-    """Detecta conexiones salientes ESTABLISHED de los procesos marcados.
+NETWORK_SCOPE_MARKED = "marked"
+NETWORK_SCOPE_ALL = "all"
 
-    Acota el alcance a los mismos `process_markers` que ya usa el enforcement
-    (`Enforcer._terminate_marked_processes`) en vez de barrer todas las
-    conexiones del sistema: `psutil.net_connections()` a nivel de módulo es
-    ruidoso (procesos ajenos al escenario de riesgo) y en Windows requiere
-    privilegios para ver conexiones de otros usuarios. Vigilar solo los
-    procesos que el enforcement ya trata como sospechosos liga la señal de red
-    directamente al mismo mecanismo de allowlist, sin inventar heurísticas de
-    comportamiento nuevas.
+
+class AppAccessCollector:
+    """Observa arranque/cierre de ejecutables de una allowlist de VIGILANCIA
+    (no de bloqueo): compresores, clientes de sync a la nube, FTP/SFTP, email
+    — herramientas tipicamente asociadas a exfiltracion. Lista separada de
+    `process_markers` (que identifica al proceso de demo para terminarlo).
+
+    Reusa `PROCESS_STARTED`/`PROCESS_ENDED` (`app_enabled`/`app_disabled`)
+    porque es la unica traduccion valida al vocabulario CLUE-LDS (ver
+    docstring del modulo): un `type` nuevo quedaria sin codificar y el motor
+    lo descartaria, volviendo la señal inutil para el scoring.
+
+    Señal ADICIONAL a `ProcessCollector`, no lo reemplaza: si un ejecutable de
+    esta lista corre, ambos colectores lo reportan (dedup_key distinto), asi
+    que se envian dos eventos para la misma apertura de proceso real.
+    Aceptado como limitacion conocida de esta ronda (ver
+    docs/arquitectura/arquitectura_agent.md) en vez de acoplar este colector a
+    `ProcessCollector` para deduplicar entre ellos.
+
+    No cubre "intentos de acceso a sistemas" en el sentido de autenticacion
+    contra otros hosts/recursos corporativos: eso requeriria integrarse con
+    logs de autenticacion (Windows Security Event Log, IAM), fuera de alcance
+    de esta ronda.
     """
 
-    def __init__(self, process_markers: tuple[str, ...]) -> None:
+    def __init__(self, app_markers: tuple[str, ...]) -> None:
+        self._markers = tuple(marker.lower() for marker in app_markers)
+        self._known = self._snapshot()
+
+    def _snapshot(self) -> dict[int, str]:
+        snapshot: dict[int, str] = {}
+        for proc in psutil.process_iter(["pid", "name"]):
+            try:
+                name = proc.info["name"] or ""
+                if name.lower() in self._markers:
+                    snapshot[proc.info["pid"]] = name
+            except psutil.Error:
+                continue
+        return snapshot
+
+    def poll(self) -> list[Signal]:
+        current = self._snapshot()
+        signals = [
+            Signal(PROCESS_STARTED, {"process": name, "categoria": "app_vigilada"}, f"app_access:start:{pid}")
+            for pid, name in current.items() if pid not in self._known
+        ]
+        signals += [
+            Signal(PROCESS_ENDED, {"process": name, "categoria": "app_vigilada"}, f"app_access:end:{pid}")
+            for pid, name in self._known.items() if pid not in current
+        ]
+        self._known = current
+        return signals
+
+
+class NetworkCollector:
+    """Detecta conexiones salientes ESTABLISHED, en uno de dos modos.
+
+    `scope=NETWORK_SCOPE_MARKED` (default): acota el alcance a los mismos
+    `process_markers` que ya usa el enforcement (`Enforcer._terminate_marked_processes`)
+    en vez de barrer todas las conexiones del sistema: menos ruido (procesos
+    ajenos al escenario de riesgo quedan afuera), pero la señal de red queda
+    atada a que la señal de proceso ya haya marcado sospechoso — no es un
+    sensor de red independiente.
+
+    `scope=NETWORK_SCOPE_ALL`: recorre las conexiones de TODOS los procesos
+    del usuario actual (mismo filtro de exclusión de PID propio y de otros
+    usuarios), sin depender de `process_markers`. Cubre "intentos de acceso a
+    recursos de red" como señal independiente, a costa de más ruido/volumen
+    (cualquier proceso legítimo con tráfico saliente genera señal) y de
+    requerir en Windows privilegios para ver conexiones de algunos procesos
+    ajenos (ya cubierto por el `except ... AccessDenied` existente). El tope
+    global de eventos/minuto del `Debouncer` (ver `main.py`) absorbe el peor
+    caso de volumen en ambos modos.
+    """
+
+    def __init__(self, process_markers: tuple[str, ...], scope: str = NETWORK_SCOPE_MARKED) -> None:
         self._markers = process_markers
+        self._scope = scope
         self._own_user = getpass.getuser().lower()
+        self._own_pid = os.getpid()
         self._known = self._snapshot()
 
     def _matched_pids(self) -> list[int]:
         pids: list[int] = []
         for proc in psutil.process_iter(["pid", "cmdline", "username"]):
             try:
+                if proc.info["pid"] == self._own_pid:
+                    continue
                 username = (proc.info["username"] or "").lower()
                 if self._own_user not in username:
+                    continue
+                if self._scope == NETWORK_SCOPE_ALL:
+                    pids.append(proc.info["pid"])
                     continue
                 cmdline = " ".join(proc.info["cmdline"] or [])
                 if any(marker in cmdline for marker in self._markers):

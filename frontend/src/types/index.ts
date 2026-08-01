@@ -9,6 +9,7 @@ import type {
   HistorialScoreItemSchema,
   HistorialScoresOutSchema,
   UmbralesConfigSchema,
+  AccionesConfigSchema,
   ReentrenamientoConfigSchema,
   HealthStatusSchema,
 } from './schemas'
@@ -25,5 +26,6 @@ export type UsuariosHistorialOut = z.infer<typeof UsuariosHistorialOutSchema>
 export type HistorialScoreItem = z.infer<typeof HistorialScoreItemSchema>
 export type HistorialScoresOut = z.infer<typeof HistorialScoresOutSchema>
 export type UmbralesConfig = z.infer<typeof UmbralesConfigSchema>
+export type AccionesConfig = z.infer<typeof AccionesConfigSchema>
 export type ReentrenamientoConfig = z.infer<typeof ReentrenamientoConfigSchema>
 export type HealthStatus = z.infer<typeof HealthStatusSchema>
