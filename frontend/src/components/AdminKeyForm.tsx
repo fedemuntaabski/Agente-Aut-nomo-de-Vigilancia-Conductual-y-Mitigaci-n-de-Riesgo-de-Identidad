@@ -1,20 +1,20 @@
 import { useState } from 'react'
 import { KeyRound } from 'lucide-react'
-import { setDashboardKey } from '../lib/dashboardAuth'
 
 type AdminKeyFormProps = {
   invalid?: boolean
-  onSubmit: () => void
+  pending?: boolean
+  onSubmit: (username: string, password: string) => void
 }
 
-function AdminKeyForm({ invalid, onSubmit }: AdminKeyFormProps) {
-  const [key, setKey] = useState('')
+function AdminKeyForm({ invalid, pending, onSubmit }: AdminKeyFormProps) {
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!key.trim()) return
-    setDashboardKey(key.trim())
-    onSubmit()
+    if (!username.trim() || !password) return
+    onSubmit(username.trim(), password)
   }
 
   return (
@@ -24,28 +24,36 @@ function AdminKeyForm({ invalid, onSubmit }: AdminKeyFormProps) {
         Acceso a configuración
       </h1>
       <p className="mb-3 text-xs text-text-muted">
-        Ingresá la key del dashboard (<code>X-API-Key</code>). Se guarda solo para esta pestaña,
-        no queda persistida entre sesiones del navegador.
+        Ingresá tu usuario y contraseña del dashboard. La sesión se guarda solo para esta
+        pestaña, no queda persistida entre sesiones del navegador.
       </p>
       <form onSubmit={handleSubmit} className="space-y-3">
         <input
-          type="password"
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-          placeholder="Key del dashboard"
+          type="text"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          placeholder="Usuario"
           autoFocus
-          className="w-full rounded-md border border-border bg-surface px-2 py-1.5 font-mono text-sm text-text"
+          className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-text"
+        />
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Contraseña"
+          className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-text"
         />
         {invalid && (
           <p className="rounded-md border border-risk-critical-border bg-risk-critical-bg p-2 text-sm text-risk-critical-text">
-            Clave inválida.
+            Usuario o contraseña inválidos.
           </p>
         )}
         <button
           type="submit"
-          className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
+          disabled={pending}
+          className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
         >
-          Entrar
+          {pending ? 'Ingresando...' : 'Entrar'}
         </button>
       </form>
     </div>

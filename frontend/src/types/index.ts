@@ -12,6 +12,7 @@ import type {
   AccionesConfigSchema,
   ReentrenamientoConfigSchema,
   HealthStatusSchema,
+  LoginOutSchema,
 } from './schemas'
 
 export type Nivel = 'bajo' | 'medio' | 'alto' | 'critico' | null
@@ -29,3 +30,4 @@ export type UmbralesConfig = z.infer<typeof UmbralesConfigSchema>
 export type AccionesConfig = z.infer<typeof AccionesConfigSchema>
 export type ReentrenamientoConfig = z.infer<typeof ReentrenamientoConfigSchema>
 export type HealthStatus = z.infer<typeof HealthStatusSchema>
+export type LoginOut = z.infer<typeof LoginOutSchema>

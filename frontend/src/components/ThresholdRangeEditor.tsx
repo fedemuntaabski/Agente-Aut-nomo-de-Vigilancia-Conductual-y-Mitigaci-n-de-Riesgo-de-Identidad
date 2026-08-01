@@ -4,6 +4,7 @@ type ThresholdRangeEditorProps = {
   high: number
   onChange: (low: number, high: number) => void
   lowDisabled?: boolean
+  disabled?: boolean
 }
 
 const NIVEL_ACCENT: Record<string, string> = {
@@ -16,7 +17,14 @@ const NIVEL_ACCENT: Record<string, string> = {
 const inputClass =
   'w-20 rounded-md border border-border bg-surface px-2 py-1.5 font-mono text-text transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-muted'
 
-function ThresholdRangeEditor({ nivel, low, high, onChange, lowDisabled }: ThresholdRangeEditorProps) {
+function ThresholdRangeEditor({
+  nivel,
+  low,
+  high,
+  onChange,
+  lowDisabled,
+  disabled,
+}: ThresholdRangeEditorProps) {
   return (
     <div className={`flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface p-3 ${NIVEL_ACCENT[nivel]}`}>
       <span className="w-20 shrink-0 text-sm font-medium capitalize text-text">{nivel}</span>
@@ -25,7 +33,7 @@ function ThresholdRangeEditor({ nivel, low, high, onChange, lowDisabled }: Thres
         <input
           type="number"
           value={low}
-          disabled={lowDisabled}
+          disabled={lowDisabled || disabled}
           onChange={(e) => onChange(Number(e.target.value), high)}
           className={inputClass}
         />
@@ -35,6 +43,7 @@ function ThresholdRangeEditor({ nivel, low, high, onChange, lowDisabled }: Thres
         <input
           type="number"
           value={high}
+          disabled={disabled}
           onChange={(e) => onChange(low, Number(e.target.value))}
           className={inputClass}
         />

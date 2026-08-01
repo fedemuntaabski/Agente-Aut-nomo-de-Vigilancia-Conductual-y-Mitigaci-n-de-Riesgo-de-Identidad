@@ -42,3 +42,11 @@ export function put<T>(path: string, schema: z.ZodType<T>, body: unknown): Promi
     headers: key ? { 'X-API-Key': key } : {},
   })
 }
+
+// Sin X-API-Key: se usa para /auth/login, previo a tener una key.
+export function post<T>(path: string, schema: z.ZodType<T>, body: unknown): Promise<T> {
+  return request(path, schema, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}

@@ -6,9 +6,10 @@ import type { UmbralesConfig } from '../types'
 type ThresholdsFormProps = {
   initial: UmbralesConfig
   onSave: (config: UmbralesConfig) => Promise<void>
+  readOnly?: boolean
 }
 
-function ThresholdsForm({ initial, onSave }: ThresholdsFormProps) {
+function ThresholdsForm({ initial, onSave, readOnly }: ThresholdsFormProps) {
   const [umbrales, setUmbrales] = useState(initial)
   const [errors, setErrors] = useState<string[]>([])
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle')
@@ -61,6 +62,7 @@ function ThresholdsForm({ initial, onSave }: ThresholdsFormProps) {
           high={umbrales[nivel][1]}
           onChange={(low, high) => handleRangeChange(nivel, low, high)}
           lowDisabled={nivel === 'bajo'}
+          disabled={readOnly}
         />
       ))}
 
@@ -79,7 +81,7 @@ function ThresholdsForm({ initial, onSave }: ThresholdsFormProps) {
 
       <button
         type="submit"
-        disabled={status === 'saving'}
+        disabled={status === 'saving' || readOnly}
         className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {status === 'saving' ? 'Guardando...' : 'Guardar umbrales'}

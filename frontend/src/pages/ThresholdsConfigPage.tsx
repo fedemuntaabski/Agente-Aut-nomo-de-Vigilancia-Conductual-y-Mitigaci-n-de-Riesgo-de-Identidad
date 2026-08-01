@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useUmbrales } from '../hooks/useUmbrales'
 import { useAcciones } from '../hooks/useAcciones'
 import { useReentrenamiento } from '../hooks/useReentrenamiento'
@@ -7,44 +6,28 @@ import AccionesForm from '../components/AccionesForm'
 import RetrainingPeriodForm from '../components/RetrainingPeriodForm'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import AdminKeyForm from '../components/AdminKeyForm'
 import { ApiError } from '../api/client'
-import { clearDashboardKey, hasDashboardKey } from '../lib/dashboardAuth'
 
 function ThresholdsConfigPage() {
-  const [unlocked, setUnlocked] = useState(hasDashboardKey)
-  const [keyInvalid, setKeyInvalid] = useState(false)
   const { data, isPending, isError, error, refetch, save } = useUmbrales()
   const acciones = useAcciones()
   const reentrenamiento = useReentrenamiento()
 
-  // Detecta 401/403 de cualquiera de las 3 mutaciones de escritura: la key guardada
-  // dejó de servir (borrada, rotada, nunca fue válida). Limpia y vuelve al formulario
-  // en vez de dejar que el error genérico llegue al formulario hijo.
+  // Login desconectado (pospuesto) -> no hay gate ni rol que reaccionar a un 401/403
+  // de sesión. El único fallo real posible en un PUT admin-only es 403 por falta o
+  // desajuste de VITE_SCORING_ADMIN_KEY (ver dashboardAuth.ts); se traduce a un
+  // mensaje accionable que el form hijo ya sabe mostrar en su propio bloque de error.
   async function guardedSave<T>(mutate: () => Promise<T>): Promise<void> {
     try {
       await mutate()
     } catch (err) {
-      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        clearDashboardKey()
-        setUnlocked(false)
-        setKeyInvalid(true)
-        return
+      if (err instanceof ApiError && err.status === 403) {
+        throw new Error(
+          'Falta configurar VITE_SCORING_ADMIN_KEY en frontend/.env, o no coincide con SCORING_ADMIN_KEY del backend.',
+        )
       }
       throw err
     }
-  }
-
-  if (!unlocked) {
-    return (
-      <AdminKeyForm
-        invalid={keyInvalid}
-        onSubmit={() => {
-          setKeyInvalid(false)
-          setUnlocked(true)
-        }}
-      />
-    )
   }
 
   if (isPending) return <LoadingState label="Cargando umbrales..." />
