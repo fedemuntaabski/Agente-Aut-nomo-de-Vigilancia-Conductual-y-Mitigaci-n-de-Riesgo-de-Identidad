@@ -1,7 +1,7 @@
 import type { z } from 'zod'
+import { getDashboardKey } from '../lib/dashboardAuth'
 
 const API_URL = import.meta.env.VITE_API_URL as string
-const API_KEY = import.meta.env.VITE_SCORING_API_KEY as string | undefined
 
 export class ApiError extends Error {
   status: number
@@ -17,7 +17,6 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
     ...init,
     headers: {
       'Content-Type': 'application/json',
-      ...(API_KEY ? { 'X-API-Key': API_KEY } : {}),
       ...init?.headers,
     },
   })
@@ -28,10 +27,18 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
   return schema.parse(await res.json())
 }
 
+// Rutas de lectura no requieren key en el backend.
 export function get<T>(path: string, schema: z.ZodType<T>): Promise<T> {
   return request(path, schema)
 }
 
+// Key leída en cada llamada (sessionStorage, no horneada en el bundle) para las 3
+// rutas de escritura del tier dashboard.
 export function put<T>(path: string, schema: z.ZodType<T>, body: unknown): Promise<T> {
-  return request(path, schema, { method: 'PUT', body: JSON.stringify(body) })
+  const key = getDashboardKey()
+  return request(path, schema, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+    headers: key ? { 'X-API-Key': key } : {},
+  })
 }

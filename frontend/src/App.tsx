@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom'
-import { Activity, History, ShieldHalf, SlidersHorizontal, Users } from 'lucide-react'
+import { Activity, Bell, ClipboardList, History, ShieldHalf, SlidersHorizontal, Users } from 'lucide-react'
 import UsersListPage from './pages/UsersListPage'
 import UserDetailPage from './pages/UserDetailPage'
 import HistorialUsuariosPage from './pages/HistorialUsuariosPage'
+import AlertsPage from './pages/AlertsPage'
 import ThresholdsConfigPage from './pages/ThresholdsConfigPage'
+import AuditoriaPage from './pages/AuditoriaPage'
 import SystemHealthPage from './pages/SystemHealthPage'
 import ThemeToggle from './components/ThemeToggle'
 
@@ -33,9 +35,17 @@ function Navbar() {
           <History className="h-4 w-4" />
           Con historial
         </NavLink>
+        <NavLink to="/alertas" className={navLinkClass}>
+          <Bell className="h-4 w-4" />
+          Alertas
+        </NavLink>
         <NavLink to="/umbrales" className={navLinkClass}>
           <SlidersHorizontal className="h-4 w-4" />
           Umbrales
+        </NavLink>
+        <NavLink to="/auditoria" className={navLinkClass}>
+          <ClipboardList className="h-4 w-4" />
+          Auditoría
         </NavLink>
         <NavLink to="/salud" className={navLinkClass}>
           <Activity className="h-4 w-4" />
@@ -59,7 +69,9 @@ function App() {
             <Route path="/" element={<UsersListPage />} />
             <Route path="/usuarios/:uid" element={<UserDetailPage />} />
             <Route path="/historial" element={<HistorialUsuariosPage />} />
+            <Route path="/alertas" element={<AlertsPage />} />
             <Route path="/umbrales" element={<ThresholdsConfigPage />} />
+            <Route path="/auditoria" element={<AuditoriaPage />} />
             <Route path="/salud" element={<SystemHealthPage />} />
           </Routes>
         </main>
