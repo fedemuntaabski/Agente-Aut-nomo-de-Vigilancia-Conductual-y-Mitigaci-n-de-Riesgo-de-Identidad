@@ -29,6 +29,7 @@ El repositorio está organizado como un monorepo con estos subsistemas activos:
 - `legacy/`: implementación anterior archivada y fuera del alcance operativo.
 - `docker_config/`: Dockerfiles y `docker-compose.yml` para API, Redis, frontend y ml_core.
 - `data/`: artefactos y datasets del proyecto, incluyendo CSV/PKL/NPY y resultados procesados.
+- `models/`: configuración fija de negocio del score híbrido (`config_score_hibrido.json`) y referencias de percentil de entrenamiento; los binarios entrenados (IsolationForest, LSTM) viven en `scripts/models/`, no acá — ver `docs/arquitectura/arquitectura_models.md`.
 
 ## Tecnologías utilizadas
 
@@ -55,8 +56,8 @@ El repositorio está organizado como un monorepo con estos subsistemas activos:
 ```text
 agent/                  Agente PEP local y enforcement
 api/app/scoring/        API activa de scoring y persistencia operacional
-api/app/security/       Utilidades de seguridad compartidas
-api/security/           Criptografía y soporte de seguridad
+api/app/security/       Presente pero no importado por la app activa (ver Nota de seguridad)
+api/security/           Presente pero no importado por la app activa (ver Nota de seguridad)
 frontend/               Dashboard web
 ml_core/                Lógica offline de entrenamiento/preparación
 scripts/                Replays, demo, regresión y exportaciones
@@ -64,6 +65,7 @@ docs/                   Arquitectura y documentación técnica
 legacy/                 Código heredado y archivado
 docker_config/          Dockerfiles y compose
 data/                   Datos y artefactos del proyecto
+models/                 Config fija de score híbrido + referencias de percentil (modelos entrenados en scripts/models/)
 ```
 
 ## Requisitos previos
@@ -378,10 +380,13 @@ Si falta cualquiera de estos archivos, la API loguea qué falta exactamente y ab
 
 ## Documentación adicional
 
+- [docs/README.md](docs/README.md) — índice de toda la documentación, ordenado por vigencia
 - [docs/arquitectura/arquitectura_api.md](docs/arquitectura/arquitectura_api.md)
 - [docs/arquitectura/arquitectura_agent.md](docs/arquitectura/arquitectura_agent.md)
 - [docs/arquitectura/arquitectura_frontend.md](docs/arquitectura/arquitectura_frontend.md)
 - [docs/arquitectura/arquitectura_scripts.md](docs/arquitectura/arquitectura_scripts.md)
+- [docs/arquitectura/arquitectura_data.md](docs/arquitectura/arquitectura_data.md)
+- [docs/arquitectura/arquitectura_models.md](docs/arquitectura/arquitectura_models.md)
 - [docs/xai_y_reentrenamiento.md](docs/xai_y_reentrenamiento.md)
 - [DEMO.md](DEMO.md)
 
@@ -422,3 +427,5 @@ No se encontró un archivo de licencia en la raíz del repositorio. Tampoco hay 
 ## Nota de seguridad
 
 No versionar archivos de secretos, llaves o `.env`. La autenticación del motor se controla por API keys y el agente usa rutas acotadas por `DEMO_ROOT` para evitar impacto fuera del escenario previsto.
+
+`api/app/security/` (anonimización, integridad HMAC) y `api/security/` (criptografía) existen en el árbol pero **no están importados por la app activa** (`api/app/scoring/`) — no protegen nada hoy. No asumir que están integrados hasta que lo estén con tests, ver `CLAUDE.md`.
