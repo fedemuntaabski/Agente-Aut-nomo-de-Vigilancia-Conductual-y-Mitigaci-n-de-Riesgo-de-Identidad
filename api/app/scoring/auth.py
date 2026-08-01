@@ -10,6 +10,10 @@ está configurada, `require_api_key` y `require_admin_key` pasan sin validar
 (dev local y `run_regression_test.py` in-process quedan sin fricción). Ese
 fail-open es deliberado pero no silencioso: `app.scoring.main` lo anuncia con un
 WARNING al arrancar.
+
+`authenticate()` respalda `POST /auth/login`: tabla de usuarios hardcodeada
+en memoria para que el dashboard obtenga una de estas dos keys sin que el
+operador tenga que pegarla a mano.
 """
 from __future__ import annotations
 
@@ -53,3 +57,24 @@ def require_admin_key(x_api_key: str | None = Header(default=None)) -> None:
     if x_api_key and hmac.compare_digest(x_api_key, admin):
         return
     raise HTTPException(status_code=403, detail="Se requiere key de administrador")
+
+
+def authenticate(username: str, password: str) -> tuple[str, str | None] | None:
+    """Tabla de usuarios hardcodeada en memoria (2 filas) para POST /auth/login.
+    Solo dev/demo del PFI: sin base de datos, sin hashing fuerte, sin alta/baja
+    de usuarios. Producción necesitaría reemplazar esto por un store real.
+    Devuelve (role, api_key) en éxito, o None si el usuario no existe o la
+    password no matchea (mismo 401 para ambos casos, sin distinguir cuál)."""
+    if username == "admin":
+        if hmac.compare_digest(password, os.getenv("ADMIN_PASSWORD", "admin")):
+            # api_key puede ser None si SCORING_ADMIN_KEY no está seteada: mismo
+            # fail-open que require_admin_key arriba — el login "funciona" pero
+            # deja a ese tier en el mismo modo degradado/abierto ya anunciado
+            # por _avisar_modos_degradados() en main.py. No es un descuido.
+            return "admin", _configured("SCORING_ADMIN_KEY")
+        return None
+    if username == "operador":
+        if hmac.compare_digest(password, os.getenv("OPERADOR_PASSWORD", "operador")):
+            return "operador", _configured("SCORING_API_KEY")
+        return None
+    return None

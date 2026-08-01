@@ -5,6 +5,7 @@ import type { AccionesConfig } from '../types'
 type AccionesFormProps = {
   initial: AccionesConfig
   onSave: (config: AccionesConfig) => Promise<void>
+  readOnly?: boolean
 }
 
 const ACCION_LABEL: Record<(typeof ACCION_ID_VALUES)[number], string> = {
@@ -14,7 +15,7 @@ const ACCION_LABEL: Record<(typeof ACCION_ID_VALUES)[number], string> = {
   terminar_y_denegar: 'Terminar y denegar',
 }
 
-function AccionesForm({ initial, onSave }: AccionesFormProps) {
+function AccionesForm({ initial, onSave, readOnly }: AccionesFormProps) {
   const [acciones, setAcciones] = useState(initial)
   const [errors, setErrors] = useState<string[]>([])
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle')
@@ -51,7 +52,8 @@ function AccionesForm({ initial, onSave }: AccionesFormProps) {
           <select
             value={acciones[nivel]}
             onChange={(e) => handleChange(nivel, e.target.value as (typeof ACCION_ID_VALUES)[number])}
-            className="rounded-md border border-border bg-surface px-2 py-1 text-sm text-text"
+            disabled={readOnly}
+            className="rounded-md border border-border bg-surface px-2 py-1 text-sm text-text disabled:cursor-not-allowed disabled:opacity-50"
           >
             {ACCION_ID_VALUES.map((accionId) => (
               <option key={accionId} value={accionId}>
@@ -77,7 +79,7 @@ function AccionesForm({ initial, onSave }: AccionesFormProps) {
 
       <button
         type="submit"
-        disabled={status === 'saving'}
+        disabled={status === 'saving' || readOnly}
         className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {status === 'saving' ? 'Guardando...' : 'Guardar acciones'}

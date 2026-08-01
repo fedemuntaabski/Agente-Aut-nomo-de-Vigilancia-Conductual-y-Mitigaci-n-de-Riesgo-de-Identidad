@@ -123,3 +123,8 @@ export const HealthStatusSchema = z.object({
   redis_ok: z.boolean(),
   detalle: z.record(z.string(), z.boolean()),
 })
+
+export const LoginOutSchema = z.object({
+  role: z.enum(['admin', 'operador']),
+  api_key: z.string().nullable(),
+})

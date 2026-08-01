@@ -112,3 +112,13 @@ class HealthStatus(BaseModel):
 class ResetOut(BaseModel):
     uid: str
     reset: bool
+
+
+class LoginIn(BaseModel):
+    username: str
+    password: str
+
+
+class LoginOut(BaseModel):
+    role: str
+    api_key: str | None

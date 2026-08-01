@@ -4,9 +4,10 @@ import { PERIODO_REENTRENAMIENTO_MAX_DIAS, PERIODO_REENTRENAMIENTO_MIN_DIAS } fr
 type RetrainingPeriodFormProps = {
   initial: number
   onSave: (periodoDias: number) => Promise<void>
+  readOnly?: boolean
 }
 
-function RetrainingPeriodForm({ initial, onSave }: RetrainingPeriodFormProps) {
+function RetrainingPeriodForm({ initial, onSave, readOnly }: RetrainingPeriodFormProps) {
   const [periodoDias, setPeriodoDias] = useState(initial)
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle')
@@ -40,11 +41,12 @@ function RetrainingPeriodForm({ initial, onSave }: RetrainingPeriodFormProps) {
           min={PERIODO_REENTRENAMIENTO_MIN_DIAS}
           max={PERIODO_REENTRENAMIENTO_MAX_DIAS}
           value={periodoDias}
+          disabled={readOnly}
           onChange={(e) => {
             setStatus('idle')
             setPeriodoDias(Number(e.target.value))
           }}
-          className="w-24 rounded-md border border-border bg-surface px-2 py-1 font-mono text-sm text-text"
+          className="w-24 rounded-md border border-border bg-surface px-2 py-1 font-mono text-sm text-text disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-muted"
         />
       </label>
 
@@ -61,7 +63,7 @@ function RetrainingPeriodForm({ initial, onSave }: RetrainingPeriodFormProps) {
 
       <button
         type="submit"
-        disabled={status === 'saving'}
+        disabled={status === 'saving' || readOnly}
         className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {status === 'saving' ? 'Guardando...' : 'Guardar periodicidad'}

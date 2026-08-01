@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.scoring.artifacts import get_artifacts
-from app.scoring.auth import require_admin_key, require_api_key
+from app.scoring.auth import authenticate, require_admin_key, require_api_key
 from app.scoring.config_store import (
     get_acciones,
     get_periodo_reentrenamiento,
@@ -30,6 +30,8 @@ from app.scoring.schemas import (
     HealthStatus,
     HistorialScoreItem,
     HistorialScoresOut,
+    LoginIn,
+    LoginOut,
     ReentrenamientoConfig,
     ResetOut,
     UmbralesConfig,
@@ -139,7 +141,7 @@ def get_config_umbrales() -> UmbralesConfig:
     return UmbralesConfig(**umbrales)
 
 
-@router.put("/config/umbrales", response_model=UmbralesConfig, dependencies=[Depends(require_api_key)])
+@router.put("/config/umbrales", response_model=UmbralesConfig, dependencies=[Depends(require_admin_key)])
 def put_config_umbrales(config: UmbralesConfig) -> UmbralesConfig:
     try:
         set_umbrales(config.as_dict())
@@ -153,7 +155,7 @@ def get_config_acciones() -> AccionesConfig:
     return AccionesConfig(**get_acciones())
 
 
-@router.put("/config/acciones", response_model=AccionesConfig, dependencies=[Depends(require_api_key)])
+@router.put("/config/acciones", response_model=AccionesConfig, dependencies=[Depends(require_admin_key)])
 def put_config_acciones(config: AccionesConfig) -> AccionesConfig:
     try:
         set_acciones(config.as_dict())
@@ -167,7 +169,7 @@ def get_config_reentrenamiento() -> ReentrenamientoConfig:
     return ReentrenamientoConfig(periodo_dias=get_periodo_reentrenamiento())
 
 
-@router.put("/config/reentrenamiento", response_model=ReentrenamientoConfig, dependencies=[Depends(require_api_key)])
+@router.put("/config/reentrenamiento", response_model=ReentrenamientoConfig, dependencies=[Depends(require_admin_key)])
 def put_config_reentrenamiento(config: ReentrenamientoConfig) -> ReentrenamientoConfig:
     """Persiste la periodicidad deseada. No programa ni ejecuta ningun
     reentrenamiento: ver el docstring de config_store.py."""
@@ -205,3 +207,21 @@ def health() -> HealthStatus:
 
     status = "healthy" if (artefactos_cargados and redis_ok) else "degraded"
     return HealthStatus(status=status, artefactos_cargados=artefactos_cargados, redis_ok=redis_ok, detalle=detalle)
+
+
+# --- Login del dashboard (obtiene la key de un tier a partir de user/pass) ---
+
+
+@router.post("/auth/login", response_model=LoginOut)
+def login(credentials: LoginIn) -> LoginOut:
+    """Login hardcodeado (2 usuarios en memoria, ver `authenticate` en auth.py)
+    para desarrollo/demo del PFI. No es un sistema de usuarios real: sin base
+    de datos, sin hashing fuerte, sin gestión de altas/bajas. Producción
+    necesitaría reemplazar esto por un store real. Devuelve la key
+    correspondiente al rol para que el cliente la siga mandando como
+    X-API-Key, igual que hoy."""
+    result = authenticate(credentials.username, credentials.password)
+    if result is None:
+        raise HTTPException(status_code=401, detail="Usuario o contraseña inválidos")
+    role, api_key = result
+    return LoginOut(role=role, api_key=api_key)
