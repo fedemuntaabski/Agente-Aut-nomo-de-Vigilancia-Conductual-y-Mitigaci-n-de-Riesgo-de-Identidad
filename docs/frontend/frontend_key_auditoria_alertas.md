@@ -1,7 +1,7 @@
 # Frontend: key fuera del bundle, auditoría de configuración y vista de alertas
 
 Documento de la implementación de tres gaps detectados en el relevamiento de
-`docs/arquitectura/arquitectura_frontend.md`, atacados en una sola sesión de trabajo sobre
+`docs/frontend/arquitectura_frontend.md`, atacados en una sola sesión de trabajo sobre
 `frontend/`. Los tres son cambios **exclusivamente del lado del dashboard**: no se tocó
 `api/`, `agent/` ni `ml_core/`, no se agregaron dependencias nuevas, y ninguno de los tres
 compromete la separación PEP/PDP del proyecto (el frontend sigue sin calcular score, sin

@@ -1,7 +1,7 @@
 # Explicabilidad (XAI) y configuración de periodicidad de reentrenamiento
 
 Documento de la implementación que cierra dos huecos detectados en el relevamiento
-(`docs/arquitectura/arquitectura_api.md`, `arquitectura_frontend.md`) entre lo que la
+(`docs/api/arquitectura_api.md`, `docs/frontend/arquitectura_frontend.md`) entre lo que la
 fundamentación del proyecto afirma y lo que el código hacía:
 
 1. **XAI ausente.** `score_isoforest()` calculaba el score pero descartaba todo salvo tres
@@ -285,5 +285,5 @@ Tampoco cambiaron valores por defecto, umbrales, ni el comportamiento del scorin
 
 ## Pendiente menor
 
-`docs/arquitectura/arquitectura_api.md:257` y `:469` siguen citando `CONFIG_KEY_SUFFIX`, que pasó
+`docs/api/arquitectura_api.md:257` y `:469` siguen citando `CONFIG_KEY_SUFFIX`, que pasó
 a llamarse `CONFIG_KEY_PREFIX`. No se actualizó por estar fuera del alcance acordado.

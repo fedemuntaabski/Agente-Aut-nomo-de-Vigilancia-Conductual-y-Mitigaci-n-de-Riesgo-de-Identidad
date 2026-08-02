@@ -11,7 +11,7 @@ posteriores — para el estado actual del código, ver `arquitectura_agent.md`,
 > quedó desactualizada: hoy esos binarios viven en `scripts/models/` (la ejecución real
 > descripta en el propio texto ya los generó ahí). El resto de este changelog se deja tal
 > cual quedó escrito, como registro histórico. Ver
-> [arquitectura_models.md](arquitectura_models.md) para la ubicación y el desglose vigente
+> [arquitectura_models.md](../models/arquitectura_models.md) para la ubicación y el desglose vigente
 > de cada artefacto.
 
 ## Contexto

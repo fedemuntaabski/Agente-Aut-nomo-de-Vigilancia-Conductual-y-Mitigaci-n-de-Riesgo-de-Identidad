@@ -237,7 +237,7 @@ class AppAccessCollector:
     esta lista corre, ambos colectores lo reportan (dedup_key distinto), asi
     que se envian dos eventos para la misma apertura de proceso real.
     Aceptado como limitacion conocida de esta ronda (ver
-    docs/arquitectura/arquitectura_agent.md) en vez de acoplar este colector a
+    docs/agente/arquitectura_agent.md) en vez de acoplar este colector a
     `ProcessCollector` para deduplicar entre ellos.
 
     No cubre "intentos de acceso a sistemas" en el sentido de autenticacion

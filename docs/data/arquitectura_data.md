@@ -2,14 +2,20 @@
 
 Relevamiento del código y del contenido real de la carpeta tal como está hoy. Documento de
 análisis, no documentación oficial del proyecto. Para quién genera cada archivo, ver
-[arquitectura_scripts.md](arquitectura_scripts.md); para quién los consume en runtime, ver
-[arquitectura_models.md](arquitectura_models.md) y [arquitectura_api.md](arquitectura_api.md).
+[arquitectura_scripts.md](../scripts/arquitectura_scripts.md); para quién los consume en
+runtime, ver [arquitectura_models.md](../models/arquitectura_models.md) y
+[arquitectura_api.md](../api/arquitectura_api.md). Para el diagnóstico de staleness entre
+estos artefactos, ver [diagnostico_pipeline_datos.md](diagnostico_pipeline_datos.md).
 
-**Precondición crítica — nada de esto viene en un clon limpio.** `git ls-files data/` solo
-devuelve dos archivos: `data/summary_of_work.md` y `data/user_profile_entropy.csv`. Todo lo
-demás descrito en este documento (`clue.json`, `data/processed/`, `data/feature/`,
-`data/sessions_features*`) está gitignoreado (`.gitignore:34-35,55-57`) y solo existe en
-entornos donde alguien ya corrió el pipeline local o copió el dataset a mano. Confirmado con
+**Precondición — no viene en un clon limpio, pero en este entorno de trabajo todo está
+presente.** `git ls-files data/` solo devuelve dos archivos: `data/summary_of_work.md` y
+`data/user_profile_entropy.csv`. Todo lo demás descrito en este documento (`clue.json`,
+`data/processed/`, `data/feature/`, `data/sessions_features*`) está gitignoreado
+(`.gitignore:34-35,55-57`) — en un clon limpio sin el dataset local copiado a mano, ninguno
+de esos paths existe. **En este entorno de trabajo, verificado el 2026-08-02, todos están
+presentes** (`clue.json` de 14.9GB, `data/processed/` con 103 parquets, `data/feature/`
+completo) — ver inventario exacto con tamaños y mtimes en
+[diagnostico_pipeline_datos.md](diagnostico_pipeline_datos.md) §1. Confirmado con
 `git check-ignore -v`.
 
 ---
@@ -105,11 +111,14 @@ directamente por `api/app/scoring/artifacts.py:28` (`FEATURE_DIR = REPO_ROOT / "
 
 ### 3.3 Archivos sueltos
 
-- `data/user_profile_entropy.csv` (56KB) — git-tracked, junto a `summary_of_work.md`. **Sin
-  ninguna referencia en `scripts/` ni `api/`** (grep confirma cero importadores). Propósito no
-  confirmado — posible artefacto de una exploración de entropía de comportamiento que no llegó
-  a integrarse al pipeline. No borrar sin confirmar con el autor (ver CLAUDE.md, "Fuera de
-  alcance de este documento").
+- `data/user_profile_entropy.csv` (56KB) — git-tracked, junto a `summary_of_work.md`. Escrito
+  por `Fase1_analisis.ipynb`, y sí tiene consumidores dentro del pipeline: lo relee
+  `Fase2_limpieza.ipynb` (para clasificar usuarios en `valid`/`service_account`/
+  `low_activity`) y `Fase6_score_hibrido.ipynb`. Es además el artefacto más reciente de todo
+  el pipeline (mtime 2026-07-30, posterior a todo lo demás — ver el análisis de staleness en
+  [diagnostico_pipeline_datos.md](diagnostico_pipeline_datos.md) §3). Nota aparte: pese a que
+  `.gitignore` tiene una regla `data/**/*.csv` que debería excluirlo, está trackeado en git —
+  probablemente un `git add -f` histórico anterior a esa regla; no investigado más a fondo.
 
 ---
 

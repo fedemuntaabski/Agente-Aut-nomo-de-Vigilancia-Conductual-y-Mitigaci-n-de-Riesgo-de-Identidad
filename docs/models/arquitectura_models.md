@@ -2,9 +2,10 @@
 
 Relevamiento del código y del contenido real de la carpeta tal como está hoy. Documento de
 análisis, no documentación oficial del proyecto. Para quién genera cada artefacto, ver
-[arquitectura_scripts.md](arquitectura_scripts.md); para el dataset de origen, ver
-[arquitectura_data.md](arquitectura_data.md); para cómo se consumen en runtime, ver
-[arquitectura_api.md](arquitectura_api.md).
+[arquitectura_scripts.md](../scripts/arquitectura_scripts.md); para el dataset de origen, ver
+[arquitectura_data.md](../data/arquitectura_data.md); para cómo se consumen en runtime, ver
+[arquitectura_api.md](../api/arquitectura_api.md). Para el análisis de staleness entre estos
+artefactos, ver [diagnostico_pipeline_datos.md](../data/diagnostico_pipeline_datos.md).
 
 **Precondición crítica — nada de esto viene en un clon limpio.** `git ls-files models/` no
 devuelve ningún archivo: la carpeta entera está gitignoreada
@@ -23,7 +24,7 @@ trae ni el JSON de configuración fija — se regenera corriendo
 de distribución de entrenamiento usadas para normalizar percentiles en runtime. Los binarios
 realmente entrenados (`.joblib`, `.keras`) viven en **`scripts/models/`**, una carpeta
 distinta. Esta es una fuente de confusión de nombres real, no un error de este documento —
-confirmado contra las rutas que usa `api/app/scoring/artifacts.py:29-30`:
+confirmado contra las rutas que usa `api/app/scoring/artifacts.py:20-21,28-30`:
 
 ```python
 SCRIPTS_DIR = REPO_ROOT / "scripts"
@@ -106,21 +107,20 @@ la otra mitad de lo que `artifacts.py` necesita para arrancar la API:
 
 ## 4. Regeneración — sin pipeline scripteado de entrenamiento
 
-No existe un comando único para reconstruir `models/`. El proceso es manual, en orden:
+No existe un comando único para reconstruir `models/`. El proceso es manual, y su inventario
+completo (qué notebook lee qué, en qué orden, y qué correr si solo hace falta corregir un
+paso intermedio) es contenido de `scripts/`, no de esta carpeta — ver
+[arquitectura_scripts.md](../scripts/arquitectura_scripts.md) §3 para el detalle canónico.
+Resumen mínimo: `data/processed/` (`Fase2`) → `data/feature/` (`Fase3`) →
+`scripts/models/*.{joblib,keras,pkl}` (`Fase4` luego `Fase5`, ambos corridos a mano en
+Jupyter — `Fase5` necesitó `--ExecutePreprocessor.timeout=-1` la última vez que se corrió
+headless, por exceder el timeout default de `nbconvert`) → `data/processed/score_hibrido/*`
+(`Fase6`) → `models/score_hibrido/*` (`python scripts/export_train_references.py`, el único
+paso de esta lista que es un script y no un notebook, y que no reentrena nada).
 
-1. `data/processed/` debe existir (`Fase2_limpieza.ipynb` sobre `data/clue.json`).
-2. `data/feature/` debe existir (`Fase3_engineering.ipynb`).
-3. `scripts/models/*.{joblib,keras,pkl}` — correr a mano, en Jupyter, `Fase4_forest.ipynb`
-   luego `Fase5_autoencoders.ipynb` (sin ejecución headless documentada; `ronda2_agente_cambios.md`
-   registra que `Fase5` necesitó `--ExecutePreprocessor.timeout=-1` por exceder el timeout
-   default de `nbconvert` en una corrida real).
-4. `data/processed/score_hibrido/*.parquet` — correr `Fase6_score_hibrido.ipynb`.
-5. `models/score_hibrido/*` — correr `python scripts/export_train_references.py` (este paso
-   sí es un script, no un notebook, y no reentrena nada).
-
-Si falta cualquier archivo de los pasos 3 o 5, `api/app/scoring/artifacts.py` loguea
-explícitamente qué falta y aborta el arranque en el `lifespan` de la API (no un
-`FileNotFoundError` crudo) — ver `arquitectura_api.md` §3.0 y §7.
+Si falta cualquier archivo de los pasos de `scripts/models/` o de `models/score_hibrido/`,
+`api/app/scoring/artifacts.py` loguea explícitamente qué falta y aborta el arranque en el
+`lifespan` de la API (no un `FileNotFoundError` crudo) — ver `arquitectura_api.md` §3.0 y §7.
 
 ---
 
