@@ -2,7 +2,7 @@
 
 Resultado de resolver los 5 hallazgos 🔴 bloqueantes listados en `DEMO.md` (el
 archivo `priorizacion_hallazgos.md` que citaba no existe en el repo ni en su
-historial git). Ver también `docs/arquitectura/arquitectura_*.md`, actualizados
+historial git). Ver también `docs/<subsistema>/arquitectura_*.md`, actualizados
 en este mismo trabajo.
 
 ## 1. `frontend/src/lib/queryConfig.ts` no existía
@@ -73,7 +73,7 @@ vez de un `FileNotFoundError` crudo sin contexto.
 compose igual no arranca — `docker-compose.yml` solo monta `../api:/app`, sin
 `scripts/`, `data/` ni `models/`, así que `_audit_common` no se puede importar
 dentro del contenedor (`ModuleNotFoundError`). Esto ya estaba documentado como
-finding independiente (#2) en `docs/arquitectura/arquitectura_api.md`; no se
+finding independiente (#2) en `docs/api/arquitectura_api.md`; no se
 tocó porque no es uno de los 5 bloqueantes originales.
 
 ## 5. `scripts/requirements.txt` incompleto

@@ -29,7 +29,7 @@ El repositorio está organizado como un monorepo con estos subsistemas activos:
 - `legacy/`: implementación anterior archivada y fuera del alcance operativo.
 - `docker_config/`: Dockerfiles y `docker-compose.yml` para API, Redis, frontend y ml_core.
 - `data/`: artefactos y datasets del proyecto, incluyendo CSV/PKL/NPY y resultados procesados.
-- `models/`: configuración fija de negocio del score híbrido (`config_score_hibrido.json`) y referencias de percentil de entrenamiento; los binarios entrenados (IsolationForest, LSTM) viven en `scripts/models/`, no acá — ver `docs/arquitectura/arquitectura_models.md`.
+- `models/`: configuración fija de negocio del score híbrido (`config_score_hibrido.json`) y referencias de percentil de entrenamiento; los binarios entrenados (IsolationForest, LSTM) viven en `scripts/models/`, no acá — ver `docs/models/arquitectura_models.md`.
 
 ## Tecnologías utilizadas
 
@@ -381,13 +381,13 @@ Si falta cualquiera de estos archivos, la API loguea qué falta exactamente y ab
 ## Documentación adicional
 
 - [docs/README.md](docs/README.md) — índice de toda la documentación, ordenado por vigencia
-- [docs/arquitectura/arquitectura_api.md](docs/arquitectura/arquitectura_api.md)
-- [docs/arquitectura/arquitectura_agent.md](docs/arquitectura/arquitectura_agent.md)
-- [docs/arquitectura/arquitectura_frontend.md](docs/arquitectura/arquitectura_frontend.md)
-- [docs/arquitectura/arquitectura_scripts.md](docs/arquitectura/arquitectura_scripts.md)
-- [docs/arquitectura/arquitectura_data.md](docs/arquitectura/arquitectura_data.md)
-- [docs/arquitectura/arquitectura_models.md](docs/arquitectura/arquitectura_models.md)
-- [docs/xai_y_reentrenamiento.md](docs/xai_y_reentrenamiento.md)
+- [docs/api/arquitectura_api.md](docs/api/arquitectura_api.md)
+- [docs/agente/arquitectura_agent.md](docs/agente/arquitectura_agent.md)
+- [docs/frontend/arquitectura_frontend.md](docs/frontend/arquitectura_frontend.md)
+- [docs/scripts/arquitectura_scripts.md](docs/scripts/arquitectura_scripts.md)
+- [docs/data/arquitectura_data.md](docs/data/arquitectura_data.md)
+- [docs/models/arquitectura_models.md](docs/models/arquitectura_models.md)
+- [docs/api/xai_y_reentrenamiento.md](docs/api/xai_y_reentrenamiento.md)
 - [DEMO.md](DEMO.md)
 
 ## Funcionalidades implementadas

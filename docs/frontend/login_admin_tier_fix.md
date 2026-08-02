@@ -4,7 +4,7 @@ Fecha: 2026-08-01. Rama: `feature/data-preprocessing`.
 
 ## Motivación
 
-`docs/arquitectura/arquitectura_api.md` (§8, hallazgo #7) tenía identificado
+`docs/api/arquitectura_api.md` (§8, hallazgo #7) tenía identificado
 que las tres escrituras de configuración operativa —
 `PUT /config/umbrales`, `PUT /config/acciones`, `PUT /config/reentrenamiento`
 — estaban gateadas por `require_api_key` (tier dashboard) en vez de

@@ -2,7 +2,7 @@
 
 Relevamiento del código tal como está hoy. Documento de análisis, no documentación
 oficial del proyecto. Para el historial de cambios por ronda de trabajo, ver
-[ronda2_agente_cambios.md](ronda2_agente_cambios.md).
+[ronda2_agente_cambios.md](../agente/ronda2_agente_cambios.md).
 
 **Path real confirmado.** El módulo activo es `app.scoring.main:app`, servido en el
 puerto **8001**:
@@ -28,7 +28,7 @@ binarios de `scripts/models/` (`isolation_forest.joblib`, `lstm_threshold.pkl`,
 corriendo manualmente `Fase4_forest.ipynb`/`Fase5_autoencoders.ipynb` — así que
 `load_artifacts()` (`artifacts.py:57`) sigue fallando sin ellos, pero ahora con un mensaje de
 log explícito en el `lifespan` (`main.py`) en vez de un `FileNotFoundError` crudo. Ver §7 y el
-detalle en [arquitectura_scripts.md](arquitectura_scripts.md).
+detalle en [arquitectura_scripts.md](../scripts/arquitectura_scripts.md).
 
 ---
 
@@ -231,7 +231,7 @@ uno de `ACCIONES_VALIDAS = ("alertar", "terminar_procesos", "denegar_carpeta",
 "terminar_y_denegar")`) → `SET scoring:config:acciones`. Un `ValueError` de validación se
 traduce a **400**. `get_acciones()` se llama dentro de `_mutate` en cada evento
 (`hybrid_service.py`), el cambio tiene efecto en el evento siguiente, sin reinicio ni
-redeploy (ver [arquitectura_agent.md](arquitectura_agent.md) §8 punto 14).
+redeploy (ver [arquitectura_agent.md](../agente/arquitectura_agent.md) §8 punto 14).
 
 ### 3.4 Flujo de reset — `POST /usuarios/{uid}/reset`
 
@@ -251,7 +251,7 @@ task que ejecute un reentrenamiento**; el docstring de la ruta lo declara explí
 (`routes.py:155-156`) y `config_store.py:9-14` explica por qué: no hay pipeline de
 entrenamiento reutilizable en el repositorio, solo notebooks manuales
 (`scripts/Fase4_forest.ipynb`, `scripts/Fase5_autoencoders.ipynb`). Detalle completo en
-[docs/xai_y_reentrenamiento.md](../xai_y_reentrenamiento.md).
+[docs/xai_y_reentrenamiento.md](xai_y_reentrenamiento.md).
 
 ---
 
@@ -563,7 +563,7 @@ Sin corregir. Ordenadas por relevancia.
     `scripts/_score_common.py` y en `agent/enforcement.py:42`; y a
     `PERIODO_REENTRENAMIENTO_MIN_DIAS`/`MAX_DIAS` (`config_store.py:28-29`), que el frontend
     vuelve a hardcodear en `frontend/src/types/schemas.ts` (ver
-    [arquitectura_frontend.md](arquitectura_frontend.md)).
+    [arquitectura_frontend.md](../frontend/arquitectura_frontend.md)).
 
 15. **La columna `cierre_de_dia` nunca se escribe.** Está en el DDL
     (`sql/001_create_historial_scores.sql:19`) pero `write_closed_day`

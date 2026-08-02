@@ -2,7 +2,7 @@
 
 Enforcement graduado, siguiendo el modelo RADAC (la autorización no es binaria).
 La API decide la CLASE de acción a ejecutar vía `accion_id` en la respuesta de
-`POST /eventos` (contrato documentado en `docs/arquitectura/arquitectura_agent.md`,
+`POST /eventos` (contrato documentado en `docs/agente/arquitectura_agent.md`,
 espejo de `ACCION_ID` en `api/app/scoring/hybrid_service.py`):
 
     accion_id='alertar'             -> sin acción concreta (el log del veredicto ya alerta)

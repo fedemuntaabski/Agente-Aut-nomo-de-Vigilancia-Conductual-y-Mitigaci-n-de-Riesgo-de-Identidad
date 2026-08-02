@@ -2,7 +2,7 @@
 
 Relevamiento del código tal como está hoy. Documento de análisis, no documentación oficial
 del proyecto. Para el historial de cambios por ronda de trabajo, ver
-[ronda2_agente_cambios.md](ronda2_agente_cambios.md).
+[ronda2_agente_cambios.md](../agente/ronda2_agente_cambios.md).
 
 Stack: React 19 + TypeScript + Vite 8 + Tailwind 4, con TanStack Query v5, React Router v7,
 zod v4, recharts v3 y lucide-react. Sin tests.
@@ -337,7 +337,7 @@ periodicidad de reentrenamiento (`/umbrales` → `PUT /config/reentrenamiento`, 
 efecto de los umbrales sobre el enforcement del agente y el hecho de que el reset de un uid
 **no** los revierte están cubiertos en [DEMO.md](../../DEMO.md). La periodicidad de
 reentrenamiento no tiene efecto ejecutable — ver §3.6 y
-[docs/xai_y_reentrenamiento.md](../xai_y_reentrenamiento.md).
+[docs/xai_y_reentrenamiento.md](../api/xai_y_reentrenamiento.md).
 
 ### Sin flags de CLI
 
@@ -471,7 +471,7 @@ Sin corregir.
     y esa key la hornea Vite en el bundle. Cualquiera con devtools puede reescribir los
     umbrales globales que gobiernan el enforcement del agente (el reentrenamiento hoy no
     tiene efecto ejecutable, pero comparte la misma falla de tier). Detallado en
-    [arquitectura_api.md](arquitectura_api.md).
+    [arquitectura_api.md](../api/arquitectura_api.md).
 
 13. **(Resuelto)** El servicio `frontend` de Docker no pasaba `VITE_SCORING_API_KEY` y el
     servicio `api` del mismo compose no publicaba el puerto correcto. Ambos corregidos:
@@ -513,7 +513,7 @@ Sin corregir.
 21. **Constantes de periodicidad de reentrenamiento duplicadas con el backend.**
     `PERIODO_REENTRENAMIENTO_MIN_DIAS`/`MAX_DIAS` (`schemas.ts:106-107`) repiten a mano los
     valores de `config_store.py` del backend; nada verifica que se mantengan sincronizados,
-    igual que `NIVEL_ORDEN` (obs. 14 de [arquitectura_api.md](arquitectura_api.md)).
+    igual que `NIVEL_ORDEN` (obs. 14 de [arquitectura_api.md](../api/arquitectura_api.md)).
 
 22. **Triaje de carga/error inconsistente dentro de la misma página.** La sección de
     umbrales de `/umbrales` sigue el patrón `LoadingState`/`ErrorState` del resto de la app;

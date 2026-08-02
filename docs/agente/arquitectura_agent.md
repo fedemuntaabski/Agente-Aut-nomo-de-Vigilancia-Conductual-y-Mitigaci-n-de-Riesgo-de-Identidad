@@ -573,7 +573,7 @@ Sin corregir. Ubicación exacta en cada punto.
 16. **(Resuelto)** El servicio containerizado no era alcanzable en ningún puerto:
     `config.py:20` usa `http://localhost:8001`, que coincide con el `--port 8001` de
     `Dockerfile.api:10`, pero `docker-compose.yml` mapeaba `"8000:8000"`. Corregido: el
-    compose ahora mapea `"8001:8001"`. Detallado en [arquitectura_api.md](arquitectura_api.md).
+    compose ahora mapea `"8001:8001"`. Detallado en [arquitectura_api.md](../api/arquitectura_api.md).
 
 17. **Hueco abierto: "acceso a sistemas" en el sentido de autenticación no está
     cubierto** — ni `AppAccessCollector` ni `NetworkCollector(scope="all")` cubren
@@ -602,6 +602,6 @@ Sin corregir. Ubicación exacta en cada punto.
     `agent/requirements.txt` fue reescrito acorde (`ijson`/`httpx`/`pydantic` →
     `requests`/`psutil`). Un grep por los strings literales `"ingestor"` y
     `"Dockerfile.agent"` **sí** da coincidencias hoy fuera de `.git` — en
-    `docs/arquitectura/arquitectura_api.md` (esta misma carpeta de docs) y en
+    `docs/api/arquitectura_api.md` y en
     `legacy/app/routes/ingestion.py:7` (comentario `# Ingest logs from agent`) — pero
     ningún código activo depende de los archivos borrados.

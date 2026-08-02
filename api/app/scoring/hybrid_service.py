@@ -40,7 +40,7 @@ ACCION_FUERA_DE_ALCANCE = "Fuera de alcance del scoring."
 # para logica de negocio). Configurable via PUT /config/acciones
 # (config_store.get_acciones/set_acciones); default en
 # config_store.ACCIONES_DEFAULT. Contrato documentado en
-# docs/arquitectura/arquitectura_agent.md.
+# docs/agente/arquitectura_agent.md.
 
 
 def _fold_in_closed_day(
