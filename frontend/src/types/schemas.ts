@@ -23,6 +23,7 @@ export const UsuarioResumenSchema = z.object({
   risk_score_hibrido: z.number().nullable(),
   nivel_sugerido: NivelSchema,
   cobertura: CoberturaSchema,
+  accion_sugerida: z.string().nullable(),
   ultima_actividad: z.string().nullable(),
 })
 
