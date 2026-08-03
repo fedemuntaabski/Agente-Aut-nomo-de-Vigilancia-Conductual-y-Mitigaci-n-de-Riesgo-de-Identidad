@@ -27,9 +27,14 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
   return schema.parse(await res.json())
 }
 
-// Rutas de lectura no requieren key en el backend.
+// Mismo tier dashboard que las rutas de escritura: el backend gatea todas las
+// rutas de lectura con require_api_key (auth.py), que acepta la key de admin
+// como superset.
 export function get<T>(path: string, schema: z.ZodType<T>): Promise<T> {
-  return request(path, schema)
+  const key = getDashboardKey()
+  return request(path, schema, {
+    headers: key ? { 'X-API-Key': key } : {},
+  })
 }
 
 // Key leída en cada llamada (sessionStorage, no horneada en el bundle) para las 3
