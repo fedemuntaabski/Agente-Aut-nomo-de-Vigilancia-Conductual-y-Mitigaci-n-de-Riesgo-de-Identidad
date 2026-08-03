@@ -18,6 +18,11 @@ SUPABASE_DB_URL = os.getenv("SUPABASE_DB_URL")
 _engine: Engine | None = None
 
 
+def postgres_configurado() -> bool:
+    """¿Hay una URL de conexión seteada? No implica que sea alcanzable."""
+    return bool(SUPABASE_DB_URL)
+
+
 def get_engine() -> Engine:
     global _engine
     if _engine is None:
