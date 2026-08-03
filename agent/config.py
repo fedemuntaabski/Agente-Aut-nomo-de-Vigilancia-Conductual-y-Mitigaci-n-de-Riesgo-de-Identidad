@@ -40,7 +40,12 @@ COUNTRY_OVERRIDE_FILE = DEMO_ROOT / "country_override.txt"
 # sondeo no ve una operación que ocurra y se deshaga dentro del mismo ciclo.
 DEFAULT_POLL_INTERVAL_SEC = 1.0
 DEFAULT_DEBOUNCE_SEC = 2.0
-DEFAULT_MAX_EVENTS_PER_MINUTE = 40
+# 180, no 40: el default viejo (40) causaba no-determinismo severo de nivel de
+# riesgo entre corridas idénticas de demo_exfil.py (descartes de eventos
+# dependientes del timing de cada corrida). Ver docs/ensayo_ratelimit_20260803.md.
+# 180 = 4.5x el viejo default, con margen sobre el volumen real observado en esos
+# ensayos (demo_exfil.py se mantuvo <300/min, 0 descartes con tope en 300).
+DEFAULT_MAX_EVENTS_PER_MINUTE = 180
 
 # "marked": NetworkCollector solo mira conexiones de process_markers (default,
 # comportamiento de siempre). "all": mira conexiones de cualquier proceso del
