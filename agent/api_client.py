@@ -44,3 +44,14 @@ class ScoringClient:
         resp = self._session.post(f"{self.api_url}/usuarios/{uid}/reset", timeout=self.timeout_sec)
         resp.raise_for_status()
         return resp.json()
+
+    def confirmar_accion(self, uid: str, accion_id: str, estado: str,
+                          detalle: list[str], timestamp: str) -> dict:
+        """RF-11: confirma a la API que la mitigación `accion_id` se ejecutó
+        (o falló) realmente en el host. Solo se llama en modo real, nunca en
+        dry-run (ver agent/main.py)."""
+        payload = {"accion_id": accion_id, "estado": estado, "detalle": detalle, "timestamp": timestamp}
+        resp = self._session.post(f"{self.api_url}/usuarios/{uid}/confirmar-accion",
+                                   json=payload, timeout=self.timeout_sec)
+        resp.raise_for_status()
+        return resp.json()

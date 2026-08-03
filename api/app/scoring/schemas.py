@@ -114,6 +114,25 @@ class ResetOut(BaseModel):
     reset: bool
 
 
+class ConfirmarAccionIn(BaseModel):
+    """RF-11: el agente (PEP) confirma a la API la ejecución local de la
+    mitigación que la API decidió vía `accion_id`. Solo se espera para
+    acciones concretas (terminar_procesos/denegar_carpeta/terminar_y_denegar);
+    `alertar` no tiene ejecución que confirmar. En dry-run el agente no llama
+    a este endpoint (ver agent/main.py)."""
+    accion_id: str
+    estado: str  # 'ejecutado' | 'fallido'
+    detalle: list[str] = Field(default_factory=list)
+    timestamp: str  # ISO8601, reloj del agente
+
+
+class ConfirmarAccionOut(BaseModel):
+    uid: str
+    accion_id: str
+    estado: str
+    registrado: bool
+
+
 class LoginIn(BaseModel):
     username: str
     password: str

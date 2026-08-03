@@ -31,6 +31,7 @@ import logging
 import os
 import sys
 import time
+from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -48,7 +49,17 @@ from agent.collectors import (
     Signal,
 )
 from agent.config import AgentConfig
-from agent.enforcement import Enforcer, EnforcementPolicy
+from agent.enforcement import (
+    ACCION_DENEGAR_CARPETA,
+    ACCION_TERMINAR_PROCESOS,
+    ACCION_TERMINAR_Y_DENEGAR,
+    Enforcer,
+    EnforcementPolicy,
+)
+
+# RF-11: acciones que implican ejecución concreta sobre el host y por lo
+# tanto ameritan confirmación a la API. 'alertar' no ejecuta nada que confirmar.
+ACCIONES_CONFIRMABLES = (ACCION_TERMINAR_PROCESOS, ACCION_DENEGAR_CARPETA, ACCION_TERMINAR_Y_DENEGAR)
 
 logger = logging.getLogger("agent")
 
@@ -122,6 +133,24 @@ def build_enforcer(cfg: AgentConfig) -> Enforcer:
     return Enforcer(policy, dry_run=cfg.dry_run_enforcement)
 
 
+def _estado_confirmacion(actions: list[str]) -> str:
+    """RF-11: sin forma de distinguir 'ya estaba aplicado' (idempotencia) de un
+    fallo real desde el resultado de `Enforcer.apply`, se aproxima con la señal
+    disponible: si no se registró ninguna acción concreta, se reporta 'fallido'."""
+    return "ejecutado" if actions else "fallido"
+
+
+def _confirmar_accion(client: ScoringClient, uid: str, accion_id: str, actions: list[str]) -> None:
+    """RF-11: confirma a la API la ejecución real de `accion_id`. Nunca se
+    llama en dry-run (ahí no hubo ejecución real que confirmar)."""
+    estado = _estado_confirmacion(actions)
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        client.confirmar_accion(uid, accion_id, estado, actions, timestamp)
+    except requests.RequestException as exc:
+        logger.error("No se pudo confirmar accion_id=%s a la API: %s", accion_id, exc)
+
+
 def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
                   enforcer: Enforcer) -> None:
     """Envía una señal al PDP y aplica el veredicto localmente."""
@@ -140,8 +169,12 @@ def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
 
     if nivel is None and accion_id is None:
         return
-    for action in enforcer.apply(nivel, accion_id):
+    actions = enforcer.apply(nivel, accion_id)
+    for action in actions:
         logger.warning("ENFORCEMENT (%s): %s", accion_id or nivel, action)
+
+    if not enforcer.dry_run and accion_id in ACCIONES_CONFIRMABLES:
+        _confirmar_accion(client, event["uid"], accion_id, actions)
 
 
 def run(cfg: AgentConfig) -> int:

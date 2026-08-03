@@ -98,6 +98,10 @@ class Enforcer:
         self._path_denied = False
         self._deny_abandonado = False
 
+    @property
+    def dry_run(self) -> bool:
+        return self._dry_run
+
     def apply(self, nivel: str | None, accion_id: str | None = None) -> list[str]:
         """Ejecuta la acción que indica `accion_id`. Sin `accion_id` (API vieja o
         degradada) cae a un fallback por `nivel_sugerido`. Sin ninguno de los dos,
