@@ -156,6 +156,7 @@ def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
                 risk_score_hibrido=state.last_risk_score_hibrido,
                 nivel_sugerido=state.last_nivel_sugerido,
                 cobertura=state.last_cobertura or "sin_score",
+                accion_sugerida=state.last_accion_sugerida,
                 ultima_actividad=state.continuity.last_time,
             )
         )

@@ -45,6 +45,7 @@ function AlertsPage() {
             <tr>
               <th className="border-b border-border px-3 py-2 font-medium">UID</th>
               <th className="border-b border-border px-3 py-2 font-medium">Nivel</th>
+              <th className="border-b border-border px-3 py-2 font-medium">Acción</th>
               <th className="border-b border-border px-3 py-2 font-medium">Última actividad</th>
               <th className="border-b border-border px-3 py-2 font-medium">Estado</th>
             </tr>
@@ -69,6 +70,9 @@ function AlertsPage() {
                   </td>
                   <td className="px-3 py-2">
                     <RiskBadge nivel={u.nivel_sugerido} />
+                  </td>
+                  <td className="px-3 py-2 text-text-secondary">
+                    {u.accion_sugerida ?? '—'}
                   </td>
                   <td className="px-3 py-2 font-mono text-text-secondary">
                     {u.ultima_actividad ?? '—'}
@@ -95,7 +99,7 @@ function AlertsPage() {
             })}
             {alertas.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-3 py-6 text-center text-text-muted">
+                <td colSpan={5} className="px-3 py-6 text-center text-text-muted">
                   Sin alertas activas.
                 </td>
               </tr>

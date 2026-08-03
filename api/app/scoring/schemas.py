@@ -39,6 +39,7 @@ class UsuarioResumen(BaseModel):
     risk_score_hibrido: float | None
     nivel_sugerido: str | None
     cobertura: str
+    accion_sugerida: str | None
     ultima_actividad: str | None
 
 
