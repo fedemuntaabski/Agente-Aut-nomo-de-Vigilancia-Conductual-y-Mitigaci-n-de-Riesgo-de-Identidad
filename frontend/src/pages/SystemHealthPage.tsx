@@ -38,7 +38,26 @@ function SystemHealthPage() {
           Redis:
           <strong className={`inline-flex items-center gap-1 font-mono ${data.redis_ok ? 'text-risk-low-text' : 'text-risk-critical-text'}`}>
             {data.redis_ok ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
-            {data.redis_ok ? 'OK' : 'Caído'}
+            {data.redis_ok ? (data.redis_modo === 'fake' ? 'OK (modo fake)' : 'OK') : 'Caído'}
+          </strong>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          Postgres:
+          <strong
+            className={`inline-flex items-center gap-1 font-mono ${
+              !data.postgres_configurado
+                ? 'text-text-secondary'
+                : data.postgres_ok
+                  ? 'text-risk-low-text'
+                  : 'text-risk-critical-text'
+            }`}
+          >
+            {!data.postgres_configurado ? null : data.postgres_ok ? (
+              <CheckCircle2 className="h-4 w-4" />
+            ) : (
+              <XCircle className="h-4 w-4" />
+            )}
+            {!data.postgres_configurado ? 'No configurado (dev)' : data.postgres_ok ? 'OK' : 'Caído'}
           </strong>
         </span>
       </div>

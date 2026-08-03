@@ -29,6 +29,20 @@ FEATURE_DIR = REPO_ROOT / "data" / "feature"
 ISOFOREST_MODEL_DIR = SCRIPTS_DIR / "models"
 SCORE_HIBRIDO_MODEL_DIR = REPO_ROOT / "models" / "score_hibrido"
 
+# Paths reales de cada artefacto, para que /health pueda verificar contra el
+# filesystem al momento de la consulta (no solo el flag "cargado en memoria").
+ARTIFACT_PATHS: dict[str, Path] = {
+    "isolation_forest": ISOFOREST_MODEL_DIR / "isolation_forest.joblib",
+    "lstm_autoencoder": ISOFOREST_MODEL_DIR / "lstm_autoencoder.keras",
+    "scaler_isoforest": FEATURE_DIR / "scaler_isoforest.pkl",
+    "scaler_lstm": FEATURE_DIR / "scaler_lstm.pkl",
+    "type_encoding": FEATURE_DIR / "type_encoding.pkl",
+    "lstm_threshold": ISOFOREST_MODEL_DIR / "lstm_threshold.pkl",
+    "config_score_hibrido": SCORE_HIBRIDO_MODEL_DIR / "config_score_hibrido.json",
+    "iso_train_reference": SCORE_HIBRIDO_MODEL_DIR / "iso_train_reference.pkl",
+    "lstm_user_mean_error_train_reference": SCORE_HIBRIDO_MODEL_DIR / "lstm_user_mean_error_train_reference.pkl",
+}
+
 
 @dataclass
 class Artifacts:

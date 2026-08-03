@@ -122,6 +122,9 @@ export const HealthStatusSchema = z.object({
   status: z.enum(['healthy', 'degraded']),
   artefactos_cargados: z.boolean(),
   redis_ok: z.boolean(),
+  redis_modo: z.enum(['real', 'fake']).optional(),
+  postgres_configurado: z.boolean().optional(),
+  postgres_ok: z.boolean().optional(),
   detalle: z.record(z.string(), z.boolean()),
 })
 

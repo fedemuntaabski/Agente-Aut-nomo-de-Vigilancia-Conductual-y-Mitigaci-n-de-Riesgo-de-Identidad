@@ -7,7 +7,7 @@ import redis
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.scoring.artifacts import get_artifacts
+from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts
 from app.scoring.auth import authenticate, require_admin_key, require_api_key
 from app.scoring.config_store import (
     get_acciones,
@@ -19,10 +19,10 @@ from app.scoring.config_store import (
 )
 from app.scoring.coverage import COBERTURA_SIN_SCORE
 from app.scoring.explainability import explicar_features
-from app.scoring.history_store import get_historial, list_historial_uids
+from app.scoring.history_store import get_historial, list_historial_uids, postgres_configurado
 from app.scoring.hybrid_service import process_event
 from app.scoring.isoforest_service import feature_dict_desde
-from app.scoring.redis_state import get_redis_client, list_uids, load_state, reset_state, update_state
+from app.scoring.redis_state import fake_redis_activo, get_redis_client, list_uids, load_state, reset_state, update_state
 from app.scoring.schemas import (
     AccionesConfig,
     ConfirmarAccionIn,
@@ -214,15 +214,18 @@ def health() -> HealthStatus:
     artefactos_cargados = True
     try:
         artifacts = get_artifacts()
-        detalle["isolation_forest"] = artifacts.isolation_forest is not None
-        detalle["scaler_isoforest"] = artifacts.scaler_isoforest is not None
-        detalle["lstm_autoencoder"] = artifacts.lstm_autoencoder is not None
-        detalle["scaler_lstm"] = artifacts.scaler_lstm is not None
-        detalle["type_encoding"] = bool(artifacts.type_encoding)
-        detalle["lstm_threshold"] = artifacts.lstm_threshold is not None
-        detalle["config_score_hibrido"] = bool(artifacts.config)
+        detalle["isolation_forest"] = artifacts.isolation_forest is not None and ARTIFACT_PATHS["isolation_forest"].exists()
+        detalle["scaler_isoforest"] = artifacts.scaler_isoforest is not None and ARTIFACT_PATHS["scaler_isoforest"].exists()
+        detalle["lstm_autoencoder"] = artifacts.lstm_autoencoder is not None and ARTIFACT_PATHS["lstm_autoencoder"].exists()
+        detalle["scaler_lstm"] = artifacts.scaler_lstm is not None and ARTIFACT_PATHS["scaler_lstm"].exists()
+        detalle["type_encoding"] = bool(artifacts.type_encoding) and ARTIFACT_PATHS["type_encoding"].exists()
+        detalle["lstm_threshold"] = artifacts.lstm_threshold is not None and ARTIFACT_PATHS["lstm_threshold"].exists()
+        detalle["config_score_hibrido"] = bool(artifacts.config) and ARTIFACT_PATHS["config_score_hibrido"].exists()
         detalle["train_references"] = (
-            len(artifacts.iso_train_reference) > 0 and len(artifacts.lstm_user_mean_error_train_reference) > 0
+            len(artifacts.iso_train_reference) > 0
+            and len(artifacts.lstm_user_mean_error_train_reference) > 0
+            and ARTIFACT_PATHS["iso_train_reference"].exists()
+            and ARTIFACT_PATHS["lstm_user_mean_error_train_reference"].exists()
         )
     except RuntimeError:
         artefactos_cargados = False
@@ -232,9 +235,25 @@ def health() -> HealthStatus:
         redis_ok = True
     except redis.exceptions.RedisError:
         redis_ok = False
+    redis_modo = "fake" if fake_redis_activo() else "real"
+
+    postgres_configurado_flag = postgres_configurado()
+    try:
+        list_historial_uids(limit=1)
+        postgres_ok = True
+    except (SQLAlchemyError, RuntimeError):
+        postgres_ok = False
 
     status = "healthy" if (artefactos_cargados and redis_ok) else "degraded"
-    return HealthStatus(status=status, artefactos_cargados=artefactos_cargados, redis_ok=redis_ok, detalle=detalle)
+    return HealthStatus(
+        status=status,
+        artefactos_cargados=artefactos_cargados,
+        redis_ok=redis_ok,
+        redis_modo=redis_modo,
+        postgres_configurado=postgres_configurado_flag,
+        postgres_ok=postgres_ok,
+        detalle=detalle,
+    )
 
 
 # --- Login del dashboard (obtiene la key de un tier a partir de user/pass) ---

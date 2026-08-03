@@ -107,6 +107,9 @@ class HealthStatus(BaseModel):
     status: str
     artefactos_cargados: bool
     redis_ok: bool
+    redis_modo: str
+    postgres_configurado: bool
+    postgres_ok: bool
     detalle: dict[str, bool]
 
 
