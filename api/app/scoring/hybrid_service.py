@@ -146,6 +146,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         state.last_nivel_sugerido = nivel_sugerido
         state.last_cobertura = coverage
         state.last_accion_sugerida = accion_sugerida
+        state.last_accion_id = accion_id
 
         response.clear()
         response.update({

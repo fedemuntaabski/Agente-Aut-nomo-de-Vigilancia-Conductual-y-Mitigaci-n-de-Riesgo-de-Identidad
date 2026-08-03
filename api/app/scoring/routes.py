@@ -22,9 +22,11 @@ from app.scoring.explainability import explicar_features
 from app.scoring.history_store import get_historial, list_historial_uids
 from app.scoring.hybrid_service import process_event
 from app.scoring.isoforest_service import feature_dict_desde
-from app.scoring.redis_state import get_redis_client, list_uids, load_state, reset_state
+from app.scoring.redis_state import get_redis_client, list_uids, load_state, reset_state, update_state
 from app.scoring.schemas import (
     AccionesConfig,
+    ConfirmarAccionIn,
+    ConfirmarAccionOut,
     EventoIn,
     EventoScoreOut,
     HealthStatus,
@@ -68,7 +70,32 @@ def get_score(uid: str) -> EventoScoreOut:
         nivel_sugerido=state.last_nivel_sugerido,
         cobertura=state.last_cobertura,
         accion_sugerida=state.last_accion_sugerida,
+        accion_id=state.last_accion_id,
         explicacion=explicacion,
+    )
+
+
+@router.post(
+    "/usuarios/{uid}/confirmar-accion",
+    response_model=ConfirmarAccionOut,
+    dependencies=[Depends(require_admin_key)],
+)
+def confirmar_accion(uid: str, confirmacion: ConfirmarAccionIn) -> ConfirmarAccionOut:
+    """RF-11: recibe del agente (PEP) la confirmación de que una mitigación
+    decidida por la API se ejecutó (o falló) realmente en el host. Solo
+    registra el reporte; no valida contra el `accion_id` que la API sugirió
+    en su momento (el agente puede reportar con latencia frente al último
+    veredicto)."""
+    def _mutate(state):
+        state.last_confirmacion_accion_id = confirmacion.accion_id
+        state.last_confirmacion_estado = confirmacion.estado
+        state.last_confirmacion_timestamp = confirmacion.timestamp
+        state.last_confirmacion_detalle = confirmacion.detalle
+        return state
+
+    update_state(uid, _mutate)
+    return ConfirmarAccionOut(
+        uid=uid, accion_id=confirmacion.accion_id, estado=confirmacion.estado, registrado=True
     )
 
 

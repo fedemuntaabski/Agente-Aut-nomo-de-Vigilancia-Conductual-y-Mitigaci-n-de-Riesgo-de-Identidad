@@ -153,6 +153,13 @@ class UserScoringState:
     last_nivel_sugerido: str | None = None
     last_cobertura: str | None = None
     last_accion_sugerida: str | None = None
+    last_accion_id: str | None = None
+    # RF-11: última confirmación de ejecución que el agente reportó (no la
+    # decisión de la API, sino el resultado real de aplicarla en el host).
+    last_confirmacion_accion_id: str | None = None
+    last_confirmacion_estado: str | None = None
+    last_confirmacion_timestamp: str | None = None
+    last_confirmacion_detalle: list[str] = field(default_factory=list)
 
 
 def _redis_key(uid: str) -> str:
@@ -192,6 +199,11 @@ def _deserialize(raw: str | None) -> UserScoringState:
         last_nivel_sugerido=data.get("last_nivel_sugerido"),
         last_cobertura=data.get("last_cobertura"),
         last_accion_sugerida=data.get("last_accion_sugerida"),
+        last_accion_id=data.get("last_accion_id"),
+        last_confirmacion_accion_id=data.get("last_confirmacion_accion_id"),
+        last_confirmacion_estado=data.get("last_confirmacion_estado"),
+        last_confirmacion_timestamp=data.get("last_confirmacion_timestamp"),
+        last_confirmacion_detalle=data.get("last_confirmacion_detalle", []),
     )
 
 
