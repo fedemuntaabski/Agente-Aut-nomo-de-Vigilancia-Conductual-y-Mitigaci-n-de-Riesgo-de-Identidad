@@ -5,7 +5,7 @@ Metodología: revisión estática de código real en `agent/` (PEP), `api/` (PDP
 
 ## 1. Resumen ejecutivo
 
-**RF (27 requerimientos)**: Implementado 14 · Parcial 8 · No implementado 5 · No verificable 0
+**RF (27 requerimientos)**: Implementado 15 · Parcial 8 · No implementado 4 · No verificable 0
 
 **RNF (10 requerimientos, excluidos RNF-03 y RNF-04)**: Implementado 7 · Parcial 1 · No implementado 1 · No verificable 1
 
@@ -15,14 +15,12 @@ Desglose por módulo (RF):
 
 | Módulo | Implementado | Parcial | No implementado |
 |---|---|---|---|
-| 1. Captura/envío (Agente) | 1 (RF-03) | 2 (RF-01, RF-02) | 0 |
+| 1. Captura/envío (Agente) | 2 (RF-01, RF-03) | 1 (RF-02) | 0 |
 | 2. Score dinámico (API) | 6 (RF-04–08... RF-09 aparte) | 1 (RF-09) | 0 |
 | 3. Mitigación (Agente) | 2 (RF-10, RF-11) | 0 | 0 |
-| 4. Umbrales/políticas (Dashboard+API) | 3 (RF-14–16) | 3 (RF-12, RF-13, RF-17*) | 1 (RF-17) |
+| 4. Umbrales/políticas (Dashboard+API) | 3 (RF-14–16) | 3 (RF-12, RF-13, RF-17) | 0 |
 | 5. Reentrenamiento (API+Dashboard) | 0 | 1 (RF-18) | 4 (RF-19–22) |
 | 6. Cold-start (Agente+API+Dashboard) | 3 (RF-23, RF-24, RF-27) | 2 (RF-25, RF-26) | 0 |
-
-*RF-17 se cuenta una sola vez como No implementado; ajustar tabla mental: módulo 4 = 3 Implementado, 2 Parcial (RF-12, RF-13), 1 No implementado (RF-17).
 
 ## 2. Tabla de Requerimientos Funcionales
 
@@ -30,7 +28,7 @@ Desglose por módulo (RF):
 
 | ID | Estado | Evidencia | Comentario |
 |---|---|---|---|
-| RF-01 | **Parcial** | `agent/collectors.py` `FileSystemCollector.poll()` (143-172), `ProcessCollector.poll()` (207-218), `AppAccessCollector.poll()` (264-275), `NetworkCollector` (299-350), `EventFactory.build()` (367-378) | Captura procesos/filesystem/apps/red con hora (`time_provider`, UTC) — OK. `isLocalIP` está **hardcodeado a `True`** en `EventFactory.build()` línea 377, no calculado. No hay IP local real ni detección de "red corporativa"; solo `location.countryCode` simulable vía archivo override (`resolve_country`, collectors.py:415-426). |
+| RF-01 | **Implementado** | `agent/collectors.py` `FileSystemCollector.poll()` (143-172), `ProcessCollector.poll()` (207-218), `AppAccessCollector.poll()` (264-275), `NetworkCollector` (299-350), `EventFactory.build()` (367-378); `detect_real_is_local_ip()` (464), `resolve_is_local_ip()` (488), `is_local_ip_provider()` (507); `docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md` | Captura procesos/filesystem/apps/red con hora (`time_provider`, UTC) — OK. `isLocalIP` ya **no** es literal fijo: se calcula por detección real de rangos RFC1918 (`psutil.net_if_addrs()`), con override de demo opcional (`islocalip_override.txt`, mismo patrón que `resolve_country`). Verificado end-to-end (60 eventos `True` / 72 eventos `False` en una corrida con activación de VPN a mitad de ciclo). Nota: el campo sigue sin consumidor en `api/app/scoring/` — eso ya era así antes del fix y es una decisión de diseño documentada, no una regresión ni parte de este gap. |
 | RF-02 | **Parcial** | `agent/api_client.py` `ScoringClient.post_event()` (36-40); `agent/main.py` `handle_signal()` (154-177), docstring línea 20 declara explícitamente fuera de alcance "cola persistente, reintentos con backoff" | Envío evento-por-evento sin cola local — confirmado, cumple "sin acumular". "Canal seguro": HTTP simple vía `requests.Session` + header `X-API-Key`, sin TLS forzado en código (depende de cómo se despliegue `api_url`). "Baja latencia": no hay medición ni garantía en código. |
 | RF-03 | **Implementado** | `agent/main.py` `handle_signal()` (158-162): `except requests.RequestException as exc: logger.error(...); return` | Fallo de red solo se loguea, se descarta el evento (sin reintento), el loop principal en `run()` continúa normalmente. |
 
@@ -61,7 +59,7 @@ Desglose por módulo (RF):
 | RF-14 | **Implementado** | `frontend/src/api/umbrales.ts:9-11` (`PUT /config/umbrales`), `acciones.ts:9-11` (`PUT /config/acciones`) | Endpoints dedicados de configuración, consumidos por el dashboard. |
 | RF-15 | **Implementado** | `api/app/scoring/config_store.py` `_validate_umbrales()` (44-58), `_validate_acciones()` (81-88) | Valida 4 niveles exactos, "bajo" desde 0.0, sin huecos/solapes, "critico" hasta ≥100.0; acciones dentro de `ACCIONES_VALIDAS`. Error → HTTP 400. |
 | RF-16 | **Implementado** | `config_store.py` `get_umbrales`/`get_acciones` (33-36, 71-73) leídos de Redis en cada invocación; `hybrid_service.py` llama `get_umbrales(artifacts)`/`get_acciones()` en cada evento (137, 143) | Sin caché en memoria al boot para estos parámetros — se aplica sin reiniciar. (Nota: `w_iso`/`vida_media_dias`/`regla_piso` sí requieren reinicio, pero esos son parámetros fijos de negocio, no "política" en el sentido de este RF.) |
-| RF-17 | **No implementado** | Buscado en `api/`: `versionado`, `version_config`, `historial_configuracion`, `policy_version`, `config_version`, `audit`/`change_log` — sin resultado; `config_store.py` hace `SET` simple sobrescribiendo. En frontend: `frontend/src/pages/AuditoriaPage.tsx` (50-77) muestra diff before/after guardado en `sessionStorage` (`frontend/src/lib/auditLog.ts:3,40-43`) | No hay versionado persistido en ningún lado. El diff de `AuditoriaPage` es client-side, efímero (se pierde al cerrar pestaña), y el propio código lo admite: comentario explícito en `AuditoriaPage.tsx:58-61` dice que la versión real necesitaría un endpoint tipo `POST /config/auditoria` para persistir en Postgres, que no existe. |
+| RF-17 | **Parcial** | Migración `002_create_historial_politicas.sql`; `history_store.write_audit_entry`/`list_audit_entries`; endpoints `POST/GET /config/auditoria`; frontend `frontend/src/lib/auditLog.ts`/`AuditoriaPage.tsx` migrado de `sessionStorage` a la API; `docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md` (Parte 2) | Código completo: versionado persistido vía Postgres reemplazó el diff efímero en `sessionStorage`. Verificación end-to-end **bloqueada**, no simulada: `SUPABASE_DB_URL` en `.env` tiene el host sin completar (`psycopg2.OperationalError: could not translate host name...`), problema de configuración externo al fix. La API degrada de forma controlada (`POST /config/auditoria` → 200 best-effort, error de Postgres logueado y tragado; `GET /config/auditoria` → 200 `{"items":[],"postgres_ok":false}`), pero el round-trip real de escritura/lectura contra Postgres no fue confirmado. |
 
 ### Módulo 5 · Reentrenamiento periódico del modelo (API + Dashboard)
 
@@ -103,6 +101,15 @@ Desglose por módulo (RF):
 
 El sistema cubre sólidamente el núcleo del flujo UEBA: captura de eventos, cálculo de score híbrido con decay y regla de piso, decisión de nivel/acción, ejecución local de mitigación con confirmación de vuelta, configuración runtime de umbrales y acciones con validación real, cold-start con clasificación de cobertura y transición automática, y explicabilidad por z-score visible en API y dashboard. Esa es la columna vertebral y está implementada de punta a punta en las tres capas.
 
-Los gaps más relevantes para anticipar frente a un evaluador son, en orden de peso: el módulo de reentrenamiento (RF-19 a RF-22, y por consecuencia RNF-10) no tiene ningún pipeline invocable desde la API — solo existe la persistencia de una preferencia de periodicidad que no dispara nada; el reentrenamiento real es manual vía notebooks fuera del sistema en producción, lo cual es consistente con lo que ya documenta CLAUDE.md ("todo reentrenamiento es manual") pero deja ese módulo completo sin cobertura funcional real más allá de la configuración. El versionado de políticas (RF-17) tampoco está implementado — existe un diff efímero en el frontend (sessionStorage) que el propio código señala como incompleto, sin persistencia backend. La dimensión "rol" mencionada en RF-12 y RF-13 no existe en ningún punto del sistema: el filtrado y las políticas son exclusivamente por nivel de riesgo, no hay rol/departamento/criticidad como atributo de usuario. En cold-start, RF-25 no aplica una política distinta y configurable durante el período de aprendizaje — solo cambia qué modelo contribuye al score (se pierde el LSTM), pero los umbrales de decisión son los mismos; y RF-26 muestra el estado de cobertura pero no un indicador de progreso cuantitativo. Por último, RF-01 tiene una brecha puntual pero concreta: el campo `isLocalIP` está hardcodeado a `True` en el evento, no hay IP local real capturada ni detección efectiva de "red corporativa" — solo un código de país simulable.
+Los gaps más relevantes para anticipar frente a un evaluador son, en orden de peso: el módulo de reentrenamiento (RF-19 a RF-22, y por consecuencia RNF-10) no tiene ningún pipeline invocable desde la API — solo existe la persistencia de una preferencia de periodicidad que no dispara nada; el reentrenamiento real es manual vía notebooks fuera del sistema en producción, lo cual es consistente con lo que ya documenta CLAUDE.md ("todo reentrenamiento es manual") pero deja ese módulo completo sin cobertura funcional real más allá de la configuración. El versionado de políticas (RF-17) tiene el código completo (persistencia en Postgres, endpoints, frontend conectado) pero su verificación end-to-end quedó bloqueada por un `SUPABASE_DB_URL` sin completar — no es un gap de diseño, es una verificación pendiente (ver `docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`, Parte 2). La dimensión "rol" mencionada en RF-12 y RF-13 no existe en ningún punto del sistema: el filtrado y las políticas son exclusivamente por nivel de riesgo, no hay rol/departamento/criticidad como atributo de usuario. En cold-start, RF-25 no aplica una política distinta y configurable durante el período de aprendizaje — solo cambia qué modelo contribuye al score (se pierde el LSTM), pero los umbrales de decisión son los mismos; y RF-26 muestra el estado de cobertura pero no un indicador de progreso cuantitativo. RF-01 (`isLocalIP` hardcodeado) fue resuelto el 2026-08-03 — ver changelog al pie.
 
-Ningún gap encontrado corresponde a una discrepancia entre lo documentado en CLAUDE.md y el código: los recortes de alcance (reentrenamiento manual, Redis sin eventos crudos, agente Windows-only) están documentados como decisiones deliberadas. Los gaps reales frente a la lista de requerimientos son principalmente el módulo de reentrenamiento automático completo, el versionado de políticas, y la dimensión de rol en la configuración — ninguno de los tres tiene código parcial que sugiera un desarrollo interrumpido; simplemente no fueron construidos.
+Ningún gap encontrado corresponde a una discrepancia entre lo documentado en CLAUDE.md y el código: los recortes de alcance (reentrenamiento manual, Redis sin eventos crudos, agente Windows-only) están documentados como decisiones deliberadas. El gap real más grande frente a la lista de requerimientos sigue siendo el módulo de reentrenamiento automático completo — no tiene código parcial que sugiera desarrollo interrumpido, simplemente no fue construido. El versionado de políticas y la dimensión de rol en la configuración son gaps menores: el primero ya tiene código completo pendiente solo de verificación, el segundo no fue construido.
+
+## Changelog
+
+**2026-08-03** — Actualización tras `docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`:
+- RF-01: `Parcial` → `Implementado`. `isLocalIP` dejó de ser literal fijo, ahora se calcula por detección real de red + override de demo, verificado end-to-end.
+- RF-17: `No implementado` → `Parcial`. Código de versionado de políticas quedó completo (migración, endpoints, frontend), pero la verificación end-to-end contra Postgres real quedó bloqueada por `SUPABASE_DB_URL` sin completar — no es un gap de diseño.
+- Resumen ejecutivo RF recalculado: Implementado 14→15, Parcial 8 (sin cambio neto: sale RF-01, entra RF-17), No implementado 5→4.
+- Tabla de desglose por módulo (Módulo 1 y Módulo 4) actualizada para reflejar los dos cambios de estado; se eliminó la nota al pie sobre doble conteo de RF-17 (ya no aplica).
+- Sección "Gaps para la defensa" reescrita para no describir como pendientes dos brechas ya resueltas o reclasificadas.

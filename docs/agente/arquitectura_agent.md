@@ -217,7 +217,12 @@ Header `X-API-Key` seteado en `__post_init__` solo si `api_key` es truthy
 
 Payload construido en `EventFactory.build` (`collectors.py:295-306`):
 `id`, `time`, `uid`, `uidType="name"`, `type`, `params`, `location.countryCode`,
-`role=None`, `isLocalIP=True`. Del veredicto se consumen `nivel_sugerido`,
+`role=None`, `isLocalIP=<detect_real_is_local_ip()/override>`. `isLocalIP` ya no es
+literal fijo (fix `docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`): se
+calcula por detección real de rangos RFC1918 vía `psutil.net_if_addrs()`
+(`detect_real_is_local_ip`, `collectors.py:464`), con override de demo opcional
+(`resolve_is_local_ip`/`is_local_ip_provider`, `collectors.py:488,507`), mismo patrón
+que `resolve_country`/`country_provider`. Del veredicto se consumen `nivel_sugerido`,
 `accion_id`, `risk_score_hibrido` y `cobertura`; `accion_sugerida` (texto libre para
 UI) se ignora — el agente ejecuta acciones a partir de `accion_id`, no del texto.
 
@@ -605,3 +610,10 @@ Sin corregir. Ubicación exacta en cada punto.
     `docs/api/arquitectura_api.md` y en
     `legacy/app/routes/ingestion.py:7` (comentario `# Ingest logs from agent`) — pero
     ningún código activo depende de los archivos borrados.
+
+## Changelog
+
+**2026-08-03** — Corregida sección "HTTP — comunicación con `api/`": el payload ya no
+describe `isLocalIP=True` como literal fijo (desactualizado tras
+`docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`); ahora referencia
+`detect_real_is_local_ip`/`resolve_is_local_ip`/`is_local_ip_provider`.

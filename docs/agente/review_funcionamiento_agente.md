@@ -201,14 +201,21 @@ documentado en `CLAUDE.md`). Timeout 30s por request (`timeout_sec: float = 30.0
     "params": {...},
     "location": {"countryCode": "<país declarado o override>"},
     "role": None,
-    "isLocalIP": True,
+    "isLocalIP": <detect_real_is_local_ip() o override de demo>,
 }
 ```
 
-Comentario explícito en el código (línea 356): el motor sólo consume `uid`, `uidType`,
-`time`, `type` y `location.countryCode`; el resto (`id`, `params`, `role`, `isLocalIP`) se
-completa sólo para cumplir el contrato Pydantic de `EventoIn`, no porque el scoring los
-use. De la respuesta se leen `nivel_sugerido`, `accion_id`, y (sólo para logging, no para
+`isLocalIP` ya no es un literal fijo (fix documentado en
+`docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`): se calcula por
+detección real de rangos RFC1918 sobre las interfaces de red (`detect_real_is_local_ip`,
+`collectors.py:464`), con override de demo opcional vía archivo
+(`resolve_is_local_ip`/`is_local_ip_provider`, `collectors.py:488,507`) — mismo patrón que
+`resolve_country`. Comentario explícito en el código (línea 356): el motor sólo consume
+`uid`, `uidType`, `time`, `type` y `location.countryCode`; el resto (`id`, `params`,
+`role`, `isLocalIP`) se completa para cumplir el contrato Pydantic de `EventoIn`, pero eso
+ya no implica que `isLocalIP` sea un valor sin sentido — ahora refleja una detección real,
+solo que el scoring no lo consume (verificado por grep antes y después del fix, sin
+consumidores en `api/app/scoring/`). De la respuesta se leen `nivel_sugerido`, `accion_id`, y (sólo para logging, no para
 decisión) `risk_score_hibrido`/`cobertura` (`main.py:135-139`); cualquier otro campo de la
 respuesta se ignora.
 
@@ -361,3 +368,10 @@ cada categoría de falla).
   `install_agent_task.ps1`/`uninstall_agent_task.ps1` (mencionado en
   `arquitectura_agent.md`, no forma parte de los archivos leídos para este documento).
   Todo lo anterior es lectura estática de código, no ejecución.
+
+## Changelog
+
+**2026-08-03** — Corregido el ejemplo de payload y su comentario: `isLocalIP` ya no es
+`True` fijo "solo para cumplir el contrato Pydantic" (desactualizado tras
+`docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`); ahora se calcula por
+detección real + override de demo, aunque sigue sin consumidor en `api/app/scoring/`.

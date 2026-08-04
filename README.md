@@ -97,7 +97,9 @@ models/                 Config fija de score híbrido + referencias de percentil
 ### Frontend
 
 - `VITE_API_URL`: URL base de la API de scoring. Por defecto `http://localhost:8001`.
-- `VITE_SCORING_API_KEY`: key del dashboard enviada como `X-API-Key` desde el frontend.
+- `VITE_SCORING_ADMIN_KEY`: key admin (tier `X-API-Key`) para los 3 `PUT /config/*` del
+  dashboard, dev-only — vía normal de conseguir la key mientras el login real
+  (`POST /auth/login`) sigue desconectado de `ThresholdsConfigPage`.
 
 ## Dependencias principales
 
