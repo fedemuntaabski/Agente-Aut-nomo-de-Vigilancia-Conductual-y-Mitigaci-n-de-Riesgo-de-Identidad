@@ -1,0 +1,27 @@
+{
+  "w_iso": 0.5,
+  "lstm_agregacion": "mean_error_percentil_usuario",
+  "vida_media_dias": 3.0,
+  "umbrales": {
+    "bajo": [
+      0.0,
+      40.0
+    ],
+    "medio": [
+      40.0,
+      70.0
+    ],
+    "alto": [
+      70.0,
+      90.0
+    ],
+    "critico": [
+      90.0,
+      100.0001
+    ]
+  },
+  "regla_piso": {
+    "nivel_minimo": "alto",
+    "condicion": "is_anomaly_iso (IsoForest, por día) OR is_anomaly_lstm_user (lstm_risk_user > percentil 95, solo cobertura completa)"
+  }
+}

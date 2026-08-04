@@ -57,6 +57,7 @@ data/**/*.json
 data/**/*.csv
 data/**/*.png
 models/**/*.json
+!models/score_hibrido/config_score_hibrido.json
 models/**/*.csv
 models/**/*.png
 scripts/models/**
