@@ -19,11 +19,15 @@ Ver §8.
 ## 1. Propósito y responsabilidad
 
 Es la **capa de visualización y configuración**: consume por HTTP los endpoints de lectura
-de la API de scoring y los muestra (listado de usuarios con su nivel de riesgo, detalle por
-usuario con gráfico de evolución y explicación XAI, listado de usuarios con historial en
-Postgres, estado de salud del sistema), y expone **dos** superficies de escritura: la
-edición de los umbrales de nivel y la edición de la periodicidad de reentrenamiento (ambas
-en `/umbrales`).
+de la API de scoring y los muestra (listado de usuarios con su nivel de riesgo y acción
+sugerida, vista dedicada de alertas en `/alertas`, detalle por usuario con gráfico de
+evolución y explicación XAI, listado de usuarios con historial en Postgres, historial de
+cambios de política en `/auditoria`, estado de salud del sistema), y expone **tres**
+superficies de escritura, todas en `/umbrales`: edición de umbrales de nivel, edición del
+mapeo nivel→acción (`AccionesForm`), y edición de la periodicidad de reentrenamiento.
+(Corregido 2026-08-04 — decía "dos", ya estaba desactualizado antes de esta sesión: no
+contaba el mapeo nivel→acción, y tampoco contaba `/alertas`/`/auditoria` como superficies de
+lectura nuevas.)
 
 **Qué NO hace (límites explícitos frente a las otras carpetas):**
 
@@ -93,10 +97,12 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 
 | Archivo | Qué hace |
 |---|---|
-| `UsersListPage.tsx` | Vista principal (`/`). Tabla de uids con nivel, cobertura y última actividad; filtro por nivel y ordenamiento, ambos del lado del cliente (`UsersListPage.tsx:26-34`). |
+| `UsersListPage.tsx` | Vista principal (`/`). Tabla de uids con nivel, cobertura, **columna "Acción"** (`accion_sugerida`, `UsersListPage.tsx:65,84`, agregada 2026-08-03, no estaba documentada) y última actividad; filtro por nivel y ordenamiento, ambos del lado del cliente (`UsersListPage.tsx:26-34`). |
 | `UserDetailPage.tsx` | Detalle de un uid (`/usuarios/:uid`): tarjeta de score + explicación XAI + gráfico de evolución. |
 | `HistorialUsuariosPage.tsx` | Pestaña "Con historial" (`/historial`): uids con historial cerrado en Postgres. |
-| `ThresholdsConfigPage.tsx` | Configuración de umbrales (`/umbrales`). Envuelve `ThresholdsForm` y, en secciones separadas, `AccionesForm` (nuevo, mismo triaje manual `data ? <Form/> : <p>...</p>` que `RetrainingPeriodForm`) **y** `RetrainingPeriodForm` con un triaje de estados propio, distinto al del resto de la página (ver §7). |
+| `AlertsPage.tsx` | **No documentada hasta 2026-08-04.** Vista de alertas (`/alertas`), tabla similar a `UsersListPage` con columna "Acción" (`AlertsPage.tsx:48,74-76`), consume `GET /usuarios`. |
+| `ThresholdsConfigPage.tsx` | Configuración de umbrales (`/umbrales`). Envuelve `ThresholdsForm` y, en secciones separadas, `AccionesForm` (mismo triaje manual `data ? <Form/> : <p>...</p>` que `RetrainingPeriodForm`) **y** `RetrainingPeriodForm` con un triaje de estados propio, distinto al del resto de la página (ver §7). |
+| `AuditoriaPage.tsx` | **No documentada hasta 2026-08-04.** Historial de cambios de política (`/auditoria`, RF-17), consume `GET /config/auditoria` vía `frontend/src/lib/auditLog.ts` (migrado de `sessionStorage` a la API). |
 | `SystemHealthPage.tsx` | Estado del sistema (`/salud`): status global, artefactos, Redis. |
 
 ### Componentes — `src/components/`
@@ -135,16 +141,26 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 - Build: `npm run build` → `tsc -b && vite build`. Lint: `npm run lint` → `oxlint`.
 - Docker: `docker_config/docker-compose.yml:38-47` define un servicio `frontend`
   (`node:lts-alpine`, bind-mount de `../frontend`, `npm install && npm run dev -- --host`,
-  puerto 5173, `VITE_API_URL=http://localhost:8001`). **No pasa `VITE_SCORING_API_KEY`.**
+  puerto 5173, `VITE_API_URL=http://localhost:8001`). Corregido 2026-08-04 — el dato anterior
+  era al revés: compose sí reenvía `VITE_SCORING_API_KEY` (`docker-compose.yml:46`), pero esa
+  variable ya es **código muerto** en el frontend actual (superada por
+  `VITE_SCORING_ADMIN_KEY`, ver §8/`docs/frontend/umbrales_login_gate_reversion.md`).
+  **`VITE_SCORING_ADMIN_KEY`, la que el código realmente usa, no se reenvía** — los 3
+  `PUT /config/*` quedarían sin `X-API-Key` (403) si se prueba el stack dockerizado
+  end-to-end contra una API con `SCORING_ADMIN_KEY` configurada. No verificado con una corrida
+  real del contenedor en esta sesión, solo lectura del compose.
 
 Árbol de render: `main.tsx` → `StrictMode` → `App` → `QueryClientProvider` → `BrowserRouter`
-→ `Navbar` (4 `NavLink` + `ThemeToggle`) + `<main>` → `Routes` (`App.tsx:58-64`):
+→ `Navbar` (6 `NavLink` + `ThemeToggle`, actualizado 2026-08-04 — eran 4 antes de `/alertas` y
+`/auditoria`) + `<main>` → `Routes` (`App.tsx:69-76`):
 
 ```
 /                 → UsersListPage
 /usuarios/:uid    → UserDetailPage
 /historial        → HistorialUsuariosPage
+/alertas          → AlertsPage        (agregado, no documentado hasta 2026-08-04)
 /umbrales         → ThresholdsConfigPage
+/auditoria        → AuditoriaPage     (agregado, no documentado hasta 2026-08-04 — RF-17)
 /salud            → SystemHealthPage
 ```
 
@@ -473,15 +489,21 @@ Sin corregir.
     tiene efecto ejecutable, pero comparte la misma falla de tier). Detallado en
     [arquitectura_api.md](../api/arquitectura_api.md).
 
-13. **(Resuelto)** El servicio `frontend` de Docker no pasaba `VITE_SCORING_API_KEY` y el
-    servicio `api` del mismo compose no publicaba el puerto correcto. Ambos corregidos:
-    `docker-compose.yml` mapea `"8001:8001"` y pasa `VITE_SCORING_API_KEY` desde el
-    host/`.env`. `src/lib/queryConfig.ts` (hallazgo 18) también resuelto.
+13. **(Resuelto parcialmente, re-abierto 2026-08-04)** El servicio `frontend` de Docker no
+    pasaba ninguna API key y el servicio `api` del mismo compose no publicaba el puerto
+    correcto. El puerto sí quedó bien (`docker-compose.yml` mapea `"8001:8001"`). La API key
+    quedó a medias: compose pasa `VITE_SCORING_API_KEY` (`docker-compose.yml:46`), pero esa
+    variable es **código muerto** hoy (el código real lee `VITE_SCORING_ADMIN_KEY`, ver §8) —
+    así que el problema original (escrituras sin auth en el frontend dockerizado) sigue sin
+    resolverse, solo cambió de síntoma. `src/lib/queryConfig.ts` (hallazgo 18) sigue resuelto.
 
 14. **`README.md:13` describe el frontend como dashboard de "Risk Visualization and alert
-    management"**; no existe ninguna UI de gestión de alertas — ni acuse, ni asignación, ni
-    cierre. Lo único accionable es la edición de umbrales y, ahora, de la periodicidad de
-    reentrenamiento.
+    management"**. Parcialmente cierto desde 2026-08-04: existe `/alertas` (`AlertsPage.tsx`)
+    como vista dedicada de alertas con columna "Acción", pero sigue sin haber ninguna UI de
+    **gestión** — ni acuse, ni asignación, ni cierre de una alerta puntual. Lo único
+    accionable en todo el frontend sigue siendo `/umbrales` (umbrales, mapeo nivel→acción,
+    periodicidad de reentrenamiento) — visualización de alertas y gestión de alertas no son
+    lo mismo, y solo la primera existe.
 
 15. **Sin tests y sin runner de tests.** No hay Vitest, Jest ni Testing Library en
     `package.json`, ni ningún archivo `.test.tsx` en `src/`.
@@ -525,11 +547,26 @@ Sin corregir.
     mientras `ThresholdsForm` usa `UmbralesConfigWithRulesSchema.safeParse`
     (`ThresholdsForm.tsx:37`).
 
-24. **Sin ruta catch-all `*`.** `App.tsx:58-64` declara solo las 5 rutas conocidas; una URL
-    desconocida renderiza el `Navbar` con un `<main>` vacío en vez de un 404 propio.
+24. **Sin ruta catch-all `*`.** `App.tsx:69-76` declara solo las 7 rutas conocidas (corregido
+    2026-08-04, eran 5 antes de `/alertas`/`/auditoria`); una URL desconocida renderiza el
+    `Navbar` con un `<main>` vacío en vez de un 404 propio.
 
 25. **`strict` de TypeScript no está activado.** `frontend/tsconfig.app.json` no incluye
     `"strict": true`.
 
 26. **`frontend/public/icons.svg` es código muerto.** Sprite de íconos sociales (Bluesky) de
     la plantilla de Vite, sin ninguna referencia en `src/` ni en `index.html`.
+
+## Changelog
+
+**2026-08-04** — Este era el doc de arquitectura más desactualizado de los tres: sin tocar
+desde el 2026-08-02, se le habían agregado dos rutas/páginas completas (`/alertas`,
+`/auditoria`) y una columna (`accion_sugerida` en `UsersListPage`) sin actualizarlo.
+Corregido quirúrgicamente: árbol de rutas 5→7 (§3.0), Navbar 4→6 `NavLink`, inventario de
+páginas con `AlertsPage.tsx`/`AuditoriaPage.tsx` agregadas (§2), "dos superficies de
+escritura" → tres (umbrales/acciones/reentrenamiento, ya estaba desactualizado antes de esta
+sesión) (§1), nota de Docker sobre `VITE_SCORING_API_KEY` corregida (compose sí la pasa, pero
+es la variable muerta — la viva, `VITE_SCORING_ADMIN_KEY`, no se pasa), hallazgos 13/14/24
+re-escopados. **No se re-verificó el resto del documento línea por línea** — ante duda, el
+código manda. Ver también [dependencias_upstash_supabase.md](../api/dependencias_upstash_supabase.md)
+para el estado de Redis/Postgres (el frontend nunca accede directo a ninguno de los dos).

@@ -211,6 +211,7 @@ Base por defecto `http://localhost:8001` (`config.py:20`).
 |---|---|---|
 | `POST {api_url}/eventos` | `api_client.py:36-40` | El único canal del agente hacia el PDP. |
 | `POST {api_url}/usuarios/{uid}/reset` | `api_client.py:42-46` | **Ningún llamador en el repo** (ver §8). |
+| `POST {api_url}/usuarios/{uid}/confirmar-accion` | `api_client.py:48-57`, `ScoringClient.confirmar_accion()` | RF-11 — `agent/main.py:136-151` (`_estado_confirmacion`/`_confirmar_accion`), invocado desde el loop principal (`main.py:176-177`) solo si `not enforcer.dry_run and accion_id in ACCIONES_CONFIRMABLES` (`main.py:60-62`, excluye `alertar`). Reporta al PDP si la mitigación decidida por la API se ejecutó (o falló) realmente en el host; la API solo registra el reporte, no valida contra el `accion_id` original (`api/app/scoring/routes.py:87-108`). |
 
 Header `X-API-Key` seteado en `__post_init__` solo si `api_key` es truthy
 (`api_client.py:24-25`). Timeout 30 s. `raise_for_status()` en ambos métodos.
@@ -617,3 +618,8 @@ Sin corregir. Ubicación exacta en cada punto.
 describe `isLocalIP=True` como literal fijo (desactualizado tras
 `docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`); ahora referencia
 `detect_real_is_local_ip`/`resolve_is_local_ip`/`is_local_ip_provider`.
+
+**2026-08-04** — Agregada fila faltante a la tabla HTTP (§"HTTP — comunicación con `api/`"):
+`POST {api_url}/usuarios/{uid}/confirmar-accion` (RF-11) no estaba documentada pese a tener
+llamador real en `agent/main.py:136-151,176-177`. No se tocó código, solo el doc quedó
+desactualizado respecto al fix de `docs/general/rf11_accionid_alertas_20260803.md`.

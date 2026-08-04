@@ -65,7 +65,7 @@ mantiene el estado por usuario en Redis y espeja el historial de días cerrados 
 |---|---|
 | `__init__.py` | Marcador de paquete, vacío. |
 | `main.py` | Factory FastAPI, `load_dotenv()` **antes** de importar módulos que leen env en import-time, `lifespan` que carga artefactos, CORS, y los WARNINGs de modo degradado. |
-| `routes.py` | Los **11** endpoints HTTP. `APIRouter` sin prefijo. |
+| `routes.py` | Los **17** endpoints HTTP (recontado 2026-08-04; incluye `confirmar-accion` RF-11 y `/config/auditoria` RF-17, ausentes cuando se contaron 11). `APIRouter` sin prefijo. |
 | `schemas.py` | Modelos Pydantic de request/response (`EventoIn`, `FeatureContribucion`, `EventoScoreOut`, `UmbralesConfig`, `AccionesConfig` (nuevo), `ReentrenamientoConfig`, `HealthStatus`, ...). |
 | `auth.py` | Dependencias de auth por `X-API-Key` en dos tiers, con fail-open deliberado. |
 | `artifacts.py` | Carga read-only y única de los artefactos de Fase 3-6; inyecta `scripts/` en `sys.path` para reusar `_score_common` y `_audit_common`. |
@@ -239,6 +239,31 @@ redeploy (ver [arquitectura_agent.md](../agente/arquitectura_agent.md) §8 punto
 `scoring:config:umbrales`**: el historial de ese uid y los umbrales modificados sobreviven al
 reset. Consecuencia documentada en [DEMO.md](../../DEMO.md).
 
+### 3.4b Flujo de confirmación de mitigación — `POST /usuarios/{uid}/confirmar-accion` (RF-11, agregado 2026-08-04)
+
+`routes.py:87-108`, gateado por `Depends(require_admin_key)`. El agente reporta que una
+mitigación decidida por la API (`accion_id`) efectivamente se ejecutó (o falló) en el host —
+la ruta **solo registra el reporte**, no valida contra el `accion_id` que la API había
+devuelto originalmente (docstring `routes.py:93-97`). Escribe
+`state.last_confirmacion_accion_id/estado/timestamp/detalle` (`routes.py:99-102`) — no
+Postgres, no dispara reintento ni alerta si `estado` reporta fallo. Llamado por el agente
+desde `agent/main.py:143-177` solo para acciones en `ACCIONES_CONFIRMABLES` (excluye
+`alertar`) y solo fuera de `dry_run`; ver
+[arquitectura_agent.md](../agente/arquitectura_agent.md) §"HTTP — comunicación con `api/`".
+
+### 3.4c Flujo de auditoría de políticas — `POST`/`GET /config/auditoria` (RF-17, agregado 2026-08-04)
+
+`routes.py:220-247`. `POST /config/auditoria` (`write_audit_entry`, `history_store.py:130-158`)
+registra en Postgres (`historial_politicas`, `sql/002_create_historial_politicas.sql`) un
+cambio de política ya aplicado en Redis vía §3.3/3.3b/3.5 — es un log de auditoría, no un
+cuarto parámetro hot-config: no se lee en el pipeline de scoring por evento, a diferencia de
+umbrales/acciones/reentrenamiento (§6). Best-effort: responde 200 aunque Postgres falle
+(excepción tragada y logueada, `history_store.py:157-158`). `GET /config/auditoria`
+(`list_audit_entries`) sí re-lanza sobre falla de Postgres, y la ruta traduce eso a
+`postgres_ok=false` en la respuesta en vez de un 500. Consumido por
+`frontend/src/pages/AuditoriaPage.tsx`. Verificación end-to-end contra Postgres real:
+bloqueada, ver [dependencias_upstash_supabase.md](dependencias_upstash_supabase.md) §3.
+
 ### 3.5 Flujo de escritura de configuración — `PUT /config/reentrenamiento` (nuevo)
 
 `routes.py:153-161` → `set_periodo_reentrenamiento(config.periodo_dias)` →
@@ -278,8 +303,8 @@ desde `api/app/scoring/` — llegan arrastradas por `scripts/_score_common.py` y
 
 | Contraparte | Medio | Detalle |
 |---|---|---|
-| `agent/` | HTTP entrante | Solo `POST /eventos`, con `X-API-Key` = `SCORING_ADMIN_KEY`. La API no inicia ninguna conexión hacia el agente. |
-| `frontend/` | HTTP entrante cross-origin | 8 endpoints de lectura + `PUT /config/umbrales` + `PUT /config/acciones` (nuevo) + `PUT /config/reentrenamiento` (3 escrituras). CORS controlado por `SCORING_CORS_ORIGINS` (`main.py:63`), default `http://localhost:5173`. |
+| `agent/` | HTTP entrante | `POST /eventos` y, desde el fix RF-11 (2026-08-04), también `POST /usuarios/{uid}/confirmar-accion` (§3.4b) — ya no es "solo un endpoint". Ambos con `X-API-Key` = `SCORING_ADMIN_KEY`. La API no inicia ninguna conexión hacia el agente. |
+| `frontend/` | HTTP entrante cross-origin | Lecturas + `PUT /config/umbrales` + `PUT /config/acciones` + `PUT /config/reentrenamiento` + `POST/GET /config/auditoria` (RF-17, §3.4c) + `POST /auth/login`. CORS controlado por `SCORING_CORS_ORIGINS` (`main.py:63`), default `http://localhost:5173`. |
 | `scripts/` | HTTP entrante **y** import in-process | `simulator.py` habla por HTTP; `run_regression_test.py` y `ensayo_demo_pep.py` importan `app.scoring.main` directamente con `SCORING_FAKE_REDIS=1`. |
 | `scripts/` | Import de módulo | `artifacts.py:22-26` inserta `scripts/` en `sys.path` para importar `_score_common` y `_audit_common`. **La API depende de `scripts/` en runtime**, no solo en desarrollo. |
 
@@ -311,7 +336,14 @@ Contenido de `UserScoringState` (`redis_state.py:103-155`):
 - `hybrid_anchor`: `date` + `score` del último día **cerrado** (ancla de la recursión de
   decaimiento).
 - `total_events`, `last_day_score`, y el snapshot de respuesta `last_risk_score_hibrido` /
-  `last_nivel_sugerido` / `last_cobertura` / `last_accion_sugerida`.
+  `last_nivel_sugerido` / `last_cobertura` / `last_accion_sugerida` / **`last_accion_id`**
+  (`redis_state.py:156`, agregado 2026-08-04 tras
+  [rf11_accionid_alertas_20260803.md](../general/rf11_accionid_alertas_20260803.md) — antes
+  de este campo, `GET /usuarios/{uid}/score` devolvía `accion_id: null` siempre porque el
+  dataclass no lo tenía).
+- `last_confirmacion_accion_id` / `last_confirmacion_estado` / `last_confirmacion_timestamp` /
+  `last_confirmacion_detalle` — reporte de RF-11 (§3.4b), escrito por
+  `POST /usuarios/{uid}/confirmar-accion`, nunca leído por el pipeline de scoring.
 
 **Concurrencia**: `update_state()` (`redis_state.py:210-236`) hace
 `WATCH key → GET → mutate → MULTI → SET → EXEC`, reintentando hasta 5 veces ante
@@ -388,6 +420,11 @@ Son **tres**, no una:
 
 El paso de demo que baja el umbral `alto`, y el hecho de que el reset **no** lo revierte,
 están documentados en [DEMO.md](../../DEMO.md); no se reproducen acá.
+
+**Nota 2026-08-04**: siguen siendo tres, no cuatro — RF-17 (`POST/GET /config/auditoria`,
+§3.4c) no es un cuarto parámetro hot-config, es un log de auditoría de cambios ya aplicados a
+estos tres. No se lee en el pipeline de scoring por evento como sí lo hacen `get_umbrales`/
+`get_acciones`/`get_periodo_reentrenamiento`.
 
 ### Configuración fija (no editable en runtime)
 
@@ -643,3 +680,18 @@ nunca se lee de vuelta" (`history_store.py:1-5`); la migración SQL manual con s
 técnica declarada (`sql/001_create_historial_scores.sql:5-9`); y `type_changed = 1` en el
 primer evento de cada uid (`features.py:84-89`), réplica intencional de un comportamiento de
 NaN de pandas del notebook de entrenamiento.
+
+## Changelog
+
+**2026-08-04** — Este doc no se había tocado desde el 2026-08-02, un día antes de los fixes de
+RF-11 (`accion_id`/`confirmar-accion`) y RF-17 (`/config/auditoria`). Actualizado
+quirúrgicamente: conteo de endpoints 11→17 (§2.1), agregadas §3.4b (`confirmar-accion`, RF-11)
+y §3.4c (`/config/auditoria`, RF-17), `last_accion_id` y los campos de confirmación agregados
+a la tabla de `UserScoringState` (§5), nota aclaratoria en "Configuración en caliente" (§6) de
+que siguen siendo tres superficies y no cuatro, y corregidas dos líneas de §4 que subestimaban
+la comunicación agente↔API y frontend↔API. **No se re-verificaron todas las citas
+`archivo:línea` del resto del documento** — la inserción de los nuevos endpoints en
+`routes.py` puede haber corrido números de línea de código más abajo en el archivo que no
+fueron tocados en esta pasada; ante duda, el código manda. Ver también
+[dependencias_upstash_supabase.md](dependencias_upstash_supabase.md) (nuevo, mismo día) para
+el estado verificado de Redis/Postgres.
