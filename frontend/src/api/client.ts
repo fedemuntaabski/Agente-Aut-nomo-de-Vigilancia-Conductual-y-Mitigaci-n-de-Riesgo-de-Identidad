@@ -55,3 +55,14 @@ export function post<T>(path: string, schema: z.ZodType<T>, body: unknown): Prom
     body: JSON.stringify(body),
   })
 }
+
+// Mismo tier dashboard que `put`: para POSTs de escritura autenticados
+// (ej. /config/auditoria) que no son /auth/login.
+export function postWithKey<T>(path: string, schema: z.ZodType<T>, body: unknown): Promise<T> {
+  const key = getDashboardKey()
+  return request(path, schema, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: key ? { 'X-API-Key': key } : {},
+  })
+}

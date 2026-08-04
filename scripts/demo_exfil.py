@@ -24,7 +24,7 @@ REPO_DIR = Path(__file__).resolve().parent.parent
 if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
-from agent.config import COUNTRY_OVERRIDE_FILE, DEFAULT_WATCH_DIR  # noqa: E402
+from agent.config import COUNTRY_OVERRIDE_FILE, DEFAULT_WATCH_DIR, ISLOCALIP_OVERRIDE_FILE  # noqa: E402
 
 CONTENIDO = "registro confidencial de la organizacion\n" * 50
 VIDA_AUXILIAR_SEG = 2.5  # debe superar el --poll-interval del agente
@@ -90,7 +90,8 @@ def main(argv: list[str] | None = None) -> int:
     for indice in range(1, args.ciclos + 1):
         if args.vpn and indice == args.vpn_desde_ciclo:
             COUNTRY_OVERRIDE_FILE.write_text(args.vpn, encoding="utf-8")
-            print(f"  >> saliendo por VPN ({args.vpn})", flush=True)
+            ISLOCALIP_OVERRIDE_FILE.write_text("false", encoding="utf-8")
+            print(f"  >> saliendo por VPN ({args.vpn}), fuera de la red corporativa", flush=True)
         try:
             ciclo_exfiltracion(args.carpeta, indice, args.pausa)
         except PermissionError:

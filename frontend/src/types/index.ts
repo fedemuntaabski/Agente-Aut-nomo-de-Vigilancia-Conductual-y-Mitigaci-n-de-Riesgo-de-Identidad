@@ -13,6 +13,9 @@ import type {
   ReentrenamientoConfigSchema,
   HealthStatusSchema,
   LoginOutSchema,
+  AuditoriaEntryInSchema,
+  AuditoriaEntryOutSchema,
+  AuditoriaListOutSchema,
 } from './schemas'
 
 export type Nivel = 'bajo' | 'medio' | 'alto' | 'critico' | null
@@ -31,3 +34,6 @@ export type AccionesConfig = z.infer<typeof AccionesConfigSchema>
 export type ReentrenamientoConfig = z.infer<typeof ReentrenamientoConfigSchema>
 export type HealthStatus = z.infer<typeof HealthStatusSchema>
 export type LoginOut = z.infer<typeof LoginOutSchema>
+export type AuditoriaEntryIn = z.infer<typeof AuditoriaEntryInSchema>
+export type AuditoriaEntryOut = z.infer<typeof AuditoriaEntryOutSchema>
+export type AuditoriaListOut = z.infer<typeof AuditoriaListOutSchema>

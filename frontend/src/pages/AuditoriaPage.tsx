@@ -1,5 +1,10 @@
-import { useState } from 'react'
-import { getAuditLog, type AuditEntry } from '../lib/auditLog'
+import { useQuery } from '@tanstack/react-query'
+import { getAuditoria } from '../api/auditoria'
+import type { AuditoriaEntryOut } from '../types'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
+
+type AuditEntry = AuditoriaEntryOut
 
 const FORM_LABEL: Record<AuditEntry['form'], string> = {
   umbrales: 'Umbrales',
@@ -48,24 +53,35 @@ function EntryRow({ entry }: { entry: AuditEntry }) {
 }
 
 function AuditoriaPage() {
-  // Lectura única del registro local al montar; no hay polling porque no hay
-  // backend que consultar (ver comentario en lib/auditLog.ts).
-  const [entries] = useState(getAuditLog)
+  const { data, isPending, isError, error, refetch } = useQuery({
+    queryKey: ['auditoria'],
+    queryFn: getAuditoria,
+  })
+
+  if (isPending) return <LoadingState label="Cargando historial de auditoría..." />
+  if (isError) return <ErrorState message={(error as Error).message} onRetry={refetch} />
+  if (!data.postgres_ok) {
+    return (
+      <ErrorState
+        message="Postgres no disponible: no se pudo consultar el historial de auditoría."
+        onRetry={refetch}
+      />
+    )
+  }
 
   return (
     <div>
       <h1 className="mb-1 text-lg font-semibold text-text">Auditoría de configuración</h1>
       <p className="mb-4 text-xs text-text-muted">
-        Registro local de esta pestaña (sessionStorage): no persiste entre navegadores ni
-        dispositivos, y se pierde al cerrarla. La versión real necesita un endpoint en la API
-        (p. ej. <code>POST /config/auditoria</code>) para persistir esto en Postgres.
+        Historial de cambios de umbrales, acciones y periodicidad de reentrenamiento,
+        persistido en Postgres vía <code>POST /config/auditoria</code>.
       </p>
 
-      {entries.length === 0 ? (
-        <p className="text-sm text-text-muted">Sin cambios registrados en esta sesión.</p>
+      {data.items.length === 0 ? (
+        <p className="text-sm text-text-muted">Sin cambios registrados.</p>
       ) : (
         <div className="space-y-3">
-          {entries.map((entry, i) => (
+          {data.items.map((entry, i) => (
             <EntryRow key={`${entry.timestamp}-${i}`} entry={entry} />
           ))}
         </div>

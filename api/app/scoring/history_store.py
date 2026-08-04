@@ -5,6 +5,7 @@ verdad operacional. Cualquier falla acá se loguea y se traga: Postgres
 caído/pausado nunca debe tumbar `POST /eventos`."""
 from __future__ import annotations
 
+import json
 import logging
 import os
 
@@ -124,3 +125,55 @@ def get_historial(
     except Exception:
         logger.exception("No se pudo leer historial_scores uid=%r", uid)
         return []
+
+
+def write_audit_entry(
+    form: str,
+    actor: str | None,
+    before: dict | None,
+    after: dict,
+) -> None:
+    """RF-17: registra un cambio de politica exitoso (umbrales/acciones/
+    reentrenamiento). Mismo criterio que `write_closed_day`: Postgres caido no
+    debe tumbar el endpoint que llama a esto (que ya se llama despues de que el
+    PUT de config original tuvo exito)."""
+    try:
+        engine = get_engine()
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO historial_politicas (form, actor, before_json, after_json)
+                    VALUES (:form, :actor, :before_json, :after_json)
+                    """
+                ),
+                {
+                    "form": form,
+                    "actor": actor,
+                    "before_json": json.dumps(before) if before is not None else None,
+                    "after_json": json.dumps(after),
+                },
+            )
+    except Exception:
+        logger.exception("No se pudo persistir historial_politicas form=%r", form)
+
+
+def list_audit_entries(limit: int = 50) -> list[dict]:
+    """Historial de cambios de politica, mas reciente primero. A diferencia de
+    `write_audit_entry`, NO traga el error: la ruta necesita distinguir "sin
+    historial" de "Postgres caido" (mismo criterio que `list_historial_uids`)."""
+    query = text(
+        """
+        SELECT form, actor, before_json, after_json, created_at
+        FROM historial_politicas
+        ORDER BY created_at DESC
+        LIMIT :limit
+        """
+    )
+    try:
+        engine = get_engine()
+        with engine.connect() as conn:
+            return [dict(row) for row in conn.execute(query, {"limit": limit}).mappings().all()]
+    except Exception:
+        logger.exception("No se pudo listar historial_politicas")
+        raise

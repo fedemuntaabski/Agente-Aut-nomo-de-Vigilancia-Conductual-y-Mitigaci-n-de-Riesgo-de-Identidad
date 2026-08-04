@@ -112,6 +112,7 @@ def main(argv: list[str] | None = None) -> int:
 
     guion = construir_guion(args.ciclos_exfil, args.ciclos_vpn)
     pais = args.pais
+    local = True
     hitos: dict[str, int] = {}
     n = 0
 
@@ -131,6 +132,7 @@ def main(argv: list[str] | None = None) -> int:
         for fase, tipo in guion:
             if tipo == "__vpn__":
                 pais = args.pais_vpn
+                local = False
                 print(f"     >> se activa el pais simulado ({pais})")
                 continue
             n += 1
@@ -138,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
                 "id": 900_000 + n,
                 "time": (base + timedelta(seconds=45 * n)).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "uid": UID_ENSAYO, "uidType": "name", "type": tipo, "params": {},
-                "location": {"countryCode": pais}, "role": None, "isLocalIP": True,
+                "location": {"countryCode": pais}, "role": None, "isLocalIP": local,
             }
             resp = client.post("/eventos", json=evento)
             resp.raise_for_status()

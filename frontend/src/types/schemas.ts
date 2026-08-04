@@ -128,6 +128,28 @@ export const HealthStatusSchema = z.object({
   detalle: z.record(z.string(), z.boolean()),
 })
 
+export const AuditFormSchema = z.enum(['umbrales', 'acciones', 'reentrenamiento'])
+
+export const AuditoriaEntryInSchema = z.object({
+  form: AuditFormSchema,
+  before: z.record(z.string(), z.unknown()).nullable().optional(),
+  after: z.record(z.string(), z.unknown()),
+  actor: z.string().nullable().optional(),
+})
+
+export const AuditoriaEntryOutSchema = z.object({
+  form: AuditFormSchema,
+  actor: z.string().nullable(),
+  before: z.record(z.string(), z.unknown()).nullable(),
+  after: z.record(z.string(), z.unknown()),
+  timestamp: z.string(),
+})
+
+export const AuditoriaListOutSchema = z.object({
+  items: z.array(AuditoriaEntryOutSchema),
+  postgres_ok: z.boolean(),
+})
+
 export const LoginOutSchema = z.object({
   role: z.enum(['admin', 'operador']),
   api_key: z.string().nullable(),

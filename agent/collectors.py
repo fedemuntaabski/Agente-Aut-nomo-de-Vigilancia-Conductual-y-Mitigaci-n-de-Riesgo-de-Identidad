@@ -36,9 +36,11 @@ de filtro, fuera del alcance de esta PoC.
 from __future__ import annotations
 
 import getpass
+import ipaddress
 import itertools
 import logging
 import os
+import socket
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -358,10 +360,12 @@ class EventFactory:
     """
 
     def __init__(self, uid: str, country_provider: Callable[[], str],
-                 time_provider: Callable[[], datetime] | None = None) -> None:
+                 time_provider: Callable[[], datetime] | None = None,
+                 is_local_ip_provider: Callable[[], bool] | None = None) -> None:
         self._uid = uid
         self._country_provider = country_provider
         self._time_provider = time_provider or _reloj_real
+        self._is_local_ip_provider = is_local_ip_provider or detect_real_is_local_ip
         self._ids = itertools.count(int(time.time()))
 
     def build(self, signal: Signal) -> dict:
@@ -374,7 +378,7 @@ class EventFactory:
             "params": signal.params,
             "location": {"countryCode": self._country_provider()},
             "role": None,
-            "isLocalIP": True,
+            "isLocalIP": self._is_local_ip_provider(),
         }
 
 
@@ -446,5 +450,76 @@ def country_provider(configured: str, override_file: Path) -> Callable[[], str]:
                 logger.info("Pais declarado de vuelta en el configurado (%s)", configured)
             ultimo = pais
         return pais
+
+    return resolver
+
+
+RANGOS_RED_PRIVADA = (
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+)
+
+
+def detect_real_is_local_ip() -> bool:
+    """IP local real vs. red corporativa: no existe en el proyecto un rango de
+    red corporativa configurado, así que se usa RFC1918 (10/8, 172.16/12,
+    192.168/16) como criterio de "red local". Fail-open (True) si no se puede
+    enumerar ninguna interfaz: mismo criterio que el resto del agente."""
+    try:
+        interfaces = psutil.net_if_addrs()
+    except OSError:
+        return True
+    for direcciones in interfaces.values():
+        for direccion in direcciones:
+            if direccion.family != socket.AF_INET:
+                continue
+            try:
+                ip = ipaddress.ip_address(direccion.address)
+            except ValueError:
+                continue
+            if ip.is_loopback:
+                continue
+            if any(ip in rango for rango in RANGOS_RED_PRIVADA):
+                return True
+    return False
+
+
+def resolve_is_local_ip(override_file: Path) -> bool:
+    """isLocalIP declarado por el agente. Contraparte booleana de
+    `resolve_country`: el archivo de override permite simular estar fuera de la
+    red corporativa durante la demo; sin override, se calcula de verdad
+    (`detect_real_is_local_ip`)."""
+    try:
+        override = override_file.read_text(encoding="utf-8").strip().lower()
+    except FileNotFoundError:
+        return detect_real_is_local_ip()
+    except OSError as exc:
+        logger.error("No se pudo leer %s: %s", override_file, exc)
+        return detect_real_is_local_ip()
+    if override in ("false", "0", "no"):
+        return False
+    if override in ("true", "1", "si", "yes"):
+        return True
+    return detect_real_is_local_ip()
+
+
+def is_local_ip_provider(override_file: Path) -> Callable[[], bool]:
+    """isLocalIP con el que se declara cada evento. Misma lógica de aviso de
+    cambio que `country_provider`: sin esto, el agente seguiría declarando un
+    valor simulado sin dejar rastro en el log."""
+    ultimo: bool | None = None
+
+    def resolver() -> bool:
+        nonlocal ultimo
+        valor = resolve_is_local_ip(override_file)
+        if valor != ultimo:
+            if valor is False:
+                logger.warning("isLocalIP SIMULADO en False por %s: los eventos se declaran "
+                               "fuera de la red corporativa", override_file)
+            elif ultimo is not None:
+                logger.info("isLocalIP de vuelta al valor real calculado (True)")
+            ultimo = valor
+        return valor
 
     return resolver
