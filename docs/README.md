@@ -14,8 +14,11 @@ hay que leer para entender un subsistema actual. Cada subsistema tiene su propia
 | Documento | Subsistema |
 |---|---|
 | [agente/arquitectura_agent.md](agente/arquitectura_agent.md) | `agent/` — PEP, colectores, enforcement |
+| [agente/review_funcionamiento_agente.md](agente/review_funcionamiento_agente.md) | Auditoría independiente línea-por-línea de `agent/*.py`, mismo nivel de vigencia que la de arriba |
 | [api/arquitectura_api.md](api/arquitectura_api.md) | `api/` — PDP, scoring híbrido, endpoints, Redis/Postgres |
+| [api/review_funcionamiento_api.md](api/review_funcionamiento_api.md) | Auditoría independiente de `api/`, mismo nivel de vigencia que la de arriba |
 | [frontend/arquitectura_frontend.md](frontend/arquitectura_frontend.md) | `frontend/` — dashboard, config editor |
+| [frontend/review_funcionamiento_frontend.md](frontend/review_funcionamiento_frontend.md) | Auditoría independiente de `frontend/`, mismo nivel de vigencia que la de arriba |
 | [scripts/arquitectura_scripts.md](scripts/arquitectura_scripts.md) | `scripts/` — pipeline offline, demo, regresión |
 | [data/arquitectura_data.md](data/arquitectura_data.md) | `data/` — datasets crudos/derivados |
 | [models/arquitectura_models.md](models/arquitectura_models.md) | `models/` + `scripts/models/` — artefactos de modelo |
@@ -53,6 +56,9 @@ entre sí. Por separado, otros tres forman una secuencia sobre login/gate en `/u
 | [general/housekeeping_y_frontend_20260803.md](general/housekeeping_y_frontend_20260803.md) | **3/4.** Sube el default de `max_events_per_minute` (40→180) a partir de 2/4, limpia `api/.env` duplicado, ensayo rápido de frontend contra corrida real |
 | [general/rf11_accionid_alertas_20260803.md](general/rf11_accionid_alertas_20260803.md) | **4/4.** Fix de `accion_id` null en `GET /usuarios/{uid}/score` (nunca se persistía en Redis) y ajuste de alcance de `/alertas` |
 | [general/auditoria_requerimientos_20260803.md](general/auditoria_requerimientos_20260803.md) | Auditoría de cobertura de todos los RF/RNF del PFI contra código real de las tres capas, excluidos los de seguridad/login a pedido explícito |
+| [general/fix_isLocalIP_y_versionado_politicas_20260803.md](general/fix_isLocalIP_y_versionado_politicas_20260803.md) | Fix de RF-01 (`isLocalIP` hardcodeado → detección real + override de demo) y RF-17 (versionado de políticas, código completo pero verificación e2e bloqueada por `SUPABASE_DB_URL`) — actualiza el veredicto de ambos en `auditoria_requerimientos_20260803.md` |
+| [general/auditoria_env_20260803.md](general/auditoria_env_20260803.md) | Inventario completo de todos los `.env`/`.env.example` del repo: trackeo, gitignore, secretos reales vs. placeholders, sin duplicados pendientes |
+| [general/hallazgos_hardcodeo_20260803.md](general/hallazgos_hardcodeo_20260803.md) | Barrido rápido, no exhaustivo, de valores hardcodeados sospechosos en `agent/`, `api/app/scoring/`, `frontend/src/` — insumo sin corregir, para que el autor decida qué vale la pena tocar |
 | [api/salud_diagnostico_20260803.md](api/salud_diagnostico_20260803.md) | Diagnóstico y fix de `GET /health`: Postgres no se chequeaba, artefactos ML se chequeaban solo en memoria y no contra el filesystem |
 | [api/xai_y_reentrenamiento.md](api/xai_y_reentrenamiento.md) | Explicabilidad (top-3 features por z-score) y periodicidad de reentrenamiento hot-configurable (sin scheduler real) — vigente, describe una feature que sigue como está |
 | [frontend/frontend_key_auditoria_alertas.md](frontend/frontend_key_auditoria_alertas.md) | Frontend: sacar la API key del bundle de Vite, auditoría client-side de config, vista de alertas |

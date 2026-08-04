@@ -234,18 +234,22 @@ nunca se lee directamente en `ThresholdsConfigPage.tsx`**, solo el resultado de 
 
 ```
 AuditoriaPage monta
-  → useState(getAuditLog)  — lectura ÚNICA de sessionStorage al montar,
-    SIN polling (AuditoriaPage.tsx:53, comentario explícito líneas 51-52:
-    "no hay backend que consultar")
-  → fieldDiff(before, after) por entrada: diff campo a campo por JSON.stringify
-    (AuditoriaPage.tsx:10-22)
-  → cada entrada de umbrales/acciones/reentrenamiento guardada por
-    recordAuditEntry() en los onSuccess de §4.5 se lista como tarjeta
+  → recordAuditEntry() (auditLog.ts:30) llama POST /config/auditoria
+    (api/auditoria.ts, postAuditoria) en el onSuccess de los 3 hooks de config
+    (umbrales/acciones/reentrenamiento de §4.5), con before/after ya disponibles
+    por React Query
+  → lectura vía GET /config/auditoria
+  → cada entrada se lista como tarjeta
 ```
-No existe ningún endpoint `POST /config/auditoria` en `api/app/scoring/routes.py` (grep
-confirma cero rutas con "auditoria" en el árbol de `api/`) — el comentario de
-`auditLog.ts:32-39` lo documenta como pendiente de implementación real. Si se recarga la
-página o se cierra la pestaña, el registro se pierde (`sessionStorage`, no `localStorage`).
+El endpoint `POST/GET /config/auditoria` ya existe en `api/app/scoring/routes.py`
+(implementado en `docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`, Parte
+2) — el frontend dejó de usar `sessionStorage` y persiste vía la API. Es best-effort: si
+la API no responde, no bloquea ni revierte el cambio de config ya aplicado
+(`auditLog.ts:36-38`, `.catch` que solo loguea). **Caveat real, no simulado**: la
+verificación end-to-end contra Postgres real quedó bloqueada por `SUPABASE_DB_URL` sin
+completar en `.env` — la API degrada de forma controlada (`GET /config/auditoria` → 200
+`{"items":[],"postgres_ok":false}`), pero el round-trip real de escritura/lectura no fue
+confirmado (ver auditoría de requerimientos, RF-17).
 
 ### 4.7 Estado del sistema (`/salud`)
 
@@ -619,3 +623,11 @@ adición de esta auditoría es la consecuencia concreta no mencionada ahí: que
   26 del doc anterior sobre `icons.svg` muerto no fue reverificada acá.
 - El contenido de `frontend/.env` local (gitignored) no se leyó — no es necesario para esta
   auditoría y podría contener una key real de desarrollo.
+
+## Changelog
+
+**2026-08-03** — Corregida la sección de `AuditoriaPage`: ya no describe el registro de
+auditoría como `sessionStorage`-only "pendiente de implementación real" (desactualizado
+tras `docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`, Parte 2). Ahora
+persiste vía `POST/GET /config/auditoria`, con el caveat real de que la verificación
+end-to-end contra Postgres sigue bloqueada por `SUPABASE_DB_URL`.
