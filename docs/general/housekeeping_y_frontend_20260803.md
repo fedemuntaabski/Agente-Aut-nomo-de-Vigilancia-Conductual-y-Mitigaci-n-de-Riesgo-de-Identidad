@@ -12,7 +12,7 @@ Sin enforcement real hoy.
 
 **Parte 1 — default `max_events_per_minute`**: hecho. 40 → 180 en
 `agent/config.py` (`DEFAULT_MAX_EVENTS_PER_MINUTE`), con comentario referenciando
-`docs/ensayo_ratelimit_20260803.md`. Flag `--max-events-per-minute` sigue
+`docs/general/ensayo_ratelimit_20260803.md`. Flag `--max-events-per-minute` sigue
 overrideando. Sintaxis verificada. Confirmado en Parte 3: con el nuevo default y
 **sin** pasar el flag, `demo_exfil.py --ciclos 14` no disparó ni un `Tope de...`
 (0 ocurrencias) — el objetivo de la Parte 1 quedó validado end-to-end, no solo en
@@ -66,7 +66,7 @@ depende de este valor para otra cosa que el tope global). Se aplicó 180 según 
 indicado.
 
 Comentario agregado en `agent/config.py` arriba de la constante, con referencia a
-`docs/ensayo_ratelimit_20260803.md`.
+`docs/general/ensayo_ratelimit_20260803.md`.
 
 Verificación de sintaxis: `python -c "import ast; ast.parse(...)"` sobre
 `agent/config.py` y `agent/main.py` → OK.

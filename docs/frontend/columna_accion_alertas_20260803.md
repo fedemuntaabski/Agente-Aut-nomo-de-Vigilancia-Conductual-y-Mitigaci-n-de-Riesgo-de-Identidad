@@ -177,7 +177,7 @@ No hay herramienta de navegador en este entorno de ejecución — la
 confirmación visual de la columna "Acción" en `/alertas` y en `/` (Usuarios)
 queda pendiente. Con `npm run dev` corriendo, HMR de Vite debería reflejar el
 cambio sin reiniciar el dev server; si no, alcanza con recargar (F5). Mismo
-criterio que en `docs/auth_alertas_401_20260803.md`.
+criterio que en `docs/frontend/auth_alertas_401_20260803.md`.
 
 ## Housekeeping de la sesión
 

@@ -1,7 +1,7 @@
 # RF-11, `accion_id` null y alcance de `/alertas` — 2026-08-03
 
-Continuación de sesiones previas (`docs/ensayo_e2e_20260803.md`,
-`docs/ensayo_ratelimit_20260803.md`, `docs/housekeeping_y_frontend_20260803.md`).
+Continuación de sesiones previas (`docs/general/ensayo_e2e_20260803.md`,
+`docs/general/ensayo_ratelimit_20260803.md`, `docs/general/housekeeping_y_frontend_20260803.md`).
 Tres tareas puntuales, independientes entre sí. **Regla fija de toda la sesión**:
 todo `agent.main` corrió con `--dry-run-enforcement`; no se ejecutó
 `terminar_procesos` ni `terminar_y_denegar` reales en ningún momento. No se tocó
