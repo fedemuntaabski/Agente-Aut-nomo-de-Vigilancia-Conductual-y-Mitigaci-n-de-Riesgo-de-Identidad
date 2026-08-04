@@ -110,3 +110,52 @@ Todos los valores trazan a un único notebook, `scripts/Fase6_score_hibrido.ipyn
 - No se corrió el pipeline completo (agente → API → Redis) durante esta auditoría; las conclusiones sobre coherencia de contrato de evento (sección 2) se basan en lectura estática de diffs de git, no en una corrida real.
 - Freshness de artefactos se estableció solo por mtime de filesystem — ninguno está versionado en git, así que no hay forma de auditar su historial de cambios más allá de re-ejecutar los notebooks.
 - Dos hallazgos quedan marcados como "a verificar con el autor", no como bugs confirmados: `lstm_threshold.pkl` sin consumidor aparente, y si el leakage de fiteo de scalers (anterior al split train/test) tuvo impacto medible en las métricas de Fase4/Fase5.
+
+## Resolución de hallazgos (serie 2 → cierre, 2026-08-04)
+
+Cierre de los 3 hallazgos puntuales de esta auditoría más un sweep informativo best-effort. No se tocó la matemática de scoring (`isoforest_service.py`, `lstm_service.py`, `_score_common.py`) salvo lo que este cierre pedía explícitamente (punto 3).
+
+### 1. Overclaim de CLAUDE.md corregido
+
+`CLAUDE.md:66` decía sin matices que `w_iso`, `vida_media_dias`, umbrales y `regla_piso` "fueron calibrados como punto de partida sobre el dataset disponible". Reescrito para distinguir: `vida_media_dias` sí parte de un estadístico real (mediana de gap = 3.0 días, población completa), con la limitación ya documentada arriba (selección final entre candidatos fue eyeballing sobre 2 usuarios); `w_iso`, el nivel de `regla_piso` y los umbrales 40/70/90 quedan explícitamente marcados como puntos de partida razonados pero sin calibración empírica, con su calibración completa como trabajo pendiente para la entrega final.
+
+### 2. `config_score_hibrido.json` versionado
+
+Se agregó una excepción puntual en `.gitignore` (`!models/score_hibrido/config_score_hibrido.json`, inmediatamente después de la regla `models/**/*.json`) sin tocar el resto de la regla — los `.pkl` de train reference en la misma carpeta siguen ignorados. Commit inicial: `b49a752` ("docs: versionar config_score_hibrido.json para auditar cambios futuros"). De acá en adelante, cualquier cambio a estos valores queda en el historial de git — cierra la brecha que señalaba la sección 3 sobre "no existe mecanismo que haga cumplible la evidencia documentada".
+
+### 3. `lstm_threshold.pkl` — resuelto, no es bug
+
+Confirmado con investigación adicional (lectura de `Fase6_score_hibrido.ipynb`, no solo grep):
+
+- El archivo (`scripts/models/lstm_threshold.pkl`) contiene `0.10305459609626354` — un umbral de **error de reconstrucción crudo** (p95 del train, calculado en `Fase5_autoencoders.ipynb`), en escala completamente distinta a `LSTM_USER_PERCENTIL_PISO = 95.0` (percentil 0-100). No son el mismo número ni intercambiables — descarta la hipótesis de redundancia.
+- `Fase6_score_hibrido.ipynb` (celda de nota de diseño, justo antes de fijar `LSTM_USER_PERCENTIL_PISO`) documenta explícitamente por qué se descartó: comparar la media cruda de error por usuario contra ese umbral de secuencia individual es estadísticamente inválido (la media no es robusta a outliers; unas pocas secuencias con error extremo arrastran la media de más de la mitad de los usuarios por encima del umbral). Es un **pivote de diseño documentado**, no un cable suelto de un refactor incompleto.
+- Único consumidor real: `api/app/scoring/routes.py:261`, el chequeo de presencia de artefactos en `/health` (mismo patrón que el resto de artefactos en ese endpoint).
+
+Acción tomada: se mantiene la carga en `api/app/scoring/artifacts.py:81-82` (la sigue usando `/health`), pero se agregó un comentario explicando por qué no participa del scoring y remitiendo a la nota de diseño de Fase6, para que un lector futuro no lo confunda con un wiring bug.
+
+### 4. Sweep w_iso + umbrales — hecho, informativo, no aplicado
+
+**Limitación de entorno**: no se pudo ejecutar el notebook completo en esta sesión — `tensorflow` (necesario para las celdas LSTM previas) rompe por incompatibilidad con NumPy 2.x (`AttributeError: np.complex_ was removed in the NumPy 2.0 release`) en el único entorno Python disponible con el resto del stack instalado. Las dos celdas nuevas quedaron insertadas en `Fase6_score_hibrido.ipynb` (después de "Decisión: promedio ponderado 0.5/0.5" y después del histograma pre/post-decaimiento) listas para correr cuando haya un entorno con TF compatible, pero **no ejecutadas in situ** en el notebook.
+
+Para no dejar el punto sin evidencia, los mismos cálculos se reprodujeron con un script standalone sin TensorFlow, reutilizando los artefactos intermedios ya persistidos por la corrida previa del notebook (`isoforest_risk_full.parquet`, `lstm_risk_full.parquet`, `lstm_split_users.pkl` — ninguno requiere reevaluar el autoencoder, el error de reconstrucción ya estaba guardado). Sanity check: la media recomputada para `w_iso=0.5` (42.3272) coincide con la que imprimió el propio notebook en su corrida original (42.3316, diff < 0.01) — misma fórmula, mismos datos.
+
+**Sweep w_iso** (candidatos `[0.3, 0.4, 0.5, 0.6, 0.7]`, 234 usuarios de cobertura completa, pre-decaimiento):
+
+| w_iso | media | p95 | % > 90 | gap anómalos-normales |
+|---|---|---|---|---|
+| 0.3 | 39.33 | 72.09 | 0.30% | 17.85 |
+| 0.4 | 40.83 | 72.08 | 0.28% | 21.13 |
+| **0.5 (vigente)** | 42.33 | 71.77 | 0.28% | 24.41 |
+| 0.6 | 43.83 | 72.88 | 0.37% | 27.69 |
+| 0.7 | 45.32 | 76.01 | 0.43% | 30.97 |
+
+Lectura: la separación anómalos/normales crece monótonamente con `w_iso` en este rango — pero `es_anomalo` se define como `is_anomaly (IsoForest) OR is_anomaly_lstm_user`, así que IsoForest contribuye a definir el propio grupo "anómalo" contra el que se mide la separación; el resultado favorece mecánicamente pesos altos de IsoForest y no es evidencia independiente de que `w_iso` más alto sea "mejor". Dentro de `[0.3, 0.7]`, `p95` y `%>90` se mantienen relativamente planos hasta 0.6 (recién en 0.7 hay un salto de `p95` a 76); `w_iso=0.5` no muestra ningún comportamiento patológico frente a los vecinos. **No se sugiere cambio** — el sweep no encontró evidencia de que otro valor sea claramente superior con esta métrica; para una comparación no circular haría falta una métrica de separación externa a los propios flags de anomalía (fuera de alcance de este cierre).
+
+**Overlay umbrales 40/70/90** (908 usuarios, post-decaimiento, `risk_score_hibrido` real vía `score_hibrido_final.parquet`):
+
+- media=42.62, std=14.57, p50=41.57, p90=61.47, **p95=70.00**, p99=82.83
+- % filas con score < 40: 45.1% · % < 70: 95.0% · % < 90: 99.5%
+
+Lectura: pese a haberse elegido a mano, los cortes vigentes caen cerca de percentiles razonables de la distribución real: 40 queda apenas debajo de la mediana (p50=41.57) → "bajo" ≈ 45% inferior; 70 coincide casi exacto con p95 → "alto"+"crítico" ≈ top 5%; 90 deja "crítico" en ≈0.5% de las filas, coherente con reservarlo para casos extremos. **No se sugiere cambio** — el resultado no muestra descalibración evidente (ej. un umbral que capture 0% o 40% de las filas), aunque esto no reemplaza un criterio estadístico explícito (percentiles objetivo, curva ROC contra un ground truth) que sigue sin existir.
+
+Ambos resultados quedan solo como hallazgo — **no se tocó** `W_ISO`, `VIDA_MEDIA_DIAS`, `DEFAULT_THRESHOLDS` ni se regeneró `config_score_hibrido.json`, para no alterar la reproducibilidad ya validada de la demo (`scripts/ensayo_demo_pep.py`, `scripts/demo_exfil.py`).
