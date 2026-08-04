@@ -47,3 +47,9 @@ Documentado en `docs/general/ensayo_e2e_20260803.md` (hallazgo original) y resue
 ## 4. Conclusión
 
 No hay duplicados ni archivos que se pisen entre sí actualmente. Los dos `.gitignore` (raíz y `frontend/`) cubren correctamente los `.env` reales vía el patrón bare `.env` (matchea en cualquier subdirectorio, no solo en la raíz del patrón). No se encontró ningún caso 100% análogo al de `api/.env` que amerite renombrar/borrar — no se tocó ningún archivo en esta auditoría.
+
+## 5. Corrección — 2026-08-04
+
+El punto 1 de este documento (línea 25) es incompleto: `.env` (raíz) tenía la clave `SUPABASE_DB_URL` definida **dos veces** — el valor real citado arriba en la línea 5 del archivo, y un placeholder (`db.PROJECT_REF.supabase.co`) sin completar más abajo, en la línea 18, dentro de un bloque separado sobre "Supabase Direct Connect". Esta auditoría solo inspeccionó/citó la primera aparición y concluyó "sin duplicados pendientes" (§4) — no es cierto, el `grep`/lectura de esta sesión no capturó la segunda definición de la misma clave.
+
+Impacto real: `python-dotenv` resuelve claves repetidas con "última gana", así que el código (`history_store.py`) siempre leía el placeholder de la línea 18, nunca el valor real de la línea 5 — esto es lo que generó la contradicción con `docs/general/auditoria_requerimientos_20260803.md` (que sí detectó el placeholder en producción/runtime, vía `psycopg2.OperationalError`, pero lo atribuyó a "SUPABASE_DB_URL sin completar" sin encontrar la causa exacta). Corregido en esta fecha: se comentó la línea 18 duplicada, `.env` ahora tiene un único `SUPABASE_DB_URL`. Detalle completo, incluida la verificación de conexión real posterior, en `docs/api/dependencias_upstash_supabase.md` y `docs/general/cierre_sesion_docs_20260804.md`.
