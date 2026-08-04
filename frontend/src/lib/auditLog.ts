@@ -1,20 +1,11 @@
 import { getDashboardKey } from './dashboardAuth'
-
-const STORAGE_KEY = 'ueba-audit-log'
+import { postAuditoria } from '../api/auditoria'
 
 export type AuditForm = 'umbrales' | 'acciones' | 'reentrenamiento'
 
-export type AuditEntry = {
-  timestamp: string
-  form: AuditForm
-  before: unknown
-  after: unknown
-  actor: string
-}
-
 // Hash no-criptográfico (FNV-1a) solo para no guardar la key completa en claro
 // junto al log. No es un requisito de seguridad, es para no repetir el secreto
-// en un storage pensado para debug/demo.
+// en un registro pensado para debug/demo.
 function shortHash(value: string): string {
   let hash = 0x811c9dc5
   for (let i = 0; i < value.length; i++) {
@@ -30,33 +21,19 @@ function actorId(): string {
 }
 
 /**
- * Registro de auditoría client-side: no hay endpoint de auditoría en la API
- * todavía (ver docs/xai_y_reentrenamiento.md para el patrón equivalente en
- * reentrenamiento). Vive en sessionStorage, no persiste entre navegadores ni
- * dispositivos. Este es el único punto que escribe el registro: el día que
- * exista `POST /config/auditoria`, reemplazar el cuerpo de esta función por la
- * llamada HTTP en vez de tocar los 3 hooks que la invocan.
+ * Registro de auditoría (RF-17): persiste vía POST /config/auditoria. Se
+ * llama en el onSuccess de los 3 hooks de config (umbrales/acciones/
+ * reentrenamiento) ya con before/after disponibles por React Query. Best-effort:
+ * si la API no responde, no bloquea ni revierte el cambio de config que ya se
+ * aplicó con éxito.
  */
-function persistEntry(entry: AuditEntry): void {
-  const current = getAuditLog()
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify([entry, ...current]))
-}
-
 export function recordAuditEntry(form: AuditForm, before: unknown, after: unknown): void {
-  persistEntry({
-    timestamp: new Date().toISOString(),
+  postAuditoria({
     form,
-    before,
-    after,
+    before: before as Record<string, unknown> | null | undefined,
+    after: after as Record<string, unknown>,
     actor: actorId(),
+  }).catch((err) => {
+    console.error('No se pudo persistir la entrada de auditoria', err)
   })
-}
-
-export function getAuditLog(): AuditEntry[] {
-  try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as AuditEntry[]) : []
-  } catch {
-    return []
-  }
 }

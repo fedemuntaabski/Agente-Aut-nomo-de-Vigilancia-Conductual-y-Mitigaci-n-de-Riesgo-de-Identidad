@@ -163,9 +163,9 @@ def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
 
     nivel = verdict.get("nivel_sugerido")
     accion_id = verdict.get("accion_id")
-    logger.info("%s -> score=%s nivel=%s cobertura=%s accion_id=%s",
+    logger.info("%s -> score=%s nivel=%s cobertura=%s accion_id=%s isLocalIP=%s",
                 signal.event_type, verdict.get("risk_score_hibrido"), nivel,
-                verdict.get("cobertura"), accion_id)
+                verdict.get("cobertura"), accion_id, event.get("isLocalIP"))
 
     if nivel is None and accion_id is None:
         return
@@ -188,7 +188,8 @@ def run(cfg: AgentConfig) -> int:
     debouncer = Debouncer(cfg.debounce_sec, cfg.max_events_per_minute)
     factory = EventFactory(cfg.uid,
                            collectors.country_provider(cfg.country, cfg.country_override_file),
-                           collectors.time_provider(cfg.hora_simulada))
+                           collectors.time_provider(cfg.hora_simulada),
+                           collectors.is_local_ip_provider(cfg.is_local_ip_override_file))
     enforcer = build_enforcer(cfg)
 
     logger.info("Agente PEP activo. uid=%s api=%s vigilando=%s dry_run=%s",
@@ -234,6 +235,8 @@ def main(argv: list[str] | None = None) -> int:
         actions = build_enforcer(cfg).revert()
         cfg.country_override_file.unlink(missing_ok=True)
         actions.append(f"pais simulado limpiado ({cfg.country_override_file.name})")
+        cfg.is_local_ip_override_file.unlink(missing_ok=True)
+        actions.append(f"isLocalIP simulado limpiado ({cfg.is_local_ip_override_file.name})")
         for action in actions:
             logger.info("%s", action)
         return 0

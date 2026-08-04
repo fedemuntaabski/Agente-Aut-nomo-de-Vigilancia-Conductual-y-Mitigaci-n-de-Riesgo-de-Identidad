@@ -36,6 +36,11 @@ DEFAULT_APP_MARKERS = (
 # resolveria el pais desde su IP publica.
 COUNTRY_OVERRIDE_FILE = DEMO_ROOT / "country_override.txt"
 
+# Analogo al override de pais: permite simular estar fuera de la red
+# corporativa durante la demo. Sin override, isLocalIP se calcula de verdad
+# (ver detect_real_is_local_ip en collectors.py).
+ISLOCALIP_OVERRIDE_FILE = DEMO_ROOT / "islocalip_override.txt"
+
 # Debe ser menor que la pausa entre operaciones de scripts/demo_exfil.py: el
 # sondeo no ve una operación que ocurra y se deshaga dentro del mismo ciclo.
 DEFAULT_POLL_INTERVAL_SEC = 1.0
@@ -82,6 +87,7 @@ class AgentConfig:
     process_markers: tuple[str, ...] = DEFAULT_PROCESS_MARKERS
     app_markers: tuple[str, ...] = DEFAULT_APP_MARKERS
     country_override_file: Path = COUNTRY_OVERRIDE_FILE
+    is_local_ip_override_file: Path = ISLOCALIP_OVERRIDE_FILE
 
     poll_interval_sec: float = DEFAULT_POLL_INTERVAL_SEC
     debounce_sec: float = DEFAULT_DEBOUNCE_SEC

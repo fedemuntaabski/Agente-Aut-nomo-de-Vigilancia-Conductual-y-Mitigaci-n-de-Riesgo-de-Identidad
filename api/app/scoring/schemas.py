@@ -103,6 +103,30 @@ class ReentrenamientoConfig(BaseModel):
     )
 
 
+class AuditoriaEntryIn(BaseModel):
+    """RF-17: el frontend llama esto en el onSuccess de un PUT /config/*
+    exitoso, con los mismos before/after que ya tiene disponibles via React
+    Query. `actor` es una etiqueta no verificada: la API no tiene identidad
+    real de usuario (solo X-API-Key de dos niveles)."""
+    form: str  # 'umbrales' | 'acciones' | 'reentrenamiento'
+    before: dict | None = None
+    after: dict
+    actor: str | None = None
+
+
+class AuditoriaEntryOut(BaseModel):
+    form: str
+    actor: str | None
+    before: dict | None
+    after: dict
+    timestamp: str
+
+
+class AuditoriaListOut(BaseModel):
+    items: list[AuditoriaEntryOut]
+    postgres_ok: bool
+
+
 class HealthStatus(BaseModel):
     status: str
     artefactos_cargados: bool

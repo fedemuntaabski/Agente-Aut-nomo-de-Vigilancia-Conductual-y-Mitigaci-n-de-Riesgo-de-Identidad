@@ -19,12 +19,21 @@ from app.scoring.config_store import (
 )
 from app.scoring.coverage import COBERTURA_SIN_SCORE
 from app.scoring.explainability import explicar_features
-from app.scoring.history_store import get_historial, list_historial_uids, postgres_configurado
+from app.scoring.history_store import (
+    get_historial,
+    list_audit_entries,
+    list_historial_uids,
+    postgres_configurado,
+    write_audit_entry,
+)
 from app.scoring.hybrid_service import process_event
 from app.scoring.isoforest_service import feature_dict_desde
 from app.scoring.redis_state import fake_redis_activo, get_redis_client, list_uids, load_state, reset_state, update_state
 from app.scoring.schemas import (
     AccionesConfig,
+    AuditoriaEntryIn,
+    AuditoriaEntryOut,
+    AuditoriaListOut,
     ConfirmarAccionIn,
     ConfirmarAccionOut,
     EventoIn,
@@ -206,6 +215,36 @@ def put_config_reentrenamiento(config: ReentrenamientoConfig) -> Reentrenamiento
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return ReentrenamientoConfig(periodo_dias=config.periodo_dias)
+
+
+@router.post("/config/auditoria", response_model=AuditoriaEntryIn, dependencies=[Depends(require_admin_key)])
+def post_config_auditoria(entrada: AuditoriaEntryIn) -> AuditoriaEntryIn:
+    """RF-17: registra un cambio de politica ya aplicado (el frontend llama
+    esto en el onSuccess de un PUT /config/* exitoso). Best-effort: si Postgres
+    no responde, no rompe el flujo (ver `write_audit_entry`)."""
+    write_audit_entry(entrada.form, entrada.actor, entrada.before, entrada.after)
+    return entrada
+
+
+@router.get("/config/auditoria", response_model=AuditoriaListOut, dependencies=[Depends(require_api_key)])
+def get_config_auditoria(limit: int = 50) -> AuditoriaListOut:
+    limit = max(1, min(limit, 200))
+    try:
+        rows = list_audit_entries(limit)
+        postgres_ok = True
+    except (SQLAlchemyError, RuntimeError):
+        rows, postgres_ok = [], False
+    items = [
+        AuditoriaEntryOut(
+            form=row["form"],
+            actor=row["actor"],
+            before=row["before_json"],
+            after=row["after_json"],
+            timestamp=row["created_at"].isoformat() if hasattr(row["created_at"], "isoformat") else row["created_at"],
+        )
+        for row in rows
+    ]
+    return AuditoriaListOut(items=items, postgres_ok=postgres_ok)
 
 
 @router.get("/health", response_model=HealthStatus)
