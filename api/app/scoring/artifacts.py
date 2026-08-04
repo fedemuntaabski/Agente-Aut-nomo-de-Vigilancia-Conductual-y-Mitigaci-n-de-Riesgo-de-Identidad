@@ -78,6 +78,13 @@ def load_artifacts() -> Artifacts:
         scaler_lstm = pickle.load(f)
     with open(FEATURE_DIR / "type_encoding.pkl", "rb") as f:
         type_encoding = pickle.load(f)
+    # lstm_threshold NO participa del calculo de anomalia LSTM (eso lo hace
+    # LSTM_USER_PERCENTIL_PISO en lstm_service.py) y son magnitudes distintas:
+    # este es un umbral de error de reconstruccion crudo (p95 train, escala
+    # ~0.1) mientras que el piso opera sobre un percentil 0-100. Se descarto
+    # a proposito en Fase6_score_hibrido.ipynb (comparar la media de error
+    # por usuario contra un umbral de secuencia individual no es robusto a
+    # outliers). Se sigue cargando solo para el chequeo de presencia en /health.
     with open(ISOFOREST_MODEL_DIR / "lstm_threshold.pkl", "rb") as f:
         lstm_threshold = pickle.load(f)
 
