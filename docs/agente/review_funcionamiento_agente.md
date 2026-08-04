@@ -206,7 +206,7 @@ documentado en `CLAUDE.md`). Timeout 30s por request (`timeout_sec: float = 30.0
 ```
 
 `isLocalIP` ya no es un literal fijo (fix documentado en
-`docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`): se calcula por
+`docs/agente/hallazgos_agente_1.md` §2): se calcula por
 detección real de rangos RFC1918 sobre las interfaces de red (`detect_real_is_local_ip`,
 `collectors.py:464`), con override de demo opcional vía archivo
 (`resolve_is_local_ip`/`is_local_ip_provider`, `collectors.py:488,507`) — mismo patrón que
@@ -372,6 +372,6 @@ cada categoría de falla).
 ## Changelog
 
 **2026-08-03** — Corregido el ejemplo de payload y su comentario: `isLocalIP` ya no es
-`True` fijo "solo para cumplir el contrato Pydantic" (desactualizado tras
-`docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`); ahora se calcula por
+`True` fijo "solo para cumplir el contrato Pydantic" (desactualizado tras el fix
+documentado en `docs/agente/hallazgos_agente_1.md` §2); ahora se calcula por
 detección real + override de demo, aunque sigue sin consumidor en `api/app/scoring/`.

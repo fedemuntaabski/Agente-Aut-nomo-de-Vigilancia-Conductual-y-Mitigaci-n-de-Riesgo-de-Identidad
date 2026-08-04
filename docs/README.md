@@ -36,31 +36,28 @@ estado actual siempre preferir la tabla de arriba.
 | [agente/ronda1_agente_cambios.md](agente/ronda1_agente_cambios.md) | Ronda 1 de `agent/`: delegación de `accion_id` a la API, `NetworkCollector`, `watch_dirs` configurables, logging rotado |
 | [agente/ronda2_agente_cambios.md](agente/ronda2_agente_cambios.md) | Ronda 2 de `agent/`: mapeo `nivel`→`accion_id` hot-configurable, mejoras de `NetworkCollector`, `AppAccessCollector` de exfiltración. Tiene una nota de corrección al inicio — una ruta de artefactos que documenta quedó superada, ver `arquitectura_models.md` |
 
-## 3. Logs de sesión — agrupados por subsistema y por `docs/general/` si son cross-cutting
+## 3. Logs de sesión — series numeradas por subsistema, más `docs/general/` para lo transversal
 
-Registro de una sesión de trabajo concreta sobre un hallazgo puntual. Útiles para entender
+Registro de sesiones de trabajo concretas sobre hallazgos puntuales. Útiles para entender
 *por qué* el código quedó como quedó, no para entender el estado actual (para eso, la sección
-1). `docs/general/` es para sesiones que tocan más de un subsistema a la vez (agente+API,
-API+frontend+agente) y no encajan en una sola carpeta; si una sesión toca un solo subsistema
-de forma predominante, vive en la carpeta de ese subsistema aunque roce otro de paso.
+1). Reorganizado el 2026-08-04: en vez de un archivo suelto por sesión con nombre+fecha ad hoc,
+cada subsistema tiene una serie numerada `hallazgos_<subsistema>_N.md` — cuando un número se
+acerca a quedar muy largo, arranca el siguiente en vez de seguir agregando. `docs/general/`
+sigue siendo para lo genuinamente transversal (toca 2+ subsistemas de forma inherente al tema,
+no solo por accidente de una sesión puntual), también como serie numerada (`sesiones_N.md`).
+Ningún hallazgo se perdió en esta reorganización — es un merge/split de contenido, no un
+resumen; ver `docs/general/sesiones_3.md` para el mapa completo viejo→nuevo.
 
-Cuatro de estos forman una secuencia cronológica sobre el mismo hilo de trabajo (ensayo E2E →
-rate-limit → housekeeping → RF-11), cada uno continuación del anterior — no son contradictorios
-entre sí. Por separado, otros tres forman una secuencia sobre login/gate en `/umbrales` donde
-**el último revierte a los dos anteriores**.
-
-| Documento | Qué registra |
+| Documento | Qué cubre |
 |---|---|
-| [general/RESOLUCION_BLOQUEANTES.md](general/RESOLUCION_BLOQUEANTES.md) | Resolución de los 5 hallazgos bloqueantes de `DEMO.md` (incluye el bug de `.gitignore` que borraba silenciosamente `frontend/src/lib/`) |
-| [general/ensayo_e2e_20260803.md](general/ensayo_e2e_20260803.md) | **1/4.** Ensayo E2E del flujo agent/(PEP) contra api/(PDP) real en Windows, `SCORING_FAKE_REDIS=1`. Encontró no-determinismo severo entre corridas idénticas de `demo_exfil.py` |
-| [general/ensayo_ratelimit_20260803.md](general/ensayo_ratelimit_20260803.md) | **2/4.** Investiga el no-determinismo de 1/4: el tope de eventos/minuto del `Debouncer` descartaba eventos de forma dependiente del timing, no el modelo |
-| [general/housekeeping_y_frontend_20260803.md](general/housekeeping_y_frontend_20260803.md) | **3/4.** Sube el default de `max_events_per_minute` (40→180) a partir de 2/4, limpia `api/.env` duplicado, ensayo rápido de frontend contra corrida real |
-| [general/rf11_accionid_alertas_20260803.md](general/rf11_accionid_alertas_20260803.md) | **4/4.** Fix de `accion_id` null en `GET /usuarios/{uid}/score` (nunca se persistía en Redis) y ajuste de alcance de `/alertas` |
-| [general/auditoria_requerimientos_20260803.md](general/auditoria_requerimientos_20260803.md) | Auditoría de cobertura de todos los RF/RNF del PFI contra código real de las tres capas, excluidos los de seguridad/login a pedido explícito |
-| [general/fix_isLocalIP_y_versionado_politicas_20260803.md](general/fix_isLocalIP_y_versionado_politicas_20260803.md) | Fix de RF-01 (`isLocalIP` hardcodeado → detección real + override de demo) y RF-17 (versionado de políticas, código completo pero verificación e2e bloqueada por `SUPABASE_DB_URL`) — actualiza el veredicto de ambos en `auditoria_requerimientos_20260803.md` |
-| [general/auditoria_env_20260803.md](general/auditoria_env_20260803.md) | Inventario completo de todos los `.env`/`.env.example` del repo: trackeo, gitignore, secretos reales vs. placeholders. **Corrección 2026-08-04 en §5: sí había un duplicado de `SUPABASE_DB_URL` que esta auditoría no detectó** |
-| [general/hallazgos_hardcodeo_20260803.md](general/hallazgos_hardcodeo_20260803.md) | Barrido rápido, no exhaustivo, de valores hardcodeados sospechosos en `agent/`, `api/app/scoring/`, `frontend/src/` — insumo sin corregir, para que el autor decida qué vale la pena tocar |
-| [general/cierre_sesion_docs_20260804.md](general/cierre_sesion_docs_20260804.md) | Resuelve la contradicción sobre `SUPABASE_DB_URL` (duplicado en `.env`, no un placeholder — bloqueo real es IPv6), audita Redis/Postgres, actualiza los tres docs de arquitectura, y confirma con una corrida real que `docker compose up --build` falla en `api`/`ml_core` |
+| [agente/hallazgos_agente_1.md](agente/hallazgos_agente_1.md) | Creación de `C:/PFI_DEMO` opt-in, fix de `isLocalIP` real (RF-01), default de `max_events_per_minute` 40→180, RF-11 lado agente, primera validación end-to-end con enforcement REAL (2026-08-04) |
+| [api/hallazgos_api_1.md](api/hallazgos_api_1.md) | Fix de `accion_id` null en `GET /usuarios/{uid}/score`, RF-11 lado API (contrato, endpoint), RF-17 (versionado de políticas), limpieza de `api/.env` duplicado, artefactos de modelo faltantes |
+| [frontend/hallazgos_frontend_1.md](frontend/hallazgos_frontend_1.md) | Bug de `.gitignore` que borraba `frontend/src/lib/`, RF-17 lado frontend, ensayo de frontend contra corrida real, alcance confirmado de `/alertas` (transitorio, sin persistencia) |
+| [scripts/hallazgos_scripts_1.md](scripts/hallazgos_scripts_1.md) | Artefactos de modelo faltantes (generación vs. pendiente manual), `scripts/requirements.txt` incompleto, pendientes de Docker, secuencia de arranque en clon limpio |
+| [general/sesiones_1.md](general/sesiones_1.md) | Docker (puertos/`VITE_SCORING_API_KEY`), auditoría de `.env` (+ corrección del duplicado de `SUPABASE_DB_URL`), auditoría de cobertura RF/RNF completa, cierre de sesión de docs 2026-08-04, barrido de hardcodeo |
+| [general/sesiones_2.md](general/sesiones_2.md) | Ensayo E2E agente↔API (no-determinismo severo entre corridas idénticas) + ensayo rate-limit (hipótesis confirmada: el `Debouncer` descartaba eventos según timing) |
+| [general/sesiones_3.md](general/sesiones_3.md) | Sesión de pre-entrega del 50%: reproducibilidad confirmada, enforcement real validado por primera vez, migración a Upstash real, y el mapa completo de esta reorganización de `docs/` |
+| [general/guion_demo_50porciento_1.md](general/guion_demo_50porciento_1.md) | Guion operativo para la demo de la entrega del 50% — documento vivo, no un log de sesión |
 | [api/salud_diagnostico_20260803.md](api/salud_diagnostico_20260803.md) | Diagnóstico y fix de `GET /health`: Postgres no se chequeaba, artefactos ML se chequeaban solo en memoria y no contra el filesystem |
 | [api/xai_y_reentrenamiento.md](api/xai_y_reentrenamiento.md) | Explicabilidad (top-3 features por z-score) y periodicidad de reentrenamiento hot-configurable (sin scheduler real) — vigente, describe una feature que sigue como está |
 | [frontend/frontend_key_auditoria_alertas.md](frontend/frontend_key_auditoria_alertas.md) | Frontend: sacar la API key del bundle de Vite, auditoría client-side de config, vista de alertas |
