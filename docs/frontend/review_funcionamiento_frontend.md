@@ -242,8 +242,8 @@ AuditoriaPage monta
   → cada entrada se lista como tarjeta
 ```
 El endpoint `POST/GET /config/auditoria` ya existe en `api/app/scoring/routes.py`
-(implementado en `docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`, Parte
-2) — el frontend dejó de usar `sessionStorage` y persiste vía la API. Es best-effort: si
+(implementado en `docs/api/hallazgos_api_1.md` §3) — el frontend dejó de usar
+`sessionStorage` y persiste vía la API. Es best-effort: si
 la API no responde, no bloquea ni revierte el cambio de config ya aplicado
 (`auditLog.ts:36-38`, `.catch` que solo loguea). **Caveat real, no simulado**: la
 verificación end-to-end contra Postgres real quedó bloqueada por `SUPABASE_DB_URL` sin
@@ -628,6 +628,6 @@ adición de esta auditoría es la consecuencia concreta no mencionada ahí: que
 
 **2026-08-03** — Corregida la sección de `AuditoriaPage`: ya no describe el registro de
 auditoría como `sessionStorage`-only "pendiente de implementación real" (desactualizado
-tras `docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`, Parte 2). Ahora
+tras el fix documentado en `docs/api/hallazgos_api_1.md` §3). Ahora
 persiste vía `POST/GET /config/auditoria`, con el caveat real de que la verificación
 end-to-end contra Postgres sigue bloqueada por `SUPABASE_DB_URL`.

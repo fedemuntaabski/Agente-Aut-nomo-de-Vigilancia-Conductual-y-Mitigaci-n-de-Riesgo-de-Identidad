@@ -4,6 +4,49 @@ Auditoría con evidencia de código (`archivo:línea`) y verificación de conexi
 lectura de código. Reemplaza cualquier suposición de `README.md` sobre estas dos dependencias
 por el estado confirmado hoy.
 
+## 0. Actualización 2026-08-04 (sesión tarde) — migración a Upstash real completada
+
+La afirmación de §1 de que `REDIS_URL` era placeholder quedó **desactualizada** (era correcta
+cuando se escribió, ~1h antes de esta migración): entre esa auditoría y esta sesión, `.env:29`
+pasó a tener una URL Upstash TLS real (`rediss://default:...@caring-caiman-181890.upstash.io:6379`),
+mientras que `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` siguen siendo placeholders (no
+se usan en código, ver §1 abajo — irrelevante, `redis_state.py` solo lee `REDIS_URL`).
+
+Pasos ejecutados esta sesión:
+
+1. Verificado que `REDIS_URL` está viva: `redis.Redis.from_url(...).ping()` → `True`, más un
+   `set`/`get` real, antes de tocar nada — no hizo falta crear cuenta Upstash nueva.
+2. `.env:52` `SCORING_FAKE_REDIS=1` → `0`. API reiniciada. `GET /health` →
+   `redis_modo="real"`, `redis_ok=true`.
+3. Corrido el escenario completo de demo (`scripts/demo_exfil.py --ciclos 14 --pausa 1.2 --vpn RU
+   --vpn-desde-ciclo 7`, dry-run) contra Upstash real: `risk_score_hibrido=92.27`,
+   `nivel_sugerido=critico`, `accion_id=terminar_y_denegar` — dentro del rango ya visto con Redis
+   fake (ver `docs/general/sesiones_1.md`). Confirmado además que la key `scoring:demo-pfi`
+   existe de verdad en Upstash (leída con un cliente Redis aparte, no solo vía la API).
+4. **Hallazgo real (el único punto de esta migración que no estaba garantizado de antemano):**
+   `scripts/ensayo_concurrencia_redis.py` (nuevo) dispara N `POST /eventos` concurrentes para el
+   mismo `uid` contra la API con Upstash real. Con 20 requests / 8 workers concurrentes: **3/20
+   fallaron con HTTP 500**. Traceback confirma la causa exacta:
+   `redis_state.py:248` — `RuntimeError(f"No se pudo actualizar scoring:{uid} tras {max_retries}
+   intentos concurrentes")`, es decir, el loop de `update_state()` (WATCH/MULTI/EXEC,
+   `redis_state.py:234-248`) **agotó los 5 reintentos** ante `WatchError` repetido.
+   - El mecanismo de retry en sí funciona correctamente (reintenta, no crashea en el primer
+     `WatchError`) — lo que falta es margen: `max_retries=5` alcanza contra Redis local
+     (round-trip ~0ms) pero no necesariamente contra Upstash real, donde cada intento del loop
+     tiene latencia de red real y la ventana de contención por evento es más ancha.
+   - **No corregido en esta sesión** (`redis_state.py` es código funcional de `api/app/`, fuera
+     de alcance salvo lo ya autorizado para A.2). Queda documentado como hallazgo para decidir en
+     una sesión futura con evidencia — subir `max_retries`, agregar backoff entre reintentos, o
+     ambos.
+   - RNF-07 pasa de "Implementado, verificado solo por lectura de código" (estado previo, ver
+     `docs/general/sesiones_1.md`) a **"Implementado, verificado contra Redis real — con gap de
+     margen bajo concurrencia alta conocido y documentado"**.
+5. Plan B si Upstash falla el día de la demo: `SCORING_FAKE_REDIS=1` en `.env` + reiniciar la
+   API — es instantáneo (un solo valor de env var, sin dependencias adicionales). Recomendado
+   confirmar `GET /health` → `redis_modo="fake"` después del cambio antes de seguir con la demo.
+
+**Modo activo al cierre de esta sesión: Redis real (Upstash), `SCORING_FAKE_REDIS=0`.**
+
 ## 1. Redis — qué guarda y en qué modo corre hoy
 
 Según `README.md`, Redis guarda estado operacional por usuario (`scoring:{uid}`) — confirmado,
@@ -75,8 +118,8 @@ log + continuar, nunca 500 en `POST /eventos`) es el mismo que describe el módu
 
 ## 3. RF-17 — verificación de conexión real (2026-08-04)
 
-Contexto completo del bug de `.env` y la corrección aplicada: ver changelog 2026-08-04 en
-`docs/general/auditoria_requerimientos_20260803.md` y `docs/general/auditoria_env_20260803.md`.
+Contexto completo del bug de `.env` y la corrección aplicada: ver `docs/general/sesiones_1.md`
+§3 (changelog 2026-08-04) y §5 (corrección de la auditoría de `.env`).
 Resumen:
 
 1. `.env` tenía `SUPABASE_DB_URL` duplicada (valor real en línea 5, placeholder en línea 18);
@@ -121,10 +164,11 @@ evidencia en contra en esta auditoría. Toda lectura pasa por la API:
 
 ## 5. Resumen
 
-| Dependencia | Modo activo hoy | Evidencia |
+| Dependencia | Modo activo al cierre de sesión | Evidencia |
 |---|---|---|
-| Redis | Fake (en memoria) | `.env:49` `SCORING_FAKE_REDIS=1`, `redis_state.py:85-88` |
-| Upstash (Redis real) | No configurado, no consumido | `.env:26,31-32` placeholders, sin matches de `UPSTASH_REDIS_REST` en `api/` |
+| Redis | **Real (Upstash)**, `SCORING_FAKE_REDIS=0` | §0, `GET /health` → `redis_modo=real`, key `scoring:demo-pfi` confirmada en Upstash |
+| Retry ante `WatchError` (RNF-07) bajo concurrencia real | Funciona, pero `max_retries=5` insuficiente bajo carga (3/20 fallaron en el ensayo) | §0.4, `redis_state.py:248`, `scripts/ensayo_concurrencia_redis.py` |
+| Plan B (volver a fake) | `SCORING_FAKE_REDIS=1` + reiniciar API, instantáneo | §0.5 |
 | Postgres (Supabase, conexión directa) | No conecta — bloqueo IPv6 de red, no de config | Ver §3, verificado 2026-08-04 |
 | Degradación de Postgres | Silenciosa, no rompe `POST /eventos` | `history_store.py:1-5,76-77,157-158` |
 | Frontend → Redis/Postgres | Siempre indirecto, vía API | §4 |

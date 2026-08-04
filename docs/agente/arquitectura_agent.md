@@ -219,7 +219,7 @@ Header `X-API-Key` seteado en `__post_init__` solo si `api_key` es truthy
 Payload construido en `EventFactory.build` (`collectors.py:295-306`):
 `id`, `time`, `uid`, `uidType="name"`, `type`, `params`, `location.countryCode`,
 `role=None`, `isLocalIP=<detect_real_is_local_ip()/override>`. `isLocalIP` ya no es
-literal fijo (fix `docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`): se
+literal fijo (fix `docs/agente/hallazgos_agente_1.md` §2): se
 calcula por detección real de rangos RFC1918 vía `psutil.net_if_addrs()`
 (`detect_real_is_local_ip`, `collectors.py:464`), con override de demo opcional
 (`resolve_is_local_ip`/`is_local_ip_provider`, `collectors.py:488,507`), mismo patrón
@@ -615,11 +615,11 @@ Sin corregir. Ubicación exacta en cada punto.
 ## Changelog
 
 **2026-08-03** — Corregida sección "HTTP — comunicación con `api/`": el payload ya no
-describe `isLocalIP=True` como literal fijo (desactualizado tras
-`docs/general/fix_isLocalIP_y_versionado_politicas_20260803.md`); ahora referencia
+describe `isLocalIP=True` como literal fijo (desactualizado tras el fix documentado en
+`docs/agente/hallazgos_agente_1.md` §2); ahora referencia
 `detect_real_is_local_ip`/`resolve_is_local_ip`/`is_local_ip_provider`.
 
 **2026-08-04** — Agregada fila faltante a la tabla HTTP (§"HTTP — comunicación con `api/`"):
 `POST {api_url}/usuarios/{uid}/confirmar-accion` (RF-11) no estaba documentada pese a tener
 llamador real en `agent/main.py:136-151,176-177`. No se tocó código, solo el doc quedó
-desactualizado respecto al fix de `docs/general/rf11_accionid_alertas_20260803.md`.
+desactualizado respecto al fix documentado en `docs/agente/hallazgos_agente_1.md` §4.

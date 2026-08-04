@@ -338,7 +338,7 @@ Contenido de `UserScoringState` (`redis_state.py:103-155`):
 - `total_events`, `last_day_score`, y el snapshot de respuesta `last_risk_score_hibrido` /
   `last_nivel_sugerido` / `last_cobertura` / `last_accion_sugerida` / **`last_accion_id`**
   (`redis_state.py:156`, agregado 2026-08-04 tras
-  [rf11_accionid_alertas_20260803.md](../general/rf11_accionid_alertas_20260803.md) — antes
+  [hallazgos_api_1.md](hallazgos_api_1.md) §1 — antes
   de este campo, `GET /usuarios/{uid}/score` devolvía `accion_id: null` siempre porque el
   dataclass no lo tenía).
 - `last_confirmacion_accion_id` / `last_confirmacion_estado` / `last_confirmacion_timestamp` /

@@ -4,6 +4,7 @@ venv/
 env/
 ENV/
 *.venv
+.venv-*/
 .python-version
 node_modules/
 .next/
