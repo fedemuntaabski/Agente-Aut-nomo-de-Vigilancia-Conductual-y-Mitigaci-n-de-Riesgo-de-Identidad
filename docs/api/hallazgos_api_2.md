@@ -1,6 +1,13 @@
-# Auditoría de evidencia de código — score híbrido (IsoForest + LSTM), serie 2
+# Hallazgos y changelog de sesión — API (PDP), serie 2
 
-Auditoría de código pura (sin cambios funcionales), orientada a defensa del PFI: confirmar con cita archivo+línea que el criterio de riesgo (`risk_score_hibrido` → `nivel_sugerido`) es real y no un placeholder, ante la pregunta esperada del jurado "¿cómo saben que es crítico?". Metodología: 3 agentes de exploración de código en paralelo, cada uno auditando una de las 3 preguntas contra el código fuente real (no contra la documentación). Ningún archivo del repo fue modificado.
+Auditoría de evidencia de código pura (sin cambios funcionales) del score híbrido (IsoForest +
+LSTM), orientada a defensa del PFI: confirmar con cita archivo+línea que el criterio de riesgo
+(`risk_score_hibrido` → `nivel_sugerido`) es real y no un placeholder, ante la pregunta esperada
+del jurado "¿cómo saben que es crítico?". Metodología: 3 agentes de exploración de código en
+paralelo, cada uno auditando una de las 3 preguntas contra el código fuente real (no contra la
+documentación). Ningún archivo del repo fue modificado. Movido desde `docs/agente/` a
+`docs/api/` en la reorganización de docs/ de 2026-08-04 — el contenido audita
+`api/app/scoring/`, no `agent/`; contenido íntegro, no resumido.
 
 ## 1. ¿Los modelos son reales o hay un dummy en algún punto de la cadena?
 
