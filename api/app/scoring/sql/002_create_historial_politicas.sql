@@ -19,3 +19,11 @@ CREATE TABLE IF NOT EXISTS historial_politicas (
 
 CREATE INDEX IF NOT EXISTS idx_historial_politicas_created_at
     ON historial_politicas (created_at DESC);
+
+-- RLS habilitado y SIN politicas: deniega todo a los roles `anon` y
+-- `authenticated` (las claves publicas de Supabase). La API entra con el rol
+-- `postgres` del Session Pooler, que es owner de la tabla y no esta forzado
+-- (`relforcerowsecurity=false`), asi que conserva acceso completo.
+-- Aplicado a mano junto con el CREATE TABLE; se versiona aca para que el
+-- archivo reproduzca el estado real de la base.
+ALTER TABLE historial_politicas ENABLE ROW LEVEL SECURITY;

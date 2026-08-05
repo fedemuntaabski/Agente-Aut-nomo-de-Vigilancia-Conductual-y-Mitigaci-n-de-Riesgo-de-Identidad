@@ -5,6 +5,8 @@ import RiskBadge from '../components/RiskBadge'
 import CoverageBadge from '../components/CoverageBadge'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
+import RecentActivityPanel from '../components/RecentActivityPanel'
+import { useRowPulse } from '../hooks/useDemoEvents'
 import { NIVEL_ORDEN } from '../types/schemas'
 import type { Nivel } from '../types'
 
@@ -22,6 +24,7 @@ type FiltroNivel = Nivel | 'todos'
 function UsersListPage() {
   const [filtro, setFiltro] = useState<FiltroNivel>('todos')
   const { data, isPending, isError, error, refetch } = useUsersList({ limit: 100, offset: 0 })
+  const rowPulse = useRowPulse()
 
   const items = useMemo(() => {
     if (!data) return []
@@ -56,6 +59,8 @@ function UsersListPage() {
         </select>
       </div>
 
+      <RecentActivityPanel />
+
       <div className="overflow-x-auto rounded-md border border-border">
         <table className="w-full min-w-[560px] border-collapse text-left text-sm">
           <thead className="bg-surface text-text-secondary">
@@ -71,7 +76,7 @@ function UsersListPage() {
             {items.map((u) => (
               <tr
                 key={u.uid}
-                className={`border-b border-border bg-surface transition-colors last:border-b-0 hover:bg-surface-hover ${ROW_ACCENT[u.nivel_sugerido ?? ''] ?? 'border-l-2 border-l-transparent'}`}
+                className={`border-b border-border bg-surface transition-colors last:border-b-0 hover:bg-surface-hover ${ROW_ACCENT[u.nivel_sugerido ?? ''] ?? 'border-l-2 border-l-transparent'} ${rowPulse(u.uid, u.nivel_sugerido)}`}
               >
                 <td className="px-3 py-2 font-mono">
                   <Link to={`/usuarios/${encodeURIComponent(u.uid)}`} className="text-text hover:text-brand hover:underline">

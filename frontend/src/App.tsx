@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom'
 import { Activity, Bell, ClipboardList, History, ShieldHalf, SlidersHorizontal, Users } from 'lucide-react'
+import { Toaster } from 'sonner'
 import UsersListPage from './pages/UsersListPage'
 import UserDetailPage from './pages/UserDetailPage'
 import HistorialUsuariosPage from './pages/HistorialUsuariosPage'
@@ -9,6 +10,9 @@ import ThresholdsConfigPage from './pages/ThresholdsConfigPage'
 import AuditoriaPage from './pages/AuditoriaPage'
 import SystemHealthPage from './pages/SystemHealthPage'
 import ThemeToggle from './components/ThemeToggle'
+import DemoNotificationsProvider from './components/DemoNotificationsProvider'
+import NotificationPermissionButton from './components/NotificationPermissionButton'
+import { DEMO_TOASTS_ENABLED, MAX_VISIBLE_TOASTS } from './lib/demoNotifications'
 
 const queryClient = new QueryClient()
 
@@ -51,7 +55,8 @@ function Navbar() {
           <Activity className="h-4 w-4" />
           Estado del sistema
         </NavLink>
-        <div className="ml-auto shrink-0">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <NotificationPermissionButton />
           <ThemeToggle />
         </div>
       </div>
@@ -62,20 +67,26 @@ function Navbar() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Navbar />
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-          <Routes>
-            <Route path="/" element={<UsersListPage />} />
-            <Route path="/usuarios/:uid" element={<UserDetailPage />} />
-            <Route path="/historial" element={<HistorialUsuariosPage />} />
-            <Route path="/alertas" element={<AlertsPage />} />
-            <Route path="/umbrales" element={<ThresholdsConfigPage />} />
-            <Route path="/auditoria" element={<AuditoriaPage />} />
-            <Route path="/salud" element={<SystemHealthPage />} />
-          </Routes>
-        </main>
-      </BrowserRouter>
+      <DemoNotificationsProvider>
+        <BrowserRouter>
+          <Navbar />
+          <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+            <Routes>
+              <Route path="/" element={<UsersListPage />} />
+              <Route path="/usuarios/:uid" element={<UserDetailPage />} />
+              <Route path="/historial" element={<HistorialUsuariosPage />} />
+              <Route path="/alertas" element={<AlertsPage />} />
+              <Route path="/umbrales" element={<ThresholdsConfigPage />} />
+              <Route path="/auditoria" element={<AuditoriaPage />} />
+              <Route path="/salud" element={<SystemHealthPage />} />
+            </Routes>
+          </main>
+        </BrowserRouter>
+        {/* Toaster de la capa de demo, montado una sola vez. offset deja libre la navbar sticky. */}
+        {DEMO_TOASTS_ENABLED && (
+          <Toaster position="top-right" offset="72px" visibleToasts={MAX_VISIBLE_TOASTS} />
+        )}
+      </DemoNotificationsProvider>
     </QueryClientProvider>
   )
 }
