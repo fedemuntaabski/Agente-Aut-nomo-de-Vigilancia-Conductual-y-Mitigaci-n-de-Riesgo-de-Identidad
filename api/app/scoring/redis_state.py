@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import os
+import random
+import time
 from dataclasses import asdict, dataclass, field
 from typing import Callable
 
@@ -222,16 +224,24 @@ def reset_state(uid: str) -> None:
 def update_state(
     uid: str,
     mutate_fn: Callable[[UserScoringState], UserScoringState],
-    max_retries: int = 5,
+    max_retries: int = 20,
 ) -> UserScoringState:
     """Lee, muta y persiste el estado de `uid` como una transacción
     optimista (WATCH/MULTI/EXEC): si otro evento del mismo uid escribe el
     estado entre el GET y el SET, reintenta desde el GET. `mutate_fn` debe
     ser puro respecto a I/O externo (se puede reintentar sin efectos
-    secundarios)."""
+    secundarios).
+
+    `max_retries=20` y el backoff con jitter entre reintentos (en vez del
+    valor original de 5, sin espera) responden a un gap encontrado contra
+    Upstash real: cada vuelta del loop paga latencia de red real (a
+    diferencia del stand-in en memoria, donde `watch()` es un no-op
+    instantáneo que nunca lanza `WatchError`), así que bajo concurrencia
+    alta el loop agotaba los reintentos antes de poder converger — ver
+    `docs/api/dependencias_upstash_supabase.md`."""
     client = get_redis_client()
     key = _redis_key(uid)
-    for _ in range(max_retries):
+    for intento in range(max_retries):
         pipe = client.pipeline(transaction=True)
         try:
             pipe.watch(key)
@@ -242,6 +252,7 @@ def update_state(
             pipe.execute()
             return new_state
         except redis.WatchError:
+            time.sleep(random.uniform(0.005, 0.02) * (intento + 1))
             continue
         finally:
             pipe.reset()

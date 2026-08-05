@@ -47,6 +47,60 @@ Pasos ejecutados esta sesión:
 
 **Modo activo al cierre de esta sesión: Redis real (Upstash), `SCORING_FAKE_REDIS=0`.**
 
+## 0.6 Actualización 2026-08-04 (sesión siguiente) — gap de concurrencia corregido y reverificado
+
+El hallazgo de §0.4 (`max_retries=5` insuficiente bajo latencia real de Upstash) se cerró en
+esta sesión. Nada de lo demás en §0 cambió: la migración a Upstash real seguía activa al empezar
+(`.env:29` con la misma URL, `SCORING_FAKE_REDIS=0`).
+
+1. **Baseline reproducido antes de tocar código**: `python scripts/ensayo_concurrencia_redis.py
+   --n 20 --workers 8` contra la API real → **4/20 fallaron con HTTP 500** (mismo patrón que §0.4,
+   consistente con `max_retries=5` agotado ante `WatchError`).
+2. **Fix aplicado en `api/app/scoring/redis_state.py:222-254`** (`update_state()`):
+   - `max_retries` sube de 5 a **20**.
+   - Se agrega backoff aleatorizado entre reintentos ante `WatchError`:
+     `time.sleep(random.uniform(0.005, 0.02) * (intento + 1))` — jitter creciente para reducir la
+     probabilidad de que dos requests concurrentes vuelvan a colisionar en el mismo instante.
+   - Cambio acotado: no toca el contrato del evento ni ningún cálculo de `hybrid_service.py` —
+     solo la fiabilidad de la escritura optimista en Redis.
+3. **Re-verificación post-fix, 3 corridas independientes contra Upstash real** (API reiniciada
+   entre el baseline y el fix):
+   - `--n 20 --workers 8` (mismos parámetros que el baseline): **20/20 OK**.
+   - `--n 30 --workers 15` (más agresivo): **30/30 OK**.
+   - `--n 20 --workers 8` repetido: **20/20 OK**.
+   - Total: 70/70 escrituras concurrentes sin error 500 tras el fix.
+4. **Demo completa contra Upstash real** (`scripts/demo_exfil.py --ciclos 14 --pausa 1.2 --vpn RU
+   --vpn-desde-ciclo 7`, agente real con `--api-key` explícito ya que el proceso del agente no
+   carga `.env` automáticamente — necesita `--api-key`/`SCORING_ADMIN_KEY` seteado en el entorno
+   del shell que lo lanza): el score escaló correctamente `login_successful` (57.89, medio) →
+   ... → `alto` (71.33, `accion_id=terminar_procesos`) en `uid=demo-pfi`, momento en el que el
+   enforcement real terminó el proceso de `demo_exfil.py` por policy (comportamiento esperado del
+   PEP, marcador `demo_exfil` en `DEFAULT_PROCESS_MARKERS`, `agent/config.py:22` — el script se
+   corta a mitad de camino porque el propio "exfil tool" es el objetivo de la mitigación, no un
+   bug). A lo largo de toda la secuencia de eventos reales no hubo ni un solo error 500 de Redis —
+   confirma el fix en un flujo end-to-end real, no solo en el ensayo sintético. Estado revertido
+   después con `python -m agent.main --revert` (confirmado por `icacls` sin denegación activa) y
+   `POST /usuarios/demo-pfi/reset`.
+5. **Plan B verificado en vivo, no solo documentado**: `SCORING_FAKE_REDIS` flipeado a `1` en
+   `.env`, API reiniciada → `GET /health` → `redis_modo="fake"` en ~5s (el tiempo lo domina el
+   arranque del proceso — carga de TensorFlow — no el cambio de modo en sí, que es instantáneo).
+   Vuelto a `0`, reiniciada de nuevo → `redis_modo="real"` confirmado. `.env` queda en modo real al
+   cierre de esta sesión.
+6. **No verificado en esta sesión**: `scripts/run_regression_test.py` no pudo correrse en este
+   entorno — falta `reports/score_hibrido/ejemplos_decaimiento.csv` (artefacto generado,
+   gitignored, ausente en este clon). Gap preexistente del entorno, no relacionado con el fix — el
+   cambio en `update_state()` no toca ningún cálculo de `hybrid_service.py`/`isoforest_service.py`
+   /`lstm_service.py`, solo el retry de escritura en Redis, así que el riesgo de regresión en el
+   score es estructuralmente bajo, pero queda pendiente correrlo formalmente cuando el artefacto
+   esté disponible.
+7. RNF-07 pasa de "Implementado, verificado contra Redis real — con gap de margen bajo
+   concurrencia alta conocido y documentado" a **"Implementado, verificado contra Redis real,
+   incluyendo contención concurrente (70/70 escrituras sin error tras el fix) y un flujo end-to-end
+   real con enforcement — sin gaps conocidos"**.
+
+**Modo activo al cierre de esta sesión: Redis real (Upstash), `SCORING_FAKE_REDIS=0`,
+`max_retries=20` con backoff.**
+
 ## 1. Redis — qué guarda y en qué modo corre hoy
 
 Según `README.md`, Redis guarda estado operacional por usuario (`scoring:{uid}`) — confirmado,
@@ -167,8 +221,8 @@ evidencia en contra en esta auditoría. Toda lectura pasa por la API:
 | Dependencia | Modo activo al cierre de sesión | Evidencia |
 |---|---|---|
 | Redis | **Real (Upstash)**, `SCORING_FAKE_REDIS=0` | §0, `GET /health` → `redis_modo=real`, key `scoring:demo-pfi` confirmada en Upstash |
-| Retry ante `WatchError` (RNF-07) bajo concurrencia real | Funciona, pero `max_retries=5` insuficiente bajo carga (3/20 fallaron en el ensayo) | §0.4, `redis_state.py:248`, `scripts/ensayo_concurrencia_redis.py` |
-| Plan B (volver a fake) | `SCORING_FAKE_REDIS=1` + reiniciar API, instantáneo | §0.5 |
+| Retry ante `WatchError` (RNF-07) bajo concurrencia real | **Corregido y reverificado**: `max_retries=5→20` + backoff con jitter, 70/70 escrituras concurrentes sin error tras el fix, sin gaps conocidos | §0.6, `redis_state.py:222-254`, `scripts/ensayo_concurrencia_redis.py` |
+| Plan B (volver a fake) | `SCORING_FAKE_REDIS=1` + reiniciar API — verificado en vivo, `redis_modo=fake` confirmado por `GET /health` en ~5s | §0.5, §0.6.5 |
 | Postgres (Supabase, conexión directa) | No conecta — bloqueo IPv6 de red, no de config | Ver §3, verificado 2026-08-04 |
 | Degradación de Postgres | Silenciosa, no rompe `POST /eventos` | `history_store.py:1-5,76-77,157-158` |
 | Frontend → Redis/Postgres | Siempre indirecto, vía API | §4 |
