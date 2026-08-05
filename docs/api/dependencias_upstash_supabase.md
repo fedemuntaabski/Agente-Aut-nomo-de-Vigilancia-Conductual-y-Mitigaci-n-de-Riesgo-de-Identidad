@@ -170,7 +170,14 @@ no se tocó código funcional).
 en el docstring de `history_store.py`: no se tocó ese código, y el comportamiento (falla →
 log + continuar, nunca 500 en `POST /eventos`) es el mismo que describe el módulo.
 
-## 3. RF-17 — verificación de conexión real (2026-08-04)
+## 3. RF-17 — verificación de conexión real
+
+> **Estado al 2026-08-05: Postgres CONECTA.** El bloqueo IPv6 descrito abajo quedó resuelto al
+> cambiar `SUPABASE_DB_URL` al **Session Pooler** de Supabase (IPv4). Lo que sigue (§3.1) es el
+> diagnóstico histórico del bloqueo — se conserva porque explica *por qué* se cambió el string.
+> El resultado de la verificación nueva está en §3.2.
+
+### 3.1. Diagnóstico del bloqueo con conexión directa (2026-08-04) — histórico
 
 Contexto completo del bug de `.env` y la corrección aplicada: ver `docs/general/sesiones_1.md`
 §3 (changelog 2026-08-04) y §5 (corrección de la auditoría de `.env`).
@@ -206,6 +213,85 @@ Resumen:
    `postgres.<project_ref>` en vez de `postgres`). Requiere copiar el connection string desde
    Supabase → Project Settings → Database → Connection Pooling.
 
+### 3.2. Verificación con Session Pooler (2026-08-05) — vigente
+
+El autor aplicó el fix del punto 6 de §3.1: `SUPABASE_DB_URL` en el `.env` de raíz pasó de
+`db.<project_ref>.supabase.co:5432` (directa, IPv6-only) a
+`postgresql://postgres.kfpmfvrfggaqeeiyujnt:***@aws-1-sa-east-1.pooler.supabase.com:5432/...`
+(Session Pooler, IPv4, password enmascarada acá y en todo el repo). Sesión de verificación
+completa, con comandos y salidas exactas: `docs/api/hallazgos_api_3.md`.
+
+| Prueba | Resultado |
+|---|---|
+| `get_engine()` + `SELECT 1` (psycopg2 2.9.9 real, venv del proyecto) | **Conecta.** `SELECT 1 -> 1`, 1.138 s incluyendo creación de engine y primer connect |
+| `list_historial_uids(limit=1)` (lo que consume `GET /usuarios/historial` y el probe de `/health`) | **OK**, 0.208 s → `['big-maroon-lynx-radiocontroller']` |
+| `list_audit_entries()` (lo que consume `GET /config/auditoria`) | Fallaba: `psycopg2.errors.UndefinedTable: relation "historial_politicas" does not exist` → **resuelto en §3.3** |
+| `GET /health` con la API real levantada | `postgres_configurado:true`, **`postgres_ok:true`** (antes `false`) |
+| `GET /usuarios/historial?limit=5` | 200, `postgres_ok:true`, 4 uids reales |
+| `GET /config/auditoria` | 200, `{"items":[],"postgres_ok":false}` — por la tabla faltante, no por la conexión → **resuelto en §3.3** |
+
+**Consecuencias para el estado de RF-17 (al cierre de esa sesión):**
+
+- La causa que mantenía a RF-17 en **Parcial** (imposible conectar a Postgres desde esta
+  máquina/red) **está resuelta**: la conectividad es real, estable y verificada punta a punta
+  vía la API, no solo con el engine crudo.
+- Quedaba **un bloqueo distinto y de menor entidad**: la migración
+  `api/app/scoring/sql/002_create_historial_politicas.sql` **nunca se había aplicado** en la base
+  real (`information_schema.tables` del schema `public` devolvía solo `['historial_scores']`). Por
+  eso `GET /config/auditoria` degradaba a `postgres_ok:false` — comportamiento correcto del
+  código, dato faltante en la base. Además `write_audit_entry()` (`history_store.py:130-158`)
+  traga su error, así que en ese momento **todo cambio de política se auditaba en el vacío, en
+  silencio**.
+- RF-17 quedó entonces en **Parcial — conexión resuelta, tabla de auditoría pendiente**. Ese
+  pendiente **se cerró en §3.3**.
+- El punto 5 de §3.1 (*"no se pudo verificar si las tablas existen"*) queda **respondido**:
+  `historial_scores` existe y tiene **1922 filas**, 4 uids, fechas 2017-07-07 → 2026-07-29;
+  `historial_politicas` no existía todavía.
+
+**Comportamiento del pooler — sin sorpresas.** Session mode no reescribe prepared statements,
+así que no aparece ninguno de los errores típicos de pgbouncer en transaction mode
+(`DuplicatePreparedStatement`, `prepared statement "S_1" already exists`): grep de
+`warn|error|prepared|duplicate|invalidat|Traceback` sobre el log de uvicorn no devuelve ni un
+warning de SQLAlchemy/psycopg2 (lo único que matchea es ruido de TensorFlow al arrancar). El
+único `Traceback` del log es el `UndefinedTable` de arriba. Latencias medidas contra
+`sa-east-1`: ~50 ms por query sobre conexión ya abierta, ~200 ms por checkout de conexión nueva
+(incluye handshake + `pool_pre_ping`), ~250 ms para `GET /health` completo. Consistente y sin
+outliers en repeticiones.
+
+### 3.3. Migración 002 aplicada + auditoría end-to-end (2026-08-05, sesión siguiente) — vigente
+
+El autor aplicó a mano, en el SQL Editor de Supabase, el contenido de
+`api/app/scoring/sql/002_create_historial_politicas.sql` **más** un
+`ALTER TABLE historial_politicas ENABLE ROW LEVEL SECURITY` que no estaba en el archivo (esa
+sentencia se versionó después, en el mismo `.sql`, para que archivo y base no diverjan). Sesión de
+verificación completa, con salidas exactas: `docs/api/hallazgos_api_4.md`.
+
+| Prueba | Resultado |
+|---|---|
+| Estructura de `historial_politicas` (`information_schema.columns`) | **Coincide con la migración**: `id bigint NOT NULL` (`nextval`), `form text NOT NULL`, `actor text`, `before_json jsonb`, `after_json jsonb NOT NULL`, `created_at timestamptz NOT NULL DEFAULT now()` |
+| Índice (`pg_indexes`) | ✓ `idx_historial_politicas_created_at ... btree (created_at DESC)` + PK `historial_politicas_pkey` |
+| RLS (`pg_class`) | ✓ `relrowsecurity=true`, `relforcerowsecurity=false`, `owner=postgres`; **0 filas en `pg_policies`** |
+| Acceso de la API bajo RLS | ✓ `current_user=postgres` = owner y sin force → conserva acceso completo. RLS on + 0 políticas deniega todo a `anon`/`authenticated` |
+| `list_audit_entries(limit=5)` in-process | ✓ **OK**, devuelve `list` (`len=0`) en 0.211 s — ya no lanza `UndefinedTable` |
+| `GET /config/auditoria` (pre-escritura) | ✓ 200, **`{"items":[],"postgres_ok":true}`** (antes `false`) |
+| Escritura real (`PUT /config/reentrenamiento` + `POST /config/auditoria`, como el dashboard) | ✓ **fila persistida**: `id=1`, `form=reentrenamiento`, `actor=verificacion-rf17`, `before_json.periodo_dias=30`, `after_json.periodo_dias=31`, `created_at=2026-08-05T14:31:06.337397+00:00`. `write_audit_entry()` ya no falla en silencio |
+| `GET /config/auditoria` (post-escritura) | ✓ 200, 2 items (el cambio + su revert), más reciente primero, `postgres_ok:true` |
+| `GET /health` final | ✓ `status:healthy`, 8/8 artefactos, `redis_modo:real`, `postgres_ok:true` |
+| Config de demo | ✓ revertida: `periodo_dias=30`, igual que antes de la prueba. Umbrales y acciones no se tocaron |
+
+**Consecuencias:**
+
+- **RF-17 pasa de Parcial a Implementado.** La pestaña `/auditoria` del dashboard ya no cae en su
+  `ErrorState` y muestra entradas reales persistidas en Supabase.
+- Matiz al leer `/health`: su `postgres_ok` prueba `list_historial_uids` sobre **`historial_scores`**
+  (`routes.py:281`), no sobre `historial_politicas` — por eso ya daba `true` con la tabla de
+  auditoría inexistente. El indicador real de RF-17 es el `postgres_ok` de `GET /config/auditoria`.
+- Límite conocido que sobrevive: **la auditoría es client-triggered**. Ningún `PUT /config/*` llama
+  a `write_audit_entry()`; lo hace el frontend con `POST /config/auditoria` en el `onSuccess`
+  (`frontend/src/lib/auditLog.ts:30-38`). Un PUT por curl no deja rastro. Además `actor` es una
+  etiqueta sin verificar y `write_audit_entry()` sigue tragando errores, así que un 200 en el POST
+  no prueba persistencia.
+
 ## 4. Frontend — dependencia indirecta
 
 El frontend no accede a Redis ni a Postgres directo — invariante de `CLAUDE.md` respetado, sin
@@ -223,6 +309,9 @@ evidencia en contra en esta auditoría. Toda lectura pasa por la API:
 | Redis | **Real (Upstash)**, `SCORING_FAKE_REDIS=0` | §0, `GET /health` → `redis_modo=real`, key `scoring:demo-pfi` confirmada en Upstash |
 | Retry ante `WatchError` (RNF-07) bajo concurrencia real | **Corregido y reverificado**: `max_retries=5→20` + backoff con jitter, 70/70 escrituras concurrentes sin error tras el fix, sin gaps conocidos | §0.6, `redis_state.py:222-254`, `scripts/ensayo_concurrencia_redis.py` |
 | Plan B (volver a fake) | `SCORING_FAKE_REDIS=1` + reiniciar API — verificado en vivo, `redis_modo=fake` confirmado por `GET /health` en ~5s | §0.5, §0.6.5 |
-| Postgres (Supabase, conexión directa) | No conecta — bloqueo IPv6 de red, no de config | Ver §3, verificado 2026-08-04 |
+| Postgres (Supabase, **Session Pooler** IPv4) | **Conecta**, `postgres_ok=true` en `GET /health`, `historial_scores` legible (1922 filas, 4 uids) | §3.2, verificado 2026-08-05, `docs/api/hallazgos_api_3.md` |
+| Postgres (Supabase, conexión directa `db.<ref>.supabase.co`) | Ya no se usa — no conectaba por bloqueo IPv6 de red, no de config | §3.1, verificado 2026-08-04 |
+| Tabla `historial_politicas` (auditoría RF-17) | **Creada y verificada** (migración `sql/002_*.sql` aplicada a mano el 2026-08-05): 6 columnas + índice `created_at DESC`, **RLS habilitado sin políticas** (owner `postgres` conserva acceso). `GET /config/auditoria` → `postgres_ok=true` | §3.3, `docs/api/hallazgos_api_4.md` |
+| Auditoría de políticas end-to-end (RF-17) | **Implementado** — escritura verificada (fila real en la base) y lectura vía `GET /config/auditoria`. Salvedad: el POST de auditoría lo dispara el frontend, no el `PUT /config/*` | §3.3 |
 | Degradación de Postgres | Silenciosa, no rompe `POST /eventos` | `history_store.py:1-5,76-77,157-158` |
 | Frontend → Redis/Postgres | Siempre indirecto, vía API | §4 |

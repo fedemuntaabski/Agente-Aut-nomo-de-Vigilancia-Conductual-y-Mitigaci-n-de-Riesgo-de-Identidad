@@ -152,3 +152,40 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Capa visual de demo: pulso en la fila que se acaba de actualizar.
+   Solo background-color — nada de transform, tamaño ni box-shadow: un <tr> es
+   display:table-row dentro de una tabla con border-collapse, donde transform
+   rompe el layout y box-shadow no pinta de forma confiable. El color arranca
+   opaco (color-mix sobre --surface) y vuelve exactamente a --surface, así que
+   al terminar la fila queda idéntica a como estaba. La regla de
+   prefers-reduced-motion de arriba ya lo neutraliza.
+   Para apagarlo: DEMO_ROW_PULSE_ENABLED = false en src/lib/demoNotifications.ts */
+@keyframes demo-pulso {
+  0% {
+    background-color: var(--surface);
+  }
+  12% {
+    background-color: var(--pulso-color);
+  }
+  100% {
+    background-color: var(--surface);
+  }
+}
+
+.demo-pulso {
+  --pulso-color: color-mix(in srgb, var(--brand) 28%, var(--surface));
+  animation: demo-pulso 1.8s ease-out 1;
+}
+
+.demo-pulso-medio {
+  --pulso-color: color-mix(in srgb, var(--risk-medium-text) 30%, var(--surface));
+}
+
+.demo-pulso-alto {
+  --pulso-color: color-mix(in srgb, var(--risk-high-text) 32%, var(--surface));
+}
+
+.demo-pulso-critico {
+  --pulso-color: color-mix(in srgb, var(--risk-critical-text) 35%, var(--surface));
+}

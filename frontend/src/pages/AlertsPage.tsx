@@ -4,6 +4,8 @@ import { useUsersList } from '../hooks/useUsersList'
 import RiskBadge from '../components/RiskBadge'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
+import RecentActivityPanel from '../components/RecentActivityPanel'
+import { useRowPulse } from '../hooks/useDemoEvents'
 import { acknowledge, isAcknowledged } from '../lib/alertAck'
 import type { Nivel } from '../types'
 
@@ -15,6 +17,7 @@ function AlertsPage() {
   // Fuerza a releer sessionStorage tras reconocer una alerta (el storage en sí no
   // dispara re-render de React).
   const [, forceUpdate] = useState(0)
+  const rowPulse = useRowPulse()
 
   const alertas = useMemo(() => {
     if (!data) return []
@@ -39,6 +42,8 @@ function AlertsPage() {
         esta pestaña, mientras dure la sesión del navegador.
       </p>
 
+      <RecentActivityPanel />
+
       <div className="overflow-x-auto rounded-md border border-border">
         <table className="w-full min-w-[560px] border-collapse text-left text-sm">
           <thead className="bg-surface text-text-secondary">
@@ -58,7 +63,7 @@ function AlertsPage() {
                   key={u.uid}
                   className={`border-b border-border bg-surface transition-colors last:border-b-0 hover:bg-surface-hover ${
                     nueva ? 'border-l-2 border-l-risk-critical-text' : 'border-l-2 border-l-transparent'
-                  }`}
+                  } ${rowPulse(u.uid, u.nivel_sugerido)}`}
                 >
                   <td className="px-3 py-2 font-mono">
                     <Link
