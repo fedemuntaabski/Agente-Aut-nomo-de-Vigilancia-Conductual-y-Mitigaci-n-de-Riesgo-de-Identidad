@@ -12,6 +12,10 @@ import platform
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 DEMO_ROOT = Path("C:/PFI_DEMO")
 DEFAULT_WATCH_DIR = DEMO_ROOT / "confidencial"
 DEFAULT_PROTECTED_PATH = DEMO_ROOT / "confidencial"
