@@ -23,6 +23,7 @@ from app.scoring.features import compute_lstm_event_features, location_country, 
 from app.scoring.history_store import write_closed_day
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import compute_lstm_user_risk, update_lstm_buffer
+from app.scoring.notifications import notificar_admin_si_corresponde
 from app.scoring.redis_state import ContinuityState, HybridAnchorState, UserScoringState, push_recent_event, update_state
 
 SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000
@@ -52,6 +53,24 @@ def _fold_in_closed_day(
         [anchor.date, closed_day_date], [anchor.score, closed_day_score], vida_media_dias
     )
     return HybridAnchorState(date=closed_day_date, score=float(decayed[1]))
+
+
+def _derivar_detalle(event: dict) -> str | None:
+    """String corto para mostrar en el panel de eventos recientes, derivado
+    de los campos que el evento ya trae en 'params' (sin ampliar el contrato:
+    agent/collectors.py nunca manda cmdline ni ruta completa, solo nombre de
+    archivo/proceso)."""
+    tipo = event["type"]
+    params = event.get("params") or {}
+    if tipo in ("file_created", "file_written", "file_deleted", "file_renamed"):
+        return params.get("file")
+    if tipo in ("app_enabled", "app_disabled"):
+        return params.get("process")
+    if tipo == "public_share_accessed":
+        ip = params.get("ip_remota")
+        puerto = params.get("puerto_remoto")
+        return f"{ip}:{puerto}" if ip else None
+    return None
 
 
 def _sin_score_response(uid: str) -> dict:
@@ -167,7 +186,10 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         "risk_score_hibrido": response.get("risk_score_hibrido"),
         "nivel_sugerido": response.get("nivel_sugerido"),
         "accion_id": response.get("accion_id"),
+        "detalle": _derivar_detalle(event),
     })
     if closed_day:
         write_closed_day(**closed_day)
+    if response.get("accion_id") == "notificar_admin":
+        notificar_admin_si_corresponde(uid, response.get("nivel_sugerido"), response.get("risk_score_hibrido"))
     return response

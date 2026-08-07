@@ -10,6 +10,7 @@ const FORM_LABEL: Record<AuditEntry['form'], string> = {
   umbrales: 'Umbrales',
   acciones: 'Acción por nivel',
   reentrenamiento: 'Periodicidad de reentrenamiento',
+  notificaciones: 'Notificaciones',
 }
 
 function fieldDiff(before: unknown, after: unknown): { key: string; before: unknown; after: unknown }[] {
