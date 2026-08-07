@@ -6,6 +6,14 @@ Requiere haber corrido antes:
     scripts/export_train_references.py
     scripts/extract_user_events.py
 
+IMPORTANTE: correr con SCORING_API_KEY y SCORING_ADMIN_KEY vacias/sin setear en
+el entorno de esta terminal, aunque el .env de la raiz tenga valores reales
+(load_dotenv() no pisa una env var ya seteada, aunque sea vacia). TestClient
+nunca manda header X-API-Key - con keys reales configuradas, el primer POST
+/eventos devuelve 403 y el script corta con un traceback casi de inmediato (no
+es un cuelgue). Ejemplo (bash): SCORING_API_KEY= SCORING_ADMIN_KEY= python
+scripts/run_regression_test.py
+
 No hay servidor Redis disponible en este entorno, así que se usa el stand-in
 en memoria (SCORING_FAKE_REDIS=1) definido en api/app/scoring/redis_state.py
 solo para poder ejecutar este test; en producción se usa Redis real (ya

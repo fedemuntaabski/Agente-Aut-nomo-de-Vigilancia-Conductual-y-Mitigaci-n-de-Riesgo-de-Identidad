@@ -8,6 +8,8 @@ import type {
   UsuariosHistorialOutSchema,
   HistorialScoreItemSchema,
   HistorialScoresOutSchema,
+  EventoRecienteItemSchema,
+  EventosRecientesOutSchema,
   UmbralesConfigSchema,
   AccionesConfigSchema,
   ReentrenamientoConfigSchema,
@@ -29,6 +31,8 @@ export type UsuarioHistorialItem = z.infer<typeof UsuarioHistorialItemSchema>
 export type UsuariosHistorialOut = z.infer<typeof UsuariosHistorialOutSchema>
 export type HistorialScoreItem = z.infer<typeof HistorialScoreItemSchema>
 export type HistorialScoresOut = z.infer<typeof HistorialScoresOutSchema>
+export type EventoRecienteItem = z.infer<typeof EventoRecienteItemSchema>
+export type EventosRecientesOut = z.infer<typeof EventosRecientesOutSchema>
 export type UmbralesConfig = z.infer<typeof UmbralesConfigSchema>
 export type AccionesConfig = z.infer<typeof AccionesConfigSchema>
 export type ReentrenamientoConfig = z.infer<typeof ReentrenamientoConfigSchema>

@@ -71,7 +71,7 @@ Desglose por módulo (RF):
 | Módulo | Implementado | Parcial | No implementado |
 |---|---|---|---|
 | 1. Captura/envío (Agente) | 2 (RF-01, RF-03) | 1 (RF-02) | 0 |
-| 2. Score dinámico (API) | 6 (RF-04–08... RF-09 aparte) | 1 (RF-09) | 0 |
+| 2. Score dinámico (API) | 7 (RF-04–09) | 0 | 0 |
 | 3. Mitigación (Agente) | 2 (RF-10, RF-11) | 0 | 0 |
 | 4. Umbrales/políticas (Dashboard+API) | 3 (RF-14–16) | 3 (RF-12, RF-13, RF-17) | 0 |
 | 5. Reentrenamiento (API+Dashboard) | 0 | 1 (RF-18) | 4 (RF-19–22) |
@@ -96,7 +96,7 @@ Desglose por módulo (RF):
 | RF-06 | **Implementado** | `scripts/_score_common.py` `apply_temporal_decay()` (55-75); invocado desde `hybrid_service.py` | Decay exponencial con `vida_media_dias` del config fijo. |
 | RF-07 | **Implementado** | `hybrid_service.py` (137-141): `assign_nivel_con_piso(...)` | Compara score vs umbrales configurados; aplica `regla_piso`. |
 | RF-08 | **Implementado** | `hybrid_service.py` (142-143, 151-160); `EventoScoreOut`; `POST /eventos` | Respuesta incluye `nivel_sugerido`/`accion_id`/`accion_sugerida` en cada evaluación. |
-| RF-09 | **Parcial** | `redis_state.save_state`/`update_state` (214-248); `history_store.py` `write_closed_day()` (41-76) | Se persiste el **estado más reciente** por usuario (Redis) y el **agregado diario** (Postgres) — no un log evento-por-evento con su score individual. Decisión de diseño documentada en CLAUDE.md, pero el requerimiento tal como está escrito ("cada evento evaluado") no se cumple literalmente. |
+| RF-09 | **Implementado** (acotado a los últimos 20 eventos por uid) | `redis_state.py` `push_recent_event()`/`list_recent_events()`; `hybrid_service.py` `process_event()` (llamada tras `update_state`); `GET /usuarios/{uid}/eventos-recientes` (`routes.py`); ver `docs/api/hallazgos_api_6.md` §1 | Lista `scoring:{uid}:eventos` en Redis (`LPUSH`+`LTRIM`), sin TTL, acotada solo por tamaño — **no** un log ilimitado. Aditiva: no reemplaza el snapshot vivo (`scoring:{uid}`) ni el agregado diario de Postgres (`historial_scores`), que siguen existiendo igual que antes. |
 
 #### Módulo 3 · Ejecución de mitigación (Agente)
 

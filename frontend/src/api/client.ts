@@ -27,6 +27,21 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
   return schema.parse(await res.json())
 }
 
+// DEMO/DEV-ONLY: soporta DELETE /usuarios/{uid} (herramienta de limpieza para
+// pruebas, ver routes.py). Sin schema porque la respuesta es 204 sin body.
+// Sacar junto con el botón de UserDetailPage.tsx antes de producto final.
+export async function del(path: string): Promise<void> {
+  const key = getDashboardKey()
+  const res = await fetch(`${API_URL}${path}`, {
+    method: 'DELETE',
+    headers: key ? { 'X-API-Key': key } : {},
+  })
+  if (!res.ok) {
+    const detail = await res.json().catch(() => null)
+    throw new ApiError(res.status, detail?.detail ?? res.statusText)
+  }
+}
+
 // Mismo tier dashboard que las rutas de escritura: el backend gatea todas las
 // rutas de lectura con require_api_key (auth.py), que acepta la key de admin
 // como superset.

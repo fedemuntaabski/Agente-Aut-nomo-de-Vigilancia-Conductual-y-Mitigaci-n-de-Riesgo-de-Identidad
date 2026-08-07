@@ -73,6 +73,22 @@ class HistorialScoresOut(BaseModel):
     items: list[HistorialScoreItem]
 
 
+class EventoRecienteItem(BaseModel):
+    """RF-09: entrada de la lista acotada `scoring:{uid}:eventos` (últimos 20,
+    ver redis_state.push_recent_event). Aditiva al snapshot vivo y al
+    agregado diario — no los reemplaza."""
+    timestamp: str
+    tipo: str
+    risk_score_hibrido: float | None
+    nivel_sugerido: str | None
+    accion_id: str | None
+
+
+class EventosRecientesOut(BaseModel):
+    uid: str
+    items: list[EventoRecienteItem]
+
+
 class UmbralesConfig(BaseModel):
     bajo: tuple[float, float]
     medio: tuple[float, float]
