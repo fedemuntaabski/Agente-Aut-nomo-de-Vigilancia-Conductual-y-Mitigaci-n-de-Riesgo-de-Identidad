@@ -20,7 +20,23 @@ python -m agent.main --uid demo-pfi --country AR --hora-simulada 11 --dry-run-en
 
 ## Clímax: alto vs. crítico
 
-Se corrió el escenario 3 veces en dry-run para esta sesión (2026-08-04), sumadas a 2 corridas históricas previas (2026-08-03) del mismo comando. Total 5 corridas:
+### Tabla vigente — 5 corridas del 2026-08-07, post-fix Upstash real + pooler Supabase + fix crash psutil
+
+Corridas en `--dry-run-enforcement`, Redis/Postgres reales (no `SCORING_FAKE_REDIS=1`), `DELETE /usuarios/demo-pfi` antes de cada una para partir de estado limpio:
+
+| Corrida | Fecha | Score final | Nivel | Acción |
+|---|---|---|---|---|
+| 1 | 2026-08-07 | 88.14 | alto | alertar |
+| 2 | 2026-08-07 | 55.53 | medio | alertar |
+| 3 | 2026-08-07 | 54.56 | medio | alertar |
+| 4 | 2026-08-07 | 55.36 | medio | alertar |
+| 5 | 2026-08-07 | 54.92 | medio | alertar |
+
+**Veredicto actualizado: 1/5 alto, 4/5 medio, 0/5 crítico.** Distribución sustancialmente distinta de la tabla vieja (abajo). No armar el guion asumiendo `alto` como resultado garantizado — la corrida típica de hoy cae en `medio`; `alto` es alcanzable (1/5) pero no el caso base a presentar. Umbrales verificados sin cambios (`bajo` 0-40, `medio` 40-70, `alto` 70-90, `critico` 90-100, los defaults documentados en `CLAUDE.md`); el mapeo `nivel→acción` vigente en este momento es `alertar` para los 4 niveles (config runtime, editable desde el dashboard — no es el mapeo diferenciado que muestra la tabla vieja, confirmar cuál se quiere activo antes de la demo en vivo).
+
+No se investigó a fondo la causa exacta de la caída de score entre corrida 1 y corridas 2-5 (excede el alcance de esta sesión) — la corrida 1 tuvo `n_distinct_countries` con z-score 10.29 como feature dominante, ausente en las corridas 2-5. Puede ser la misma variabilidad ya documentada abajo (ruido de fondo/Debouncer) u otro efecto de orden entre corridas consecutivas con reset — a confirmar en una sesión futura si se quiere una tabla más estable.
+
+### Tabla histórica (2026-08-03/04, previa a Upstash real + fix pooler Supabase + fix crash psutil) — solo referencia
 
 | Corrida | Fecha | Score final | Nivel | Acción |
 |---|---|---|---|---|
@@ -30,7 +46,7 @@ Se corrió el escenario 3 veces en dry-run para esta sesión (2026-08-04), sumad
 | 4 | 2026-08-04 | 89.42 | alto | terminar_procesos |
 | 5 | 2026-08-04 | 89.47 | alto | terminar_procesos |
 
-**Veredicto: 3/5 corridas terminan en `alto` — ese es el clímax principal a presentar.** `critico` es alcanzable con el mismo comando (2/5) pero no garantizado; no armar el guion asumiendo que va a pasar en vivo. Si sale `critico`, es un bonus a resaltar ("el sistema escaló más de lo esperado"), no el resultado a prometer de antemano.
+En su momento: 3/5 `alto`, 2/5 `critico`. Ya no representa el comportamiento actual del sistema — se conserva como referencia de qué tan distinta puede ser la curva entre entornos/sesiones.
 
 Nota sobre variabilidad: ya documentada en `docs/agente/hallazgos_agente_1.md` (ex `ensayo_ratelimit_20260803.md`) — el `Debouncer` de 40 eventos/min del agente y ruido de fondo de aplicaciones reales de la máquina (OneDrive, navegadores, etc., vía `AppAccessCollector`) hacen que el mismo comando no produzca exactamente el mismo score dos veces. Es un comportamiento esperado del sistema, no un bug — vale mencionarlo si un evaluador pregunta por qué el número cambia entre corridas.
 
@@ -56,6 +72,16 @@ Esta sesión (2026-08-04) corrió por primera vez el escenario completo con enfo
 
 Advertencia para quien repita esto: enforcement real mata procesos y aplica ACL de verdad sobre `C:\PFI_DEMO`. No correr sin `--dry-run-enforcement` salvo que sea intencional — para la demo en vivo del día de la entrega, usar siempre `--dry-run-enforcement` (el enforcement real ya quedó validado y grabado, no hace falta repetirlo en vivo frente al evaluador).
 
+## Talking points si el jurado pregunta
+
+**RF-09 — ¿por qué la ventana de eventos recientes es de 20, sin TTL?**
+
+`GET /usuarios/{uid}/eventos-recientes` lee `scoring:{uid}:eventos` en Redis, mantenida con `LPUSH`+`LTRIM 0 19` — acotada solo por tamaño (últimos 20), sin expiración temporal. Es aditiva: no reemplaza el snapshot vivo (`scoring:{uid}`) ni el agregado diario de Postgres (`historial_scores`), que son la fuente real de verdad para el score. El límite de 20 es una decisión de alcance para no convertir Redis en un log ilimitado — ver `docs/api/hallazgos_api_6.md` §1.
+
+**RF-12/RF-13 — ¿por qué no hay dimensión "rol"?**
+
+No existe el concepto de "rol" en ningún punto del sistema — ni en el contrato del evento, ni en el listado de usuarios (`UsersListPage`, filtro solo por nivel de riesgo), ni en la configuración de políticas (`ThresholdsForm`/`AccionesForm`, mapeo score→acción, no score+rol→acción). Es una limitación de alcance documentada, no un bug pendiente de arreglar — ver `docs/api/hallazgos_api_4.md:159`. Encuadrarlo como decisión consciente del PFI: el modelo evalúa comportamiento, no jerarquía organizacional, y agregar esa dimensión requeriría un dataset con esa información, que no existe en CLUE-LDS.
+
 ## Orden recomendado (idéntico a DEMO.md, con el escenario ya fijado)
 
 1. Levantar la API de scoring (recordar: si se migró a Upstash real para esta entrega, confirmar `GET /health` → `redis_modo=real` antes de arrancar; si hay problema de red, `SCORING_FAKE_REDIS=1` es el plan B instantáneo — ver `docs/api/hallazgos_api_1.md`).
@@ -67,6 +93,12 @@ Advertencia para quien repita esto: enforcement real mata procesos y aplica ACL 
 7. Mencionar RF-11: mostrar el log de respaldo de la corrida real (no repetirla en vivo).
 8. Detener el agente, `python -m agent.main --revert`, `POST /usuarios/demo-pfi/reset`.
 9. Volver umbrales al default si se tocaron.
+
+## Nota de entorno — qué venv usar antes de la demo
+
+El `.venv` de la raíz del repo es el estándar documentado (`README.md`) y el que efectivamente usan `api/`, `agent/` y `scripts/` en la práctica — todos los comandos de este guion asumen `../.venv/Scripts/python.exe`. Existe también un `.venv-api` en la raíz, usado puntualmente en `sesiones_6.md` para una verificación aislada porque el Python global del sistema tiene numpy/TensorFlow incompatibles con `app.scoring.artifacts`. Ambos venvs tienen las mismas versiones instaladas (`tensorflow==2.16.1`, `keras==3.15.1`, `numpy==1.26.4`), así que no hay riesgo funcional — pero para la demo, usar siempre `.venv` (raíz), no `.venv-api`, para no depender de un venv secundario que no es el flujo estándar.
+
+**Cuidado con `.env` duplicado**: `api/.env` (nuevo, agregado para la config de SMTP de `notificar_admin`) le gana a `.env` (raíz, con `REDIS_URL`/`SUPABASE_DB_URL`/Upstash reales) si la API se arranca con `cd api && uvicorn ...`, porque `load_dotenv()` en `main.py` toma el `.env` más cercano subiendo desde `api/app/scoring/`, no el de la raíz — y `api/.env` no tiene esas claves, así que la API cae en `redis_modo=fake`/`postgres_configurado=false` en vez de real. Verificar `GET /health` → `redis_modo=real` antes de la demo; si sale `fake`, exportar las variables del `.env` de raíz al entorno antes de levantar uvicorn (tienen prioridad sobre `load_dotenv()`, que no sobreescribe variables ya presentes).
 
 ## Referencias
 

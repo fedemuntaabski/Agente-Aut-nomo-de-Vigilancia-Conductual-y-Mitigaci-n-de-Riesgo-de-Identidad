@@ -9,12 +9,25 @@ from __future__ import annotations
 import logging
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 
 # Cargar .env antes de importar los modulos del motor: redis_state.py lee
 # REDIS_URL y history_store.py lee SUPABASE_DB_URL a nivel de modulo (import-time).
-load_dotenv()
+# Path explicito a la raiz del repo: load_dotenv() sin argumentos busca desde el
+# cwd hacia arriba, y si el proceso arranca con `cd api && uvicorn ...` encuentra
+# api/.env primero y nunca llega al .env real de la raiz (bug reintroducido, ver
+# docs/general/sesiones_7.md). api/.env sigue siendo una capa local opcional,
+# pero acotada a SMTP_* (lo unico que hoy solo vive ahi): sus otras claves
+# (SCORING_ADMIN_KEY/ADMIN_PASSWORD/SCORING_FAKE_REDIS de ejemplo) son
+# justamente el shadowing que este fix corrige, no algo para heredar.
+_ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"
+_API_ENV = Path(__file__).resolve().parents[2] / ".env"
+load_dotenv(_ROOT_ENV)
+for _key, _value in dotenv_values(_API_ENV).items():
+    if _key.startswith("SMTP_") and _value and _key not in os.environ:
+        os.environ[_key] = _value
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware

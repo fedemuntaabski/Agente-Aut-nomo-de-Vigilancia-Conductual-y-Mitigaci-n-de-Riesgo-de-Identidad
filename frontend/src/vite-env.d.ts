@@ -2,7 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_URL: string
-  readonly VITE_SCORING_API_KEY?: string
+  readonly VITE_SCORING_ADMIN_KEY?: string
 }
 
 interface ImportMeta {

@@ -60,7 +60,7 @@ Metodología: revisión estática de código real en `agent/` (PEP), `api/` (PDP
 
 ### Resumen ejecutivo (estado 2026-08-03, ver changelog al pie para cambios posteriores)
 
-**RF (27 requerimientos)**: Implementado 15 · Parcial 8 · No implementado 4 · No verificable 0
+**RF (27 requerimientos)**: Implementado 16 · Parcial 7 · No implementado 4 · No verificable 0
 
 **RNF (10 requerimientos, excluidos RNF-03 y RNF-04)**: Implementado 7 · Parcial 1 · No implementado 1 · No verificable 1
 
@@ -73,7 +73,7 @@ Desglose por módulo (RF):
 | 1. Captura/envío (Agente) | 2 (RF-01, RF-03) | 1 (RF-02) | 0 |
 | 2. Score dinámico (API) | 7 (RF-04–09) | 0 | 0 |
 | 3. Mitigación (Agente) | 2 (RF-10, RF-11) | 0 | 0 |
-| 4. Umbrales/políticas (Dashboard+API) | 3 (RF-14–16) | 3 (RF-12, RF-13, RF-17) | 0 |
+| 4. Umbrales/políticas (Dashboard+API) | 4 (RF-14–16, RF-17) | 2 (RF-12, RF-13) | 0 |
 | 5. Reentrenamiento (API+Dashboard) | 0 | 1 (RF-18) | 4 (RF-19–22) |
 | 6. Cold-start (Agente+API+Dashboard) | 3 (RF-23, RF-24, RF-27) | 2 (RF-25, RF-26) | 0 |
 
@@ -114,7 +114,7 @@ Desglose por módulo (RF):
 | RF-14 | **Implementado** | `umbrales.ts:9-11` (`PUT /config/umbrales`), `acciones.ts:9-11` (`PUT /config/acciones`) | Endpoints dedicados de configuración. |
 | RF-15 | **Implementado** | `config_store.py` `_validate_umbrales()` (44-58), `_validate_acciones()` (81-88) | Valida 4 niveles exactos, sin huecos/solapes; acciones dentro de `ACCIONES_VALIDAS`. Error → HTTP 400. |
 | RF-16 | **Implementado** | `config_store.py` `get_umbrales`/`get_acciones` leídos de Redis en cada invocación | Sin caché en memoria al boot — se aplica sin reiniciar. |
-| RF-17 | **Parcial** | Ver `docs/api/hallazgos_api_1.md` §3 y `docs/api/dependencias_upstash_supabase.md` | Código completo: versionado persistido vía Postgres. Verificación end-to-end sigue **bloqueada** — bloqueo de red del entorno (IPv6-only), no un `.env` mal completado. |
+| RF-17 | **Implementado** | Ver `docs/api/hallazgos_api_1.md` §3, `docs/api/dependencias_upstash_supabase.md` y `docs/api/hallazgos_api_4.md` §7 | Código completo: versionado persistido vía Postgres. Verificación end-to-end confirmada en sesión 2026-08-05: `historial_politicas` creada con RLS habilitado sin políticas (acceso solo vía Session Pooler como owner), `GET /config/auditoria` → `postgres_ok:true`, escritura y lectura real confirmadas. |
 
 #### Módulo 5 · Reentrenamiento periódico del modelo (API + Dashboard)
 
