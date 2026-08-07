@@ -11,9 +11,11 @@ from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts
 from app.scoring.auth import authenticate, require_admin_key, require_api_key
 from app.scoring.config_store import (
     get_acciones,
+    get_email_admin,
     get_periodo_reentrenamiento,
     get_umbrales,
     set_acciones,
+    set_email_admin,
     set_periodo_reentrenamiento,
     set_umbrales,
 )
@@ -55,6 +57,7 @@ from app.scoring.schemas import (
     HistorialScoresOut,
     LoginIn,
     LoginOut,
+    NotificacionesConfig,
     ReentrenamientoConfig,
     ResetOut,
     UmbralesConfig,
@@ -256,6 +259,22 @@ def put_config_reentrenamiento(config: ReentrenamientoConfig) -> Reentrenamiento
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return ReentrenamientoConfig(periodo_dias=config.periodo_dias)
+
+
+@router.get("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_api_key)])
+def get_config_notificaciones() -> NotificacionesConfig:
+    return NotificacionesConfig(email_admin=get_email_admin())
+
+
+@router.put("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_admin_key)])
+def put_config_notificaciones(config: NotificacionesConfig) -> NotificacionesConfig:
+    if config.email_admin is None:
+        raise HTTPException(status_code=400, detail="email_admin es requerido")
+    try:
+        set_email_admin(config.email_admin)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return NotificacionesConfig(email_admin=config.email_admin)
 
 
 @router.post("/config/auditoria", response_model=AuditoriaEntryIn, dependencies=[Depends(require_admin_key)])

@@ -82,6 +82,10 @@ class EventoRecienteItem(BaseModel):
     risk_score_hibrido: float | None
     nivel_sugerido: str | None
     accion_id: str | None
+    # Default obligatorio (no solo estilo): entradas ya persistidas en Redis
+    # antes de este campo no tienen esta clave, y EventoRecienteItem(**item)
+    # fallaria con "field required" al leerlas sin un default.
+    detalle: str | None = None
 
 
 class EventosRecientesOut(BaseModel):
@@ -117,6 +121,12 @@ class ReentrenamientoConfig(BaseModel):
         "Preferencia de periodicidad. El reentrenamiento es manual: no hay pipeline "
         "de entrenamiento reutilizable en el repositorio."
     )
+
+
+class NotificacionesConfig(BaseModel):
+    """accion_id='notificar_admin': email destino del aviso, editable en
+    caliente via PUT /config/notificaciones. None si todavia no se configuro."""
+    email_admin: str | None = None
 
 
 class AuditoriaEntryIn(BaseModel):

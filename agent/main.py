@@ -51,6 +51,7 @@ from agent.collectors import (
 from agent.config import AgentConfig
 from agent.enforcement import (
     ACCION_DENEGAR_CARPETA,
+    ACCION_SUSPENDER_PROCESO,
     ACCION_TERMINAR_PROCESOS,
     ACCION_TERMINAR_Y_DENEGAR,
     Enforcer,
@@ -58,8 +59,15 @@ from agent.enforcement import (
 )
 
 # RF-11: acciones que implican ejecución concreta sobre el host y por lo
-# tanto ameritan confirmación a la API. 'alertar' no ejecuta nada que confirmar.
-ACCIONES_CONFIRMABLES = (ACCION_TERMINAR_PROCESOS, ACCION_DENEGAR_CARPETA, ACCION_TERMINAR_Y_DENEGAR)
+# tanto ameritan confirmación a la API. 'alertar' y 'notificar_admin' no
+# ejecutan nada localmente que confirmar (notificar_admin se resuelve entero
+# del lado de la API, ver api/app/scoring/notifications.py).
+ACCIONES_CONFIRMABLES = (
+    ACCION_TERMINAR_PROCESOS,
+    ACCION_DENEGAR_CARPETA,
+    ACCION_TERMINAR_Y_DENEGAR,
+    ACCION_SUSPENDER_PROCESO,
+)
 
 logger = logging.getLogger("agent")
 
@@ -129,6 +137,7 @@ def build_enforcer(cfg: AgentConfig) -> Enforcer:
         process_markers=cfg.process_markers,
         protected_path=cfg.protected_path,
         acl_backup_path=cfg.acl_backup_path,
+        suspended_state_path=cfg.suspended_state_path,
     )
     return Enforcer(policy, dry_run=cfg.dry_run_enforcement)
 
@@ -232,7 +241,9 @@ def main(argv: list[str] | None = None) -> int:
     cfg = config_from_args(args)
 
     if args.revert:
-        actions = build_enforcer(cfg).revert()
+        enforcer = build_enforcer(cfg)
+        actions = enforcer.revert()
+        actions += enforcer.resume_suspended_processes()
         cfg.country_override_file.unlink(missing_ok=True)
         actions.append(f"pais simulado limpiado ({cfg.country_override_file.name})")
         cfg.is_local_ip_override_file.unlink(missing_ok=True)

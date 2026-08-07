@@ -13,6 +13,7 @@ import type {
   UmbralesConfigSchema,
   AccionesConfigSchema,
   ReentrenamientoConfigSchema,
+  NotificacionesConfigSchema,
   HealthStatusSchema,
   LoginOutSchema,
   AuditoriaEntryInSchema,
@@ -36,6 +37,7 @@ export type EventosRecientesOut = z.infer<typeof EventosRecientesOutSchema>
 export type UmbralesConfig = z.infer<typeof UmbralesConfigSchema>
 export type AccionesConfig = z.infer<typeof AccionesConfigSchema>
 export type ReentrenamientoConfig = z.infer<typeof ReentrenamientoConfigSchema>
+export type NotificacionesConfig = z.infer<typeof NotificacionesConfigSchema>
 export type HealthStatus = z.infer<typeof HealthStatusSchema>
 export type LoginOut = z.infer<typeof LoginOutSchema>
 export type AuditoriaEntryIn = z.infer<typeof AuditoriaEntryInSchema>
