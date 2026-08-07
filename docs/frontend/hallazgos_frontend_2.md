@@ -113,3 +113,17 @@ Query, no dispara fetch propio), cero cambio del intervalo de polling de 7s.
 - `npm run build`: pasa (ver §1).
 - Existencia de archivos: confirmada por lectura directa, no por grep de nombres en un doc.
 - `VITE_API_URL`/`VITE_SCORING_ADMIN_KEY`: confirmados en `frontend/.env` real de este entorno.
+
+## Adenda (2026-08-06) — panel "Eventos recientes" en `UserDetailPage.tsx`
+
+Nota cruzada de `docs/api/hallazgos_api_6.md`: al implementar RF-09 lado API
+(`GET /usuarios/{uid}/eventos-recientes`), se agregó un panel de solo lectura en
+`UserDetailPage.tsx` que lo consume — tabla de timestamp/tipo/score/nivel/acción de los últimos
+20 eventos del usuario. Sin polling propio: reusa `POLL_INTERVAL_MS` (7s) vía `useQuery`, mismo
+patrón que `useUserHistorial`. Archivos nuevos: `api/eventosRecientes.ts`,
+`hooks/useUserEventosRecientes.ts`, más `EventoRecienteItemSchema`/`EventosRecientesOutSchema` en
+`types/schemas.ts`. No confundir con `RecentActivityPanel.tsx`/`MAX_EVENTOS_RECIENTES` (§ arriba)
+— ese es un panel client-side transitorio en memoria (diffs de polling, sin persistencia ni
+llamada propia a la API), completamente distinto de este panel nuevo que sí lee un endpoint real
+respaldado por la lista acotada de Redis. Sin lógica de negocio nueva: la API ya decide qué
+entra en la lista y en qué orden, el frontend solo la muestra.

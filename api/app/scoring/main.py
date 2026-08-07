@@ -40,8 +40,8 @@ def _avisar_modos_degradados() -> None:
         logger.warning("Sin SCORING_API_KEY ni SCORING_ADMIN_KEY: la API corre SIN "
                        "autenticacion, todos los endpoints quedan abiertos")
     elif not admin_key_configurada():
-        logger.warning("Sin SCORING_ADMIN_KEY: POST /eventos y POST /usuarios/{uid}/reset "
-                       "quedan sin autenticacion")
+        logger.warning("Sin SCORING_ADMIN_KEY: POST /eventos, POST /usuarios/{uid}/reset y "
+                       "DELETE /usuarios/{uid} quedan sin autenticacion")
 
 
 @asynccontextmanager
@@ -79,7 +79,7 @@ def create_scoring_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
-        allow_methods=["GET", "POST", "PUT"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["*"],
     )
     app.include_router(router)

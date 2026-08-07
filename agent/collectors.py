@@ -198,11 +198,18 @@ class ProcessCollector:
 
     @staticmethod
     def _snapshot() -> dict[int, str]:
+        # process_iter(attrs=[...]) hace el fetch de esos atributos ANTES de
+        # yieldear cada proceso, y solo atrapa NoSuchProcess internamente -
+        # un OSError crudo (ej. WinError 87 de Windows por un proceso que
+        # cambia de estado a mitad de lectura) escaparia del try/except de
+        # abajo porque ocurre en el "for", no en el cuerpo del loop. Por eso
+        # se itera sin attrs y se leen los atributos a mano, ya protegidos.
         snapshot: dict[int, str] = {}
-        for proc in psutil.process_iter(["pid", "name"]):
+        for proc in psutil.process_iter():
             try:
-                snapshot[proc.info["pid"]] = proc.info["name"] or "desconocido"
-            except psutil.Error:
+                snapshot[proc.pid] = proc.name() or "desconocido"
+            except (psutil.Error, OSError) as exc:
+                logger.debug("Proceso no accesible durante snapshot: %s", exc)
                 continue
         return snapshot
 
@@ -253,13 +260,17 @@ class AppAccessCollector:
         self._known = self._snapshot()
 
     def _snapshot(self) -> dict[int, str]:
+        # Ver comentario en ProcessCollector._snapshot: sin attrs en
+        # process_iter para que el try/except de abajo cubra de verdad la
+        # lectura de .name().
         snapshot: dict[int, str] = {}
-        for proc in psutil.process_iter(["pid", "name"]):
+        for proc in psutil.process_iter():
             try:
-                name = proc.info["name"] or ""
+                name = proc.name() or ""
                 if name.lower() in self._markers:
-                    snapshot[proc.info["pid"]] = name
-            except psutil.Error:
+                    snapshot[proc.pid] = name
+            except (psutil.Error, OSError) as exc:
+                logger.debug("Proceso no accesible durante snapshot de apps: %s", exc)
                 continue
         return snapshot
 
@@ -306,21 +317,29 @@ class NetworkCollector:
         self._known = self._snapshot()
 
     def _matched_pids(self) -> list[int]:
+        # Ver comentario en ProcessCollector._snapshot: process_iter(attrs=[...])
+        # dispara la lectura de cmdline() (via ReadProcessMemory en Windows)
+        # ANTES del yield, y solo NoSuchProcess queda atrapado ahi adentro -
+        # un OSError (ej. WinError 87, proceso que cambia de estado a mitad
+        # de la lectura) escapaba del try/except de abajo porque ocurria en
+        # el propio "for", no en el cuerpo del loop. Sitio real del crash
+        # reportado. Se itera sin attrs y se leen los atributos a mano.
         pids: list[int] = []
-        for proc in psutil.process_iter(["pid", "cmdline", "username"]):
+        for proc in psutil.process_iter():
             try:
-                if proc.info["pid"] == self._own_pid:
+                if proc.pid == self._own_pid:
                     continue
-                username = (proc.info["username"] or "").lower()
+                username = (proc.username() or "").lower()
                 if self._own_user not in username:
                     continue
                 if self._scope == NETWORK_SCOPE_ALL:
-                    pids.append(proc.info["pid"])
+                    pids.append(proc.pid)
                     continue
-                cmdline = " ".join(proc.info["cmdline"] or [])
+                cmdline = " ".join(proc.cmdline() or [])
                 if any(marker in cmdline for marker in self._markers):
-                    pids.append(proc.info["pid"])
-            except psutil.Error:
+                    pids.append(proc.pid)
+            except (psutil.Error, OSError) as exc:
+                logger.debug("Proceso no accesible durante barrido de red: %s", exc)
                 continue
         return pids
 
@@ -331,14 +350,15 @@ class NetworkCollector:
                 for conn in psutil.Process(pid).net_connections(kind="inet"):
                     if conn.status == psutil.CONN_ESTABLISHED and conn.raddr:
                         conexiones.add((pid, conn.raddr.ip, conn.raddr.port))
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, OSError) as exc:
+                logger.debug("Proceso %s no accesible al leer conexiones: %s", pid, exc)
                 continue
         return conexiones
 
     def poll(self) -> list[Signal]:
         try:
             current = self._snapshot()
-        except psutil.Error as exc:
+        except (psutil.Error, OSError) as exc:
             logger.error("No se pudo leer conexiones de red: %s", exc)
             return []
 

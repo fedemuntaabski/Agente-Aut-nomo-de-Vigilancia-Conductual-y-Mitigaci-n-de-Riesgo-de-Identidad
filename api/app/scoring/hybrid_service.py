@@ -23,7 +23,7 @@ from app.scoring.features import compute_lstm_event_features, location_country, 
 from app.scoring.history_store import write_closed_day
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import compute_lstm_user_risk, update_lstm_buffer
-from app.scoring.redis_state import ContinuityState, HybridAnchorState, UserScoringState, update_state
+from app.scoring.redis_state import ContinuityState, HybridAnchorState, UserScoringState, push_recent_event, update_state
 
 SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000
 
@@ -161,6 +161,13 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         return state
 
     update_state(uid, _mutate)
+    push_recent_event(uid, {
+        "timestamp": event_time.isoformat(),
+        "tipo": event["type"],
+        "risk_score_hibrido": response.get("risk_score_hibrido"),
+        "nivel_sugerido": response.get("nivel_sugerido"),
+        "accion_id": response.get("accion_id"),
+    })
     if closed_day:
         write_closed_day(**closed_day)
     return response

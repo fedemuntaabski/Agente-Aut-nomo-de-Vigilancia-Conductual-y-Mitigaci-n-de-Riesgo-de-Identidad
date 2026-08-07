@@ -28,6 +28,7 @@ class _InMemoryRedis:
 
     def __init__(self) -> None:
         self._store: dict[str, str] = {}
+        self._lists: dict[str, list[str]] = {}
 
     def get(self, key: str) -> str | None:
         return self._store.get(key)
@@ -37,9 +38,21 @@ class _InMemoryRedis:
 
     def delete(self, key: str) -> None:
         self._store.pop(key, None)
+        self._lists.pop(key, None)
 
     def ping(self) -> bool:
         return True
+
+    def lpush(self, key: str, value: str) -> None:
+        self._lists.setdefault(key, []).insert(0, value)
+
+    def ltrim(self, key: str, start: int, end: int) -> None:
+        lst = self._lists.get(key, [])
+        self._lists[key] = lst[start:] if end == -1 else lst[start : end + 1]
+
+    def lrange(self, key: str, start: int, end: int) -> list[str]:
+        lst = self._lists.get(key, [])
+        return lst[start:] if end == -1 else lst[start : end + 1]
 
     def scan_iter(self, match: str | None = None):
         prefix = match[:-1] if match and match.endswith("*") else match
@@ -173,6 +186,12 @@ def _redis_key(uid: str) -> str:
 # excluye sola en vez de aparecer como un uid fantasma.
 CONFIG_KEY_PREFIX = "config:"
 
+# scoring:{uid}:eventos (LIST, ver _eventos_key) vive bajo el mismo prefijo
+# scoring: que scoring:{uid} (STRING); sin excluir este sufijo, list_uids()
+# devuelve "{uid}:eventos" como si fuera un uid y load_state() revienta con
+# WRONGTYPE al hacer GET sobre una key que es una lista.
+EVENTOS_KEY_SUFFIX = ":eventos"
+
 
 def list_uids() -> list[str]:
     """Uids con estado conocido, via SCAN (nunca KEYS) sobre scoring:*."""
@@ -181,6 +200,8 @@ def list_uids() -> list[str]:
     for key in get_redis_client().scan_iter(match=f"{prefix}*"):
         suffix = key[len(prefix):]
         if suffix.startswith(CONFIG_KEY_PREFIX):
+            continue
+        if suffix.endswith(EVENTOS_KEY_SUFFIX):
             continue
         uids.append(suffix)
     return uids
@@ -219,6 +240,32 @@ def save_state(uid: str, state: UserScoringState) -> None:
 
 def reset_state(uid: str) -> None:
     get_redis_client().delete(_redis_key(uid))
+
+
+def _eventos_key(uid: str) -> str:
+    return f"scoring:{uid}:eventos"
+
+
+def push_recent_event(uid: str, entry: dict, max_len: int = 20) -> None:
+    """RF-09: registro acotado de los últimos `max_len` eventos evaluados de
+    `uid`, aditivo a `scoring:{uid}` (que solo guarda el último snapshot).
+    Dos llamadas sueltas (no pipeline transaccional): a diferencia de
+    `update_state()`, no hay lectura-antes-de-escribir que proteger — LPUSH
+    es atómico por sí solo y el LTRIM inmediato solo acota el tamaño."""
+    client = get_redis_client()
+    key = _eventos_key(uid)
+    client.lpush(key, json.dumps(entry))
+    client.ltrim(key, 0, max_len - 1)
+
+
+def list_recent_events(uid: str) -> list[dict]:
+    """LPUSH inserta en la cabeza, asi que LRANGE 0 -1 ya devuelve
+    mas-reciente-primero sin necesidad de ordenar en Python."""
+    return [json.loads(raw) for raw in get_redis_client().lrange(_eventos_key(uid), 0, -1)]
+
+
+def delete_recent_events(uid: str) -> None:
+    get_redis_client().delete(_eventos_key(uid))
 
 
 def update_state(

@@ -57,6 +57,19 @@ export const HistorialScoresOutSchema = z.object({
   items: z.array(HistorialScoreItemSchema),
 })
 
+export const EventoRecienteItemSchema = z.object({
+  timestamp: z.string(),
+  tipo: z.string(),
+  risk_score_hibrido: z.number().nullable(),
+  nivel_sugerido: NivelSchema,
+  accion_id: z.string().nullable(),
+})
+
+export const EventosRecientesOutSchema = z.object({
+  uid: z.string(),
+  items: z.array(EventoRecienteItemSchema),
+})
+
 const RangoSchema = z.tuple([z.number(), z.number()])
 
 export const NIVEL_ORDEN = ['bajo', 'medio', 'alto', 'critico'] as const

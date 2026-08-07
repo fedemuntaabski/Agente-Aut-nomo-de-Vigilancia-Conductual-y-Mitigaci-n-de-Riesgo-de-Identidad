@@ -197,18 +197,25 @@ class Enforcer:
         own_user = getpass.getuser().lower()
         terminated: list[str] = []
 
-        for proc in psutil.process_iter(["pid", "name", "cmdline", "username"]):
+        # process_iter(attrs=[...]) hace el fetch de esos atributos (incluye
+        # cmdline() via ReadProcessMemory en Windows) ANTES de yieldear cada
+        # proceso, y solo atrapa NoSuchProcess internamente - un OSError
+        # crudo (ej. WinError 87, proceso que cambia de estado a mitad de
+        # lectura) escapaba del try/except de abajo porque ocurria en el
+        # propio "for", no en el cuerpo del loop. Se itera sin attrs y se
+        # leen los atributos a mano, ya protegidos.
+        for proc in psutil.process_iter():
             try:
-                if proc.info["pid"] == own_pid:
+                if proc.pid == own_pid:
                     continue
-                username = (proc.info["username"] or "").lower()
+                username = (proc.username() or "").lower()
                 if own_user not in username:
                     continue
-                cmdline = " ".join(proc.info["cmdline"] or [])
+                cmdline = " ".join(proc.cmdline() or [])
                 if not any(marker in cmdline for marker in self._policy.process_markers):
                     continue
 
-                label = f"{proc.info['name']} (pid={proc.info['pid']})"
+                label = f"{proc.name()} (pid={proc.pid})"
                 if self._dry_run:
                     logger.info("[dry-run] terminaria %s", label)
                     terminated.append(f"[dry-run] terminar {label}")
@@ -221,7 +228,7 @@ class Enforcer:
                     proc.kill()
                 logger.warning("Proceso terminado por politica: %s", label)
                 terminated.append(f"proceso terminado {label}")
-            except (psutil.NoSuchProcess, psutil.AccessDenied) as exc:
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, OSError) as exc:
                 logger.debug("Proceso no accesible durante el barrido: %s", exc)
             except psutil.Error as exc:
                 logger.error("Fallo al terminar un proceso marcado: %s", exc)
