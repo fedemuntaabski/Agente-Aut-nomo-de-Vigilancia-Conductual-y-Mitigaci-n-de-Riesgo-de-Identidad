@@ -1,16 +1,34 @@
-import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Trash2 } from 'lucide-react'
 import { useUserScore } from '../hooks/useUserScore'
 import { useUserHistorial } from '../hooks/useUserHistorial'
+import { useUserEventosRecientes } from '../hooks/useUserEventosRecientes'
+// DEMO/DEV-ONLY: ver comentario en hooks/useDeleteUsuario.ts. Sacar este
+// import junto con el resto de esta feature antes de producto final.
+import { useDeleteUsuario } from '../hooks/useDeleteUsuario'
 import UserScoreCard from '../components/UserScoreCard'
 import RiskTimeline from '../components/RiskTimeline'
+import RiskBadge from '../components/RiskBadge'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 
 function UserDetailPage() {
   const { uid = '' } = useParams<{ uid: string }>()
+  const navigate = useNavigate()
   const { data, isPending, isError, error, refetch } = useUserScore(uid)
   const historial = useUserHistorial(uid)
+  const eventosRecientes = useUserEventosRecientes(uid)
+  // DEMO/DEV-ONLY: herramienta de limpieza de datos de prueba, no es una
+  // feature de producto. Sacar este hook y el botón de abajo antes de
+  // producto final (ver routes.py: DELETE /usuarios/{uid}).
+  const deleteUsuario = useDeleteUsuario(uid)
+
+  function handleDelete() {
+    if (!window.confirm(`Borrar todos los datos de "${uid}" (Redis + historial en Postgres)? No se puede deshacer.`)) {
+      return
+    }
+    deleteUsuario.mutate(undefined, { onSuccess: () => navigate('/') })
+  }
 
   if (isPending) return <LoadingState label="Cargando score..." />
   if (isError) return <ErrorState message={(error as Error).message} onRetry={refetch} />
@@ -29,11 +47,27 @@ function UserDetailPage() {
 
   return (
     <div>
-      <Link to="/" className="inline-flex items-center gap-1 text-sm text-text-secondary hover:text-brand hover:underline">
-        <ArrowLeft className="h-4 w-4" />
-        Volver al listado
-      </Link>
+      <div className="flex items-center justify-between">
+        <Link to="/" className="inline-flex items-center gap-1 text-sm text-text-secondary hover:text-brand hover:underline">
+          <ArrowLeft className="h-4 w-4" />
+          Volver al listado
+        </Link>
+        {/* DEMO/DEV-ONLY: botón de limpieza de datos de prueba. Sacar antes de
+            producto final (ver comentario en hooks/useDeleteUsuario.ts). */}
+        <button
+          type="button"
+          onClick={handleDelete}
+          disabled={deleteUsuario.isPending}
+          className="inline-flex items-center gap-1 rounded-md border border-risk-critical-border px-2 py-1 text-xs text-risk-critical-text hover:bg-risk-critical-bg disabled:opacity-50"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          {deleteUsuario.isPending ? 'Borrando...' : 'Borrar usuario (demo)'}
+        </button>
+      </div>
       <h1 className="mb-4 mt-2 text-lg font-semibold text-text">Detalle de usuario</h1>
+      {deleteUsuario.isError && (
+        <p className="mb-4 text-sm text-risk-critical-text">{(deleteUsuario.error as Error).message}</p>
+      )}
 
       <UserScoreCard
         uid={data.uid}
@@ -55,6 +89,57 @@ function UserDetailPage() {
         ) : (
           <p className="text-sm text-text-muted">Sin score disponible para graficar.</p>
         )}
+      </div>
+
+      <div className="mt-6 rounded-md border border-border bg-surface p-4">
+        <h2 className="mb-2 text-sm font-medium text-text">Eventos recientes</h2>
+        <p className="mb-3 text-xs text-text-muted">
+          Últimos hasta 20 eventos evaluados para este usuario, más reciente primero. Lista
+          acotada por tamaño (RF-09), complementaria al score vivo y al histórico diario de
+          arriba — no reemplaza a ninguno de los dos.
+        </p>
+        <div className="overflow-x-auto rounded-md border border-border">
+          <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+            <thead className="bg-surface text-text-secondary">
+              <tr>
+                <th className="border-b border-border px-3 py-2 font-medium">Timestamp</th>
+                <th className="border-b border-border px-3 py-2 font-medium">Tipo</th>
+                <th className="border-b border-border px-3 py-2 font-medium">Score</th>
+                <th className="border-b border-border px-3 py-2 font-medium">Nivel</th>
+                <th className="border-b border-border px-3 py-2 font-medium">Acción</th>
+                <th className="border-b border-border px-3 py-2 font-medium">Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(eventosRecientes.data?.items ?? []).map((evento, i) => (
+                <tr
+                  key={`${evento.timestamp}-${i}`}
+                  className="border-b border-border bg-surface last:border-b-0 hover:bg-surface-hover"
+                >
+                  <td className="px-3 py-2 font-mono text-text-secondary">
+                    {new Date(evento.timestamp).toLocaleString()}
+                  </td>
+                  <td className="px-3 py-2 text-text-secondary">{evento.tipo}</td>
+                  <td className="px-3 py-2 font-mono text-text-secondary">
+                    {evento.risk_score_hibrido !== null ? evento.risk_score_hibrido.toFixed(2) : '—'}
+                  </td>
+                  <td className="px-3 py-2">
+                    <RiskBadge nivel={evento.nivel_sugerido} />
+                  </td>
+                  <td className="px-3 py-2 text-text-secondary">{evento.accion_id ?? '—'}</td>
+                  <td className="px-3 py-2 text-text-secondary">{evento.detalle ?? '—'}</td>
+                </tr>
+              ))}
+              {(eventosRecientes.data?.items ?? []).length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-3 py-6 text-center text-text-muted">
+                    {eventosRecientes.isPending ? 'Cargando...' : 'Sin eventos registrados.'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )

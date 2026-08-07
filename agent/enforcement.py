@@ -9,6 +9,8 @@ espejo de `ACCION_ID` en `api/app/scoring/hybrid_service.py`):
     accion_id='terminar_procesos'   -> termina los procesos marcados
     accion_id='denegar_carpeta'     -> deniega el acceso a la carpeta protegida
     accion_id='terminar_y_denegar'  -> ambas, acumulativo
+    accion_id='suspender_proceso'   -> pausa (no termina) los procesos marcados, reversible
+    accion_id='notificar_admin'     -> sin acción concreta (se resuelve del lado de la API)
 
 Si la respuesta no trae `accion_id` (API vieja o degradada), se cae a un fallback
 por `nivel_sugerido` que replica el mapeo de arriba (alto->terminar_procesos,
@@ -39,10 +41,12 @@ fallback nunca restaure el ACL de una corrida anterior.
 from __future__ import annotations
 
 import getpass
+import json
 import logging
 import os
 import subprocess
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 import psutil
@@ -60,6 +64,8 @@ ACCION_ALERTAR = "alertar"
 ACCION_TERMINAR_PROCESOS = "terminar_procesos"
 ACCION_DENEGAR_CARPETA = "denegar_carpeta"
 ACCION_TERMINAR_Y_DENEGAR = "terminar_y_denegar"
+ACCION_SUSPENDER_PROCESO = "suspender_proceso"
+ACCION_NOTIFICAR_ADMIN = "notificar_admin"
 
 _ICACLS_TIMEOUT_SEC = 30
 
@@ -69,6 +75,7 @@ class EnforcementPolicy:
     process_markers: tuple[str, ...]
     protected_path: Path
     acl_backup_path: Path
+    suspended_state_path: Path
 
 
 def _alcanza(nivel: str, nivel_minimo: str) -> bool:
@@ -130,11 +137,18 @@ class Enforcer:
             return self._do_deny()
         if accion_id == ACCION_TERMINAR_Y_DENEGAR:
             return self._do_terminate() + self._do_deny()
+        if accion_id == ACCION_SUSPENDER_PROCESO:
+            return self._do_suspend()
+        if accion_id == ACCION_NOTIFICAR_ADMIN:
+            return []
         logger.warning("accion_id desconocida: %s, no se ejecuta nada", accion_id)
         return []
 
     def _do_terminate(self) -> list[str]:
         return self._terminate_marked_processes()
+
+    def _do_suspend(self) -> list[str]:
+        return self._suspend_marked_processes()
 
     def _do_deny(self) -> list[str]:
         if self._deny_vigente() or self._deny_abandonado:
@@ -197,18 +211,25 @@ class Enforcer:
         own_user = getpass.getuser().lower()
         terminated: list[str] = []
 
-        for proc in psutil.process_iter(["pid", "name", "cmdline", "username"]):
+        # process_iter(attrs=[...]) hace el fetch de esos atributos (incluye
+        # cmdline() via ReadProcessMemory en Windows) ANTES de yieldear cada
+        # proceso, y solo atrapa NoSuchProcess internamente - un OSError
+        # crudo (ej. WinError 87, proceso que cambia de estado a mitad de
+        # lectura) escapaba del try/except de abajo porque ocurria en el
+        # propio "for", no en el cuerpo del loop. Se itera sin attrs y se
+        # leen los atributos a mano, ya protegidos.
+        for proc in psutil.process_iter():
             try:
-                if proc.info["pid"] == own_pid:
+                if proc.pid == own_pid:
                     continue
-                username = (proc.info["username"] or "").lower()
+                username = (proc.username() or "").lower()
                 if own_user not in username:
                     continue
-                cmdline = " ".join(proc.info["cmdline"] or [])
+                cmdline = " ".join(proc.cmdline() or [])
                 if not any(marker in cmdline for marker in self._policy.process_markers):
                     continue
 
-                label = f"{proc.info['name']} (pid={proc.info['pid']})"
+                label = f"{proc.name()} (pid={proc.pid})"
                 if self._dry_run:
                     logger.info("[dry-run] terminaria %s", label)
                     terminated.append(f"[dry-run] terminar {label}")
@@ -221,12 +242,133 @@ class Enforcer:
                     proc.kill()
                 logger.warning("Proceso terminado por politica: %s", label)
                 terminated.append(f"proceso terminado {label}")
-            except (psutil.NoSuchProcess, psutil.AccessDenied) as exc:
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, OSError) as exc:
                 logger.debug("Proceso no accesible durante el barrido: %s", exc)
             except psutil.Error as exc:
                 logger.error("Fallo al terminar un proceso marcado: %s", exc)
 
         return terminated
+
+    def _suspend_marked_processes(self) -> list[str]:
+        """Mismo filtro de PIDs que `_terminate_marked_processes` (propio PID
+        excluido, mismo usuario, marcador en cmdline), pero pausa en vez de
+        matar. Reversible via `resume_suspended_processes`, incluso desde una
+        invocación nueva del agente (el estado se persiste en disco, no solo
+        en memoria — un PID puede reasignarse entre medio)."""
+        own_pid = os.getpid()
+        own_user = getpass.getuser().lower()
+        suspended: list[str] = []
+        nuevas_entradas: list[dict] = []
+
+        for proc in psutil.process_iter():
+            try:
+                if proc.pid == own_pid:
+                    continue
+                username = (proc.username() or "").lower()
+                if own_user not in username:
+                    continue
+                cmdline = " ".join(proc.cmdline() or [])
+                if not any(marker in cmdline for marker in self._policy.process_markers):
+                    continue
+
+                label = f"{proc.name()} (pid={proc.pid})"
+                if self._dry_run:
+                    logger.info("[dry-run] suspenderia %s", label)
+                    suspended.append(f"[dry-run] suspender {label}")
+                    continue
+
+                if proc.status() == psutil.STATUS_STOPPED:
+                    continue  # ya suspendido, no duplicar la entrada de estado
+
+                try:
+                    exe = proc.exe()
+                except (psutil.AccessDenied, OSError):
+                    exe = proc.name()
+
+                proc.suspend()
+                logger.warning("Proceso suspendido por politica: %s", label)
+                suspended.append(f"proceso suspendido {label}")
+                nuevas_entradas.append({
+                    "exe": exe,
+                    "suspendido_en": datetime.now(timezone.utc).isoformat(),
+                })
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, OSError) as exc:
+                logger.debug("Proceso no accesible durante el barrido: %s", exc)
+            except psutil.Error as exc:
+                logger.error("Fallo al suspender un proceso marcado: %s", exc)
+
+        if nuevas_entradas:
+            estado = self._load_suspended_state()
+            estado.extend(nuevas_entradas)
+            self._save_suspended_state(estado)
+
+        return suspended
+
+    def _load_suspended_state(self) -> list[dict]:
+        path = self._policy.suspended_state_path
+        if not path.exists():
+            return []
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            logger.error("No se pudo leer el estado de procesos suspendidos %s: %s", path, exc)
+            return []
+
+    def _save_suspended_state(self, entradas: list[dict]) -> None:
+        path = self._policy.suspended_state_path
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(entradas), encoding="utf-8")
+        except OSError as exc:
+            logger.error("No se pudo guardar el estado de procesos suspendidos %s: %s", path, exc)
+
+    def resume_suspended_processes(self) -> list[str]:
+        """Parte del flujo de `--revert`: reanuda, en una invocación NUEVA del
+        agente, cualquier proceso vivo que siga suspendido y matchee lo
+        registrado en `suspended_state_path`. No re-verifica el marcador de
+        politica (limite aceptado, documentado — ver cierre de sesión): matchea
+        por ejecutable + estado STOPPED, que alcanza para el alcance del PFI."""
+        entradas = self._load_suspended_state()
+        if not entradas:
+            return []
+
+        pendientes: list[dict] = []
+        acciones: list[str] = []
+        for entrada in entradas:
+            exe = entrada.get("exe")
+            resumido = False
+            for proc in psutil.process_iter():
+                try:
+                    if proc.status() != psutil.STATUS_STOPPED:
+                        continue
+                    try:
+                        proc_exe = proc.exe()
+                    except (psutil.AccessDenied, OSError):
+                        proc_exe = proc.name()
+                    if proc_exe != exe:
+                        continue
+
+                    label = f"{proc.name()} (pid={proc.pid})"
+                    if self._dry_run:
+                        logger.info("[dry-run] reanudaria %s", label)
+                        acciones.append(f"[dry-run] reanudar {label}")
+                    else:
+                        proc.resume()
+                        logger.info("Proceso reanudado: %s", label)
+                        acciones.append(f"proceso reanudado {label}")
+                    resumido = True
+                    break
+                except psutil.NoSuchProcess:
+                    continue
+                except psutil.Error as exc:
+                    logger.error("Fallo al reanudar un proceso suspendido: %s", exc)
+
+            if not resumido:
+                pendientes.append(entrada)
+
+        if not self._dry_run:
+            self._save_suspended_state(pendientes)
+        return acciones
 
     def _deny_path(self) -> bool:
         path = self._policy.protected_path

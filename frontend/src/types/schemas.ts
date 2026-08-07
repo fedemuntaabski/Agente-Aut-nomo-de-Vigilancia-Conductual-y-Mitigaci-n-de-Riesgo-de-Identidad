@@ -57,6 +57,20 @@ export const HistorialScoresOutSchema = z.object({
   items: z.array(HistorialScoreItemSchema),
 })
 
+export const EventoRecienteItemSchema = z.object({
+  timestamp: z.string(),
+  tipo: z.string(),
+  risk_score_hibrido: z.number().nullable(),
+  nivel_sugerido: NivelSchema,
+  accion_id: z.string().nullable(),
+  detalle: z.string().nullable().optional(),
+})
+
+export const EventosRecientesOutSchema = z.object({
+  uid: z.string(),
+  items: z.array(EventoRecienteItemSchema),
+})
+
 const RangoSchema = z.tuple([z.number(), z.number()])
 
 export const NIVEL_ORDEN = ['bajo', 'medio', 'alto', 'critico'] as const
@@ -98,7 +112,14 @@ export const UmbralesConfigWithRulesSchema = UmbralesConfigSchema.superRefine((d
   }
 })
 
-export const ACCION_ID_VALUES = ['alertar', 'terminar_procesos', 'denegar_carpeta', 'terminar_y_denegar'] as const
+export const ACCION_ID_VALUES = [
+  'alertar',
+  'terminar_procesos',
+  'denegar_carpeta',
+  'terminar_y_denegar',
+  'suspender_proceso',
+  'notificar_admin',
+] as const
 
 const AccionIdSchema = z.enum(ACCION_ID_VALUES)
 
@@ -118,6 +139,10 @@ export const ReentrenamientoConfigSchema = z.object({
 export const PERIODO_REENTRENAMIENTO_MIN_DIAS = 1
 export const PERIODO_REENTRENAMIENTO_MAX_DIAS = 365
 
+export const NotificacionesConfigSchema = z.object({
+  email_admin: z.string().nullable(),
+})
+
 export const HealthStatusSchema = z.object({
   status: z.enum(['healthy', 'degraded']),
   artefactos_cargados: z.boolean(),
@@ -128,7 +153,7 @@ export const HealthStatusSchema = z.object({
   detalle: z.record(z.string(), z.boolean()),
 })
 
-export const AuditFormSchema = z.enum(['umbrales', 'acciones', 'reentrenamiento'])
+export const AuditFormSchema = z.enum(['umbrales', 'acciones', 'reentrenamiento', 'notificaciones'])
 
 export const AuditoriaEntryInSchema = z.object({
   form: AuditFormSchema,
