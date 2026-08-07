@@ -13,13 +13,21 @@ sigue siendo manual (notebooks `scripts/Fase4_forest.ipynb` y
 `scripts/Fase5_autoencoders.ipynb`) porque no existe en el repositorio un
 pipeline de entrenamiento reutilizable que la API pueda invocar. Su default
 vive acá y no en `config_score_hibrido.json` porque ese JSON no tiene la clave.
+
+Email de notificacion (PUT /config/notificaciones): destino de accion_id=
+'notificar_admin'. Sin default de negocio (a diferencia de umbrales/acciones/
+reentrenamiento) — None si nunca se configuro. El envio real vive en
+`app.scoring.notifications`, no acá.
 """
 from __future__ import annotations
 
 import json
+import re
 
 from app.scoring.artifacts import Artifacts
 from app.scoring.redis_state import get_redis_client
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 UMBRALES_REDIS_KEY = "scoring:config:umbrales"
 NIVEL_ORDEN = ["bajo", "medio", "alto", "critico"]
@@ -59,7 +67,14 @@ def _validate_umbrales(umbrales: dict[str, tuple[float, float]]) -> None:
 
 
 ACCIONES_REDIS_KEY = "scoring:config:acciones"
-ACCIONES_VALIDAS = ("alertar", "terminar_procesos", "denegar_carpeta", "terminar_y_denegar")
+ACCIONES_VALIDAS = (
+    "alertar",
+    "terminar_procesos",
+    "denegar_carpeta",
+    "terminar_y_denegar",
+    "suspender_proceso",
+    "notificar_admin",
+)
 ACCIONES_DEFAULT = {
     "bajo": "alertar",
     "medio": "alertar",
@@ -106,3 +121,23 @@ def _validate_periodo_reentrenamiento(dias: int) -> None:
             f"periodo_dias debe estar entre {PERIODO_REENTRENAMIENTO_MIN_DIAS} y "
             f"{PERIODO_REENTRENAMIENTO_MAX_DIAS} dias (recibido: {dias})"
         )
+
+
+EMAIL_ADMIN_REDIS_KEY = "scoring:config:email_admin"
+
+
+def get_email_admin() -> str | None:
+    raw = get_redis_client().get(EMAIL_ADMIN_REDIS_KEY)
+    if raw is None:
+        return None
+    return json.loads(raw)["email_admin"]
+
+
+def set_email_admin(email: str) -> None:
+    _validate_email_admin(email)
+    get_redis_client().set(EMAIL_ADMIN_REDIS_KEY, json.dumps({"email_admin": email}))
+
+
+def _validate_email_admin(email: str) -> None:
+    if not _EMAIL_RE.match(email):
+        raise ValueError(f"email_admin no tiene formato de email valido: {email!r}")

@@ -1,7 +1,7 @@
 import { getDashboardKey } from './dashboardAuth'
 import { postAuditoria } from '../api/auditoria'
 
-export type AuditForm = 'umbrales' | 'acciones' | 'reentrenamiento'
+export type AuditForm = 'umbrales' | 'acciones' | 'reentrenamiento' | 'notificaciones'
 
 // Hash no-criptográfico (FNV-1a) solo para no guardar la key completa en claro
 // junto al log. No es un requisito de seguridad, es para no repetir el secreto

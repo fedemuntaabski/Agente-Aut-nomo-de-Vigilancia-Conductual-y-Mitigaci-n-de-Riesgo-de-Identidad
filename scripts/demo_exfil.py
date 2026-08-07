@@ -11,6 +11,18 @@ agente busca. No renombrar el archivo sin actualizar `AgentConfig.process_marker
 Uso:
     python scripts/demo_exfil.py
     python scripts/demo_exfil.py --vpn RU      # ademas simula salida por otro pais
+
+    # Modo rapido para iteracion de desarrollo: solo verificar que el flujo
+    # agente<->API<->frontend funciona, sin buscar reproducir nivel alto/critico
+    # (para eso ya existe el escenario largo: --ciclos 14 --pausa 1.2 --vpn RU
+    # --vpn-desde-ciclo 7). Un ciclo ya genera create/modify/rename/delete de
+    # filesystem + un par de eventos de proceso, suficiente como smoke test:
+    python scripts/demo_exfil.py --ciclos 1 --pausa 1.2
+
+Nota: los archivos de override de VPN (country_override.txt, islocalip_override.txt
+bajo DEMO_ROOT) no se revierten solos al terminar este script - quedan activos
+hasta un `python -m agent.main --revert`. Una corrida repetida en modo rapido sin
+--vpn puede heredar sin querer un override activo de una corrida --vpn anterior.
 """
 from __future__ import annotations
 
@@ -72,15 +84,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--vpn", default=None,
                    help="codigo de pais a simular como IP de salida (ej. RU)")
     p.add_argument("--vpn-desde-ciclo", type=int, default=1,
-                   help="ciclo a partir del cual se activa el pais simulado")
+                   help="ciclo en el que se activa el pais simulado "
+                        "(match exacto; una vez activado permanece asi)")
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
     if not args.carpeta.is_dir():
         print(f"ERROR: la carpeta vigilada no existe: {args.carpeta}", file=sys.stderr)
         return 1
+    if args.ciclos < 1:
+        parser.error(f"--ciclos debe ser >= 1 (recibido: {args.ciclos})")
+    if args.pausa < 0:
+        parser.error(f"--pausa no puede ser negativa (recibido: {args.pausa})")
 
     print("=" * 52)
     print("  EXFILTRACION DE DATOS EN CURSO")

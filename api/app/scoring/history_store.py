@@ -94,6 +94,21 @@ def list_historial_uids(limit: int = 500) -> list[str]:
         raise
 
 
+def delete_historial(uid: str) -> int:
+    """Borra todas las filas de `historial_scores` de `uid` (DELETE
+    /usuarios/{uid}, herramienta de limpieza para pruebas/demo). A diferencia
+    de `write_closed_day`, NO traga el error: el endpoint de borrado necesita
+    saber si realmente funcionó, mismo criterio que `list_historial_uids`."""
+    try:
+        engine = get_engine()
+        with engine.begin() as conn:
+            result = conn.execute(text("DELETE FROM historial_scores WHERE uid = :uid"), {"uid": uid})
+            return result.rowcount
+    except Exception:
+        logger.exception("No se pudo borrar historial_scores uid=%r", uid)
+        raise
+
+
 def get_historial(
     uid: str,
     desde: str | None = None,

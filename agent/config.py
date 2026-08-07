@@ -20,6 +20,7 @@ DEMO_ROOT = Path("C:/PFI_DEMO")
 DEFAULT_WATCH_DIR = DEMO_ROOT / "confidencial"
 DEFAULT_PROTECTED_PATH = DEMO_ROOT / "confidencial"
 DEFAULT_ACL_BACKUP = DEMO_ROOT / "acl_backup.txt"
+DEFAULT_SUSPENDED_STATE = DEMO_ROOT / "suspended_procesos.json"
 
 DEFAULT_API_URL = "http://localhost:8001"
 DEFAULT_COUNTRY = "AR"
@@ -88,6 +89,7 @@ class AgentConfig:
     watch_dirs: tuple[Path, ...] = field(default_factory=default_watch_dirs)
     protected_path: Path = DEFAULT_PROTECTED_PATH
     acl_backup_path: Path = DEFAULT_ACL_BACKUP
+    suspended_state_path: Path = DEFAULT_SUSPENDED_STATE
     process_markers: tuple[str, ...] = DEFAULT_PROCESS_MARKERS
     app_markers: tuple[str, ...] = DEFAULT_APP_MARKERS
     country_override_file: Path = COUNTRY_OVERRIDE_FILE

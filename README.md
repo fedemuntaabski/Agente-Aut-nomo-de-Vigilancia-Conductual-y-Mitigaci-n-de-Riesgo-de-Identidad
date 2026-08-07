@@ -163,7 +163,10 @@ models/                 Config fija de score híbrido + referencias de percentil
 
 ### 1. Clonar y preparar entornos
 
-Crear entornos virtuales separados para cada componente Python si se quiere aislar dependencias:
+En la práctica, el repo usa un único `.venv` en la raíz para todo (`api/`, `agent/`, `scripts/`) —
+`python -m venv .venv` desde la raíz, y `.venv/Scripts/python.exe` (o `../.venv/Scripts/python.exe`
+desde subcarpetas) para correr cualquier componente. Si se prefiere aislar dependencias por
+componente, también es posible crear entornos separados:
 
 ```bash
 python -m venv api/.venv
