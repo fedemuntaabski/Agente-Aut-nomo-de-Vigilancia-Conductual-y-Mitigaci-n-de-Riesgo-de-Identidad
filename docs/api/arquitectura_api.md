@@ -11,8 +11,8 @@ puerto **8001**:
 - `README.md:32` y `README.md:59` → `uvicorn app.scoring.main:app --reload --port 8001`, corriendo desde `api/`
 - `docker_config/docker-compose.yml:4-17` no define `command:`, así que el servicio `api` hereda ese CMD.
 
-La app se construye en `create_scoring_app()` (`api/app/scoring/main.py:56`) y la instancia
-de módulo está en `api/app/scoring/main.py:74`.
+La app se construye en `create_scoring_app()` (`api/app/scoring/main.py:84`) y la instancia
+de módulo está en `api/app/scoring/main.py:102`.
 
 `api/app/` ya **no** contiene la app anterior: fue movida a `legacy/app/`. El rename está
 **commiteado** (working tree limpio, HEAD `c2d3ed3`). Ver §2.2.
@@ -26,8 +26,9 @@ corriendo `python scripts/export_train_references.py` (no requieren reentrenar).
 binarios de `scripts/models/` (`isolation_forest.joblib`, `lstm_threshold.pkl`,
 `lstm_autoencoder.keras`, `lstm_split_users.pkl`) siguen sin existir — solo se generan
 corriendo manualmente `Fase4_forest.ipynb`/`Fase5_autoencoders.ipynb` — así que
-`load_artifacts()` (`artifacts.py:57`) sigue fallando sin ellos, pero ahora con un mensaje de
-log explícito en el `lifespan` (`main.py`) en vez de un `FileNotFoundError` crudo. Ver §7 y el
+`load_artifacts()` (`artifacts.py:64`) sigue fallando sin ellos, pero el `lifespan`
+(`main.py:60-81`) lo captura y lo traduce a un mensaje de log explícito + `SystemExit(1)` en
+vez de un `FileNotFoundError` crudo. Ver §7 y el
 detalle en [arquitectura_scripts.md](../scripts/arquitectura_scripts.md).
 
 ---
@@ -65,9 +66,10 @@ mantiene el estado por usuario en Redis y espeja el historial de días cerrados 
 |---|---|
 | `__init__.py` | Marcador de paquete, vacío. |
 | `main.py` | Factory FastAPI, `load_dotenv()` **antes** de importar módulos que leen env en import-time, `lifespan` que carga artefactos, CORS, y los WARNINGs de modo degradado. |
-| `routes.py` | Los **17** endpoints HTTP (recontado 2026-08-04; incluye `confirmar-accion` RF-11 y `/config/auditoria` RF-17, ausentes cuando se contaron 11). `APIRouter` sin prefijo. |
-| `schemas.py` | Modelos Pydantic de request/response (`EventoIn`, `FeatureContribucion`, `EventoScoreOut`, `UmbralesConfig`, `AccionesConfig` (nuevo), `ReentrenamientoConfig`, `HealthStatus`, ...). |
+| `routes.py` | Los **21** endpoints HTTP (recontado 2026-08-07; suma `DELETE /usuarios/{uid}`, `GET /usuarios/{uid}/eventos-recientes` (RF-09) y `GET`/`PUT /config/notificaciones` a los 17 de la pasada anterior). `APIRouter` sin prefijo. |
+| `schemas.py` | Modelos Pydantic de request/response (`EventoIn`, `FeatureContribucion`, `EventoScoreOut`, `UmbralesConfig`, `AccionesConfig`, `ReentrenamientoConfig`, `NotificacionesConfig`, `EventoRecienteItem`/`EventosRecientesOut` (RF-09), `HealthStatus`, ...). |
 | `auth.py` | Dependencias de auth por `X-API-Key` en dos tiers, con fail-open deliberado. |
+| `notifications.py` | `accion_id="notificar_admin"`: envío de email best-effort vía SMTP (variables de entorno `SMTP_*`), resuelto enteramente del lado de la API — no-op para el agente. Sin `SMTP_HOST` configurado, no intenta enviar nada (estado esperado, no error). |
 | `artifacts.py` | Carga read-only y única de los artefactos de Fase 3-6; inyecta `scripts/` en `sys.path` para reusar `_score_common` y `_audit_common`. |
 | `features.py` | Feature engineering evento a evento: 8 features de secuencia LSTM + acumulador diario incremental de 8 features IsoForest (con entropía de Shannon). |
 | `coverage.py` | `determine_coverage()` → `completa` / `parcial` / `sin_score`. |
@@ -104,17 +106,19 @@ importa**: un grep de `legacy` en el repo devuelve solo los propios archivos de 
 
 ### 3.0 Arranque
 
-`uvicorn app.scoring.main:app` → import de `main.py` → `load_dotenv()` en `main.py:17`
-**antes** de importar `redis_state` e `history_store`, que leen `REDIS_URL` y
-`SUPABASE_DB_URL` a nivel de módulo (razón comentada en `main.py:15-16`) →
-`create_scoring_app()` (`main.py:56-71`) arma CORS (`GET`, `POST`, `PUT`) y monta el router →
-en el `lifespan` (`main.py:47-53`): `_avisar_modos_degradados()` y luego `load_artifacts()`.
+`uvicorn app.scoring.main:app` → import de `main.py` → carga de `.env` (`main.py:25-30`,
+path explícito a la raíz + capa opcional `api/.env` acotada a `SMTP_*`, fix 2026-08-07, ver
+§6) **antes** de importar `redis_state` e `history_store`, que leen `REDIS_URL` y
+`SUPABASE_DB_URL` a nivel de módulo (razón comentada en `main.py:16-17`) →
+`create_scoring_app()` (`main.py:84-99`) arma CORS (`GET`, `POST`, `PUT`, `DELETE`) y monta
+el router → en el `lifespan` (`main.py:60-81`): `_avisar_modos_degradados()` y luego
+`load_artifacts()`.
 
-Si `load_artifacts()` falla, **la app no arranca**.
+Si `load_artifacts()` falla, **la app no arranca** (`raise SystemExit(1)`, `main.py:79`).
 
 ### 3.1 Flujo de escritura — `POST /eventos`
 
-Es el único endpoint que muta el estado de scoring. `routes.py:42-46`:
+Es el único endpoint que muta el estado de scoring. `routes.py:73-77`:
 
 ```
 post_evento(evento: EventoIn)
@@ -123,160 +127,222 @@ post_evento(evento: EventoIn)
   → EventoScoreOut(**result)
 ```
 
-`process_event()` (`hybrid_service.py:60-156`) prepara valores puros fuera de la transacción
-(`parse_event_time`, `event_date`, `uid_type`, `country` — `hybrid_service.py:66-70`) y luego
+`process_event()` (`hybrid_service.py:86-195`) prepara valores puros fuera de la transacción
+(`parse_event_time`, `event_date`, `uid_type`, `country` — `hybrid_service.py:92-95`) y luego
 delega todo a `update_state(uid, _mutate)`. `_mutate` debe ser puro respecto a I/O porque se
 reejecuta en cada reintento; por eso la escritura a Postgres queda **fuera**, en
-`hybrid_service.py:154-155`.
+`hybrid_service.py:191-192` (junto con RF-09 y `notificar_admin`, ver pasos 14-17 abajo).
 
-Dentro de `_mutate` (`hybrid_service.py:74-151`), en orden:
+Dentro de `_mutate` (`hybrid_service.py:100-180`), en orden:
 
-1. `closed_day.clear()` y `state.total_events += 1` — `hybrid_service.py:75-76`.
-2. **Corte temprano** (`hybrid_service.py:78-81`): si `uidType == "ipaddress"` **o**
+1. `closed_day.clear()` y `state.total_events += 1` — `hybrid_service.py:101-102`.
+2. **Corte temprano** (`hybrid_service.py:104-107`): si `uidType == "ipaddress"` **o**
    `total_events > SERVICE_ACCOUNT_VOLUME_THRESHOLD` (500 000) → respuesta `sin_score` con
    `accion_sugerida = "Fuera de alcance del scoring."` y retorno inmediato. No se calcula nada.
-3. **Cierre de día calendario** (`hybrid_service.py:83-95`): si el `iso_day.date` guardado
+3. **Cierre de día calendario** (`hybrid_service.py:109-121`): si el `iso_day.date` guardado
    difiere del `event_date` y existe `last_day_score`, se pliega el día anterior dentro del
-   ancla con `_fold_in_closed_day()` (`hybrid_service.py:39-47`) y se arma el dict
+   ancla con `_fold_in_closed_day()` (`hybrid_service.py:39-55`) y se arma el dict
    `closed_day` para Postgres. **El ancla solo avanza acá.**
 4. **Camino LSTM**: `compute_lstm_event_features()` (`features.py:59-98`) produce
    `type_encoded, hour_sin, hour_cos, dow_sin, dow_cos, time_delta_sec, country_changed, type_changed`
-   (`features.py:19-22`). `update_lstm_buffer()` (`lstm_service.py:29-48`) descarta el evento
-   del buffer si su `type` no estaba en el vocabulario de train (`lstm_service.py:33-34`); al
-   llegar a `SEQUENCE_LENGTH = 50` (`lstm_service.py:19`) corre inferencia sobre el chunk,
-   acumula el error y **reinicia el buffer** (ventanas no solapadas). El `LstmChunkResult`
-   devuelto se asigna a `_chunk_result` (`hybrid_service.py:104`) y **nunca se usa** — ver §8.
+   (`features.py:19-22`, líneas 125-129). `update_lstm_buffer()` (`lstm_service.py:29-48`,
+   línea 130) descarta el evento del buffer si su `type` no estaba en el vocabulario de train
+   (`lstm_service.py:33-34`); al llegar a `SEQUENCE_LENGTH = 50` (`lstm_service.py:19`) corre
+   inferencia sobre el chunk, acumula el error y **reinicia el buffer** (ventanas no
+   solapadas). El `LstmChunkResult` devuelto se asigna a `_chunk_result` y **nunca se usa** —
+   ver §8.
 5. Se actualiza `state.continuity` con `(time, country, type)` de este evento
-   (`hybrid_service.py:105`).
-6. **Camino IsoForest**: `update_daily_aggregate()` (`isoforest_service.py:48-59`) acumula el
-   evento en el día; si el día cambió, arranca un acumulador limpio. `score_isoforest()`
-   (`isoforest_service.py:76-89`) escala las 8 features (`features.py:25-28`), corre
-   `decision_function` y `predict`, y convierte a percentil con
+   (`hybrid_service.py:131`).
+6. **Camino IsoForest**: `update_daily_aggregate()` (`isoforest_service.py:48-59`, línea 133)
+   acumula el evento en el día; si el día cambió, arranca un acumulador limpio.
+   `score_isoforest()` (`isoforest_service.py:76-89`, línea 134) escala las 8 features
+   (`features.py:25-28`), corre `decision_function` y `predict`, y convierte a percentil con
    `to_risk_percentile(..., higher_is_riskier=False)`.
    Off-hours definido como `hour < 7 or hour > 20` (`features.py:129`).
-7. **Explicabilidad** (`hybrid_service.py:109`, nuevo): `explicar_features(feature_dict, artifacts)`
-   (`explainability.py:35-52`) vuelve a transformar el **mismo** `feature_dict` con
-   `scaler_isoforest.transform` — un segundo `transform` sobre el vector que
-   `score_isoforest` ya había escalado en el paso anterior (ver §8, doble cómputo) — y
-   devuelve hasta 3 features con `abs(z_score) >= 1.0`. Corre **dentro** de `_mutate`, o
-   sea que se recalcula en cada reintento de la transacción.
+7. **Explicabilidad** (`hybrid_service.py:135`, en la misma línea siguiente a `score_isoforest`,
+   no un paso separado más adelante como en pasadas anteriores de este doc):
+   `explicar_features(feature_dict, artifacts)` (`explainability.py:35-52`) vuelve a
+   transformar el **mismo** `feature_dict` con `scaler_isoforest.transform` — un segundo
+   `transform` sobre el vector que `score_isoforest` ya había escalado en el paso anterior
+   (ver §8, doble cómputo) — y devuelve hasta 3 features con `abs(z_score) >= 1.0`. Corre
+   **dentro** de `_mutate`, o sea que se recalcula en cada reintento de la transacción.
 8. **Cobertura**: `determine_coverage(uid_type, total_events, chunks_completed)`
-   (`coverage.py:26-33`).
-9. **Combinación** (`hybrid_service.py:113-121`):
+   (`coverage.py:26-33`, línea 137).
+9. **Combinación** (`hybrid_service.py:139-147`):
    - `cobertura == "completa"` → `combine_weighted_average(risk_iso, lstm_risk_user, w_iso=0.5)`
    - si no → solo IsoForest, y `is_anomaly_lstm_user = False`
 10. `state.last_day_score` se guarda como el score del día **pre-decaimiento**
-    (`hybrid_service.py:123`).
-11. **Decaimiento provisional** (`hybrid_service.py:125-128`): se pliega el score de hoy
+    (`hybrid_service.py:149`).
+11. **Decaimiento provisional** (`hybrid_service.py:151-154`): se pliega el score de hoy
     sobre el ancla del último día cerrado, con `vida_media_dias = 3.0`. El resultado es el
     `risk_score_hibrido` devuelto, **pero el ancla no se persiste** — el modelo de
-    decaimiento fue validado con una observación por día (`hybrid_service.py:4-11`).
-12. **Nivel con regla de piso** (`hybrid_service.py:130-134`): `get_umbrales(artifacts)` lee
-    Redis en **cada evento**; `assign_nivel_con_piso` eleva el nivel a `alto` si
+    decaimiento fue validado con una observación por día.
+12. **Nivel con regla de piso y acción** (`hybrid_service.py:156-162`): `get_umbrales(artifacts)`
+    lee Redis en **cada evento**; `assign_nivel_con_piso` eleva el nivel a `alto` si
     `is_anomaly_iso OR is_anomaly_lstm_user`, sin degradar un nivel ya superior.
+    `accion_sugerida`/`accion_id` se resuelven en las dos líneas siguientes
+    (`hybrid_service.py:161-162`), `get_acciones()` también leído de Redis en cada evento.
 13. Se guarda el snapshot `last_risk_score_hibrido` / `last_nivel_sugerido` /
-    `last_cobertura` / `last_accion_sugerida` (`hybrid_service.py:137-140`), más la clave
-    nueva `explicacion` en el `response` (`hybrid_service.py:143-150`), para que
+    `last_cobertura` / `last_accion_sugerida` / `last_accion_id` (`hybrid_service.py:164-168`),
+    más `explicacion` en el `response` (`hybrid_service.py:170-179`), para que
     `GET /usuarios/{uid}/score` **casi** no tenga que recalcular (ver §3.2: sí recalcula
     la explicación).
 
-Fuera de `_mutate`: si `closed_day` quedó poblado, `write_closed_day(**closed_day)`
-(`hybrid_service.py:154-155`). `_sin_score_response()` (`hybrid_service.py:50-57`, el
-camino del corte temprano del paso 2) **no** incluye la clave `explicacion`; el default de
-`schemas.py:33` la deja en `None`.
+Fuera de `_mutate` (`hybrid_service.py:182-195`), en orden:
+
+14. `update_state(uid, _mutate)`.
+15. **RF-09** — `push_recent_event(uid, {...})` (`redis_state.py:249-258`) hace `LPUSH`
+    + `LTRIM` sobre `scoring:{uid}:eventos` (lista acotada a 20 entradas,
+    más-reciente-primero) con `timestamp`, `tipo`, `risk_score_hibrido`, `nivel_sugerido`,
+    `accion_id` y `detalle` (`_derivar_detalle(event)`, `hybrid_service.py:58-69` — string
+    corto derivado de `event["params"]`, ej. nombre de archivo o de proceso; `None` si el
+    tipo de evento no tiene un campo relevante). Aditivo a `scoring:{uid}` (que solo guarda
+    el último snapshot) — no lo reemplaza. Dos llamadas Redis sueltas, no transaccionales:
+    `LPUSH` ya es atómico y no hay lectura-antes-de-escribir que proteger.
+16. Si `closed_day` quedó poblado, `write_closed_day(**closed_day)`.
+17. Si `response["accion_id"] == "notificar_admin"`, `notificar_admin_si_corresponde(uid,
+    nivel_sugerido, risk_score_hibrido)` (`notifications.py:24-48`) — lee `email_admin` de
+    Redis (`config_store.get_email_admin()`) y `SMTP_HOST` de entorno; si falta cualquiera
+    de los dos, loguea y no intenta enviar (no es un error). Falla de SMTP capturada y
+    tragada (`except Exception`, `notifications.py:47-48`) — nunca tumba `POST /eventos`.
+
+`_sin_score_response()` (`hybrid_service.py:76-83`, el camino del corte temprano del paso 2)
+**no** incluye la clave `explicacion`; el default de `schemas.py:33` la deja en `None`. Ese
+camino retorna temprano **dentro** de `_mutate` (no antes de llamarlo), así que los pasos
+15-17 de arriba sí corren igual: `push_recent_event` registra la entrada con
+`accion_id`/`nivel_sugerido`/`risk_score_hibrido` en `None` (`detalle` sí se calcula
+normalmente, es independiente del score), y el chequeo de `notificar_admin` da falso porque
+`accion_id` es `None`.
 
 ### 3.2 Flujos de lectura
 
 **Contra Redis (estado vivo):**
 
-- `GET /usuarios/{uid}/score` (`routes.py:49-67`): `load_state(uid)` y devuelve los campos
-  `last_*`. **Ya no es un pass-through puro**: si `last_cobertura != "sin_score"` y
-  `state.iso_day.date is not None` (`routes.py:56`), reconstruye el `feature_dict` del día
+- `GET /usuarios/{uid}/score` (`routes.py:80-99`): `load_state(uid)` y devuelve los campos
+  `last_*`. **No es un pass-through puro**: si `last_cobertura != "sin_score"` y
+  `state.iso_day.date is not None` (`routes.py:87`), reconstruye el `feature_dict` del día
   con `feature_dict_desde()` (`isoforest_service.py:62-66`) y llama
-  `explicar_features()` (`routes.py:57`) para devolver `explicacion`. Esto significa que
-  el endpoint **ahora depende de `get_artifacts()`** — antes no tocaba artefactos — y que
-  la explicación puede describir un día distinto al del score guardado (ver §8). 404 si
-  `state.last_cobertura is None`.
-- `GET /usuarios` (`routes.py:112-130`): `list_uids()` (SCAN sobre `scoring:*`), ordena en
+  `explicar_features()` (`routes.py:88`) para devolver `explicacion`. Esto significa que
+  el endpoint **depende de `get_artifacts()`** — y que la explicación puede describir un
+  día distinto al del score guardado (ver §8). 404 si `state.last_cobertura is None`.
+- `GET /usuarios/{uid}/eventos-recientes` (`routes.py:153-158`, RF-09): `list_recent_events(uid)`
+  lee `scoring:{uid}:eventos` (`redis_state.py:261-264`, `LRANGE 0 -1` — ya viene
+  más-reciente-primero porque la escritura es `LPUSH`) y construye hasta 20
+  `EventoRecienteItem`. Lista vacía si el uid nunca tuvo eventos, no 404.
+- `GET /usuarios` (`routes.py:197-216`): `list_uids()` (SCAN sobre `scoring:*`), ordena en
   Python, corta la página, y hace un `GET` por uid de la página. `total` es la cantidad
   total de uids, no la de la página.
-- `GET /config/umbrales` (`routes.py:133-136`): override de Redis, o el JSON de artefactos.
-- `GET /config/acciones` (nuevo): `get_acciones()` lee Redis con fallback a
-  `ACCIONES_DEFAULT` (`config_store.py`) — mismo patrón que `get_umbrales`.
-- `GET /config/reentrenamiento` (`routes.py:148-150`, nuevo): `get_periodo_reentrenamiento()`
-  lee Redis con fallback al default de 30 días (`config_store.py:60-64`).
+- `GET /config/umbrales` (`routes.py:219-222`): override de Redis, o el JSON de artefactos.
+- `GET /config/acciones` (`routes.py:234-236`): `get_acciones()` lee Redis con fallback a
+  `ACCIONES_DEFAULT` (`config_store.py:78-83`) — mismo patrón que `get_umbrales`.
+- `GET /config/reentrenamiento` (`routes.py:248-250`): `get_periodo_reentrenamiento()`
+  lee Redis con fallback al default de 30 días (`config_store.py:106-110`).
+- `GET /config/notificaciones` (`routes.py:264-266`): `get_email_admin()`
+  (`config_store.py:129-133`) — `email_admin: None` si nunca se seteó.
 
 **Contra Postgres (historial de días cerrados):**
 
-- `GET /usuarios/historial` (`routes.py:95-109`): `SELECT DISTINCT uid`, con degradación
+- `GET /usuarios/historial` (`routes.py:180-194`): `SELECT DISTINCT uid`, con degradación
   explícita a `postgres_ok=false`.
-- `GET /usuarios/{uid}/historial` (`routes.py:76-92`): filas del uid, `ORDER BY fecha DESC`.
+- `GET /usuarios/{uid}/historial` (`routes.py:161-177`): filas del uid, `ORDER BY fecha DESC`.
 
 **Sin dependencia de estado:**
 
-- `GET /health` (`routes.py:164-190`): booleanos por artefacto + `redis.ping()`.
+- `GET /health` (`routes.py:310-355`): booleanos por artefacto + `redis.ping()`.
 
 ### 3.3 Flujo de escritura de configuración — `PUT /config/umbrales`
 
-`routes.py:139-145` → `set_umbrales(config.as_dict())` → `_validate_umbrales()`
+`routes.py:225-231` → `set_umbrales(config.as_dict())` → `_validate_umbrales()`
 (`config_store.py:43-57`) → `SET scoring:config:umbrales`. Un `ValueError` de validación se
 traduce a **400**. Como `get_umbrales` se llama dentro de `_mutate` en cada evento
-(`hybrid_service.py:130`), el cambio tiene efecto en el evento siguiente, sin reinicio.
+(`hybrid_service.py:156`), el cambio tiene efecto en el evento siguiente, sin reinicio.
 
 ### 3.3b Flujo de escritura de configuración — `PUT /config/acciones`
 
-Mismo patrón que 3.3: `routes.py` → `set_acciones(config.as_dict())` →
-`_validate_acciones()` (`config_store.py`: exactamente los 4 niveles, cada `accion_id`
-uno de `ACCIONES_VALIDAS = ("alertar", "terminar_procesos", "denegar_carpeta",
-"terminar_y_denegar")`) → `SET scoring:config:acciones`. Un `ValueError` de validación se
-traduce a **400**. `get_acciones()` se llama dentro de `_mutate` en cada evento
-(`hybrid_service.py`), el cambio tiene efecto en el evento siguiente, sin reinicio ni
-redeploy (ver [arquitectura_agent.md](../agente/arquitectura_agent.md) §8 punto 14).
+Mismo patrón que 3.3: `routes.py:239-245` → `set_acciones(config.as_dict())` →
+`_validate_acciones()` (`config_store.py:96-103`: exactamente los 4 niveles, cada `accion_id`
+uno de los 6 valores de `ACCIONES_VALIDAS` — `alertar`, `terminar_procesos`,
+`denegar_carpeta`, `terminar_y_denegar`, `suspender_proceso`, `notificar_admin`
+(`config_store.py:70-77`; los dos últimos se agregaron en la sesión de
+[sesiones_5.md](../general/sesiones_5.md)) → `SET scoring:config:acciones`. Un `ValueError`
+de validación se traduce a **400**. `get_acciones()` se llama dentro de `_mutate` en cada
+evento (`hybrid_service.py:162`), el cambio tiene efecto en el evento siguiente, sin
+reinicio ni redeploy (ver [arquitectura_agent.md](../agente/arquitectura_agent.md) §8).
+
+**Mapeo vigente para la demo del 18/08** (aplicado y verificado en vivo el 2026-08-07, ver
+[sesiones_8.md](../general/sesiones_8.md)): `bajo→alertar`, `medio→alertar`,
+`alto→terminar_procesos`, `critico→terminar_y_denegar` — coincide con `ACCIONES_DEFAULT`
+(`config_store.py:78-83`), es el default de código, no una config especial. `alto` y
+`critico` sí disparan enforcement diferenciado del PEP; antes de esa sesión Redis tenía los
+4 niveles apuntando a `alertar` (override manual de una sesión anterior).
 
 ### 3.4 Flujo de reset — `POST /usuarios/{uid}/reset`
 
-`routes.py:70-73` → `reset_state(uid)` → `DEL scoring:{uid}`. **No toca Postgres ni
-`scoring:config:umbrales`**: el historial de ese uid y los umbrales modificados sobreviven al
-reset. Consecuencia documentada en [DEMO.md](../../DEMO.md).
+`routes.py:126-129` → `reset_state(uid)` → `DEL scoring:{uid}`. **No toca Postgres,
+`scoring:{uid}:eventos` ni `scoring:config:*`**: el historial de ese uid, la lista de eventos
+recientes (RF-09) y los umbrales/acciones/reentrenamiento/notificaciones modificados
+sobreviven al reset. Consecuencia documentada en [DEMO.md](../../DEMO.md).
 
-### 3.4b Flujo de confirmación de mitigación — `POST /usuarios/{uid}/confirmar-accion` (RF-11, agregado 2026-08-04)
+### 3.4a Flujo de borrado — `DELETE /usuarios/{uid}`
 
-`routes.py:87-108`, gateado por `Depends(require_admin_key)`. El agente reporta que una
+`routes.py:132-150`, gateado por `Depends(require_admin_key)`, `204` sin body. Herramienta de
+limpieza para pruebas/demo, distinta de `POST .../reset`: además de `reset_state(uid)` (Redis),
+borra `scoring:{uid}:eventos` (`delete_recent_events`, RF-09) **y** todas las filas de
+`historial_scores` en Postgres para ese uid (`delete_historial`, `history_store.py`) — para
+poder reusar el mismo uid entre corridas sin que el historial viejo contamine la
+baseline/decaimiento de la corrida siguiente. **No** toca `historial_politicas` (auditoría de
+config global, sin uid asociado). No existe una entidad "usuario" persistida — esto solo
+limpia las claves/filas implícitas que ya identifican a un uid hoy. `404` si el uid no tenía
+ni estado en Redis ni filas en Postgres (`routes.py:148-149`).
+
+### 3.4b Flujo de confirmación de mitigación — `POST /usuarios/{uid}/confirmar-accion` (RF-11)
+
+`routes.py:102-123`, gateado por `Depends(require_admin_key)`. El agente reporta que una
 mitigación decidida por la API (`accion_id`) efectivamente se ejecutó (o falló) en el host —
 la ruta **solo registra el reporte**, no valida contra el `accion_id` que la API había
-devuelto originalmente (docstring `routes.py:93-97`). Escribe
-`state.last_confirmacion_accion_id/estado/timestamp/detalle` (`routes.py:99-102`) — no
+devuelto originalmente (docstring `routes.py:108-112`). Escribe
+`state.last_confirmacion_accion_id/estado/timestamp/detalle` (`routes.py:114-117`) — no
 Postgres, no dispara reintento ni alerta si `estado` reporta fallo. Llamado por el agente
-desde `agent/main.py:143-177` solo para acciones en `ACCIONES_CONFIRMABLES` (excluye
-`alertar`) y solo fuera de `dry_run`; ver
-[arquitectura_agent.md](../agente/arquitectura_agent.md) §"HTTP — comunicación con `api/`".
+solo para acciones confirmables y solo fuera de `dry_run`; ver
+[arquitectura_agent.md](../agente/arquitectura_agent.md).
 
-### 3.4c Flujo de auditoría de políticas — `POST`/`GET /config/auditoria` (RF-17, agregado 2026-08-04)
+### 3.4c Flujo de auditoría de políticas — `POST`/`GET /config/auditoria` (RF-17)
 
-`routes.py:220-247`. `POST /config/auditoria` (`write_audit_entry`, `history_store.py:130-158`)
+`routes.py:280-307`. `POST /config/auditoria` (`write_audit_entry`, `history_store.py`)
 registra en Postgres (`historial_politicas`, `sql/002_create_historial_politicas.sql`) un
-cambio de política ya aplicado en Redis vía §3.3/3.3b/3.5 — es un log de auditoría, no un
-cuarto parámetro hot-config: no se lee en el pipeline de scoring por evento, a diferencia de
-umbrales/acciones/reentrenamiento (§6). Best-effort: responde 200 aunque Postgres falle
-(excepción tragada y logueada, `history_store.py:157-158`). `GET /config/auditoria`
+cambio de política ya aplicado en Redis vía §3.3/3.3b/3.5/3.6 — es un log de auditoría, no
+un parámetro hot-config más: no se lee en el pipeline de scoring por evento, a diferencia de
+umbrales/acciones/reentrenamiento/notificaciones (§6). Best-effort: responde 200 aunque
+Postgres falle (excepción tragada y logueada). `GET /config/auditoria`
 (`list_audit_entries`) sí re-lanza sobre falla de Postgres, y la ruta traduce eso a
 `postgres_ok=false` en la respuesta en vez de un 500. Consumido por
-`frontend/src/pages/AuditoriaPage.tsx`. Verificación end-to-end contra Postgres real:
-bloqueada, ver [dependencias_upstash_supabase.md](dependencias_upstash_supabase.md) §3.
+`frontend/src/pages/AuditoriaPage.tsx`.
 
-### 3.5 Flujo de escritura de configuración — `PUT /config/reentrenamiento` (nuevo)
+### 3.5 Flujo de escritura de configuración — `PUT /config/reentrenamiento`
 
-`routes.py:153-161` → `set_periodo_reentrenamiento(config.periodo_dias)` →
-`_validate_periodo_reentrenamiento()` (`config_store.py:72-77`, rango 1..365) →
+`routes.py:253-261` → `set_periodo_reentrenamiento(config.periodo_dias)` →
+`_validate_periodo_reentrenamiento()` (`config_store.py:118-123`, rango 1..365) →
 `SET scoring:config:reentrenamiento`. Un `ValueError` se traduce a **400**. El body puede
 incluir `reentrenamiento_automatico` y `nota`; ambos se **ignoran silenciosamente** — solo
 `periodo_dias` se persiste, y la respuesta se reconstruye con los defaults del schema
-(`routes.py:161`, `schemas.py:87-91`). **No existe ningún endpoint, scheduler ni background
+(`routes.py:261`, `schemas.py:116-123`). **No existe ningún endpoint, scheduler ni background
 task que ejecute un reentrenamiento**; el docstring de la ruta lo declara explícitamente
-(`routes.py:155-156`) y `config_store.py:9-14` explica por qué: no hay pipeline de
+(`routes.py:255-256`) y `config_store.py` explica por qué: no hay pipeline de
 entrenamiento reutilizable en el repositorio, solo notebooks manuales
 (`scripts/Fase4_forest.ipynb`, `scripts/Fase5_autoencoders.ipynb`). Detalle completo en
 [docs/xai_y_reentrenamiento.md](xai_y_reentrenamiento.md).
+
+### 3.6 Flujo de escritura de configuración — `PUT /config/notificaciones`
+
+`routes.py:269-277`, gateado por `Depends(require_admin_key)`. Rechaza `email_admin=None`
+con **400** explícito (`routes.py:271-272`, mensaje `"email_admin es requerido"`) antes de
+intentar `set_email_admin()` — no hay forma de mandar un `email_admin` vacío por acá. Si el
+valor no matchea el regex de `_validate_email_admin()` (`config_store.py:141-143`), un
+`ValueError` también se traduce a 400. Persiste en `SET scoring:config:email_admin`
+(`config_store.py:126`, `:136-138`). Sin vía de reset a `null` una vez seteado — ver §8.
+Consumido por `notificar_admin_si_corresponde()` (`notifications.py:24-48`, §3.1 paso 17)
+cuando `accion_id == "notificar_admin"`: no dispara nada por sí mismo, solo persiste el
+destinatario que la siguiente evaluación de score va a leer.
 
 ---
 
@@ -303,8 +369,8 @@ desde `api/app/scoring/` — llegan arrastradas por `scripts/_score_common.py` y
 
 | Contraparte | Medio | Detalle |
 |---|---|---|
-| `agent/` | HTTP entrante | `POST /eventos` y, desde el fix RF-11 (2026-08-04), también `POST /usuarios/{uid}/confirmar-accion` (§3.4b) — ya no es "solo un endpoint". Ambos con `X-API-Key` = `SCORING_ADMIN_KEY`. La API no inicia ninguna conexión hacia el agente. |
-| `frontend/` | HTTP entrante cross-origin | Lecturas + `PUT /config/umbrales` + `PUT /config/acciones` + `PUT /config/reentrenamiento` + `POST/GET /config/auditoria` (RF-17, §3.4c) + `POST /auth/login`. CORS controlado por `SCORING_CORS_ORIGINS` (`main.py:63`), default `http://localhost:5173`. |
+| `agent/` | HTTP entrante | `POST /eventos` y `POST /usuarios/{uid}/confirmar-accion` (RF-11, §3.4b). Ambos con `X-API-Key` = `SCORING_ADMIN_KEY`. La API no inicia ninguna conexión hacia el agente. |
+| `frontend/` | HTTP entrante cross-origin | Lecturas (incluye `GET /usuarios/{uid}/eventos-recientes`, RF-09) + `PUT /config/umbrales` + `PUT /config/acciones` + `PUT /config/reentrenamiento` + `PUT /config/notificaciones` (§3.6) + `POST/GET /config/auditoria` (RF-17, §3.4c) + `POST /auth/login` (implementado, hoy desconectado del gate de `/umbrales` — ver [arquitectura_frontend.md](../frontend/arquitectura_frontend.md)). CORS controlado por `SCORING_CORS_ORIGINS` (`main.py`), default `http://localhost:5173`. |
 | `scripts/` | HTTP entrante **y** import in-process | `simulator.py` habla por HTTP; `run_regression_test.py` y `ensayo_demo_pep.py` importan `app.scoring.main` directamente con `SCORING_FAKE_REDIS=1`. |
 | `scripts/` | Import de módulo | `artifacts.py:22-26` inserta `scripts/` en `sys.path` para importar `_score_common` y `_audit_common`. **La API depende de `scripts/` en runtime**, no solo en desarrollo. |
 
@@ -314,18 +380,21 @@ desde `api/app/scoring/` — llegan arrastradas por `scripts/_score_common.py` y
 
 ### Redis
 
-Cliente singleton de módulo (`get_redis_client`, `redis_state.py:91-100`).
+Cliente singleton de módulo (`get_redis_client`, `redis_state.py:106-117`).
 
 | Clave | Tipo | Escrita por | Contenido |
 |---|---|---|---|
-| `scoring:{uid}` | string con un blob JSON | `update_state` (`redis_state.py:229`). `save_state` (`redis_state.py:202-203`) existe pero **nunca se llama** (código muerto, ver §8) | El `UserScoringState` completo |
+| `scoring:{uid}` | string con un blob JSON | `update_state` (`redis_state.py:298`). `save_state` (`redis_state.py:237-238`) existe pero **nunca se llama** (código muerto, ver §8) | El `UserScoringState` completo |
+| `scoring:{uid}:eventos` | list (LIST), hasta 20 entradas | `push_recent_event` (`redis_state.py:249-258`, RF-09) — `LPUSH` + `LTRIM` | Últimos eventos evaluados del uid, más-reciente-primero, ver §3.2 |
 | `scoring:config:umbrales` | string JSON | `set_umbrales` (`config_store.py:38-40`) | Override global de umbrales |
-| `scoring:config:reentrenamiento` | string JSON | `set_periodo_reentrenamiento` (`config_store.py:69`, nuevo) | `{"periodo_dias": int}` |
+| `scoring:config:acciones` | string JSON | `set_acciones` (`config_store.py:91-93`) | Mapeo `nivel→accion_id` |
+| `scoring:config:reentrenamiento` | string JSON | `set_periodo_reentrenamiento` (`config_store.py:113-115`) | `{"periodo_dias": int}` |
+| `scoring:config:email_admin` | string JSON | `set_email_admin` (`config_store.py:136-138`) | `{"email_admin": str}`, destino de `accion_id="notificar_admin"` |
 
 **No hay TTL en ninguna clave.** No existe ninguna llamada a `expire`, `setex` ni `ttl` en el
 código. Cada `scoring:{uid}` vive indefinidamente hasta un `POST /reset` explícito.
 
-Contenido de `UserScoringState` (`redis_state.py:103-155`):
+Contenido de `UserScoringState` (`redis_state.py:155-177`):
 
 - `continuity`: `last_time`, `last_country`, `last_type` — alimenta `time_delta_sec`,
   `country_changed`, `type_changed`.
@@ -337,24 +406,32 @@ Contenido de `UserScoringState` (`redis_state.py:103-155`):
   decaimiento).
 - `total_events`, `last_day_score`, y el snapshot de respuesta `last_risk_score_hibrido` /
   `last_nivel_sugerido` / `last_cobertura` / `last_accion_sugerida` / **`last_accion_id`**
-  (`redis_state.py:156`, agregado 2026-08-04 tras
+  (`redis_state.py:171`, agregado tras
   [hallazgos_api_1.md](hallazgos_api_1.md) §1 — antes
   de este campo, `GET /usuarios/{uid}/score` devolvía `accion_id: null` siempre porque el
   dataclass no lo tenía).
 - `last_confirmacion_accion_id` / `last_confirmacion_estado` / `last_confirmacion_timestamp` /
-  `last_confirmacion_detalle` — reporte de RF-11 (§3.4b), escrito por
-  `POST /usuarios/{uid}/confirmar-accion`, nunca leído por el pipeline de scoring.
+  `last_confirmacion_detalle` (`redis_state.py:174-177`) — reporte de RF-11 (§3.4b), escrito
+  por `POST /usuarios/{uid}/confirmar-accion`, nunca leído por el pipeline de scoring.
 
-**Concurrencia**: `update_state()` (`redis_state.py:210-236`) hace
-`WATCH key → GET → mutate → MULTI → SET → EXEC`, reintentando hasta 5 veces ante
-`WatchError` y lanzando `RuntimeError` al agotarlas.
+**Concurrencia**: `update_state()` (`redis_state.py:271-305`) hace
+`WATCH key → GET → mutate → MULTI → SET → EXEC`, reintentando hasta **20** veces con backoff
++ jitter (`redis_state.py:282-288`, `:302`) ante `WatchError`, y lanzando `RuntimeError` al
+agotarlas (fuera del rango leído acá). El valor subió de 5 a 20 y se agregó backoff tras un
+gap encontrado contra Upstash real: cada vuelta paga latencia de red de verdad (a diferencia
+del stand-in en memoria, donde `watch()` es un no-op instantáneo que nunca lanza
+`WatchError`), y bajo concurrencia alta el loop original agotaba los reintentos antes de
+converger — ver [dependencias_upstash_supabase.md](dependencias_upstash_supabase.md) y
+[sesiones_4.md](../general/sesiones_4.md).
 
-**Enumeración**: `list_uids()` (`redis_state.py:168-177`) usa `scan_iter(match="scoring:*")`,
-nunca `KEYS`, y filtra las claves de config vía **prefijo** `CONFIG_KEY_PREFIX = "config:"`
-(`redis_state.py:165`, `:174`) — antes era `CONFIG_KEY_SUFFIX` con match por nombre exacto;
-el prefijo cubre ahora ambas claves de config (umbrales y reentrenamiento) sin tener que
-listarlas una por una. Efecto secundario: un uid real que empezara con `config:` quedaría
-excluido por error (irrelevante con uids de CLUE-LDS).
+**Enumeración**: `list_uids()` (`redis_state.py:196-207`) usa `scan_iter(match="scoring:*")`,
+nunca `KEYS`, y excluye dos tipos de claves por sufijo/prefijo del resto de `scoring:*`: las
+de config vía `CONFIG_KEY_PREFIX = "config:"` (`redis_state.py:187`, `:202`) y, desde RF-09,
+las de eventos recientes vía `EVENTOS_KEY_SUFFIX = ":eventos"` (`redis_state.py:193`, `:204`)
+— sin este segundo filtro, `scoring:{uid}:eventos` (una `LIST`) aparecería como un uid
+fantasma y `load_state()` reventaría con `WRONGTYPE` al hacer `GET` sobre una clave que es
+una lista (`redis_state.py:189-192`). Efecto secundario ya conocido: un uid real que
+empezara con `config:` quedaría excluido por error (irrelevante con uids de CLUE-LDS).
 
 **Stand-in en memoria**: con `SCORING_FAKE_REDIS=1`, `get_redis_client()` devuelve
 `_InMemoryRedis` (`redis_state.py:22-49`) con su `_InMemoryPipeline`
@@ -390,41 +467,54 @@ cierra. **Vida: permanente**, no hay purga ni retención en el código.
 | Variable | Dónde | Default | Efecto |
 |---|---|---|---|
 | `REDIS_URL` | `redis_state.py:19` (import-time) | `redis://localhost:6379/0` | Conexión a Redis |
-| `SCORING_FAKE_REDIS` | `redis_state.py:88` | sin setear | `== "1"` → stand-in en memoria. **Uso de demo/test.** |
+| `SCORING_FAKE_REDIS` | `redis_state.py:100-104` | sin setear | `== "1"` → stand-in en memoria. **Uso de demo/test.** |
 | `SUPABASE_DB_URL` | `history_store.py:16` (import-time) | ninguno → `RuntimeError` en `get_engine` | Historial en Postgres |
-| `SCORING_API_KEY` | `auth.py:23`, `auth.py:31` | sin setear | Tier dashboard. Sin setear → tier deshabilitado |
-| `SCORING_ADMIN_KEY` | `auth.py:23`, `auth.py:35`, `auth.py:50` | sin setear | Tier admin. Sin setear → escrituras sin auth |
-| `SCORING_CORS_ORIGINS` | `main.py:63` | `http://localhost:5173` | Orígenes permitidos, separados por coma |
+| `SCORING_API_KEY` | `auth.py` | sin setear | Tier dashboard. Sin setear → tier deshabilitado |
+| `SCORING_ADMIN_KEY` | `auth.py` | sin setear | Tier admin. Sin setear → escrituras sin auth |
+| `SCORING_CORS_ORIGINS` | `main.py` | `http://localhost:5173` | Orígenes permitidos, separados por coma |
+| `SMTP_HOST`/`PORT`/`USER`/`PASSWORD`/`FROM` | `notifications.py:26-35` | sin setear | Envío real de `accion_id="notificar_admin"`. Sin `SMTP_HOST`, la acción sigue siendo válida pero no envía nada (solo loguea) |
 
-Las cinco primeras se cargan vía `load_dotenv()` (`main.py:17`).
+**Carga de `.env` (fix 2026-08-07, ver [sesiones_8.md](../general/sesiones_8.md)):**
+`main.py` carga primero el `.env` de la raíz del repo por **path absoluto** (no relativo al
+cwd), y después `api/.env` como capa local opcional acotada solo a las claves `SMTP_*` —
+cualquier otra clave que `api/.env` pudiera tener (`SCORING_ADMIN_KEY`, `ADMIN_PASSWORD`,
+etc., típicamente placeholders de ejemplo) ya no se hereda. Antes de este fix, arrancar con
+`cd api && uvicorn ...` hacía que `load_dotenv()` (sin path) encontrara `api/.env` primero y
+nunca llegara al `.env` real de la raíz — bug reintroducido más de una vez, ver
+[sesiones_7.md §1](../general/sesiones_7.md) y `sesiones_8.md` §1.
 
 ### Configuración en caliente
 
-Son **tres**, no una:
+Son **cuatro**, no una:
 
 1. **Umbrales.** `PUT /config/umbrales` persiste en Redis y `get_umbrales()`
    (`config_store.py:32-35`) lo lee en cada evento con fallback al JSON. Reglas de
    validación (`config_store.py:43-57`): exactamente los 4 niveles, `bajo.low == 0.0`,
    `low < high` en cada rango, contigüidad sin huecos ni solapes, y `critico.high >= 100.0`.
-2. **Mapeo nivel→acción** (nuevo). `PUT /config/acciones` persiste en Redis y
-   `get_acciones()` (`config_store.py`) lo lee en cada evento con fallback a
-   `ACCIONES_DEFAULT` — mismo patrón exacto que `umbrales`, reemplaza al antiguo dict
-   `ACCION_ID` hardcodeado en `hybrid_service.py`. Reglas de validación: exactamente los 4
-   niveles, cada `accion_id` uno de `ACCIONES_VALIDAS` (4 valores conocidos).
-3. **Periodicidad de reentrenamiento** (nuevo). `PUT /config/reentrenamiento` persiste
-   `periodo_dias` en Redis con default 30 y rango válido 1..365
-   (`config_store.py:26-29`, `:72-77`); `get_periodo_reentrenamiento()`
-   (`config_store.py:60-64`) puede lanzar `KeyError`/`ValueError` sin capturar si la clave
+2. **Mapeo nivel→acción.** `PUT /config/acciones` persiste en Redis y `get_acciones()`
+   (`config_store.py:86-88`) lo lee en cada evento con fallback a `ACCIONES_DEFAULT`
+   (`config_store.py:78-83`) — mismo patrón exacto que `umbrales`. Reglas de validación
+   (`config_store.py:96-103`): exactamente los 4 niveles, cada `accion_id` uno de los 6
+   valores de `ACCIONES_VALIDAS` (`config_store.py:70-77`: `alertar`, `terminar_procesos`,
+   `denegar_carpeta`, `terminar_y_denegar`, `suspender_proceso`, `notificar_admin`). Mapeo
+   vigente para la demo: ver §3.3b.
+3. **Periodicidad de reentrenamiento.** `PUT /config/reentrenamiento` persiste
+   `periodo_dias` en Redis con default 30 y rango válido 1..365; `get_periodo_reentrenamiento()`
+   (`config_store.py:106-110`) puede lanzar `KeyError`/`ValueError` sin capturar si la clave
    existe con un JSON sin `periodo_dias` o no numérico (mismo patrón de fragilidad que
    `get_umbrales`). **No dispara ningún reentrenamiento** — ver §3.5.
+4. **Email de notificaciones.** `PUT /config/notificaciones` persiste `email_admin` en Redis
+   (`config_store.py:126-138`), destino de `accion_id="notificar_admin"` (§3.6, §3.1 paso
+   17). Sin fallback ni default de negocio, a diferencia de los otros tres: `None` hasta que
+   se setea, y sin vía para volver a `None` una vez seteado (recomendación sin aplicar, §8).
 
 El paso de demo que baja el umbral `alto`, y el hecho de que el reset **no** lo revierte,
 están documentados en [DEMO.md](../../DEMO.md); no se reproducen acá.
 
-**Nota 2026-08-04**: siguen siendo tres, no cuatro — RF-17 (`POST/GET /config/auditoria`,
-§3.4c) no es un cuarto parámetro hot-config, es un log de auditoría de cambios ya aplicados a
-estos tres. No se lee en el pipeline de scoring por evento como sí lo hacen `get_umbrales`/
-`get_acciones`/`get_periodo_reentrenamiento`.
+**Nota**: siguen siendo cuatro, no cinco — RF-17 (`POST/GET /config/auditoria`, §3.4c) no es
+un quinto parámetro hot-config, es un log de auditoría de cambios ya aplicados a estos
+cuatro. No se lee en el pipeline de scoring por evento como sí lo hacen `get_umbrales`/
+`get_acciones`/`get_periodo_reentrenamiento`/`get_email_admin`.
 
 ### Configuración fija (no editable en runtime)
 
@@ -444,7 +534,7 @@ Constantes hardcodeadas en código: `SEQUENCE_LENGTH = 50` (`lstm_service.py:19`
 `LSTM_USER_PERCENTIL_PISO = 95.0` (`lstm_service.py:20`),
 `SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000` (`hybrid_service.py:28` **y**
 `coverage.py:19`), off-hours `hour < 7 or hour > 20` (`features.py:129`),
-`max_retries = 5` de `update_state` (`redis_state.py:213`),
+`max_retries = 20` de `update_state` (`redis_state.py:274`, ver §5),
 `TOP_N_FEATURES = 3` y `Z_SCORE_MINIMO = 1.0` de la explicabilidad
 (`explainability.py:21-22`, nuevo).
 
@@ -468,55 +558,76 @@ La API no tiene argparse propio; lo configurable por línea de comandos es lo qu
 
 ### Autenticación
 
-Header `X-API-Key`, comparado con `hmac.compare_digest` (`auth.py:43`, `auth.py:53`).
+Header `X-API-Key`, comparado con `hmac.compare_digest` (`auth.py:47`, `auth.py:57`).
 
-- `require_api_key` (`auth.py:38-45`) acepta cualquiera de las dos keys (admin es superset) →
-  **401** si falla.
-- `require_admin_key` (`auth.py:48-55`) exige exactamente `SCORING_ADMIN_KEY` → **403** si falla.
+- `require_api_key` (`auth.py:42-49`) acepta cualquiera de las dos keys (admin es superset) →
+  **401** si falla (sin key **o** con key incorrecta — mismo código en los dos casos).
+- `require_admin_key` (`auth.py:52-59`) exige exactamente `SCORING_ADMIN_KEY` → **403** si
+  falla (sin key **o** con key incorrecta, mismo código en los dos casos).
 - **Fail-open en dos niveles**: sin ninguna key, ambas dependencias retornan sin validar
-  (`auth.py:41-42`, `auth.py:51-52`); con solo `SCORING_API_KEY`, las lecturas quedan
+  (`auth.py:45-46`, `auth.py:55-56`); con solo `SCORING_API_KEY`, las lecturas quedan
   protegidas pero las escrituras no. Es deliberado y está declarado en `auth.py:8-12`.
-- `GET /health` **no tiene ninguna dependencia de auth** (`routes.py:164`).
+- `GET /health` (`routes.py:310`) y `POST /auth/login` (`routes.py:361`) **no tienen ninguna
+  dependencia de auth** — deliberado en los dos casos (salud del proceso; y el login no
+  puede requerir la key que sirve justamente para conseguir).
+
+**Tiers reales por endpoint, verificados en vivo el 2026-08-07** (sin key / con key
+incorrecta, tabla completa en [sesiones_8.md §3](../general/sesiones_8.md)): los 21
+endpoints quedaron cubiertos sin gaps — cada uno responde 401 o 403 según su tier en ambos
+casos negativos, ninguno deja pasar sin auth. Antes de esa verificación, 9 de ellos
+(`confirmar-accion`, `reset`, `eventos-recientes`, `historial` uid/todos, `umbrales`,
+`reentrenamiento`, `notificaciones`, `auditoria`) tenían el tier confirmado solo por lectura
+de código, sin prueba en vivo.
 
 ### Redis caído
 
 | Endpoint | Comportamiento |
 |---|---|
-| `GET /health` | Captura `redis.exceptions.RedisError` (`routes.py:183-189`) → `redis_ok=false`, `status="degraded"`. |
-| Todos los demás | **Sin protección**, incluidos los endpoints nuevos. `POST /eventos`, `GET /usuarios`, `GET /usuarios/{uid}/score`, `GET`/`PUT /config/umbrales`, `GET`/`PUT /config/acciones` **y** `GET`/`PUT /config/reentrenamiento` (`routes.py:150`, `:158`) llaman a Redis sin `try/except`: un `ConnectionError` se propaga como **500 no manejado**. No existe exception handler global en `create_scoring_app()` (`main.py:56-71`). |
-| `update_state` con 5 reintentos agotados | `RuntimeError` (`redis_state.py:236`) → también 500. |
+| `GET /health` | Captura `redis.exceptions.RedisError` (`routes.py:332-336`) → `redis_ok=false`, `status="degraded"`. |
+| Todos los demás | **Sin protección.** `POST /eventos`, `GET /usuarios`, `GET /usuarios/{uid}/score`, `GET /usuarios/{uid}/eventos-recientes`, `GET`/`PUT /config/umbrales`, `GET`/`PUT /config/acciones`, `GET`/`PUT /config/reentrenamiento` **y** `GET`/`PUT /config/notificaciones` llaman a Redis sin `try/except`: un `ConnectionError` se propaga como **500 no manejado**. No existe exception handler global en `create_scoring_app()` (`main.py`). |
+| `update_state` con 20 reintentos agotados | `RuntimeError` (`redis_state.py:306`) → también 500. |
 
 ### Postgres caído o `SUPABASE_DB_URL` ausente
 
 | Camino | Comportamiento |
 |---|---|
 | Escritura (`write_closed_day`) | `except Exception: logger.exception(...)` (`history_store.py:70-71`). **Se traga todo, por diseño**: `POST /eventos` nunca falla por Postgres. El costo es la pérdida silenciosa de historial. |
-| `GET /usuarios/historial` | `list_historial_uids` loguea y **re-lanza** (`history_store.py:86-88`); la ruta captura estrictamente `SQLAlchemyError` y `RuntimeError` (`routes.py:83-89`) y devuelve `postgres_ok=false`. El comentario explica por qué otras excepciones sí se propagan. |
+| `GET /usuarios/historial` | `list_historial_uids` loguea y **re-lanza** (`history_store.py:86-88`); la ruta captura estrictamente `SQLAlchemyError` y `RuntimeError` (`routes.py:183-192`) y devuelve `postgres_ok=false`. El comentario explica por qué otras excepciones sí se propagan. |
 | `GET /usuarios/{uid}/historial` | `get_historial` captura todo y devuelve `[]` (`history_store.py:119-121`). El cliente **no puede distinguir "sin historial" de "Postgres caído"** — `HistorialScoresOut` no tiene campo `postgres_ok`. |
 
 ### Artefactos ausentes o ilegibles
 
-`load_artifacts()` (`main.py:51`) lanza `FileNotFoundError` dentro del lifespan y **la app no
+`load_artifacts()` (`main.py:65`) lanza `FileNotFoundError` dentro del lifespan
+(`main.py:60-81`), que se captura y traduce a `raise SystemExit(1)` (`main.py:66-79`, con un
+mensaje de log explícito sobre qué correr para regenerar el artefacto faltante) — **la app no
 arranca** (precondición no satisfecha hoy, ver cabecera del documento). Si por algún motivo
-se llega a `get_artifacts()` sin haberlos cargado, lanza `RuntimeError` (`artifacts.py:93-94`),
-que `GET /health` captura (`routes.py:180-181`) pero `POST /eventos` no.
+se llega a `get_artifacts()` sin haberlos cargado, lanza `RuntimeError` (`artifacts.py:115`),
+que `GET /health` captura (`routes.py:329-330`) pero `POST /eventos` no.
 
-**Regresión nueva:** `GET /usuarios/{uid}/score` ahora también llama `get_artifacts()`
-(`routes.py:57`) para la explicación, sin ningún `try/except` — antes de esta feature el
-endpoint no dependía de los artefactos en absoluto.
+`GET /usuarios/{uid}/score` también llama `get_artifacts()` (`routes.py:88`) para la
+explicación, sin ningún `try/except` propio — depende del mismo `RuntimeError` sin capturar
+que el resto de las rutas que no son `/health`.
 
 ### Validación de entrada
 
 - `EventoIn` (`schemas.py:8-17`) valida tipos; un payload mal formado da 422 de FastAPI.
   Acepta también `role` e `isLocalIP` opcionales (`schemas.py:16-17`), no usados por el
-  scoring.
-- `PUT /config/umbrales` mapea `ValueError` → **400** (`routes.py:143-144`).
-- `PUT /config/acciones` mapea `ValueError` → **400**, mismo patrón (nuevo).
+  scoring. **`uid` es un `str` plano sin `min_length`** — `POST /eventos` con `uid=""` da
+  200, no 4xx, y crea un usuario fantasma navegable desde `/usuarios`. Recomendación sin
+  aplicar (cambio de contrato, no de una línea): agregar `min_length=1`. Mismo patrón en
+  `UsuarioResumen.uid` (`schemas.py:38`) y en los `uid: str` de path param de `routes.py`.
+- `PUT /config/umbrales` mapea `ValueError` → **400** (`routes.py:229-230`).
+- `PUT /config/acciones` mapea `ValueError` → **400**, mismo patrón (`routes.py:243-244`).
 - `PUT /config/reentrenamiento` mapea `ValueError` → **400** de igual modo
-  (`routes.py:159-160`), pero acepta el body completo de `ReentrenamientoConfig` y descarta
+  (`routes.py:259-260`), pero acepta el body completo de `ReentrenamientoConfig` y descarta
   en silencio los campos `reentrenamiento_automatico`/`nota` — solo persiste `periodo_dias`.
-- Los límites de paginación se **recortan en vez de rechazarse**: `routes.py:80` (1..365),
-  `routes.py:97` (1..1000), `routes.py:114-115` (limit 1..200, offset ≥ 0).
+- `PUT /config/notificaciones` rechaza `email_admin=None` con **400** explícito antes de
+  llegar a `set_email_admin()` (`routes.py:271-272`), y un `ValueError` de formato de email
+  mapea a 400 igual que los otros tres (`routes.py:275-276`). **Sin vía para volver
+  `email_admin` a `None`** una vez seteado — ni este mismo `PUT` lo acepta vacío, ni existe
+  un `DELETE /config/notificaciones`. Recomendación sin aplicar.
+- Los límites de paginación se **recortan en vez de rechazarse**: `routes.py:163` (1..365),
+  `routes.py:182` (1..1000), `routes.py:199-200` (limit 1..200, offset ≥ 0).
 - `parse_event_time` (`features.py:37-38`) no está protegido: un `time` no ISO produce
   `ValueError` → 500.
 
@@ -590,7 +701,7 @@ Sin corregir. Ordenadas por relevancia.
     (`history_store.py:119-121`). `HistorialScoresOut` (`schemas.py:69-71`) no tiene campo
     equivalente a `postgres_ok`.
 
-13. **No hay exception handler global.** `create_scoring_app()` (`main.py:56-71`) no registra
+13. **No hay exception handler global.** `create_scoring_app()` (`main.py:84-99`) no registra
     ninguno, así que cualquier problema de Redis sale como 500 con traceback en vez de un 503
     limpio. La app legacy sí tenía uno (`legacy/app/main.py:84-105`).
 
@@ -636,16 +747,16 @@ Sin corregir. Ordenadas por relevancia.
     (`routes.py:76`). Hoy resuelve bien porque tiene un segmento menos, pero agregar una ruta
     `/usuarios/{uid}` la sombrearía.
 
-21. **`EventoScoreOut(**result)` sin garantía de forma.** `routes.py:46` desempaqueta el dict
+21. **`EventoScoreOut(**result)` sin garantía de forma.** `routes.py:76` desempaqueta el dict
     que devuelve `process_event`; una discrepancia de claves sería un 500, no un error de
     validación legible. Se agrava con la clave `explicacion`: existe en el branch normal de
-    `_mutate` (`hybrid_service.py:149`) pero no en `_sin_score_response()`
-    (`hybrid_service.py:50-57`) — dos formas de dict distintas para el mismo modelo Pydantic,
+    `_mutate` (`hybrid_service.py:178`) pero no en `_sin_score_response()`
+    (`hybrid_service.py:76-83`) — dos formas de dict distintas para el mismo modelo Pydantic,
     cubiertas solo porque `explicacion` tiene default `None` (`schemas.py:33`).
 
 22. **Código muerto confirmado: `save_state()` nunca se llama.** Definida en
-    `redis_state.py:202-203`, referenciada solo en el docstring de módulo (`:8`). El único
-    escritor real de `scoring:{uid}` es `update_state` (`redis_state.py:229`).
+    `redis_state.py:237-238`. El único escritor real de `scoring:{uid}` es `update_state`
+    (`redis_state.py:298`).
 
 23. **Doble `scaler_isoforest.transform()` por evento.** `score_isoforest()` transforma el
     vector en `isoforest_service.py:78` y `explicar_features()` vuelve a transformar el
@@ -655,15 +766,15 @@ Sin corregir. Ordenadas por relevancia.
 
 24. **`GET /usuarios/{uid}/score` puede explicar un día distinto al del score que devuelve.**
     El snapshot `last_*` (usado para el score) es del último evento procesado
-    (`redis_state.py:150-155`); la explicación se calcula sobre `state.iso_day`
-    (`routes.py:56-58`), el acumulador del día **en curso**. Si el último evento cerró un día
+    (`redis_state.py:164-171`); la explicación se calcula sobre `state.iso_day`
+    (`routes.py:87-89`), el acumulador del día **en curso**. Si el último evento cerró un día
     y `iso_day` arrancó limpio, la explicación describe el día nuevo mientras el score
     devuelto sigue siendo el del día cerrado.
 
 25. **`PUT /config/reentrenamiento` acepta campos que ignora.** El body puede traer
     `reentrenamiento_automatico` y `nota`; solo se persiste `periodo_dias`
-    (`config_store.py:69`), y la respuesta se reconstruye con los defaults del schema
-    (`routes.py:161`), descartando en silencio lo que el cliente envió.
+    (`config_store.py:113-115`), y la respuesta se reconstruye con los defaults del schema
+    (`routes.py:261`), descartando en silencio lo que el cliente envió.
 
 26. **`get_periodo_reentrenamiento()` sin guarda ante Redis corrupto.** Si la clave existe
     con un JSON sin `periodo_dias` o no numérico, `int(json.loads(raw)["periodo_dias"])`
@@ -682,6 +793,22 @@ primer evento de cada uid (`features.py:84-89`), réplica intencional de un comp
 NaN de pandas del notebook de entrenamiento.
 
 ## Changelog
+
+**2026-08-07** — Puesta al día contra el código real (sesión de cierre pre-entrega 50%, ver
+[sesiones_8.md](../general/sesiones_8.md)): conteo de endpoints 17→21 (§2.1: suma `DELETE
+/usuarios/{uid}`, `GET /usuarios/{uid}/eventos-recientes` RF-09, `GET`/`PUT
+/config/notificaciones`), agregadas §3.4a (`DELETE /usuarios/{uid}`) y §3.6 (`PUT
+/config/notificaciones`), RF-09 documentado en §3.1 (pasos 15) y §3.2 (lectura), "Configuración
+en caliente" (§6) pasa de tres a **cuatro** superficies (se suma el email de notificaciones),
+`ACCIONES_VALIDAS` de 4 a 6 valores (`suspender_proceso`, `notificar_admin`), mapeo
+nivel→acción vigente para la demo documentado en §3.3b, fix del bug de shadowing de `api/.env`
+documentado en §6, y **re-verificadas todas las citas `archivo:línea` de `routes.py`,
+`hybrid_service.py`, `redis_state.py` y `config_store.py`** contra el código real (varias
+habían quedado desactualizadas por inserciones de código en pasadas anteriores — incluye la
+corrección de `max_retries` 5→20 con backoff en `update_state()`, gap real encontrado y
+cerrado contra Upstash en una sesión previa que este doc no reflejaba). Dos hallazgos menores
+documentados como recomendación sin aplicar: `uid` sin `min_length` (§7) y `email_admin` sin
+vía de reset a `null` (§3.6, §6, §7).
 
 **2026-08-04** — Este doc no se había tocado desde el 2026-08-02, un día antes de los fixes de
 RF-11 (`accion_id`/`confirmar-accion`) y RF-17 (`/config/auditoria`). Actualizado
