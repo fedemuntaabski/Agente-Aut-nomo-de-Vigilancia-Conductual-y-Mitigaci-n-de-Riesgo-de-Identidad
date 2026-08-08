@@ -1,6 +1,6 @@
 # Hallazgos y changelog de sesión — frontend, serie 1
 
-Historial de hallazgos y cambios puntuales sobre `frontend/` que no forman parte del relevamiento de arquitectura vigente (`arquitectura_frontend.md`) ni de las sesiones ya archivadas por su propio nombre en esta carpeta (`auth_alertas_401_20260803.md`, `columna_accion_alertas_20260803.md`, `frontend_key_auditoria_alertas.md`, `login_admin_tier_fix.md`, `verificacion_login_y_fix_403_readonly.md`, `umbrales_login_gate_reversion.md`). Consolidado desde `docs/general/` en la reorganización de 2026-08-04 — contenido íntegro, no resumido; ver `docs/general/sesiones_1.md` para el mapa completo viejo→nuevo de esa reorganización.
+Historial de hallazgos y cambios puntuales sobre `frontend/` que no forman parte del relevamiento de arquitectura vigente (`arquitectura_frontend.md`) ni de las sesiones ya archivadas por su propio nombre en esta carpeta (`auth_alertas_401_20260803.md`, `columna_accion_alertas_20260803.md`, `frontend_key_auditoria_alertas.md`, `login_admin_gate_historia.md`). Consolidado desde `docs/general/` en la reorganización de 2026-08-04 — contenido íntegro, no resumido; ver `docs/general/sesiones_1.md` para el mapa completo viejo→nuevo de esa reorganización.
 
 ## 1. `frontend/src/lib/` no existía — `.gitignore` mal anclado (2026-08-03)
 

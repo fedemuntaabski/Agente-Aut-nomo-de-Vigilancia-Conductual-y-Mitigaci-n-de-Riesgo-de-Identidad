@@ -10,8 +10,7 @@ verificar, no como fuente de verdad.
 todos los subsistemas, pero en la práctica **`frontend/` no la siguió desde el reorg del
 2026-08-04**: los 8 documentos agregados después de esa fecha son todos nombres ad hoc
 (`auth_alertas_401_20260803.md`, `columna_accion_alertas_20260803.md`,
-`login_admin_tier_fix.md`, `notificaciones_demo_20260805.md`,
-`umbrales_login_gate_reversion.md`, `verificacion_login_y_fix_403_readonly.md`) y
+`login_admin_gate_historia.md`, `notificaciones_demo_20260805.md`) y
 `hallazgos_frontend_1.md` se quedó en 60 líneas, nunca incrementado. Este documento sigue la
 política *declarada* en `docs/README.md` (no la práctica observada) porque es la que el autor
 puede consultar sin ambigüedad — se señala la discrepancia acá para que quede explícita, no se
@@ -42,8 +41,8 @@ auth real (viaja horneada en el bundle, visible en devtools).
 
 > ⚠ DISCREPANCIA — `frontend/src/vite-env.d.ts:5` sigue tipando
 > `readonly VITE_SCORING_API_KEY?: string`, el nombre **viejo** de la variable. El código real que
-> la consume (`frontend/src/lib/dashboardAuth.ts`, según `docs/frontend/umbrales_login_gate_reversion.md`
-> §"Cambios") ya usa `VITE_SCORING_ADMIN_KEY` desde el 2026-08-01, y `.env`/`.env.example` actuales
+> la consume (`frontend/src/lib/dashboardAuth.ts`, según `docs/frontend/login_admin_gate_historia.md`
+> Parte 3/3, §"Cambios") ya usa `VITE_SCORING_ADMIN_KEY` desde el 2026-08-01, y `.env`/`.env.example` actuales
 > solo tienen `VITE_SCORING_ADMIN_KEY` — `VITE_SCORING_API_KEY` no aparece en ninguno de los dos.
 > `arquitectura_frontend.md:62-63` documenta el nombre viejo también ("`vite-env.d.ts` tipa
 > `VITE_API_URL` (obligatoria) y `VITE_SCORING_API_KEY` (opcional)"), consistente con el código
@@ -60,7 +59,7 @@ auth real (viaja horneada en el bundle, visible en devtools).
 | `/usuarios/:uid` | `UserDetailPage.tsx` | `GET /usuarios/{uid}/score`, `GET /usuarios/{uid}/historial` |
 | `/historial` (Con historial) | `HistorialUsuariosPage.tsx` | `GET /usuarios/historial` |
 | `/alertas` (Alertas) | `AlertsPage.tsx` | **Reusa** `GET /usuarios?...` — sin endpoint propio, derivado client-side |
-| `/umbrales` (Umbrales) | `ThresholdsConfigPage.tsx` | `GET+PUT /config/umbrales`, `GET+PUT /config/acciones`, `GET+PUT /config/reentrenamiento` — sin login gate (revertido 2026-08-01, ver `umbrales_login_gate_reversion.md`) |
+| `/umbrales` (Umbrales) | `ThresholdsConfigPage.tsx` | `GET+PUT /config/umbrales`, `GET+PUT /config/acciones`, `GET+PUT /config/reentrenamiento` — sin login gate (revertido 2026-08-01, ver `login_admin_gate_historia.md` Parte 3/3) |
 | `/auditoria` (Auditoría) | `AuditoriaPage.tsx` | `GET+POST /config/auditoria` |
 | `/salud` (Estado del sistema) | `SystemHealthPage.tsx` | `GET /health` |
 

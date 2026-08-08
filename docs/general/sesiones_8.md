@@ -133,9 +133,79 @@ Sin cambios de código para estos dos, tal como se decidió:
   `DELETE`, ni un `PUT` que lo acepte vacío. Recomendación: agregar una de las dos vías si se quiere
   cerrar esto antes de la entrega final.
 
-## 5. Archivos tocados en esta parte
+## 5. Archivos tocados en Parte 1
 
 - `api/app/scoring/main.py` — fix del bug de shadowing (código).
 - `docs/general/sesiones_8.md` — este documento (nuevo).
 - `docs/general/sesiones_6.md`, `docs/general/sesiones_7.md` — ya existían sin trackear, se
   incluyen en el commit de esta sesión por ser la base del research de Parte 1.
+
+## Parte 2 — Puesta al día de "arquitectura vigente" (agent / api / frontend)
+
+Los 6 documentos de la sección 1 de `docs/README.md` para estos 3 subsistemas se releyeron
+completos contra el código real y se actualizaron para reflejar el estado de hoy — no es un
+changelog, es una corrección de "cómo es el sistema", con re-verificación de las citas
+`archivo:línea` que habían quedado desactualizadas por el crecimiento de `routes.py`
+(17→21 endpoints) y de los archivos del agente. Ningún log de sesión (`hallazgos_*`,
+`sesiones_*`, `ronda*_agente_cambios.md`) fue tocado — solo citados donde correspondía.
+
+- **`docs/api/arquitectura_api.md`** — agregadas §3.4a (`DELETE /usuarios/{uid}`), §3.6
+  (`PUT /config/notificaciones`), RF-09 en §3.1/§3.2, mapeo de acciones vigente en §3.3b,
+  fix del bug `.env` en §6, "Configuración en caliente" pasa de 3 a 4 superficies,
+  `ACCIONES_VALIDAS` de 4 a 6 valores, `max_retries` corregido de 5 a 20 con backoff. Citas
+  de `routes.py`/`hybrid_service.py`/`redis_state.py`/`config_store.py` re-verificadas.
+  Los 2 hallazgos menores (uid sin validar, email_admin sin reset) agregados como
+  recomendación sin aplicar.
+- **`docs/api/review_funcionamiento_api.md`** — mismas adiciones sustantivas en su propio
+  formato de auditoría independiente; además corrige un hallazgo ya resuelto (`GET
+  /usuarios/{uid}/score` sí devuelve `accion_id` hoy) que seguía listado como pendiente.
+- **`docs/agente/arquitectura_agent.md`** — nota de seguridad destacada sobre
+  `--dry-run-enforcement` (default `False` → enforcement real si no se pasa explícito),
+  mecanismo completo de `suspender_proceso` (`enforcement.py`, persistencia en
+  `suspended_procesos.json`, reversión vía `--revert`), `notificar_admin` confirmado no-op
+  del lado del agente, `ACCIONES_CONFIRMABLES` documentado, corrección de una afirmación
+  falsa ("no hay carga de `.env`" — sí la hay, solo que no es explotable porque el agente
+  siempre corre desde la raíz del repo).
+- **`docs/agente/review_funcionamiento_agente.md`** — mismas correcciones sustantivas en su
+  propio formato de auditoría; un hallazgo viejo marcado resuelto (ruta stale ya no existe)
+  y uno nuevo agregado (`suspender_proceso` sin mecanismo de "abandonar tras fallo").
+- **`docs/frontend/arquitectura_frontend.md`** — agregada sección de auth (§3.0.1, no
+  existía — el doc viejo describía un mecanismo de key ya reemplazado), UI de
+  `NotificacionesForm` (4ta superficie de escritura en `/umbrales`), `AccionesForm` con 6
+  opciones (antes 4), consumo de `GET /usuarios/{uid}/eventos-recientes` en
+  `UserDetailPage`, botón de `DELETE /usuarios/{uid}` marcado demo/dev-only, capa de
+  notificaciones de demo (`sonner`, notificaciones de escritorio) sin documentar antes.
+- **`docs/frontend/review_funcionamiento_frontend.md`** — mismas adiciones en su propio
+  formato; confirmado que **no** había ninguna afirmación desactualizada sobre el login
+  gate de `/umbrales` (ya decía correctamente que está desconectado); corregido un hallazgo
+  viejo sobre `vite-env.d.ts` sin tipar `VITE_SCORING_ADMIN_KEY` (ya está tipado) y
+  señalado que `docker_config/docker-compose.yml:46` sigue pasando la variable muerta
+  `VITE_SCORING_API_KEY`.
+
+No se pudo verificar contra un build/app corriendo en esta pasada (sin `npm run dev`, sin
+API real levantada al momento de estos 3 docs) — consistente con la limitación ya declarada
+en esos mismos documentos.
+
+## Parte 3 — Fusión de los 3 logs de login en `/umbrales`
+
+`docs/frontend/login_admin_tier_fix.md`, `verificacion_login_y_fix_403_readonly.md` y
+`umbrales_login_gate_reversion.md` (secuencia 1/3, 2/3, 3/3 de una misma historia: login
+implementado + gateado → verificado y corregido 401/403 → gate revertido por fricción de
+entorno) se fusionaron en un único documento,
+[`docs/frontend/login_admin_gate_historia.md`](../frontend/login_admin_gate_historia.md) —
+merge íntegro, sin resumir, mismo criterio que usó
+[sesiones_3.md](sesiones_3.md) para la reorganización de `docs/` de 2026-08-04. Los 3
+originales se borraron tras mostrar el doc fusionado y confirmar con el autor.
+
+Referencias cruzadas actualizadas: `docs/README.md` (tabla índice, sección 3),
+`docs/api/review_funcionamiento_api.md`, `docs/frontend/arquitectura_frontend.md`,
+`docs/frontend/review_funcionamiento_frontend.md` (más una duplicación de contenido
+encontrada y corregida ahí de paso, ver diff), `frontend/.env.example`. En
+`docs/frontend/hallazgos_frontend_1.md` y `hallazgos_frontend_2.md` (logs de sesión) se hizo
+únicamente reemplazo quirúrgico del string del nombre de archivo — cero palabra más tocada,
+por ser logs congelados.
+
+Verificación: `grep` post-merge de los 3 nombres viejos en `docs/` solo devuelve coincidencias
+dentro de notas de fusión/históricas explícitas (`login_admin_gate_historia.md`,
+`review_funcionamiento_frontend.md`, `docs/README.md`, este mismo documento) — ningún link
+roto.
