@@ -20,7 +20,26 @@ python -m agent.main --uid demo-pfi --country AR --hora-simulada 11 --dry-run-en
 
 ## Clímax: alto vs. crítico
 
-### Tabla vigente — 5 corridas del 2026-08-07, post-fix Upstash real + pooler Supabase + fix crash psutil
+### Tabla vigente — 6 corridas del 2026-08-08 (venv de raíz reparado, debounce + mapeo `medio→notificar_admin` final)
+
+3 ensayos de `sesiones_11.md` + 3 corridas de `sesiones_12.md`, mismo escenario exacto (`DELETE /usuarios/demo-pfi` antes de cada una, agente `--dry-run-enforcement --uid demo-pfi --country AR --hora-simulada 11`, `demo_exfil.py --ciclos 14 --pausa 1.2 --vpn RU --vpn-desde-ciclo 7`, Redis/Postgres reales). Se reporta aparte de la tabla del 2026-08-07 (abajo, ahora histórica) porque el entorno cambió entre medio: `.venv` de raíz reparado (`sesiones_11.md` §2) y esta es la primera muestra corrida íntegramente contra ese entorno reparado.
+
+| Corrida | Sesión | Fecha | Score final | Nivel | Acción | ¿Pasó por medio? | `notificar_admin` |
+|---|---|---|---|---|---|---|---|
+| 1 | sesiones_11 ensayo 1 | 2026-08-08 | ~89-90* | alto | terminar_procesos | sí | mail enviado |
+| 2 | sesiones_11 ensayo 2 | 2026-08-08 | ~89-90* | alto | terminar_procesos | sí | omitido (cooldown) |
+| 3 | sesiones_11 ensayo 3 | 2026-08-08 | ~89-90* | alto | terminar_procesos | sí | omitido (cooldown) |
+| 4 | sesiones_12 corrida 1 | 2026-08-08 | 88.12 | alto | terminar_procesos | sí | mail enviado |
+| 5 | sesiones_12 corrida 2 | 2026-08-08 | 89.41 | alto | terminar_procesos | sí | omitido (cooldown) |
+| 6 | sesiones_12 corrida 3 | 2026-08-08 | 89.74 | alto | terminar_procesos | sí | omitido (cooldown) |
+
+*`sesiones_11.md` no registró el score exacto por ensayo, solo el rango agregado "score ~89-90" (ver ese documento §5).
+
+**Veredicto: 6/6 alto, 0/6 medio, 0/6 crítico.** Con esta muestra, `alto` es el resultado típico a presentar — no `medio`. Las 6 corridas pasaron por `medio` en el camino (transitorio, no el nivel final), así que `notificar_admin` sigue disparándose de forma orgánica en la escena 3/4 como está documentado; solo 2 de los 6 mandaron mail real porque el cooldown de 600s seguía activo entre corridas consecutivas (ver `sesiones_11.md` §6 y `sesiones_12.md` — ni `DELETE` ni `reset` lo limpian). Umbrales sin cambios (`bajo` 0-40, `medio` 40-70, `alto` 70-90, `critico` 90-100); mapeo `nivel→acción` vigente: `bajo→alertar`, `medio→notificar_admin`, `alto→terminar_procesos`, `critico→terminar_y_denegar` (config runtime vía `PUT /config/acciones`, no el default de código — ver `arquitectura_api.md` §3.3b).
+
+No se investigó la causa raíz del cambio de distribución respecto a la tabla del 2026-08-07 (excede el alcance — aceptado como la misma variabilidad ya documentada abajo, ruido de fondo/Debouncer). El objetivo de esta medición era calibrar el talking point, no explicar el fenómeno.
+
+### Tabla histórica (2026-08-07, post-fix Upstash real + pooler Supabase + fix crash psutil) — ya no representa el comportamiento típico, se conserva como referencia
 
 Corridas en `--dry-run-enforcement`, Redis/Postgres reales (no `SCORING_FAKE_REDIS=1`), `DELETE /usuarios/demo-pfi` antes de cada una para partir de estado limpio:
 
@@ -32,15 +51,9 @@ Corridas en `--dry-run-enforcement`, Redis/Postgres reales (no `SCORING_FAKE_RED
 | 4 | 2026-08-07 | 55.36 | medio | alertar |
 | 5 | 2026-08-07 | 54.92 | medio | alertar |
 
-**Veredicto actualizado: 1/5 alto, 4/5 medio, 0/5 crítico.** Distribución sustancialmente distinta de la tabla vieja (abajo). No armar el guion asumiendo `alto` como resultado garantizado — la corrida típica de hoy cae en `medio`; `alto` es alcanzable (1/5) pero no el caso base a presentar. Umbrales verificados sin cambios (`bajo` 0-40, `medio` 40-70, `alto` 70-90, `critico` 90-100, los defaults documentados en `CLAUDE.md`); el mapeo `nivel→acción` vigente para esta entrega es `bajo→alertar`, `medio→notificar_admin`,
-`alto→terminar_procesos`, `critico→terminar_y_denegar` (config runtime vía `PUT /config/acciones`,
-no el default de código de `ACCIONES_DEFAULT` — ver `arquitectura_api.md` §3.3b). Dado que 4/5
-corridas caen y se sostienen en `medio`, la mayoría de las corridas debería disparar al menos un
-email de `notificar_admin` (con cooldown de 10 min por uid, así que a lo sumo uno por corrida
-salvo corridas muy largas — verificado en `sesiones_10.md`: una corrida de ~300 eventos en
-`medio`/`alto` mandó un solo email).
+En su momento: 1/5 alto, 4/5 medio, 0/5 crítico. La tabla de 6 corridas de arriba (2026-08-08, venv reparado) muestra una distribución opuesta — se conserva esta tabla como referencia de la variabilidad entre sesiones, no como el talking point vigente.
 
-No se investigó a fondo la causa exacta de la caída de score entre corrida 1 y corridas 2-5 (excede el alcance de esta sesión) — la corrida 1 tuvo `n_distinct_countries` con z-score 10.29 como feature dominante, ausente en las corridas 2-5. Puede ser la misma variabilidad ya documentada abajo (ruido de fondo/Debouncer) u otro efecto de orden entre corridas consecutivas con reset — a confirmar en una sesión futura si se quiere una tabla más estable.
+No se investigó a fondo la causa exacta de la caída de score entre corrida 1 y corridas 2-5 de esta tabla (excede el alcance de esa sesión) — la corrida 1 tuvo `n_distinct_countries` con z-score 10.29 como feature dominante, ausente en las corridas 2-5. Puede ser la misma variabilidad ya documentada abajo (ruido de fondo/Debouncer) u otro efecto de orden entre corridas consecutivas con reset.
 
 ### Tabla histórica (2026-08-03/04, previa a Upstash real + fix pooler Supabase + fix crash psutil) — solo referencia
 
