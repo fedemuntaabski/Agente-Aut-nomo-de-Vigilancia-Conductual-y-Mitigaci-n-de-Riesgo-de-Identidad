@@ -1,0 +1,72 @@
+# Checklist de cumplimiento — Hito 50% PFI
+
+> Auditoría de solo lectura, 2026-08-09. Fuente de verdad: `docs/general/requerimientos_funcionales_50porciento.md` (versión corregida 2026-08-09). Alcance: RF-01 a RF-17, RNF-01/02/05/06/07/08/09/10/11/12 (RNF-03/04 excluidos por marca del propio documento fuente), CU-01, CU-02, HU-01 a HU-07 y HU-14 (HU-08 a HU-13 pertenecen a CU-03/CU-04, fuera de alcance del 50%). No se modificó código ni datos en esta sesión — toda evidencia proviene de lectura estática de `agent/`, `api/`, `frontend/` y documentación existente.
+
+## Requerimientos Funcionales (RF-01 a RF-17)
+
+| ID | Estado | Evidencia | Nota |
+|---|---|---|---|
+| RF-01 | Implementado | `agent/collectors.py:111-402` `EventFactory.build`; `detect_real_is_local_ip()` L484-505 | Evento manda `{"process"/"file": nombre}`, no ruta completa ni cmdline (confirmado `sesiones_5.md:24-30`, contrato deliberado). "Red corporativa" es heurística RFC1918, no detección real de red corporativa — aproximación declarada. |
+| RF-02 | **Parcial** | `agent/config.py:25` `DEFAULT_API_URL="http://localhost:8001"` (HTTP plano); `agent/api_client.py:22-25` (`X-API-Key` opcional, fail-open); `agent/main.py:18-25` docstring declara TLS mutuo fuera de alcance | Sin cola local: cumplido. Baja latencia: sin medición pero diseño síncrono directo. "Canal seguro": no hay TLS, coincide con decisión ya documentada (`CLAUDE.md` filosofía #5, `sesiones_1.md:87`) — sigue vigente, sin cambio de código desde la última auditoría. |
+| RF-03 | Implementado | `agent/main.py:167-171` (`except requests.RequestException: log; return`), loop `L214-219` | Evento fallido se descarta sin reintento; monitoreo continúa. |
+| RF-04 | Implementado | `api/app/scoring/redis_state.py:307-342` `update_state()`, WATCH/MULTI/EXEC sobre `scoring:{uid}` | Recupera baseline completo antes de mutar el estado. |
+| RF-05 | Implementado | `hybrid_service.py:130-143`; `isoforest_service.py:76-89`; LSTM autoencoder vía `lstm_service.py` | IsoForest + LSTM combinados vía `combine_weighted_average`. |
+| RF-06 | Implementado | `scripts/_score_common.py:55-75` `apply_temporal_decay()` | `vida_media_dias=3.0` fijo (no runtime-editable por diseño, ver CLAUDE.md "Configuración: fija vs. runtime") — el RF no exige que sea configurable. |
+| RF-07 | Implementado | `hybrid_service.py:156-160` `assign_nivel_con_piso()` | Compara score vs umbrales configurados + aplica regla de piso. |
+| RF-08 | Implementado | `hybrid_service.py:161-162`; catálogo `config_store.py:75-82` (6 acciones exactas: `alertar`, `terminar_procesos`, `denegar_carpeta`, `terminar_y_denegar`, `suspender_proceso`, `notificar_admin`) | Mapeo nivel→acción configurable vía `PUT /config/acciones`. |
+| RF-09 | Implementado | `redis_state.py:258-278` `push_recent_event()`; `history_store.py:42-77` mirror en Postgres al cierre de día | Lista de eventos recientes acotada (30 por defecto, configurable vía `PUT /config/eventos`), no ilimitada — por diseño. |
+| RF-10 | Implementado | `agent/enforcement.py:112-145` `_apply_accion()`; `agent/main.py:181` | Ejecución 100% local, sin re-autenticación del usuario, sin dependencia de sistema externo. |
+| RF-11 | Implementado | `agent/api_client.py:48-57` `confirmar_accion()`; `agent/main.py:145-160` | Reporta `"ejecutado"`/`"fallido"` a la API; no distingue idempotencia ("ya estaba aplicado") de fallo real — limitación documentada en el propio código (`main.py:145-149`). |
+| RF-12 | Implementado | `frontend/src/pages/UsersListPage.tsx:25-59`; poll cada 7s (`useUsersList.ts`, `queryConfig.ts`) | Antes Parcial por falta de filtro "rol" (`sesiones_1.md:112`) — el documento corregido ya no exige esa dimensión; el cambio de estado es por corrección de alcance del documento, no por cambio de código. |
+| RF-13 | **Parcial** | `ThresholdsForm.tsx`, `AccionesForm.tsx`, `schemas.ts:88-113` (validación de contigüidad de rangos) | Modificar umbral o mapeo nivel→acción existente: sí. Definir una regla nueva más allá de los 4 niveles fijos (`bajo/medio/alto/critico`): no existe en la UI, el conjunto de reglas es una estructura cerrada. El motivo de "Parcial" cambió respecto a la auditoría previa (antes era "sin dimensión rol", ahora es "sin poder crear regla nueva"), el estado se mantiene igual por coincidencia, no por la misma causa. |
+| RF-14 | Implementado | `frontend/src/api/umbrales.ts:5-11`, `acciones.ts` → `PUT /config/umbrales`, `PUT /config/acciones`, con header `X-API-Key` | Endpoints dedicados de configuración. |
+| RF-15 | Implementado | `api/app/scoring/config_store.py:57-71` `_validate_umbrales()`, `:101-108` `_validate_acciones()` | Rechaza rangos no contiguos/solapados y acciones fuera del catálogo, `HTTPException(400)`. |
+| RF-16 | Implementado | `config_store.get_umbrales()`/`get_acciones()` leen de Redis en cada invocación, sin caché en memoria de proceso | Política nueva se aplica sin reiniciar agente ni API. |
+| RF-17 | Implementado | `frontend/src/pages/AuditoriaPage.tsx` + `GET/POST /config/auditoria` (`api/app/scoring/history_store.py:145-194`, tabla `historial_politicas`) | Nota: `POST /config/auditoria` no se dispara automáticamente desde los `PUT` de configuración — depende de que el frontend lo llame explícitamente tras cada guardado exitoso (`frontend/src/hooks/useUmbrales.ts:13`, vía `lib/auditLog.ts`). La completitud del historial depende de esa disciplina del frontend, no de una garantía atómica del lado API. |
+
+**Resumen RF**: Implementado 15 · Parcial 2 (RF-02, RF-13) · No implementado 0 · No verificable 0.
+
+## Requerimientos No Funcionales (en alcance: RNF-01, 02, 05, 06, 07, 08, 09, 10, 11, 12)
+
+| ID | Estado | Evidencia | Nota |
+|---|---|---|---|
+| RNF-01 | No verificable desde el código | Sin instrumentación de latencia en `api/app/scoring/`; `process_event()` es síncrono (no `async def`) | Requiere benchmark real bajo carga, no re-ejercitado en esta sesión de solo lectura. Mismo veredicto que la auditoría previa (`sesiones_1.md:144`). |
+| RNF-02 | **Parcial** | Frecuencia configurable: `agent/main.py:101-102` flag `--poll-interval`; `agent/config.py:51` `DEFAULT_POLL_INTERVAL_SEC=1.0`. Consumo de CPU/memoria: sin medición en código ni en documentación | La mitad del requisito (frecuencia configurable) está verificada en código. La otra mitad ("sin consumo perceptible") es una afirmación de diseño sin benchmark que la respalde; los 3 colectores recorren `psutil.process_iter()` completo cada ciclo, costo no acotado ni medido. Sin cambio respecto a `sesiones_1.md:145`. |
+| RNF-05 | Implementado | Misma evidencia que RF-03 (`agent/main.py:167-171,214-219`) | Falla transitoria de red no interrumpe el loop de monitoreo. |
+| RNF-06 | **Parcial** — ver hallazgo destacado abajo | `denegar_carpeta` revierte limpio vía `icacls /remove:d` (`agent/enforcement.py:165-185`). `suspender_proceso` revierte vía `proc.resume()`, estado persistido en `suspended_procesos.json` (`enforcement.py:325-371`). `terminar_procesos` no tiene contraparte de reversión — matar un proceso es irreversible por naturaleza del SO. `agent/main.py:243-253`: `--revert` siempre retorna exit code 0 aunque `icacls /remove:d` falle internamente (bug ya documentado en `docs/agente/hallazgos_agente_2.md:151-178`, no corregido). | La auditoría previa (`sesiones_1.md:147`, 2026-08-04) tenía este RNF como **Implementado**, cuando solo existía `denegar_carpeta` en el catálogo. El catálogo de acciones creció en `sesiones_5.md` (2026-08-07: se agregaron `suspender_proceso`, `terminar_y_denegar`, `notificar_admin`). Evaluado hoy contra las 6 acciones reales que pide el documento corregido, una de las acciones con estado persistente (`terminar_procesos`) no es reversible y el exit code de `--revert` no es confiable — el estado baja a Parcial. |
+| RNF-07 | Implementado | `redis_state.py:180-181` key `scoring:{uid}` por usuario; WATCH/MULTI/EXEC con reintento, `max_retries=20` (`redis_state.py:318-324`) | Mejora respecto a `sesiones_1.md:148`, que documentaba `max_retries=5` insuficiente bajo concurrencia real (Upstash) — ya corregido a 20. |
+| RNF-08 | Implementado | Mismo mecanismo que RF-16; también `RetrainingPeriodForm.tsx` + `PUT /config/reentrenamiento` para periodicidad | Umbrales, mapeo de acción y periodicidad de reentrenamiento editables sin reiniciar/redeployar ningún componente. |
+| RNF-09 | Implementado | `frontend/src/components/RiskBadge.tsx:5-24` — color + ícono (`lucide-react`) por nivel; API expone `nivel_sugerido` categórico (`schemas.py`) | División correcta PDP/frontend: la API no manda color, el frontend sí — no es una carencia. |
+| RNF-10 | No implementado | No existe proceso de reentrenamiento automático en runtime (`CLAUDE.md`: "Todo reentrenamiento es manual", pipeline por notebooks `Fase1`-`Fase6`); `PUT /config/reentrenamiento` solo persiste una preferencia de periodicidad, no dispara ni ejecuta nada | Mismo veredicto que la auditoría previa (`sesiones_1.md:151`). No es sorpresa: el propio documento fuente ya marca el Módulo 5/CU-03 (reentrenamiento automático) fuera de alcance del 50%. RNF-10 queda formalmente en el rango de IDs auditado por instrucción explícita, pero no tiene feature en runtime que evaluar. |
+| RNF-11 | Implementado | `api/app/scoring/explainability.py:35-52` `explicar_features()` — z-score contra las 8 features de entrenamiento, hasta 3 features con `|z| >= 1.0` | Wireado end-to-end: `POST /eventos`, `GET /usuarios/{uid}/score`, email de `notificar_admin`, y UI (`UserScoreCard.tsx`). Disponible para el score vivo actual; no hay justificación retroactiva por evento histórico en la tabla de "eventos recientes" — nota menor, no baja el estado. |
+| RNF-12 | Implementado | `agent/enforcement.py:93-95` (`icacls`), `USERDOMAIN` (var. de entorno Windows), `DEMO_ROOT=Path("C:/PFI_DEMO")` | El requisito solo exige compatibilidad con Windows, no exclusividad — cumple. Sin guard runtime de SO (`platform.system()`) que impida correr en otro SO, pero es nota de calidad, no de incumplimiento. |
+
+**Resumen RNF** (10 en alcance): Implementado 6 · Parcial 2 (RNF-02, RNF-06) · No implementado 1 (RNF-10) · No verificable 1 (RNF-01).
+
+## Casos de Uso
+
+| ID | Estado | Nota |
+|---|---|---|
+| CU-01 | Parcial (arrastrado de RF-02) | Flujo completo (captura → envío → score → decisión → enforcement → confirmación) funciona end-to-end. El único punto débil es el canal no cifrado (RF-02), una decisión de alcance ya documentada, no un defecto sorpresivo. |
+| CU-02 | Parcial (arrastrado de RF-13) | Flujo de ajuste de umbrales/políticas funciona end-to-end. La limitación es no poder definir reglas nuevas más allá de los 4 niveles fijos. Paso 1 del flujo documentado ("el administrador inicia sesión en el dashboard") — marcado **Fuera de alcance del 50% (decisión del autor, login para entrega futura)**, no evaluado. Nota aparte: existe código de login (`AdminKeyForm.tsx`, `useLogin.ts`, `POST /auth/login` en `auth.py`) pero está desconectado — no montado en ninguna ruta, confirmado por comentario explícito del desarrollador en `frontend/src/pages/ThresholdsConfigPage.tsx:19-22` ("Login desconectado (pospuesto)"). |
+
+## Historias de Usuario (HU-01 a HU-07, HU-14)
+
+| ID | Estado | Evidencia | Nota |
+|---|---|---|---|
+| HU-01 | Implementado | = RF-01 | Los 2 criterios Given/When/Then se cumplen, incluyendo el flag de red externo vía heurística RFC1918. |
+| HU-02 | **Parcial** | = RF-02 / RF-03 | GWT 2 (falla de red no interrumpe el agente) cumple. GWT 1 ("canal autenticado y de baja latencia") — autenticado sí (API key opcional, fail-open), baja latencia sin medición, sin TLS. |
+| HU-03 | Implementado | = RF-04 a RF-09 | Los 3 GWT cumplen. |
+| HU-04 | Implementado | = RF-10 / RF-11 | Los 2 GWT cumplen. |
+| HU-05 | Implementado | = RF-12 | Los 2 GWT cumplen (listado con score + filtro por nivel). |
+| HU-06 | Implementado | = RF-13 / RF-14 / RF-15 / RF-16 | Los 3 GWT escritos (modificar umbral existente y validar consistencia; rechazar rangos solapados con error visible; aplicar política sin reiniciar) se cumplen literalmente. **Nota a avisar**: el título de la HU dice "Modificar o crear una regla", pero ningún GWT prueba "crear" una regla nueva, y el código tampoco lo soporta (ver RF-13). El criterio de aceptación escrito se cumple igual — el título promete más de lo que el GWT exige. |
+| HU-07 | Implementado | = RF-17 | GWT cumple (ver antes/después con fecha y actor en `AuditoriaPage.tsx`). |
+| HU-14 | **Excluida** | — | Ligada únicamente a RNF-03, que el propio documento fuente ya marca excluido de la auditoría de esta entrega. No evaluada, respetando esa marca — la propia HU-14 trae la misma nota de alcance en el documento fuente. |
+
+**Resumen HU** (7 en alcance + 1 excluida): Implementado 6 · Parcial 1 (HU-02) · Excluida 1 (HU-14).
+
+## Resumen ejecutivo
+
+De 17 RF en alcance: 15 Implementados, 2 Parciales (RF-02 sin canal cifrado, RF-13 sin soporte para reglas nuevas más allá de los 4 niveles fijos) — ninguno No implementado. De 10 RNF en alcance: 6 Implementados, 2 Parciales, 1 No implementado (RNF-10, consecuencia esperada de que el reentrenamiento automático es Módulo 5/CU-03, fuera de alcance del 50%), 1 No verificable sin benchmark en vivo (RNF-01). De 7 HU en alcance: 6 Implementadas, 1 Parcial (HU-02, espejo de RF-02); HU-14 queda excluida por la regla de alcance ya fijada en el documento fuente.
+
+**Hallazgo que sí sorprende**: RNF-06 (reversibilidad de las acciones de mitigación) pasó de Implementado (auditoría del 2026-08-04, `sesiones_1.md:147`) a Parcial hoy. No es una regresión de código: en la auditoría previa solo existía `denegar_carpeta` en el catálogo de acciones, y esa sí revierte limpio. El catálogo creció el 2026-08-07 (`sesiones_5.md`) para incluir `terminar_procesos`, `suspender_proceso` y `terminar_y_denegar`. Evaluado hoy contra el catálogo completo de 6 acciones que exige el documento corregido, `terminar_procesos` resulta irreversible por naturaleza del sistema operativo (no hay forma de "revivir" un proceso terminado), y además el exit code de `agent/main.py --revert` siempre devuelve 0 incluso si `icacls /remove:d` falla internamente al intentar revertir `denegar_carpeta` — un bug ya documentado en `docs/agente/hallazgos_agente_2.md:151-178` que nunca se corrigió. Vale la pena que esto quede visible antes de la entrega del 50%.
