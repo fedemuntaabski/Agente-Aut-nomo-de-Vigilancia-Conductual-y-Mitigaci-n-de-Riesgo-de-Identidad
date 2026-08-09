@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 class EventoIn(BaseModel):
     id: int
     time: str  # ISO8601, ej. '2017-07-07T08:57:57Z'
-    uid: str
+    uid: str = Field(min_length=1)
     uidType: str
     type: str
     params: dict = Field(default_factory=dict)
@@ -125,7 +125,9 @@ class ReentrenamientoConfig(BaseModel):
 
 class NotificacionesConfig(BaseModel):
     """accion_id='notificar_admin': email destino del aviso, editable en
-    caliente via PUT /config/notificaciones. None si todavia no se configuro."""
+    caliente via PUT /config/notificaciones. None si todavia no se configuro.
+    PUT con email_admin=null limpia el admin configurado (vuelve a None,
+    notificar_admin pasa a loguear-solo otra vez)."""
     email_admin: str | None = None
 
 

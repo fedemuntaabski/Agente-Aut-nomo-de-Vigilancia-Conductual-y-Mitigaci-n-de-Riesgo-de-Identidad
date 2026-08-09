@@ -138,6 +138,10 @@ def set_email_admin(email: str) -> None:
     get_redis_client().set(EMAIL_ADMIN_REDIS_KEY, json.dumps({"email_admin": email}))
 
 
+def clear_email_admin() -> None:
+    get_redis_client().delete(EMAIL_ADMIN_REDIS_KEY)
+
+
 def _validate_email_admin(email: str) -> None:
     if not _EMAIL_RE.match(email):
         raise ValueError(f"email_admin no tiene formato de email valido: {email!r}")

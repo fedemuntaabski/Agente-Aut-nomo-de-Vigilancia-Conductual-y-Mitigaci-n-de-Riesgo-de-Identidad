@@ -295,9 +295,11 @@ ese uid, la lista de eventos recientes (RF-09), el cooldown de `notificar_admin`
 y los umbrales/acciones/reentrenamiento/notificaciones modificados sobreviven al reset. Decisión
 deliberada (no extender `reset_state()`): mismo patrón que ya regía para `:eventos`, menor blast
 radius. Consecuencia práctica: un reset simple entre ensayos de demo **no** reinicia el cooldown
-de `notificar_admin` — si se quiere que un segundo ensayo inmediato vuelva a mandar email, usar
-`DELETE /usuarios/{uid}` en vez de `reset` para ese uid. Consecuencia documentada en
-[DEMO.md](../../DEMO.md).
+de `notificar_admin`. **Corrección (verificado en vivo, `sesiones_11.md`): `DELETE
+/usuarios/{uid}` tampoco lo hace** — la afirmación anterior de este documento (y de
+`sesiones_10.md`/`manual_demo_18082026.md`) de que `DELETE` sí limpia `notif_cooldown` era
+incorrecta; ver §3.4a, que tampoco lo toca. El cooldown de 600s solo se libera esperando ese
+tiempo real; no hay atajo por API para forzar un segundo email en un reensayo inmediato.
 
 ### 3.4a Flujo de borrado — `DELETE /usuarios/{uid}`
 
@@ -350,13 +352,13 @@ entrenamiento reutilizable en el repositorio, solo notebooks manuales
 
 ### 3.6 Flujo de escritura de configuración — `PUT /config/notificaciones`
 
-`routes.py:269-277`, gateado por `Depends(require_admin_key)`. Rechaza `email_admin=None`
-con **400** explícito (`routes.py:271-272`, mensaje `"email_admin es requerido"`) antes de
-intentar `set_email_admin()` — no hay forma de mandar un `email_admin` vacío por acá. Si el
-valor no matchea el regex de `_validate_email_admin()` (`config_store.py:141-143`), un
-`ValueError` también se traduce a 400. Persiste en `SET scoring:config:email_admin`
-(`config_store.py:126`, `:136-138`). Sin vía de reset a `null` una vez seteado — ver §8.
-Consumido por `notificar_admin_si_corresponde()` (`notifications.py:24-48`, §3.1 paso 17)
+`routes.py:269-277`, gateado por `Depends(require_admin_key)`. **Aplicado en `sesiones_11.md`:**
+`email_admin=null` en el body ahora es una vía de reset válida — llama `clear_email_admin()`
+(`config_store.py`, `DEL scoring:config:email_admin`) y devuelve `200` con `email_admin: null`,
+en vez del `400` que devolvía antes. Un `email_admin` con formato inválido (no-null) sigue
+mapeando `ValueError` de `_validate_email_admin()` (`config_store.py:141-143`) a 400, sin cambios.
+Persiste en `SET scoring:config:email_admin` (`config_store.py:126`, `:136-138`) cuando no es
+null. Consumido por `notificar_admin_si_corresponde()` (`notifications.py:24-48`, §3.1 paso 17)
 cuando `accion_id == "notificar_admin"`: no dispara nada por sí mismo, solo persiste el
 destinatario que la siguiente evaluación de score va a leer.
 
@@ -522,7 +524,7 @@ Son **cuatro**, no una:
 4. **Email de notificaciones.** `PUT /config/notificaciones` persiste `email_admin` en Redis
    (`config_store.py:126-138`), destino de `accion_id="notificar_admin"` (§3.6, §3.1 paso
    17). Sin fallback ni default de negocio, a diferencia de los otros tres: `None` hasta que
-   se setea, y sin vía para volver a `None` una vez seteado (recomendación sin aplicar, §8).
+   se setea. `email_admin=null` en el PUT limpia el valor seteado (§3.6, `sesiones_11.md`).
 
 El paso de demo que baja el umbral `alto`, y el hecho de que el reset **no** lo revierte,
 están documentados en [DEMO.md](../../DEMO.md); no se reproducen acá.
@@ -628,20 +630,19 @@ que el resto de las rutas que no son `/health`.
 
 - `EventoIn` (`schemas.py:8-17`) valida tipos; un payload mal formado da 422 de FastAPI.
   Acepta también `role` e `isLocalIP` opcionales (`schemas.py:16-17`), no usados por el
-  scoring. **`uid` es un `str` plano sin `min_length`** — `POST /eventos` con `uid=""` da
-  200, no 4xx, y crea un usuario fantasma navegable desde `/usuarios`. Recomendación sin
-  aplicar (cambio de contrato, no de una línea): agregar `min_length=1`. Mismo patrón en
-  `UsuarioResumen.uid` (`schemas.py:38`) y en los `uid: str` de path param de `routes.py`.
+  scoring. **Aplicado en `sesiones_11.md`:** `uid: str = Field(min_length=1)` — `POST
+  /eventos` con `uid=""` ahora da **422**, no 200/fantasma. `UsuarioResumen.uid`
+  (`schemas.py:38`) y los `uid: str` de path param de `routes.py` quedan sin este constraint
+  (rutas por uid ya existente, no de alta) — no se tocaron, fuera del alcance del fix.
 - `PUT /config/umbrales` mapea `ValueError` → **400** (`routes.py:229-230`).
 - `PUT /config/acciones` mapea `ValueError` → **400**, mismo patrón (`routes.py:243-244`).
 - `PUT /config/reentrenamiento` mapea `ValueError` → **400** de igual modo
   (`routes.py:259-260`), pero acepta el body completo de `ReentrenamientoConfig` y descarta
   en silencio los campos `reentrenamiento_automatico`/`nota` — solo persiste `periodo_dias`.
-- `PUT /config/notificaciones` rechaza `email_admin=None` con **400** explícito antes de
-  llegar a `set_email_admin()` (`routes.py:271-272`), y un `ValueError` de formato de email
-  mapea a 400 igual que los otros tres (`routes.py:275-276`). **Sin vía para volver
-  `email_admin` a `None`** una vez seteado — ni este mismo `PUT` lo acepta vacío, ni existe
-  un `DELETE /config/notificaciones`. Recomendación sin aplicar.
+- `PUT /config/notificaciones`: un `ValueError` de formato de email mapea a 400 igual que los
+  otros tres (`routes.py:275-276`). **Aplicado en `sesiones_11.md`:** `email_admin=None` ya
+  no da 400 — limpia el valor seteado (`clear_email_admin()`) y devuelve 200 con
+  `email_admin: null`. No existe un `DELETE /config/notificaciones` separado; no hizo falta.
 - Los límites de paginación se **recortan en vez de rechazarse**: `routes.py:163` (1..365),
   `routes.py:182` (1..1000), `routes.py:199-200` (limit 1..200, offset ≥ 0).
 - `parse_event_time` (`features.py:37-38`) no está protegido: un `time` no ISO produce
@@ -809,6 +810,17 @@ primer evento de cada uid (`features.py:84-89`), réplica intencional de un comp
 NaN de pandas del notebook de entrenamiento.
 
 ## Changelog
+
+**2026-08-08 (sesión 11)** — Cierre de los dos hallazgos menores que la pasada del 2026-08-07
+había dejado "sin aplicar": `uid` ahora exige `min_length=1` en `EventoIn` (§7), y
+`email_admin=null` en `PUT /config/notificaciones` ahora limpia el valor seteado en vez de dar
+400 (§3.6, §6, §7). Además, corregido un hallazgo nuevo encontrado en la verificación E2E de esa
+sesión: ni `POST .../reset` ni `DELETE /usuarios/{uid}` limpian `scoring:{uid}:notif_cooldown` —
+la afirmación anterior de este documento (§3.4) y de `sesiones_10.md`/`manual_demo_18082026.md`
+de que `DELETE` sí lo hacía era incorrecta (código verificado: `delete_usuario()` solo llama
+`reset_state`/`delete_recent_events`/`delete_historial`, ninguno toca esa key). Ver
+`sesiones_11.md` para el detalle completo, incluyendo la limpieza de un uid fantasma `""`
+preexistente en el Redis real (artefacto de antes del fix de `min_length`).
 
 **2026-08-07** — Puesta al día contra el código real (sesión de cierre pre-entrega 50%, ver
 [sesiones_8.md](../general/sesiones_8.md)): conteo de endpoints 17→21 (§2.1: suma `DELETE
