@@ -121,9 +121,9 @@ evidencia.
 ### Escena 6 — notificar_admin (agregado de esta entrega)
 
 Ya no es un paso aparte: con el mapeo `medio → notificar_admin` confirmado en el checklist
-previo, el email se dispara orgánicamente durante la Escena 3/4 (la corrida típica pasa un buen
-tramo en nivel `medio`, ver tabla de 5 corridas en `guion_demo_50porciento_1.md`) — no hace falta
-invocar nada a mano ni correr un script aparte.
+previo, el email se dispara orgánicamente al pasar por `medio` en tránsito hacia `alto` (nivel
+final típico de la corrida, ver tabla vigente de 6 corridas en `guion_demo_50porciento_1.md`) —
+no hace falta invocar nada a mano ni correr un script aparte.
 
 **Hacer:** mientras corre la Escena 4 (dashboard en vivo), mencionar que cada transición a
 `medio` con `accion_id=notificar_admin` dispara un intento de email vía SMTP (Mailtrap), resuelto
