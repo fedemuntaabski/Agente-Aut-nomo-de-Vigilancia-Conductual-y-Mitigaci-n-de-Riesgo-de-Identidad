@@ -132,11 +132,10 @@ class EventosConfig(BaseModel):
 
 
 class NotificacionesConfig(BaseModel):
-    """accion_id='notificar_admin': email destino del aviso, editable en
-    caliente via PUT /config/notificaciones. None si todavia no se configuro.
-    PUT con email_admin=null limpia el admin configurado (vuelve a None,
-    notificar_admin pasa a loguear-solo otra vez)."""
-    email_admin: str | None = None
+    """accion_id='notificar_admin': lista de emails destino del aviso,
+    editable en caliente via PUT /config/notificaciones. Lista vacia si
+    todavia no se configuro ninguno (notificar_admin pasa a loguear-solo)."""
+    emails_admin: list[str] = []
 
 
 class AuditoriaEntryIn(BaseModel):

@@ -205,15 +205,19 @@ Fuera de `_mutate` (`hybrid_service.py:182-195`), en orden:
     nivel_sugerido, risk_score_hibrido, explicacion=response["explicacion"],
     timestamp=event_time.isoformat())` (`notifications.py`) — `explicacion` y `timestamp`
     ya vienen calculados por `_mutate` (pasos 8 y 1 respectivamente), sin recomputar XAI ni
-    releer Redis. Lee `email_admin` de Redis (`config_store.get_email_admin()`) y
-    `SMTP_HOST` de entorno; si falta cualquiera de los dos, loguea y no intenta enviar (no
-    es un error). **Nuevo (`sesiones_10.md`):** antes de intentar el envío, chequea
+    releer Redis. Lee `emails_admin` de Redis (`config_store.get_emails_admin()`, lista) y
+    `SMTP_HOST` de entorno; si la lista está vacía o falta `SMTP_HOST`, loguea y no intenta
+    enviar (no es un error). Antes de intentar el envío, chequea
     `redis_state.notif_cooldown_activo(uid)` — si hay un cooldown activo (mail ya mandado
     para ese uid en los últimos `NOTIF_COOLDOWN_SEC`, default 600s), loguea y sale sin
     reintentar. El cooldown se marca (`marcar_notif_cooldown`) recién después de un
     `sendmail` exitoso, así una falla de SMTP no deja al uid bloqueado sin haber mandado
     nada. Falla de SMTP capturada y tragada (`except Exception`, `notifications.py`) —
-    nunca tumba `POST /eventos`, mismo criterio best-effort de siempre.
+    nunca tumba `POST /eventos`, mismo criterio best-effort de siempre. Transporte SMTP
+    migrado de Mailtrap a Gmail en `sesiones_16.md` (App Password); un único `MIMEText` con
+    `To` como lista separada por comas, un solo `send_message()` para todos los destinos.
+    El cuerpo (narrativa Gemini o fallback mecánico + sección fija "Qué hacer ahora" +
+    apéndice de eventos, `sesiones_16.md`) no cambia según cuántos destinatarios haya.
 
 `_sin_score_response()` (`hybrid_service.py:76-83`, el camino del corte temprano del paso 2)
 **no** incluye la clave `explicacion`; el default de `schemas.py:33` la deja en `None`. Ese
@@ -247,8 +251,8 @@ normalmente, es independiente del score), y el chequeo de `notificar_admin` da f
   `ACCIONES_DEFAULT` (`config_store.py:78-83`) — mismo patrón que `get_umbrales`.
 - `GET /config/reentrenamiento` (`routes.py:248-250`): `get_periodo_reentrenamiento()`
   lee Redis con fallback al default de 30 días (`config_store.py:106-110`).
-- `GET /config/notificaciones` (`routes.py:264-266`): `get_email_admin()`
-  (`config_store.py:129-133`) — `email_admin: None` si nunca se seteó.
+- `GET /config/notificaciones` (`routes.py:264-266`): `get_emails_admin()`
+  (`config_store.py`) — `emails_admin: []` si nunca se seteó ninguno.
 
 **Contra Postgres (historial de días cerrados):**
 
@@ -354,15 +358,16 @@ entrenamiento reutilizable en el repositorio, solo notebooks manuales
 
 ### 3.6 Flujo de escritura de configuración — `PUT /config/notificaciones`
 
-`routes.py:269-277`, gateado por `Depends(require_admin_key)`. **Aplicado en `sesiones_11.md`:**
-`email_admin=null` en el body ahora es una vía de reset válida — llama `clear_email_admin()`
-(`config_store.py`, `DEL scoring:config:email_admin`) y devuelve `200` con `email_admin: null`,
-en vez del `400` que devolvía antes. Un `email_admin` con formato inválido (no-null) sigue
-mapeando `ValueError` de `_validate_email_admin()` (`config_store.py:141-143`) a 400, sin cambios.
-Persiste en `SET scoring:config:email_admin` (`config_store.py:126`, `:136-138`) cuando no es
-null. Consumido por `notificar_admin_si_corresponde()` (`notifications.py:24-48`, §3.1 paso 17)
-cuando `accion_id == "notificar_admin"`: no dispara nada por sí mismo, solo persiste el
-destinatario que la siguiente evaluación de score va a leer.
+`routes.py:269-277`, gateado por `Depends(require_admin_key)`. **Cambiado en `sesiones_16.md`:**
+`email_admin: str | None` pasó a `emails_admin: list[str]`. El PUT reemplaza la lista completa (no
+hace merge incremental) — `set_emails_admin(config.emails_admin)` (`config_store.py`), que valida
+cada dirección con `_validate_emails_admin()` y mapea `ValueError` a 400. Lista vacía es un valor
+válido (equivale al `None` de antes: "nadie configurado", `notificar_admin` pasa a loguear-solo),
+así que no hace falta una vía de reset separada como la que tenía `email_admin=null`. Persiste en
+`SET scoring:config:emails_admin` (`config_store.py`). Consumido por
+`notificar_admin_si_corresponde()` (`notifications.py`, §3.1 paso 17) cuando
+`accion_id == "notificar_admin"`: no dispara nada por sí mismo, solo persiste los destinatarios
+que la siguiente evaluación de score va a leer.
 
 ---
 
@@ -410,7 +415,7 @@ Cliente singleton de módulo (`get_redis_client`, `redis_state.py:106-117`).
 | `scoring:config:acciones` | string JSON | `set_acciones` (`config_store.py:91-93`) | Mapeo `nivel→accion_id` |
 | `scoring:config:reentrenamiento` | string JSON | `set_periodo_reentrenamiento` (`config_store.py:113-115`) | `{"periodo_dias": int}` |
 | `scoring:config:eventos_recientes` | string JSON | `set_eventos_recientes_limite` (`config_store.py`) | `{"limite": int}`, default 30 |
-| `scoring:config:email_admin` | string JSON | `set_email_admin` (`config_store.py:136-138`) | `{"email_admin": str}`, destino de `accion_id="notificar_admin"` |
+| `scoring:config:emails_admin` | string JSON | `set_emails_admin` (`config_store.py`) | `{"emails_admin": list[str]}`, destinos de `accion_id="notificar_admin"` |
 
 **No hay TTL en ninguna clave.** No existe ninguna llamada a `expire`, `setex` ni `ttl` en el
 código. Cada `scoring:{uid}` vive indefinidamente hasta un `POST /reset` explícito.
@@ -524,10 +529,10 @@ Son **cuatro**, no una:
    (`config_store.py:106-110`) puede lanzar `KeyError`/`ValueError` sin capturar si la clave
    existe con un JSON sin `periodo_dias` o no numérico (mismo patrón de fragilidad que
    `get_umbrales`). **No dispara ningún reentrenamiento** — ver §3.5.
-4. **Email de notificaciones.** `PUT /config/notificaciones` persiste `email_admin` en Redis
-   (`config_store.py:126-138`), destino de `accion_id="notificar_admin"` (§3.6, §3.1 paso
-   17). Sin fallback ni default de negocio, a diferencia de los otros tres: `None` hasta que
-   se setea. `email_admin=null` en el PUT limpia el valor seteado (§3.6, `sesiones_11.md`).
+4. **Emails de notificaciones.** `PUT /config/notificaciones` persiste `emails_admin` (lista) en
+   Redis (`config_store.py`), destinos de `accion_id="notificar_admin"` (§3.6, §3.1 paso
+   17). Sin fallback ni default de negocio, a diferencia de los otros tres: `[]` hasta que se
+   agrega al menos un email. El PUT reemplaza la lista completa (§3.6, `sesiones_16.md`).
 
 El paso de demo que baja el umbral `alto`, y el hecho de que el reset **no** lo revierte,
 están documentados en [DEMO.md](../../DEMO.md); no se reproducen acá.
@@ -535,7 +540,7 @@ están documentados en [DEMO.md](../../DEMO.md); no se reproducen acá.
 **Nota**: siguen siendo cuatro, no cinco — RF-17 (`POST/GET /config/auditoria`, §3.4c) no es
 un quinto parámetro hot-config, es un log de auditoría de cambios ya aplicados a estos
 cuatro. No se lee en el pipeline de scoring por evento como sí lo hacen `get_umbrales`/
-`get_acciones`/`get_periodo_reentrenamiento`/`get_email_admin`.
+`get_acciones`/`get_periodo_reentrenamiento`/`get_emails_admin`.
 
 ### Configuración fija (no editable en runtime)
 
@@ -642,10 +647,11 @@ que el resto de las rutas que no son `/health`.
 - `PUT /config/reentrenamiento` mapea `ValueError` → **400** de igual modo
   (`routes.py:259-260`), pero acepta el body completo de `ReentrenamientoConfig` y descarta
   en silencio los campos `reentrenamiento_automatico`/`nota` — solo persiste `periodo_dias`.
-- `PUT /config/notificaciones`: un `ValueError` de formato de email mapea a 400 igual que los
-  otros tres (`routes.py:275-276`). **Aplicado en `sesiones_11.md`:** `email_admin=None` ya
-  no da 400 — limpia el valor seteado (`clear_email_admin()`) y devuelve 200 con
-  `email_admin: null`. No existe un `DELETE /config/notificaciones` separado; no hizo falta.
+- `PUT /config/notificaciones`: un `ValueError` de formato de email (de cualquier item de la
+  lista) mapea a 400 igual que los otros tres (`routes.py`). Desde `sesiones_16.md`,
+  `emails_admin` es una lista — mandar `[]` es el equivalente a limpiar todos los destinos
+  (mismo efecto que antes tenía `email_admin=null`), sin necesitar una rama especial en el
+  handler. No existe un `DELETE /config/notificaciones` separado; no hizo falta.
 - Los límites de paginación se **recortan en vez de rechazarse**: `routes.py:163` (1..365),
   `routes.py:182` (1..1000), `routes.py:199-200` (limit 1..200, offset ≥ 0).
 - `parse_event_time` (`features.py:37-38`) no está protegido: un `time` no ISO produce

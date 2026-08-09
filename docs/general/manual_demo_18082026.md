@@ -38,9 +38,9 @@ integrados. Este manual documenta ese flujo ya validado.
       que la escena 6 se dispare sola durante la escena 3/4 en vez de requerir un paso aparte. Si
       difiere, corregir con `PUT /config/acciones` antes de seguir — no asumir que quedó igual que
       la última sesión.
-- [ ] `GET /config/notificaciones` → confirmar `email_admin` = dirección de la cuenta Mailtrap del
-      autor (verificada en `sesiones_6.md`: `fedemunta@gmail.com`). Si es otra, decidir antes de
-      la demo si se deja o se vuelve a esa (Mailtrap solo entrega a la dirección de la cuenta).
+- [ ] `GET /config/notificaciones` → confirmar `emails_admin` incluye al menos la dirección del
+      autor (verificada en `sesiones_16.md`: `fedemunta@gmail.com`). Ya no hay restricción de
+      destinatario único (Gmail SMTP, ver `sesiones_16.md`) — puede tener más de una dirección.
 - [ ] Confirmar que `api/.env` tiene `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM`
       cargados (necesarios solo si se va a intentar el envío real de `notificar_admin` en vivo,
       ver escena 6). Sin esas variables, `notificar_admin` sigue funcionando pero solo loguea, no
@@ -126,30 +126,21 @@ final típico de la corrida, ver tabla vigente de 6 corridas en `guion_demo_50po
 no hace falta invocar nada a mano ni correr un script aparte.
 
 **Hacer:** mientras corre la Escena 4 (dashboard en vivo), mencionar que cada transición a
-`medio` con `accion_id=notificar_admin` dispara un intento de email vía SMTP (Mailtrap), resuelto
-enteramente del lado de la API, no-op para el agente — y que hay un cooldown de 10 minutos por uid
-(`NOTIF_COOLDOWN_SEC`, `api/app/scoring/notifications.py`) para no mandar un mail por cada evento
-mientras el uid se queda sostenido en `medio`: se espera como mucho un email por corrida de demo.
-El mail ahora también trae uid, nivel, score, timestamp y las top-3 features del XAI (mismo dato
-que ya se ve en el dashboard), no solo uid/nivel/score como antes.
+`medio` con `accion_id=notificar_admin` dispara un intento de email vía SMTP (Gmail, desde
+`sesiones_16.md`), resuelto enteramente del lado de la API, no-op para el agente — y que hay un
+cooldown de 10 minutos por uid (`NOTIF_COOLDOWN_SEC`, `api/app/scoring/notifications.py`) para no
+mandar un mail por cada evento mientras el uid se queda sostenido en `medio`: se espera como mucho
+un email por corrida de demo. El mail trae uid, nivel, score, timestamp, narrativa (Gemini o
+fallback mecánico), una sección "Qué hacer ahora" y el apéndice de eventos considerados.
 
-**Esperar:** log `notificar_admin: email enviado a fedemunta@gmail.com (uid=demo-pfi)` una sola
-vez durante la corrida. Eventos subsiguientes en `medio` deberían loguear `notificar_admin:
-omitido por cooldown activo` en vez de mandar otro mail — visible si se sigue el log de la API en
-vivo. Verificado en `sesiones_10.md`: una corrida de ~300 eventos sostenidos en `medio`/`alto`
-mandó exactamente 1 email, con el resto omitido por cooldown.
-
-Aclarar la restricción: sin dominio propio verificado en Mailtrap, el envío solo entrega a la
-dirección de la cuenta (`fedemunta@gmail.com`), no a un mail del jurado.
+**Esperar:** log `notificar_admin: email enviado a <emails_admin> (uid=demo-pfi)` una sola vez
+durante la corrida. Eventos subsiguientes en `medio` deberían loguear `notificar_admin: omitido
+por cooldown activo` en vez de mandar otro mail — visible si se sigue el log de la API en vivo.
 
 **Si no llega a tiempo o falla:** no reintentar en vivo frente al jurado — mostrar como evidencia
-de respaldo el log ya verificado de una sesión previa (`sesiones_6.md`):
-```
-app.scoring.notifications: notificar_admin: email enviado a fedemunta@gmail.com (uid=verif-notificar-admin-mailtrap)
-```
-y aclarar verbalmente que el mecanismo ya está verificado con éxito en sesiones previas
-(`sesiones_6.md`, `sesiones_10.md`), y que el disparo orgánico en vivo es una demostración
-adicional, no la única prueba de que funciona.
+de respaldo el log y el mail transcripto en `sesiones_16.md`, y aclarar verbalmente que el
+mecanismo ya está verificado en sesiones previas, y que el disparo orgánico en vivo es una
+demostración adicional, no la única prueba de que funciona.
 
 **Tiempo:** sin tiempo dedicado — corre en paralelo a la Escena 4.
 
@@ -208,21 +199,21 @@ Si una corrida previa terminó con `terminar_y_denegar` real (no dry-run) sin co
 después, la ACL real puede seguir denegando acceso incluso al propio agente. Correr
 `python -m agent.main --revert` antes de intentar nada más sobre esa carpeta.
 
-### Restricción Mailtrap
+### SMTP Gmail
 
-Sin dominio propio verificado en Mailtrap Sending (modo test), el remitente queda forzado a
-`demomailtrap.co` y el destinatario queda restringido a la dirección con la que se creó la cuenta
-Mailtrap (`fedemunta@gmail.com`). No intentar cambiar `email_admin` a un mail del jurado esperando
-que llegue — no va a entregar.
+Migrado de Mailtrap a Gmail SMTP en `sesiones_16.md` (App Password de 16 caracteres, no la
+contraseña normal de la cuenta). Límites de envío altos, sin la restricción de destinatario único
+que tenía Mailtrap en modo test — sigue siendo best-effort: si `SMTP_PASSWORD` falta o es inválido,
+`notificar_admin` sigue siendo una acción válida, solo loguea y no rompe `POST /eventos`.
 
 ## 5. Qué NO hacer en vivo
 
 - **No correr el agente sin `--dry-run-enforcement`** durante la presentación frente al jurado.
   Motivo: mata procesos reales y aplica ACL real sobre `C:\PFI_DEMO` — ya validado y grabado como
   evidencia, repetirlo en vivo es riesgo sin beneficio adicional.
-- **No cambiar `email_admin` a una dirección ajena** (del jurado, de un evaluador) esperando que
-  el mail llegue. Motivo: restricción de Mailtrap sin dominio verificado — no va a entregar, y
-  genera una pausa incómoda frente al jurado esperando un mail que no va a llegar.
+- **No agregar una dirección del jurado a `emails_admin` sin confirmar antes que Gmail la entrega**
+  (verificar en una prueba previa, no en vivo) — evitar una pausa incómoda frente al jurado
+  esperando un mail que podría caer en spam o demorarse.
 - **No prometer `nivel=crítico` como resultado garantizado** antes de correr el escenario —
   0/6 en la muestra más reciente (2026-08-08). `alto` sí es el resultado típico a esta fecha
   (6/6 en `guion_demo_50porciento_1.md`), pero hay variabilidad documentada (Debouncer + ruido

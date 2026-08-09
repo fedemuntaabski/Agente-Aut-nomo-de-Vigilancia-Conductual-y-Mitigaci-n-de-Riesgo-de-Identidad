@@ -36,7 +36,7 @@ from email.mime.text import MIMEText
 import requests
 
 from app.scoring.artifacts import get_artifacts
-from app.scoring.config_store import get_email_admin, get_umbrales
+from app.scoring.config_store import ACCIONES_VALIDAS, get_emails_admin, get_umbrales
 from app.scoring.redis_state import list_recent_events, marcar_notif_cooldown, notif_cooldown_activo
 
 logger = logging.getLogger("app.scoring.notifications")
@@ -80,6 +80,22 @@ FEATURE_DESCRIPCIONES = {
 }
 
 DIRECCION_LEGIBLE = {"por_encima": "por encima", "por_debajo": "por debajo"}
+
+# Fallback fijo (no generado) de la seccion "Que hacer ahora" cuando Gemini no
+# respondio - mismo espiritu que se le pide a Gemini en _armar_prompt_gemini,
+# para que el mail siga siendo util como informe aun sin narrativa generada.
+GUIA_QUE_HACER_AHORA = [
+    "Revisa los eventos listados mas abajo para contextualizar la alerta.",
+    "Confirma si se trata de un falso positivo o de actividad efectivamente sospechosa.",
+    "Si hace falta ajustar la politica, los umbrales y el mapeo de acciones se editan "
+    "desde /umbrales en el dashboard.",
+    "Si se confirma como sospechoso, escalalo para una revision mas profunda: este "
+    "nivel no dispara una accion de contencion automatica adicional.",
+]
+
+
+def _formatear_guia_que_hacer_ahora() -> str:
+    return "\n".join(f"- {punto}" for punto in GUIA_QUE_HACER_AHORA)
 
 
 def _hora_legible(timestamp_iso: str | None, con_segundos: bool = True) -> str | None:
@@ -151,6 +167,7 @@ def _armar_prompt_gemini(
     eventos_txt = _formatear_eventos_recientes_desde(eventos)
     explicacion_txt = _formatear_explicacion(explicacion)
     score_txt = f"{score:.1f}/100" if score is not None else "no disponible"
+    catalogo_txt = ", ".join(ACCIONES_VALIDAS)
     return (
         "Sos un analista de seguridad (UEBA) redactando la seccion narrativa de un "
         "mail de alerta para un administrador no tecnico. El motor de scoring ya "
@@ -162,7 +179,16 @@ def _armar_prompt_gemini(
         "Escribi un parrafo breve (3 a 5 oraciones) en español, en tono profesional y "
         "claro, que describa que se detecto (interpretando los eventos, no solo "
         "repitiendolos) y por que se considera fuera de lo habitual, apoyandote en "
-        "los factores mencionados. Texto plano, sin bullets ni markdown."
+        "los factores mencionados. Texto plano, sin bullets ni markdown.\n\n"
+        "Despues del parrafo, dejá una linea en blanco y agregá el encabezado "
+        "'Que hacer ahora:' seguido de entre 2 y 4 puntos breves y concretos "
+        "(cada uno en una linea que empiece con '- '), dirigidos al administrador: "
+        "revisar los eventos listados mas abajo, confirmar si es un falso positivo, "
+        "como ajustar la politica si corresponde (los umbrales y el mapeo de "
+        "acciones por nivel se editan desde /umbrales en el dashboard), y que hacer "
+        "si se confirma que es sospechoso (escalar o investigar mas — este nivel no "
+        f"dispara una accion de contencion automatica adicional). No inventes una "
+        f"accion_id que no exista en este catalogo: {catalogo_txt}."
     )
 
 
@@ -251,9 +277,9 @@ def notificar_admin_si_corresponde(
     explicacion: list[dict] | None = None,
     timestamp: str | None = None,
 ) -> None:
-    email = get_email_admin()
+    emails = get_emails_admin()
     host = os.getenv("SMTP_HOST")
-    if not email or not host:
+    if not emails or not host:
         logger.info("notificar_admin: SMTP no configurado, se omite envio real")
         return
 
@@ -306,6 +332,9 @@ def notificar_admin_si_corresponde(
                 "",
                 "Comportamiento fuera de lo habitual para este usuario:",
                 _formatear_explicacion(explicacion),
+                "",
+                "Que hacer ahora:",
+                _formatear_guia_que_hacer_ahora(),
             ]
         cuerpo = "\n".join(cuerpo_lineas)
         # MIMEText con charset utf-8 (no un string ascii armado a mano): la narrativa
@@ -314,14 +343,14 @@ def notificar_admin_si_corresponde(
         msg = MIMEText(cuerpo, "plain", "utf-8")
         msg["Subject"] = asunto
         msg["From"] = remitente
-        msg["To"] = email
+        msg["To"] = ", ".join(emails)
 
         with smtplib.SMTP(host, port, timeout=SMTP_TIMEOUT_SEC) as server:
             server.starttls()
             if user:
                 server.login(user, password or "")
             server.send_message(msg)
-        logger.info("notificar_admin: email enviado a %s (uid=%s)", email, uid)
+        logger.info("notificar_admin: email enviado a %s (uid=%s)", ", ".join(emails), uid)
         marcar_notif_cooldown(uid, NOTIF_COOLDOWN_SEC)
     except Exception as exc:  # noqa: BLE001 - best-effort, nunca debe romper POST /eventos
         logger.error("notificar_admin: fallo el envio de email: %s", exc)

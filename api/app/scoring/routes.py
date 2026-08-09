@@ -10,14 +10,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts
 from app.scoring.auth import authenticate, require_admin_key, require_api_key
 from app.scoring.config_store import (
-    clear_email_admin,
     get_acciones,
-    get_email_admin,
+    get_emails_admin,
     get_eventos_recientes_limite,
     get_periodo_reentrenamiento,
     get_umbrales,
     set_acciones,
-    set_email_admin,
+    set_emails_admin,
     set_eventos_recientes_limite,
     set_periodo_reentrenamiento,
     set_umbrales,
@@ -285,19 +284,16 @@ def put_config_eventos(config: EventosConfig) -> EventosConfig:
 
 @router.get("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_api_key)])
 def get_config_notificaciones() -> NotificacionesConfig:
-    return NotificacionesConfig(email_admin=get_email_admin())
+    return NotificacionesConfig(emails_admin=get_emails_admin())
 
 
 @router.put("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_admin_key)])
 def put_config_notificaciones(config: NotificacionesConfig) -> NotificacionesConfig:
-    if config.email_admin is None:
-        clear_email_admin()
-        return NotificacionesConfig(email_admin=None)
     try:
-        set_email_admin(config.email_admin)
+        set_emails_admin(config.emails_admin)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return NotificacionesConfig(email_admin=config.email_admin)
+    return NotificacionesConfig(emails_admin=config.emails_admin)
 
 
 @router.post("/config/auditoria", response_model=AuditoriaEntryIn, dependencies=[Depends(require_admin_key)])

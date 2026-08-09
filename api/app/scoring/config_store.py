@@ -14,10 +14,10 @@ sigue siendo manual (notebooks `scripts/Fase4_forest.ipynb` y
 pipeline de entrenamiento reutilizable que la API pueda invocar. Su default
 vive acá y no en `config_score_hibrido.json` porque ese JSON no tiene la clave.
 
-Email de notificacion (PUT /config/notificaciones): destino de accion_id=
-'notificar_admin'. Sin default de negocio (a diferencia de umbrales/acciones/
-reentrenamiento) — None si nunca se configuro. El envio real vive en
-`app.scoring.notifications`, no acá.
+Emails de notificacion (PUT /config/notificaciones): lista de destinos de
+accion_id='notificar_admin'. Sin default de negocio (a diferencia de
+umbrales/acciones/reentrenamiento) — lista vacia si nunca se configuro. El
+envio real vive en `app.scoring.notifications`, no acá.
 
 Limite de eventos recientes (PUT /config/eventos): cuantos eventos como maximo
 guarda `scoring:{uid}:eventos` (LPUSH+LTRIM, ver `redis_state.push_recent_event`).
@@ -128,28 +128,25 @@ def _validate_periodo_reentrenamiento(dias: int) -> None:
         )
 
 
-EMAIL_ADMIN_REDIS_KEY = "scoring:config:email_admin"
+EMAILS_ADMIN_REDIS_KEY = "scoring:config:emails_admin"
 
 
-def get_email_admin() -> str | None:
-    raw = get_redis_client().get(EMAIL_ADMIN_REDIS_KEY)
+def get_emails_admin() -> list[str]:
+    raw = get_redis_client().get(EMAILS_ADMIN_REDIS_KEY)
     if raw is None:
-        return None
-    return json.loads(raw)["email_admin"]
+        return []
+    return json.loads(raw)["emails_admin"]
 
 
-def set_email_admin(email: str) -> None:
-    _validate_email_admin(email)
-    get_redis_client().set(EMAIL_ADMIN_REDIS_KEY, json.dumps({"email_admin": email}))
+def set_emails_admin(emails: list[str]) -> None:
+    _validate_emails_admin(emails)
+    get_redis_client().set(EMAILS_ADMIN_REDIS_KEY, json.dumps({"emails_admin": emails}))
 
 
-def clear_email_admin() -> None:
-    get_redis_client().delete(EMAIL_ADMIN_REDIS_KEY)
-
-
-def _validate_email_admin(email: str) -> None:
-    if not _EMAIL_RE.match(email):
-        raise ValueError(f"email_admin no tiene formato de email valido: {email!r}")
+def _validate_emails_admin(emails: list[str]) -> None:
+    for email in emails:
+        if not _EMAIL_RE.match(email):
+            raise ValueError(f"emails_admin tiene un email con formato invalido: {email!r}")
 
 
 EVENTOS_RECIENTES_REDIS_KEY = "scoring:config:eventos_recientes"
