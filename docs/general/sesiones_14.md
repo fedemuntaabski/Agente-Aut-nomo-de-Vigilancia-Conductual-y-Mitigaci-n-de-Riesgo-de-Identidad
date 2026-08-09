@@ -182,6 +182,14 @@ Comportamiento fuera de lo habitual para este usuario:
 confirma que el límite configurable (default 30) se está aplicando en el LTRIM real, no solo en
 la config.
 
+> **Nota (sesión 15):** el "nivel `bajo` en ese momento" de más arriba es incorrecto. El mapeo
+> `acciones` vigente durante esta sesión ya tenía `medio` → `notificar_admin` (no `bajo`), y con
+> ese mapeo el primer evento del burst ya puntúa en nivel `medio` (score ~60.8) — coincide con el
+> mail real recibido para `sesion14-gemini-c` (nivel medio, score 60.8), no con "bajo". La frase
+> original describía un mapeo que no era el configurado en ese momento. Repetido con trazabilidad
+> completa (score/nivel/accion_id de cada evento) en `sesiones_15.md` §1, reproduciendo el mismo
+> score (~60.8) desde el primer evento. Ver ese documento para el detalle.
+
 ### 5.2 Ciclo con fallback mecánico (`GEMINI_API_KEY` ausente)
 
 En vez de reiniciar el servidor con la key comentada (hubiera tumbado el ciclo anterior), se llamó
