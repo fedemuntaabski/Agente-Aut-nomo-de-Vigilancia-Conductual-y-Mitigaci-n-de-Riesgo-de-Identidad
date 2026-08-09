@@ -140,7 +140,7 @@ export const PERIODO_REENTRENAMIENTO_MIN_DIAS = 1
 export const PERIODO_REENTRENAMIENTO_MAX_DIAS = 365
 
 export const NotificacionesConfigSchema = z.object({
-  email_admin: z.string().nullable(),
+  emails_admin: z.array(z.string()),
 })
 
 export const HealthStatusSchema = z.object({

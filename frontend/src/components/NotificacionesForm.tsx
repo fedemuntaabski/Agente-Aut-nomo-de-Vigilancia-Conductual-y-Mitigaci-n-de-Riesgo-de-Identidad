@@ -10,21 +10,39 @@ type NotificacionesFormProps = {
 }
 
 function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormProps) {
-  const [emailAdmin, setEmailAdmin] = useState(initial.email_admin ?? '')
+  const [emails, setEmails] = useState<string[]>(initial.emails_admin)
+  const [nuevoEmail, setNuevoEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle')
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!EMAIL_RE.test(emailAdmin)) {
-      setError('email_admin no tiene formato de email valido')
+  function handleAgregar() {
+    if (!EMAIL_RE.test(nuevoEmail)) {
+      setError('el email no tiene formato valido')
+      setStatus('error')
+      return
+    }
+    if (emails.includes(nuevoEmail)) {
+      setError('ese email ya esta en la lista')
       setStatus('error')
       return
     }
     setError(null)
+    setStatus('idle')
+    setEmails([...emails, nuevoEmail])
+    setNuevoEmail('')
+  }
+
+  function handleQuitar(email: string) {
+    setStatus('idle')
+    setEmails(emails.filter((e) => e !== email))
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
     setStatus('saving')
     try {
-      await onSave({ email_admin: emailAdmin })
+      await onSave({ emails_admin: emails })
       setStatus('success')
     } catch (err) {
       setError((err as Error).message)
@@ -34,19 +52,46 @@ function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormPro
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <label className="flex items-center gap-2 text-sm text-text">
-        <span className="w-40">Email admin</span>
+      <div className="space-y-2">
+        <span className="text-sm text-text">Emails admin</span>
+        {emails.length === 0 && (
+          <p className="text-sm text-text-muted">Ninguno configurado.</p>
+        )}
+        <ul className="space-y-1">
+          {emails.map((email) => (
+            <li key={email} className="flex items-center gap-2 text-sm text-text">
+              <span className="w-64">{email}</span>
+              <button
+                type="button"
+                disabled={readOnly}
+                onClick={() => handleQuitar(email)}
+                className="rounded-md border border-border px-2 py-0.5 text-xs text-text-muted hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Quitar
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="flex items-center gap-2">
         <input
           type="email"
-          value={emailAdmin}
+          value={nuevoEmail}
           disabled={readOnly}
-          onChange={(e) => {
-            setStatus('idle')
-            setEmailAdmin(e.target.value)
-          }}
+          onChange={(e) => setNuevoEmail(e.target.value)}
+          placeholder="nuevo@email.com"
           className="w-64 rounded-md border border-border bg-surface px-2 py-1 text-sm text-text disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-muted"
         />
-      </label>
+        <button
+          type="button"
+          disabled={readOnly}
+          onClick={handleAgregar}
+          className="rounded-md border border-border px-3 py-1 text-sm text-text hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Agregar
+        </button>
+      </div>
 
       {error && (
         <p className="rounded-md border border-risk-critical-border bg-risk-critical-bg p-3 text-sm text-risk-critical-text">
@@ -55,7 +100,7 @@ function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormPro
       )}
       {status === 'success' && (
         <p className="rounded-md border border-risk-low-border bg-risk-low-bg p-3 text-sm text-risk-low-text">
-          Email guardado.
+          Emails guardados.
         </p>
       )}
 
