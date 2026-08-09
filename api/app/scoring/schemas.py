@@ -74,9 +74,10 @@ class HistorialScoresOut(BaseModel):
 
 
 class EventoRecienteItem(BaseModel):
-    """RF-09: entrada de la lista acotada `scoring:{uid}:eventos` (últimos 20,
-    ver redis_state.push_recent_event). Aditiva al snapshot vivo y al
-    agregado diario — no los reemplaza."""
+    """RF-09: entrada de la lista acotada `scoring:{uid}:eventos` (limite
+    configurable, default 30, ver config_store.get_eventos_recientes_limite y
+    redis_state.push_recent_event). Aditiva al snapshot vivo y al agregado
+    diario — no los reemplaza."""
     timestamp: str
     tipo: str
     risk_score_hibrido: float | None
@@ -121,6 +122,13 @@ class ReentrenamientoConfig(BaseModel):
         "Preferencia de periodicidad. El reentrenamiento es manual: no hay pipeline "
         "de entrenamiento reutilizable en el repositorio."
     )
+
+
+class EventosConfig(BaseModel):
+    """PUT /config/eventos: limite de `scoring:{uid}:eventos` (RF-09),
+    default 30. Cambiarlo solo afecta el proximo LTRIM, no trunca/extiende
+    retroactivamente lo ya persistido."""
+    limite: int
 
 
 class NotificacionesConfig(BaseModel):

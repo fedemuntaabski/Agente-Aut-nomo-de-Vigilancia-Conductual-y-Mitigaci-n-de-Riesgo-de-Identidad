@@ -255,12 +255,23 @@ def _eventos_key(uid: str) -> str:
     return f"scoring:{uid}:eventos"
 
 
-def push_recent_event(uid: str, entry: dict, max_len: int = 20) -> None:
+def push_recent_event(uid: str, entry: dict, max_len: int | None = None) -> None:
     """RF-09: registro acotado de los últimos `max_len` eventos evaluados de
     `uid`, aditivo a `scoring:{uid}` (que solo guarda el último snapshot).
     Dos llamadas sueltas (no pipeline transaccional): a diferencia de
     `update_state()`, no hay lectura-antes-de-escribir que proteger — LPUSH
-    es atómico por sí solo y el LTRIM inmediato solo acota el tamaño."""
+    es atómico por sí solo y el LTRIM inmediato solo acota el tamaño.
+
+    `max_len=None` (el caso real, ver hybrid_service.py) resuelve el limite
+    configurado en caliente (`config_store.get_eventos_recientes_limite`,
+    default 30) en el momento de la escritura, sin cachear un valor viejo.
+    Import local para evitar ciclo: config_store ya importa get_redis_client
+    de este modulo."""
+    if max_len is None:
+        from app.scoring.config_store import get_eventos_recientes_limite
+
+        max_len = get_eventos_recientes_limite()
+
     client = get_redis_client()
     key = _eventos_key(uid)
     client.lpush(key, json.dumps(entry))

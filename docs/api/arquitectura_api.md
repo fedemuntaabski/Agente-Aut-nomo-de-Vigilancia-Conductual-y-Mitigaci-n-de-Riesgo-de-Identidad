@@ -192,7 +192,8 @@ Fuera de `_mutate` (`hybrid_service.py:182-195`), en orden:
 
 14. `update_state(uid, _mutate)`.
 15. **RF-09** — `push_recent_event(uid, {...})` (`redis_state.py:249-258`) hace `LPUSH`
-    + `LTRIM` sobre `scoring:{uid}:eventos` (lista acotada a 20 entradas,
+    + `LTRIM` sobre `scoring:{uid}:eventos` (lista acotada al límite configurado —
+    `config_store.get_eventos_recientes_limite()`, default 30, antes fijo en 20 —,
     más-reciente-primero) con `timestamp`, `tipo`, `risk_score_hibrido`, `nivel_sugerido`,
     `accion_id` y `detalle` (`_derivar_detalle(event)`, `hybrid_service.py:58-69` — string
     corto derivado de `event["params"]`, ej. nombre de archivo o de proceso; `None` si el
@@ -235,8 +236,9 @@ normalmente, es independiente del score), y el chequeo de `notificar_admin` da f
   día distinto al del score guardado (ver §8). 404 si `state.last_cobertura is None`.
 - `GET /usuarios/{uid}/eventos-recientes` (`routes.py:153-158`, RF-09): `list_recent_events(uid)`
   lee `scoring:{uid}:eventos` (`redis_state.py:261-264`, `LRANGE 0 -1` — ya viene
-  más-reciente-primero porque la escritura es `LPUSH`) y construye hasta 20
-  `EventoRecienteItem`. Lista vacía si el uid nunca tuvo eventos, no 404.
+  más-reciente-primero porque la escritura es `LPUSH`) y construye hasta el límite
+  configurado (default 30) `EventoRecienteItem`. Lista vacía si el uid nunca tuvo
+  eventos, no 404.
 - `GET /usuarios` (`routes.py:197-216`): `list_uids()` (SCAN sobre `scoring:*`), ordena en
   Python, corta la página, y hace un `GET` por uid de la página. `total` es la cantidad
   total de uids, no la de la página.
@@ -403,10 +405,11 @@ Cliente singleton de módulo (`get_redis_client`, `redis_state.py:106-117`).
 | Clave | Tipo | Escrita por | Contenido |
 |---|---|---|---|
 | `scoring:{uid}` | string con un blob JSON | `update_state` (`redis_state.py:298`). `save_state` (`redis_state.py:237-238`) existe pero **nunca se llama** (código muerto, ver §8) | El `UserScoringState` completo |
-| `scoring:{uid}:eventos` | list (LIST), hasta 20 entradas | `push_recent_event` (`redis_state.py:249-258`, RF-09) — `LPUSH` + `LTRIM` | Últimos eventos evaluados del uid, más-reciente-primero, ver §3.2 |
+| `scoring:{uid}:eventos` | list (LIST), hasta el límite configurado (default 30) | `push_recent_event` (`redis_state.py:249-258`, RF-09) — `LPUSH` + `LTRIM` | Últimos eventos evaluados del uid, más-reciente-primero, ver §3.2 |
 | `scoring:config:umbrales` | string JSON | `set_umbrales` (`config_store.py:38-40`) | Override global de umbrales |
 | `scoring:config:acciones` | string JSON | `set_acciones` (`config_store.py:91-93`) | Mapeo `nivel→accion_id` |
 | `scoring:config:reentrenamiento` | string JSON | `set_periodo_reentrenamiento` (`config_store.py:113-115`) | `{"periodo_dias": int}` |
+| `scoring:config:eventos_recientes` | string JSON | `set_eventos_recientes_limite` (`config_store.py`) | `{"limite": int}`, default 30 |
 | `scoring:config:email_admin` | string JSON | `set_email_admin` (`config_store.py:136-138`) | `{"email_admin": str}`, destino de `accion_id="notificar_admin"` |
 
 **No hay TTL en ninguna clave.** No existe ninguna llamada a `expire`, `setex` ni `ttl` en el

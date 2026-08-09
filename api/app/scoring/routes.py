@@ -13,10 +13,12 @@ from app.scoring.config_store import (
     clear_email_admin,
     get_acciones,
     get_email_admin,
+    get_eventos_recientes_limite,
     get_periodo_reentrenamiento,
     get_umbrales,
     set_acciones,
     set_email_admin,
+    set_eventos_recientes_limite,
     set_periodo_reentrenamiento,
     set_umbrales,
 )
@@ -52,6 +54,7 @@ from app.scoring.schemas import (
     EventoIn,
     EventoRecienteItem,
     EventoScoreOut,
+    EventosConfig,
     EventosRecientesOut,
     HealthStatus,
     HistorialScoreItem,
@@ -153,8 +156,9 @@ def delete_usuario(uid: str) -> Response:
 
 @router.get("/usuarios/{uid}/eventos-recientes", response_model=EventosRecientesOut, dependencies=[Depends(require_api_key)])
 def get_eventos_recientes(uid: str) -> EventosRecientesOut:
-    """RF-09: últimos hasta 20 eventos evaluados de `uid`, más reciente
-    primero (ver redis_state.push_recent_event/list_recent_events)."""
+    """RF-09: últimos eventos evaluados de `uid`, más reciente primero, hasta
+    el límite configurado (GET/PUT /config/eventos, default 30 — ver
+    redis_state.push_recent_event/list_recent_events)."""
     items = [EventoRecienteItem(**item) for item in list_recent_events(uid)]
     return EventosRecientesOut(uid=uid, items=items)
 
@@ -260,6 +264,23 @@ def put_config_reentrenamiento(config: ReentrenamientoConfig) -> Reentrenamiento
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return ReentrenamientoConfig(periodo_dias=config.periodo_dias)
+
+
+@router.get("/config/eventos", response_model=EventosConfig, dependencies=[Depends(require_api_key)])
+def get_config_eventos() -> EventosConfig:
+    return EventosConfig(limite=get_eventos_recientes_limite())
+
+
+@router.put("/config/eventos", response_model=EventosConfig, dependencies=[Depends(require_admin_key)])
+def put_config_eventos(config: EventosConfig) -> EventosConfig:
+    """Persiste el limite deseado de `scoring:{uid}:eventos` (RF-09). Solo
+    afecta el proximo LTRIM (ver config_store.py); no reescribe listas ya
+    truncadas con el limite anterior."""
+    try:
+        set_eventos_recientes_limite(config.limite)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return EventosConfig(limite=config.limite)
 
 
 @router.get("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_api_key)])
