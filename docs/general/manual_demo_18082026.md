@@ -98,10 +98,13 @@ anterior sin `--revert` (ver troubleshooting §2.5).
 **Hacer:** mostrar `/` (listado, columna Acción) y `/alertas` mientras corre la escena 3, o
 inmediatamente después.
 
-**Esperar:** score subiendo, nivel escalando. Resultado típico según la tabla de 5 corridas de
-`guion_demo_50porciento_1.md`: **4/5 cae en `medio`, 1/5 en `alto`**, 0/5 en `crítico` — no prometer
-`alto` como resultado garantizado si el jurado pregunta antes de correr. Columna "Acción" poblada
-(`alertar`, `terminar_procesos` o `terminar_y_denegar` según nivel alcanzado y mapeo vigente).
+**Esperar:** score subiendo, nivel escalando. Resultado típico según la tabla vigente de 6 corridas
+(2026-08-08, `guion_demo_50porciento_1.md`): **6/6 cae en `alto`** (score ~88-90), 0/6 en `medio`
+como nivel final, 0/6 en `crítico` — `alto` es el caso base a presentar, no una posibilidad entre
+otras. Todas pasan por `medio` de forma transitoria en el camino (dispara `notificar_admin`
+orgánicamente), así que la escena 6 igual se cubre. Columna "Acción" poblada
+(`terminar_procesos` en las 6 corridas recientes; `terminar_y_denegar` si escala a `crítico`,
+no observado en esta muestra).
 
 **Bonus opcional (sin preparación):** abrir `/usuarios/demo-pfi` y mostrar "Eventos recientes" con
 el campo `detalle` (nombre de proceso/archivo) poblado en vivo mientras el score escala — ya
@@ -220,9 +223,11 @@ que llegue — no va a entregar.
 - **No cambiar `email_admin` a una dirección ajena** (del jurado, de un evaluador) esperando que
   el mail llegue. Motivo: restricción de Mailtrap sin dominio verificado — no va a entregar, y
   genera una pausa incómoda frente al jurado esperando un mail que no va a llegar.
-- **No prometer `nivel=alto` o `crítico` como resultado garantizado** antes de correr el
-  escenario. Motivo: variabilidad documentada (Debouncer + ruido de apps reales) — la corrida
-  típica de hoy cae en `medio` (4/5), no en `alto`.
+- **No prometer `nivel=crítico` como resultado garantizado** antes de correr el escenario —
+  0/6 en la muestra más reciente (2026-08-08). `alto` sí es el resultado típico a esta fecha
+  (6/6 en `guion_demo_50porciento_1.md`), pero hay variabilidad documentada (Debouncer + ruido
+  de apps reales) — no descartar del todo que una corrida caiga en `medio` si el jurado insiste
+  en una garantía absoluta.
 - **No ensayar `suspender_proceso` en vivo frente al jurado.** Motivo: no fue aprobado para esta
   entrega (decisión del autor, 2026-08-08) — queda fuera del guion, aunque esté implementado y
   verificado.
