@@ -143,7 +143,7 @@ se corrieron).
 | POST | `/usuarios/{uid}/confirmar-accion` | `require_admin_key` (`routes.py:105`) | `ConfirmarAccionIn` (`schemas.py:171-180`) | `ConfirmarAccionOut` | RF-11: el agente (PEP) reporta si una mitigación decidida por la API se ejecutó o falló en el host. Solo registra el reporte en el estado (`last_confirmacion_*`, `routes.py:113-118`); no valida contra el `accion_id` que la API sugirió — el agente puede reportar con latencia. `alertar` no genera confirmación (no hay nada que ejecutar). |
 | POST | `/usuarios/{uid}/reset` | `require_admin_key` (`routes.py:126`) | — | `ResetOut` | Borra solo `scoring:{uid}`; no toca `scoring:{uid}:eventos`, `scoring:config:*` ni Postgres. |
 | DELETE | `/usuarios/{uid}` | `require_admin_key` (`routes.py:132`) | — | `204` sin body | Herramienta de limpieza para pruebas/demo (`routes.py:132-150`): a diferencia de `POST .../reset`, borra también `scoring:{uid}:eventos` (`delete_recent_events`) **y** todas las filas de `historial_scores` en Postgres para ese uid (`delete_historial`), para no contaminar la baseline/decaimiento de la corrida siguiente. No toca `historial_politicas` (auditoría de config global, sin `uid`). 404 si el uid no tenía ni estado en Redis ni filas en Postgres (`routes.py:144,148-149`). |
-| GET | `/usuarios/{uid}/eventos-recientes` | `require_api_key` (`routes.py:153`) | — | `EventosRecientesOut` | RF-09: últimos hasta 20 eventos evaluados de `uid`, más reciente primero. Ver desglose de campos en §3.1. |
+| GET | `/usuarios/{uid}/eventos-recientes` | `require_api_key` (`routes.py:153`) | — | `EventosRecientesOut` | RF-09: últimos eventos evaluados de `uid`, más reciente primero, hasta el límite configurado (`GET/PUT /config/eventos`, default 30 — antes fijo en 20). Ver desglose de campos en §3.1. |
 | GET | `/usuarios/{uid}/historial` | `require_api_key` (`routes.py:161`) | query `desde`, `hasta`, `limit` (default 90) | `HistorialScoresOut` | `limit` recortado a `[1, 365]` (`routes.py:165`), nunca rechazado. |
 | GET | `/usuarios/historial` | `require_api_key` (`routes.py:180`) | query `limit` (default 500) | `UsuariosHistorialOut` | `limit` recortado a `[1, 1000]` (`routes.py:182`). Si Postgres falla con `SQLAlchemyError`/`RuntimeError`, devuelve `items=[]`, `postgres_ok=false` en vez de propagar el error (`routes.py:183-192`). |
 | GET | `/usuarios` | `require_api_key` (`routes.py:197`) | query `limit` (default 50), `offset` (default 0) | `UsuariosListOut` | `limit` recortado a `[1, 200]`, `offset` a `>= 0` (`routes.py:199-200`). `total` es la cantidad total de uids conocidos, no el tamaño de la página (`routes.py:216`). |
@@ -176,9 +176,10 @@ ambos casos negativos, `require_admin_key` devuelve 403 en ambos; solo `GET /hea
 Lee `list_recent_events(uid)` (`redis_state.py:261-264`) sobre `scoring:{uid}:eventos`, una **LIST**
 de Redis (no el JSON de `scoring:{uid}`) construida por `push_recent_event()`
 (`redis_state.py:249-258`), llamada desde `hybrid_service.py:183-190` en cada `POST /eventos`, fuera
-de la transacción `update_state`. `push_recent_event` hace `LPUSH` + `LTRIM 0 19` (últimos 20,
-`max_len=20`) — `LPUSH` inserta en la cabeza, así que `LRANGE 0 -1` ya devuelve más-reciente-primero
-sin ordenar en Python (`redis_state.py:261-264`).
+de la transacción `update_state`. `push_recent_event` hace `LPUSH` + `LTRIM` con el límite resuelto
+en el momento de la escritura desde `config_store.get_eventos_recientes_limite()` (Redis, default
+30; antes fijo en 20/`max_len=20`) — `LPUSH` inserta en la cabeza, así que `LRANGE 0 -1` ya devuelve
+más-reciente-primero sin ordenar en Python (`redis_state.py:261-264`).
 
 Cada entrada (`EventoRecienteItem`, `schemas.py:76-88`) trae `timestamp`, `tipo`,
 `risk_score_hibrido`, `nivel_sugerido`, `accion_id` y `detalle`. `detalle` es un string corto

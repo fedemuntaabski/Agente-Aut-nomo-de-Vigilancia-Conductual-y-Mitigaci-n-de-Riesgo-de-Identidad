@@ -19,14 +19,14 @@ from dotenv import dotenv_values, load_dotenv
 # cwd hacia arriba, y si el proceso arranca con `cd api && uvicorn ...` encuentra
 # api/.env primero y nunca llega al .env real de la raiz (bug reintroducido, ver
 # docs/general/sesiones_7.md). api/.env sigue siendo una capa local opcional,
-# pero acotada a SMTP_* (lo unico que hoy solo vive ahi): sus otras claves
-# (SCORING_ADMIN_KEY/ADMIN_PASSWORD/SCORING_FAKE_REDIS de ejemplo) son
+# pero acotada a SMTP_*/GEMINI_* (lo unico que hoy solo vive ahi): sus otras
+# claves (SCORING_ADMIN_KEY/ADMIN_PASSWORD/SCORING_FAKE_REDIS de ejemplo) son
 # justamente el shadowing que este fix corrige, no algo para heredar.
 _ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"
 _API_ENV = Path(__file__).resolve().parents[2] / ".env"
 load_dotenv(_ROOT_ENV)
 for _key, _value in dotenv_values(_API_ENV).items():
-    if _key.startswith("SMTP_") and _value and _key not in os.environ:
+    if _key.startswith(("SMTP_", "GEMINI_")) and _value and _key not in os.environ:
         os.environ[_key] = _value
 
 from fastapi import FastAPI

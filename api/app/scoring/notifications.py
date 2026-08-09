@@ -15,12 +15,25 @@ notificar_admin (ej. `medio` sostenido durante un escenario de
 exfiltracion largo) — sin cooldown se mandaria un mail por cada evento.
 El cooldown se marca recien despues de un envio exitoso, asi que una falla
 de SMTP no deja al uid bloqueado sin haber mandado nada.
+
+La seccion narrativa del cuerpo (eventos + explicacion de z-scores) se
+genera con Gemini (`GEMINI_API_KEY`, variable de entorno, nunca hardcodeada
+ni runtime-editable) cuando esta disponible. Gemini solo interpreta y
+explica la decision ya tomada por el motor de scoring — nunca se le pide
+que calcule o sugiera un score/nivel distinto. Cualquier falla (sin key,
+timeout, error HTTP, respuesta no utilizable) cae al formato mecanico
+anterior (bullets de eventos + bullets de z-scores); el envio del mail
+nunca depende de que Gemini responda.
 """
 from __future__ import annotations
 
 import logging
 import os
 import smtplib
+import time
+from email.mime.text import MIMEText
+
+import requests
 
 from app.scoring.artifacts import get_artifacts
 from app.scoring.config_store import get_email_admin, get_umbrales
@@ -30,6 +43,15 @@ logger = logging.getLogger("app.scoring.notifications")
 
 SMTP_TIMEOUT_SEC = 3
 NOTIF_COOLDOWN_SEC = int(os.getenv("NOTIF_COOLDOWN_SEC", "600"))
+
+# Verificado contra la API real de Gemini en sesiones_14.md: gemini-3.1-flash-lite
+# y gemini-2.5-flash responden 200 con esta key. gemini-2.5-flash-lite esta
+# retirado para cuentas nuevas (404) y gemini-3.5-flash-lite no se pudo confirmar
+# como gratuito con certeza — ninguno de los dos entra en la lista.
+GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+GEMINI_MODELOS = ["gemini-3.1-flash-lite", "gemini-2.5-flash"]
+GEMINI_TIMEOUT_SEC = 6.0  # techo total del intento (todos los modelos/reintentos), no bloquea POST /eventos mas que esto
+GEMINI_MAX_REINTENTOS_429 = 1
 
 
 TIPO_EVENTO_DESC = {
@@ -80,8 +102,7 @@ def _formatear_evento_reciente(evento: dict) -> str:
     return linea
 
 
-def _formatear_eventos_recientes(uid: str) -> str:
-    eventos = list_recent_events(uid)
+def _formatear_eventos_recientes_desde(eventos: list[dict]) -> str:
     if not eventos:
         return "  Sin eventos recientes registrados."
     return "\n".join(f"  - {_formatear_evento_reciente(evento)}" for evento in eventos)
@@ -118,6 +139,109 @@ def _rango_nivel(nivel: str | None) -> str | None:
     except (KeyError, RuntimeError):
         return None
     return f"{_fmt_umbral(low)}-{_fmt_umbral(high)}"
+
+
+def _armar_prompt_gemini(
+    uid: str,
+    nivel: str | None,
+    score: float | None,
+    eventos: list[dict],
+    explicacion: list[dict] | None,
+) -> str:
+    eventos_txt = _formatear_eventos_recientes_desde(eventos)
+    explicacion_txt = _formatear_explicacion(explicacion)
+    score_txt = f"{score:.1f}/100" if score is not None else "no disponible"
+    return (
+        "Sos un analista de seguridad (UEBA) redactando la seccion narrativa de un "
+        "mail de alerta para un administrador no tecnico. El motor de scoring ya "
+        f"tomo la decision: usuario {uid}, nivel de riesgo {nivel or 'desconocido'}, "
+        f"score {score_txt}. No propongas ni sugieras un score o nivel distinto al "
+        "ya calculado: tu unico trabajo es explicarlo.\n\n"
+        f"Ultimos eventos registrados (mas reciente primero):\n{eventos_txt}\n\n"
+        f"Features que se desviaron de lo habitual para este usuario:\n{explicacion_txt}\n\n"
+        "Escribi un parrafo breve (3 a 5 oraciones) en español, en tono profesional y "
+        "claro, que describa que se detecto (interpretando los eventos, no solo "
+        "repitiendolos) y por que se considera fuera de lo habitual, apoyandote en "
+        "los factores mencionados. Texto plano, sin bullets ni markdown."
+    )
+
+
+def _generar_narrativa_gemini(
+    uid: str,
+    nivel: str | None,
+    score: float | None,
+    eventos: list[dict],
+    explicacion: list[dict] | None,
+) -> str | None:
+    """Devuelve una narrativa generada por Gemini, o `None` si hay que caer al
+    formato mecanico (sin key, timeout, error HTTP, 429 agotado en todos los
+    modelos, o respuesta no utilizable). Nunca levanta excepcion: cualquier
+    falla se loguea y se devuelve `None`."""
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        logger.info("notificar_admin: GEMINI_API_KEY no configurada, uso fallback mecanico")
+        return None
+
+    try:
+        prompt = _armar_prompt_gemini(uid, nivel, score, eventos, explicacion)
+        deadline = time.monotonic() + GEMINI_TIMEOUT_SEC
+
+        for modelo in GEMINI_MODELOS:
+            intentos_429 = 0
+            while True:
+                restante = deadline - time.monotonic()
+                if restante <= 0:
+                    logger.warning("notificar_admin: timeout total de Gemini agotado, uso fallback mecanico")
+                    return None
+
+                try:
+                    resp = requests.post(
+                        GEMINI_API_URL.format(modelo=modelo),
+                        params={"key": api_key},
+                        json={
+                            "contents": [{"parts": [{"text": prompt}]}],
+                            "generationConfig": {"maxOutputTokens": 400},
+                        },
+                        timeout=restante,
+                    )
+                except requests.RequestException as exc:
+                    logger.warning("notificar_admin: fallo de red llamando a Gemini (%s): %s", modelo, exc)
+                    return None
+
+                if resp.status_code == 429:
+                    intentos_429 += 1
+                    if intentos_429 <= GEMINI_MAX_REINTENTOS_429 and (deadline - time.monotonic()) > 1:
+                        logger.info("notificar_admin: 429 de Gemini (%s), reintento corto", modelo)
+                        time.sleep(1)
+                        continue
+                    logger.info("notificar_admin: %s agoto reintentos por 429, sigo con siguiente modelo", modelo)
+                    break  # probar el siguiente modelo de GEMINI_MODELOS
+
+                if resp.status_code != 200:
+                    logger.warning(
+                        "notificar_admin: Gemini (%s) devolvio %s, uso fallback mecanico", modelo, resp.status_code
+                    )
+                    return None
+
+                try:
+                    data = resp.json()
+                    texto = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                except (KeyError, IndexError, ValueError) as exc:
+                    logger.warning("notificar_admin: respuesta de Gemini (%s) no parseable: %s", modelo, exc)
+                    return None
+
+                if len(texto) < 20:
+                    logger.warning("notificar_admin: narrativa de Gemini (%s) vacia/demasiado corta, uso fallback", modelo)
+                    return None
+
+                logger.info("notificar_admin: narrativa generada con Gemini modelo=%s", modelo)
+                return texto
+
+        logger.info("notificar_admin: todos los modelos Gemini agotaron reintentos por 429, uso fallback mecanico")
+        return None
+    except Exception as exc:  # noqa: BLE001 - best-effort, nunca debe romper el envio del mail
+        logger.error("notificar_admin: fallo inesperado generando narrativa con Gemini: %s", exc)
+        return None
 
 
 def notificar_admin_si_corresponde(
@@ -158,24 +282,37 @@ def notificar_admin_si_corresponde(
         else:
             score_linea = "Score no disponible."
 
-        cuerpo_lineas = [
-            encabezado,
-            score_linea,
-            "",
-            "Ultimos eventos registrados de este usuario (mas reciente primero):",
-            _formatear_eventos_recientes(uid),
-            "",
-            "Comportamiento fuera de lo habitual para este usuario:",
-            _formatear_explicacion(explicacion),
-        ]
+        eventos = list_recent_events(uid)
+        narrativa = _generar_narrativa_gemini(uid, nivel, score, eventos, explicacion)
+        if narrativa:
+            logger.info("notificar_admin: usando narrativa de Gemini (uid=%s)", uid)
+            cuerpo_lineas = [encabezado, score_linea, "", narrativa]
+        else:
+            logger.info("notificar_admin: usando fallback mecanico (uid=%s)", uid)
+            cuerpo_lineas = [
+                encabezado,
+                score_linea,
+                "",
+                "Ultimos eventos registrados de este usuario (mas reciente primero):",
+                _formatear_eventos_recientes_desde(eventos),
+                "",
+                "Comportamiento fuera de lo habitual para este usuario:",
+                _formatear_explicacion(explicacion),
+            ]
         cuerpo = "\n".join(cuerpo_lineas)
-        mensaje = f"Subject: {asunto}\nFrom: {remitente}\nTo: {email}\n\n{cuerpo}"
+        # MIMEText con charset utf-8 (no un string ascii armado a mano): la narrativa
+        # de Gemini viene en español con tildes/ñ, y sendmail() con un string plano
+        # fuerza ascii y revienta con UnicodeEncodeError en esos caracteres.
+        msg = MIMEText(cuerpo, "plain", "utf-8")
+        msg["Subject"] = asunto
+        msg["From"] = remitente
+        msg["To"] = email
 
         with smtplib.SMTP(host, port, timeout=SMTP_TIMEOUT_SEC) as server:
             server.starttls()
             if user:
                 server.login(user, password or "")
-            server.sendmail(remitente, [email], mensaje)
+            server.send_message(msg)
         logger.info("notificar_admin: email enviado a %s (uid=%s)", email, uid)
         marcar_notif_cooldown(uid, NOTIF_COOLDOWN_SEC)
     except Exception as exc:  # noqa: BLE001 - best-effort, nunca debe romper POST /eventos

@@ -93,9 +93,9 @@ Advertencia para quien repita esto: enforcement real mata procesos y aplica ACL 
 
 ## Talking points si el jurado pregunta
 
-**RF-09 — ¿por qué la ventana de eventos recientes es de 20, sin TTL?**
+**RF-09 — ¿por qué la ventana de eventos recientes tiene un límite, sin TTL?**
 
-`GET /usuarios/{uid}/eventos-recientes` lee `scoring:{uid}:eventos` en Redis, mantenida con `LPUSH`+`LTRIM 0 19` — acotada solo por tamaño (últimos 20), sin expiración temporal. Es aditiva: no reemplaza el snapshot vivo (`scoring:{uid}`) ni el agregado diario de Postgres (`historial_scores`), que son la fuente real de verdad para el score. El límite de 20 es una decisión de alcance para no convertir Redis en un log ilimitado — ver `docs/api/hallazgos_api_6.md` §1.
+`GET /usuarios/{uid}/eventos-recientes` lee `scoring:{uid}:eventos` en Redis, mantenida con `LPUSH`+`LTRIM` — acotada solo por tamaño, sin expiración temporal. Es aditiva: no reemplaza el snapshot vivo (`scoring:{uid}`) ni el agregado diario de Postgres (`historial_scores`), que son la fuente real de verdad para el score. El límite es configurable desde el dashboard (`GET/PUT /config/eventos`, default 30 en esta entrega, antes fijo en 20) para no convertir Redis en un log ilimitado — ver `docs/api/hallazgos_api_6.md` §1.
 
 **RF-12/RF-13 — ¿por qué no hay dimensión "rol"?**
 

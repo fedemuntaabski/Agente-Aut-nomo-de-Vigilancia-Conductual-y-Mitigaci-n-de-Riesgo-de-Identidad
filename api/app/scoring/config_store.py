@@ -18,6 +18,11 @@ Email de notificacion (PUT /config/notificaciones): destino de accion_id=
 'notificar_admin'. Sin default de negocio (a diferencia de umbrales/acciones/
 reentrenamiento) — None si nunca se configuro. El envio real vive en
 `app.scoring.notifications`, no acá.
+
+Limite de eventos recientes (PUT /config/eventos): cuantos eventos como maximo
+guarda `scoring:{uid}:eventos` (LPUSH+LTRIM, ver `redis_state.push_recent_event`).
+Cambiar este valor solo afecta el proximo LTRIM — no trunca ni extiende
+retroactivamente lo ya persistido para un uid.
 """
 from __future__ import annotations
 
@@ -145,3 +150,29 @@ def clear_email_admin() -> None:
 def _validate_email_admin(email: str) -> None:
     if not _EMAIL_RE.match(email):
         raise ValueError(f"email_admin no tiene formato de email valido: {email!r}")
+
+
+EVENTOS_RECIENTES_REDIS_KEY = "scoring:config:eventos_recientes"
+EVENTOS_RECIENTES_LIMITE_DEFAULT = 30
+EVENTOS_RECIENTES_LIMITE_MIN = 1
+EVENTOS_RECIENTES_LIMITE_MAX = 200
+
+
+def get_eventos_recientes_limite() -> int:
+    raw = get_redis_client().get(EVENTOS_RECIENTES_REDIS_KEY)
+    if raw is None:
+        return EVENTOS_RECIENTES_LIMITE_DEFAULT
+    return int(json.loads(raw)["limite"])
+
+
+def set_eventos_recientes_limite(limite: int) -> None:
+    _validate_eventos_recientes_limite(limite)
+    get_redis_client().set(EVENTOS_RECIENTES_REDIS_KEY, json.dumps({"limite": limite}))
+
+
+def _validate_eventos_recientes_limite(limite: int) -> None:
+    if not EVENTOS_RECIENTES_LIMITE_MIN <= limite <= EVENTOS_RECIENTES_LIMITE_MAX:
+        raise ValueError(
+            f"limite debe estar entre {EVENTOS_RECIENTES_LIMITE_MIN} y "
+            f"{EVENTOS_RECIENTES_LIMITE_MAX} (recibido: {limite})"
+        )
