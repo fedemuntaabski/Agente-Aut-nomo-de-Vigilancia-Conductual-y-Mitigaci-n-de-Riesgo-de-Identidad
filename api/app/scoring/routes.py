@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts
 from app.scoring.auth import authenticate, require_admin_key, require_api_key
 from app.scoring.config_store import (
+    clear_email_admin,
     get_acciones,
     get_email_admin,
     get_periodo_reentrenamiento,
@@ -269,7 +270,8 @@ def get_config_notificaciones() -> NotificacionesConfig:
 @router.put("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_admin_key)])
 def put_config_notificaciones(config: NotificacionesConfig) -> NotificacionesConfig:
     if config.email_admin is None:
-        raise HTTPException(status_code=400, detail="email_admin es requerido")
+        clear_email_admin()
+        return NotificacionesConfig(email_admin=None)
     try:
         set_email_admin(config.email_admin)
     except ValueError as exc:

@@ -172,10 +172,13 @@ Correr esto entre cada ensayo completo, y al final del día:
 3. `POST /usuarios/demo-pfi/reset` — limpia estado vivo en Redis para ese uid. Recordar: esto
    **no** revierte configuración global (umbrales, mapeo, notificaciones) — son estados separados.
 4. `DELETE /usuarios/{uid}` para cualquier uid de prueba adicional usado en el ensayo (ej.
-   `ensayo-pep` si se corrió `ensayo_demo_pep.py` aparte). Nota: ese `DELETE` también limpia
-   `scoring:{uid}:notif_cooldown`; el `POST /usuarios/{uid}/reset` simple del paso 3 **no** —
-   si se quiere reensayar de inmediato y volver a disparar un email en la misma corrida, usar
-   `DELETE` en vez de `reset` para ese uid (ver `arquitectura_api.md` §3.4).
+   `ensayo-pep` si se corrió `ensayo_demo_pep.py` aparte). **Corrección (verificado en
+   `sesiones_11.md`): ni `DELETE` ni `reset` limpian `scoring:{uid}:notif_cooldown`** —
+   `delete_usuario()` (`api/app/scoring/routes.py`) solo llama `reset_state`,
+   `delete_recent_events` y `delete_historial`, ninguno toca esa key. El cooldown de 600s
+   (`NOTIF_COOLDOWN_SEC`) solo se libera esperando ese tiempo real. Si se quiere forzar un
+   segundo email en un reensayo inmediato durante la demo, no hay atajo por API — no prometer
+   un segundo mail antes de los 10 minutos.
 5. Si se tocaron umbrales o mapeo de acciones durante el ensayo (ej. para forzar un nivel
    distinto y probar algo), volver a los valores de demo con `PUT /config/umbrales` /
    `PUT /config/acciones` antes del próximo ensayo o de la demo real.
