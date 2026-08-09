@@ -36,3 +36,7 @@ export function getDashboardRole(): string | undefined {
 export function setDashboardRole(role: string): void {
   sessionStorage.setItem(ROLE_STORAGE_KEY, role)
 }
+
+export function hasDashboardRole(): boolean {
+  return Boolean(getDashboardRole())
+}
