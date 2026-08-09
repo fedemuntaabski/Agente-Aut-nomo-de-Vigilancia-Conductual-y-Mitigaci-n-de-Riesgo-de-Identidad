@@ -192,6 +192,13 @@ CONFIG_KEY_PREFIX = "config:"
 # WRONGTYPE al hacer GET sobre una key que es una lista.
 EVENTOS_KEY_SUFFIX = ":eventos"
 
+# scoring:{uid}:notif_cooldown (STRING con epoch de expiracion, ver
+# notif_cooldown_activo/marcar_notif_cooldown) vive bajo el mismo prefijo
+# scoring: que scoring:{uid} y scoring:{uid}:eventos; misma razon que
+# EVENTOS_KEY_SUFFIX arriba: sin excluirlo, list_uids() lo trata como uid
+# fantasma y load_state() revienta con WRONGTYPE.
+NOTIF_COOLDOWN_KEY_SUFFIX = ":notif_cooldown"
+
 
 def list_uids() -> list[str]:
     """Uids con estado conocido, via SCAN (nunca KEYS) sobre scoring:*."""
@@ -202,6 +209,8 @@ def list_uids() -> list[str]:
         if suffix.startswith(CONFIG_KEY_PREFIX):
             continue
         if suffix.endswith(EVENTOS_KEY_SUFFIX):
+            continue
+        if suffix.endswith(NOTIF_COOLDOWN_KEY_SUFFIX):
             continue
         uids.append(suffix)
     return uids
@@ -266,6 +275,22 @@ def list_recent_events(uid: str) -> list[dict]:
 
 def delete_recent_events(uid: str) -> None:
     get_redis_client().delete(_eventos_key(uid))
+
+
+def _notif_cooldown_key(uid: str) -> str:
+    return f"scoring:{uid}{NOTIF_COOLDOWN_KEY_SUFFIX}"
+
+
+def notif_cooldown_activo(uid: str) -> bool:
+    """Epoch-en-valor en vez de TTL nativo: el stand-in en memoria
+    (_InMemoryRedis) no soporta expire/ttl, y esto funciona igual contra
+    ambos clientes."""
+    raw = get_redis_client().get(_notif_cooldown_key(uid))
+    return raw is not None and time.time() < float(raw)
+
+
+def marcar_notif_cooldown(uid: str, segundos: int) -> None:
+    get_redis_client().set(_notif_cooldown_key(uid), str(time.time() + segundos))
 
 
 def update_state(

@@ -32,7 +32,13 @@ Corridas en `--dry-run-enforcement`, Redis/Postgres reales (no `SCORING_FAKE_RED
 | 4 | 2026-08-07 | 55.36 | medio | alertar |
 | 5 | 2026-08-07 | 54.92 | medio | alertar |
 
-**Veredicto actualizado: 1/5 alto, 4/5 medio, 0/5 crítico.** Distribución sustancialmente distinta de la tabla vieja (abajo). No armar el guion asumiendo `alto` como resultado garantizado — la corrida típica de hoy cae en `medio`; `alto` es alcanzable (1/5) pero no el caso base a presentar. Umbrales verificados sin cambios (`bajo` 0-40, `medio` 40-70, `alto` 70-90, `critico` 90-100, los defaults documentados en `CLAUDE.md`); el mapeo `nivel→acción` vigente en este momento es `alertar` para los 4 niveles (config runtime, editable desde el dashboard — no es el mapeo diferenciado que muestra la tabla vieja, confirmar cuál se quiere activo antes de la demo en vivo).
+**Veredicto actualizado: 1/5 alto, 4/5 medio, 0/5 crítico.** Distribución sustancialmente distinta de la tabla vieja (abajo). No armar el guion asumiendo `alto` como resultado garantizado — la corrida típica de hoy cae en `medio`; `alto` es alcanzable (1/5) pero no el caso base a presentar. Umbrales verificados sin cambios (`bajo` 0-40, `medio` 40-70, `alto` 70-90, `critico` 90-100, los defaults documentados en `CLAUDE.md`); el mapeo `nivel→acción` vigente para esta entrega es `bajo→alertar`, `medio→notificar_admin`,
+`alto→terminar_procesos`, `critico→terminar_y_denegar` (config runtime vía `PUT /config/acciones`,
+no el default de código de `ACCIONES_DEFAULT` — ver `arquitectura_api.md` §3.3b). Dado que 4/5
+corridas caen y se sostienen en `medio`, la mayoría de las corridas debería disparar al menos un
+email de `notificar_admin` (con cooldown de 10 min por uid, así que a lo sumo uno por corrida
+salvo corridas muy largas — verificado en `sesiones_10.md`: una corrida de ~300 eventos en
+`medio`/`alto` mandó un solo email).
 
 No se investigó a fondo la causa exacta de la caída de score entre corrida 1 y corridas 2-5 (excede el alcance de esta sesión) — la corrida 1 tuvo `n_distinct_countries` con z-score 10.29 como feature dominante, ausente en las corridas 2-5. Puede ser la misma variabilidad ya documentada abajo (ruido de fondo/Debouncer) u otro efecto de orden entre corridas consecutivas con reset — a confirmar en una sesión futura si se quiere una tabla más estable.
 

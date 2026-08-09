@@ -5,12 +5,13 @@ referencia de contenido, talking points y tabla de corridas) — este documento 
 de comandos/acciones a ejecutar, en orden, con qué esperar y qué hacer si algo no sale.
 
 Escenario base: el guion original (escalamiento de score, columna Acción en `/alertas`, mención
-RF-11 por video). Único agregado aprobado para esta entrega: **notificar_admin**, mostrado con
-evidencia ya verificada + intento de envío real en vivo (ambas opciones, aprobado explícitamente
-por el autor el 2026-08-08 — ver `sesiones_9.md`).
+RF-11 por video). Único agregado aprobado para esta entrega: **notificar_admin**, con debounce
+por uid y contenido de mail enriquecido (`sesiones_10.md`), disparado orgánicamente durante la
+demo — ya no requiere un paso manual aparte (ver Escena 6).
 
 Confirmado en dry-run del 2026-08-08 (`sesiones_9.md`): el guion corre punta a punta sin roces.
-Este manual documenta ese flujo ya validado.
+Confirmado de nuevo en `sesiones_10.md` con el mapeo `medio→notificar_admin` y el debounce ya
+integrados. Este manual documenta ese flujo ya validado.
 
 ## 1. Checklist previo (T-30 min)
 
@@ -32,9 +33,11 @@ Este manual documenta ese flujo ya validado.
       instantáneo (implica perder el historial real de Postgres para esa corrida, aceptable en
       emergencia).
 - [ ] `GET /config/acciones` (con `X-API-Key`) → confirmar mapeo vigente:
-      `{"bajo":"alertar","medio":"alertar","alto":"terminar_procesos","critico":"terminar_y_denegar"}`.
-      Si difiere, corregir con `PUT /config/acciones` antes de seguir — no asumir que quedó
-      igual que la última sesión.
+      `{"bajo":"alertar","medio":"notificar_admin","alto":"terminar_procesos","critico":"terminar_y_denegar"}`.
+      Cambio de esta entrega (`sesiones_10.md`): `medio` pasó de `alertar` a `notificar_admin`, para
+      que la escena 6 se dispare sola durante la escena 3/4 en vez de requerir un paso aparte. Si
+      difiere, corregir con `PUT /config/acciones` antes de seguir — no asumir que quedó igual que
+      la última sesión.
 - [ ] `GET /config/notificaciones` → confirmar `email_admin` = dirección de la cuenta Mailtrap del
       autor (verificada en `sesiones_6.md`: `fedemunta@gmail.com`). Si es otra, decidir antes de
       la demo si se deja o se vuelve a esa (Mailtrap solo entrega a la dirección de la cuenta).
@@ -114,42 +117,38 @@ evidencia.
 
 ### Escena 6 — notificar_admin (agregado de esta entrega)
 
-Dos partes, en este orden — mostrar evidencia primero, después intentar el envío real:
+Ya no es un paso aparte: con el mapeo `medio → notificar_admin` confirmado en el checklist
+previo, el email se dispara orgánicamente durante la Escena 3/4 (la corrida típica pasa un buen
+tramo en nivel `medio`, ver tabla de 5 corridas en `guion_demo_50porciento_1.md`) — no hace falta
+invocar nada a mano ni correr un script aparte.
 
-**Parte A — evidencia ya verificada (sin efecto real, siempre mostrar esto):**
+**Hacer:** mientras corre la Escena 4 (dashboard en vivo), mencionar que cada transición a
+`medio` con `accion_id=notificar_admin` dispara un intento de email vía SMTP (Mailtrap), resuelto
+enteramente del lado de la API, no-op para el agente — y que hay un cooldown de 10 minutos por uid
+(`NOTIF_COOLDOWN_SEC`, `api/app/scoring/notifications.py`) para no mandar un mail por cada evento
+mientras el uid se queda sostenido en `medio`: se espera como mucho un email por corrida de demo.
+El mail ahora también trae uid, nivel, score, timestamp y las top-3 features del XAI (mismo dato
+que ya se ve en el dashboard), no solo uid/nivel/score como antes.
 
-Mostrar `/umbrales` con la config de notificaciones (`email_admin` = `fedemunta@gmail.com`) y
-explicar el flujo: `critico` → `notificar_admin` → email vía SMTP (Mailtrap), resuelto entero del
-lado de la API, no-op para el agente. Mostrar como evidencia el log de `sesiones_6.md`:
-```
-app.scoring.notifications: notificar_admin: email enviado a fedemunta@gmail.com (uid=verif-notificar-admin-mailtrap)
-```
+**Esperar:** log `notificar_admin: email enviado a fedemunta@gmail.com (uid=demo-pfi)` una sola
+vez durante la corrida. Eventos subsiguientes en `medio` deberían loguear `notificar_admin:
+omitido por cooldown activo` en vez de mandar otro mail — visible si se sigue el log de la API en
+vivo. Verificado en `sesiones_10.md`: una corrida de ~300 eventos sostenidos en `medio`/`alto`
+mandó exactamente 1 email, con el resto omitido por cooldown.
+
 Aclarar la restricción: sin dominio propio verificado en Mailtrap, el envío solo entrega a la
 dirección de la cuenta (`fedemunta@gmail.com`), no a un mail del jurado.
 
-**Parte B — intento de envío real en vivo (efecto real, depende de red/Mailtrap):**
-
-Reusa el mismo mecanismo de disparo directo ya verificado en `sesiones_6.md` (no es un endpoint
-nuevo ni lógica nueva — llamada directa a funciones ya existentes en `api/app/scoring/`):
-```python
-from app.scoring.config_store import set_email_admin
-from app.scoring.notifications import notificar_admin_si_corresponde
-
-set_email_admin("fedemunta@gmail.com")
-notificar_admin_si_corresponde("demo-notificar-admin", "critico", 95.5)
+**Si no llega a tiempo o falla:** no reintentar en vivo frente al jurado — mostrar como evidencia
+de respaldo el log ya verificado de una sesión previa (`sesiones_6.md`):
 ```
-Correr esto como script puntual (`python -c "..."` o un `.py` de un uso) desde el venv de raíz,
-con la API arriba (para que tome la config ya cargada) o directamente contra el proceso en marcha.
-
-**Esperar:** log `notificar_admin: email enviado a fedemunta@gmail.com (uid=demo-notificar-admin)`
-sin excepciones.
-
-**Si falla o no llega a tiempo:** no reintentar en vivo frente al jurado — caer de vuelta en la
-Parte A (evidencia ya mostrada) y seguir. Aclarar verbalmente que el mecanismo ya está verificado
-con éxito en una sesión previa (`sesiones_6.md`), y que el intento en vivo es una demostración
+app.scoring.notifications: notificar_admin: email enviado a fedemunta@gmail.com (uid=verif-notificar-admin-mailtrap)
+```
+y aclarar verbalmente que el mecanismo ya está verificado con éxito en sesiones previas
+(`sesiones_6.md`, `sesiones_10.md`), y que el disparo orgánico en vivo es una demostración
 adicional, no la única prueba de que funciona.
 
-**Tiempo:** 1-2 min total (A+B).
+**Tiempo:** sin tiempo dedicado — corre en paralelo a la Escena 4.
 
 ### Escena 7 — Historial (opcional)
 
@@ -173,7 +172,10 @@ Correr esto entre cada ensayo completo, y al final del día:
 3. `POST /usuarios/demo-pfi/reset` — limpia estado vivo en Redis para ese uid. Recordar: esto
    **no** revierte configuración global (umbrales, mapeo, notificaciones) — son estados separados.
 4. `DELETE /usuarios/{uid}` para cualquier uid de prueba adicional usado en el ensayo (ej.
-   `demo-notificar-admin` de la escena 6, `ensayo-pep` si se corrió `ensayo_demo_pep.py` aparte).
+   `ensayo-pep` si se corrió `ensayo_demo_pep.py` aparte). Nota: ese `DELETE` también limpia
+   `scoring:{uid}:notif_cooldown`; el `POST /usuarios/{uid}/reset` simple del paso 3 **no** —
+   si se quiere reensayar de inmediato y volver a disparar un email en la misma corrida, usar
+   `DELETE` en vez de `reset` para ese uid (ver `arquitectura_api.md` §3.4).
 5. Si se tocaron umbrales o mapeo de acciones durante el ensayo (ej. para forzar un nivel
    distinto y probar algo), volver a los valores de demo con `PUT /config/umbrales` /
    `PUT /config/acciones` antes del próximo ensayo o de la demo real.
@@ -200,7 +202,7 @@ Si una corrida previa terminó con `terminar_y_denegar` real (no dry-run) sin co
 después, la ACL real puede seguir denegando acceso incluso al propio agente. Correr
 `python -m agent.main --revert` antes de intentar nada más sobre esa carpeta.
 
-### Restricción Mailtrap (si se usa la Parte B de la escena 6)
+### Restricción Mailtrap
 
 Sin dominio propio verificado en Mailtrap Sending (modo test), el remitente queda forzado a
 `demomailtrap.co` y el destinatario queda restringido a la dirección con la que se creó la cuenta
