@@ -140,17 +140,30 @@ Con la API levantada contra el `.env` de raíz (`GET /health` → `redis_modo=re
    (`DELETE /usuarios/sesion16-verif-notif`), `emails_admin` dejado con una sola dirección real
    (`fedemunta@gmail.com`) — se sacó la dirección descartable usada solo para probar la lista.
 
-## 5. Pendiente / advertencia explícita
+## 5. Segunda corrida — credenciales reales cargadas por el autor
 
-- El autor todavía tiene que cargar `SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM` reales (Gmail + App
-  Password de 16 caracteres) en `api/.env` — hoy tiene placeholders.
-- **No se puede dar la migración a Gmail por verificada de punta a punta con lo hecho en esta
-  sesión.** Se confirmó que el código arma bien el mail (narrativa Gemini + qué hacer ahora +
-  apéndice), que el gate SMTP funciona, y que una falla de autenticación no rompe `POST /eventos`
-  — pero **no se mandó ningún mail real** (las credenciales eran placeholders). Falta que, una vez
-  cargadas las credenciales reales, el autor dispare un envío real y **confirme en su bandeja real
-  de Gmail que el mail llegó**, antes de dar esto por cerrado — misma lección que dejó
-  `sesiones_15.md` con Mailtrap: que el código logue "enviado" (o, en Mailtrap, que el SMTP
-  devuelva `250`) nunca fue prueba de entrega real.
+El autor cargó su Gmail (`fedemunta@gmail.com`) y App Password real en `api/.env`. Se repitió
+exactamente el mismo ciclo del punto 4 (umbral `medio` bajado temporalmente, uid descartable
+`sesion16-verif-gmail`, mismo evento `public_share_accessed` país `RU`) contra Redis/Postgres
+reales:
+
+```
+notificar_admin: narrativa generada con Gemini modelo=gemini-3.1-flash-lite
+notificar_admin: usando narrativa de Gemini (uid=sesion16-verif-gmail)
+notificar_admin: email enviado a fedemunta@gmail.com (uid=sesion16-verif-gmail)
+```
+
+Sin excepción — Gmail aceptó el login con el App Password y `send_message()` no tiró error. Estado
+restaurado después (umbrales a los valores de demo, uid de prueba borrado).
+
+## 6. Pendiente / advertencia explícita
+
+- **Esto sigue sin ser prueba de entrega real.** El log dice "email enviado" y no hubo excepción
+  de `smtplib`, que es un nivel de confianza más alto que lo que daba Mailtrap (acá Gmail sí
+  autenticó con credenciales reales, no es un `250 queued` de un dominio no verificado) — pero
+  segun la lección explícita de `sesiones_15.md`, "logueó enviado" nunca es prueba suficiente por
+  sí sola. **Falta que el autor confirme en su bandeja real de Gmail (`fedemunta@gmail.com`,
+  incluyendo spam/promociones) que el mail de `sesion16-verif-gmail` efectivamente llegó**, antes
+  de dar la migración por cerrada de punta a punta.
 - No se corrió `scripts/run_regression_test.py`: no se tocó `hybrid_service.py`,
   `isoforest_service.py`, `lstm_service.py` ni `features.py`, así que no aplica.
