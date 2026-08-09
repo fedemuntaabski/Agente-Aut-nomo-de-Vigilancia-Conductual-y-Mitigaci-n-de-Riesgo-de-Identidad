@@ -286,7 +286,15 @@ def notificar_admin_si_corresponde(
         narrativa = _generar_narrativa_gemini(uid, nivel, score, eventos, explicacion)
         if narrativa:
             logger.info("notificar_admin: usando narrativa de Gemini (uid=%s)", uid)
-            cuerpo_lineas = [encabezado, score_linea, "", narrativa]
+            cuerpo_lineas = [
+                encabezado,
+                score_linea,
+                "",
+                narrativa,
+                "",
+                "Eventos considerados para este analisis:",
+                _formatear_eventos_recientes_desde(eventos),
+            ]
         else:
             logger.info("notificar_admin: usando fallback mecanico (uid=%s)", uid)
             cuerpo_lineas = [
