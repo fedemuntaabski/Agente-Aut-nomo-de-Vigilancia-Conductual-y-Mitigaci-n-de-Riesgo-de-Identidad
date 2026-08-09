@@ -191,5 +191,11 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
     if closed_day:
         write_closed_day(**closed_day)
     if response.get("accion_id") == "notificar_admin":
-        notificar_admin_si_corresponde(uid, response.get("nivel_sugerido"), response.get("risk_score_hibrido"))
+        notificar_admin_si_corresponde(
+            uid,
+            response.get("nivel_sugerido"),
+            response.get("risk_score_hibrido"),
+            explicacion=response.get("explicacion"),
+            timestamp=event_time.isoformat(),
+        )
     return response

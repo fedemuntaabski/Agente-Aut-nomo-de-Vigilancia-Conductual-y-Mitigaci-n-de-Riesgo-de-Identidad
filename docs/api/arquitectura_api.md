@@ -69,7 +69,7 @@ mantiene el estado por usuario en Redis y espeja el historial de días cerrados 
 | `routes.py` | Los **21** endpoints HTTP (recontado 2026-08-07; suma `DELETE /usuarios/{uid}`, `GET /usuarios/{uid}/eventos-recientes` (RF-09) y `GET`/`PUT /config/notificaciones` a los 17 de la pasada anterior). `APIRouter` sin prefijo. |
 | `schemas.py` | Modelos Pydantic de request/response (`EventoIn`, `FeatureContribucion`, `EventoScoreOut`, `UmbralesConfig`, `AccionesConfig`, `ReentrenamientoConfig`, `NotificacionesConfig`, `EventoRecienteItem`/`EventosRecientesOut` (RF-09), `HealthStatus`, ...). |
 | `auth.py` | Dependencias de auth por `X-API-Key` en dos tiers, con fail-open deliberado. |
-| `notifications.py` | `accion_id="notificar_admin"`: envío de email best-effort vía SMTP (variables de entorno `SMTP_*`), resuelto enteramente del lado de la API — no-op para el agente. Sin `SMTP_HOST` configurado, no intenta enviar nada (estado esperado, no error). |
+| `notifications.py` | `accion_id="notificar_admin"`: envío de email best-effort vía SMTP (variables de entorno `SMTP_*`), resuelto enteramente del lado de la API — no-op para el agente. Sin `SMTP_HOST` configurado, no intenta enviar nada (estado esperado, no error). **Nuevo (`sesiones_10.md`):** debounce por uid vía `NOTIF_COOLDOWN_SEC` (env var, default 600s) — epoch de expiración guardado en `scoring:{uid}:notif_cooldown` (expiración a nivel de aplicación, no TTL nativo, por compatibilidad con el stand-in en memoria de `redis_state.py`). El cuerpo del mail incluye timestamp del evento y hasta 3 features del `explicar_features()` ya calculado en `hybrid_service._mutate`, sin recomputar. |
 | `artifacts.py` | Carga read-only y única de los artefactos de Fase 3-6; inyecta `scripts/` en `sys.path` para reusar `_score_common` y `_audit_common`. |
 | `features.py` | Feature engineering evento a evento: 8 features de secuencia LSTM + acumulador diario incremental de 8 features IsoForest (con entropía de Shannon). |
 | `coverage.py` | `determine_coverage()` → `completa` / `parcial` / `sin_score`. |
@@ -201,10 +201,18 @@ Fuera de `_mutate` (`hybrid_service.py:182-195`), en orden:
     `LPUSH` ya es atómico y no hay lectura-antes-de-escribir que proteger.
 16. Si `closed_day` quedó poblado, `write_closed_day(**closed_day)`.
 17. Si `response["accion_id"] == "notificar_admin"`, `notificar_admin_si_corresponde(uid,
-    nivel_sugerido, risk_score_hibrido)` (`notifications.py:24-48`) — lee `email_admin` de
-    Redis (`config_store.get_email_admin()`) y `SMTP_HOST` de entorno; si falta cualquiera
-    de los dos, loguea y no intenta enviar (no es un error). Falla de SMTP capturada y
-    tragada (`except Exception`, `notifications.py:47-48`) — nunca tumba `POST /eventos`.
+    nivel_sugerido, risk_score_hibrido, explicacion=response["explicacion"],
+    timestamp=event_time.isoformat())` (`notifications.py`) — `explicacion` y `timestamp`
+    ya vienen calculados por `_mutate` (pasos 8 y 1 respectivamente), sin recomputar XAI ni
+    releer Redis. Lee `email_admin` de Redis (`config_store.get_email_admin()`) y
+    `SMTP_HOST` de entorno; si falta cualquiera de los dos, loguea y no intenta enviar (no
+    es un error). **Nuevo (`sesiones_10.md`):** antes de intentar el envío, chequea
+    `redis_state.notif_cooldown_activo(uid)` — si hay un cooldown activo (mail ya mandado
+    para ese uid en los últimos `NOTIF_COOLDOWN_SEC`, default 600s), loguea y sale sin
+    reintentar. El cooldown se marca (`marcar_notif_cooldown`) recién después de un
+    `sendmail` exitoso, así una falla de SMTP no deja al uid bloqueado sin haber mandado
+    nada. Falla de SMTP capturada y tragada (`except Exception`, `notifications.py`) —
+    nunca tumba `POST /eventos`, mismo criterio best-effort de siempre.
 
 `_sin_score_response()` (`hybrid_service.py:76-83`, el camino del corte temprano del paso 2)
 **no** incluye la clave `explicacion`; el default de `schemas.py:33` la deja en `None`. Ese
@@ -269,19 +277,27 @@ de validación se traduce a **400**. `get_acciones()` se llama dentro de `_mutat
 evento (`hybrid_service.py:162`), el cambio tiene efecto en el evento siguiente, sin
 reinicio ni redeploy (ver [arquitectura_agent.md](../agente/arquitectura_agent.md) §8).
 
-**Mapeo vigente para la demo del 18/08** (aplicado y verificado en vivo el 2026-08-07, ver
-[sesiones_8.md](../general/sesiones_8.md)): `bajo→alertar`, `medio→alertar`,
-`alto→terminar_procesos`, `critico→terminar_y_denegar` — coincide con `ACCIONES_DEFAULT`
-(`config_store.py:78-83`), es el default de código, no una config especial. `alto` y
-`critico` sí disparan enforcement diferenciado del PEP; antes de esa sesión Redis tenía los
-4 niveles apuntando a `alertar` (override manual de una sesión anterior).
+**Mapeo vigente para la demo del 18/08** (actualizado en [sesiones_10.md](../general/sesiones_10.md),
+2026-08-08): `bajo→alertar`, `medio→notificar_admin`, `alto→terminar_procesos`,
+`critico→terminar_y_denegar` — override runtime en Redis vía `PUT /config/acciones`, **no**
+coincide con `ACCIONES_DEFAULT` (`config_store.py:78-83`, que sigue siendo `medio→alertar` como
+default de código: cambiar el mapeo demo-específico no tocó el default). Antes de esta sesión el
+mapeo vigente (`sesiones_8.md`, 2026-08-07) tenía `medio→alertar` igual que el default; el cambio
+de esta sesión es puntual a `medio`, para que `notificar_admin` se dispare orgánicamente durante
+la demo en vez de requerir un paso manual aparte. `alto` y `critico` siguen sin cambios y
+disparan enforcement diferenciado del PEP sin cambios.
 
 ### 3.4 Flujo de reset — `POST /usuarios/{uid}/reset`
 
 `routes.py:126-129` → `reset_state(uid)` → `DEL scoring:{uid}`. **No toca Postgres,
-`scoring:{uid}:eventos` ni `scoring:config:*`**: el historial de ese uid, la lista de eventos
-recientes (RF-09) y los umbrales/acciones/reentrenamiento/notificaciones modificados
-sobreviven al reset. Consecuencia documentada en [DEMO.md](../../DEMO.md).
+`scoring:{uid}:eventos`, `scoring:{uid}:notif_cooldown` ni `scoring:config:*`**: el historial de
+ese uid, la lista de eventos recientes (RF-09), el cooldown de `notificar_admin` (`sesiones_10.md`)
+y los umbrales/acciones/reentrenamiento/notificaciones modificados sobreviven al reset. Decisión
+deliberada (no extender `reset_state()`): mismo patrón que ya regía para `:eventos`, menor blast
+radius. Consecuencia práctica: un reset simple entre ensayos de demo **no** reinicia el cooldown
+de `notificar_admin` — si se quiere que un segundo ensayo inmediato vuelva a mandar email, usar
+`DELETE /usuarios/{uid}` en vez de `reset` para ese uid. Consecuencia documentada en
+[DEMO.md](../../DEMO.md).
 
 ### 3.4a Flujo de borrado — `DELETE /usuarios/{uid}`
 
