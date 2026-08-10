@@ -132,10 +132,17 @@ class EventosConfig(BaseModel):
 
 
 class NotificacionesConfig(BaseModel):
-    """accion_id='notificar_admin': lista de emails destino del aviso,
-    editable en caliente via PUT /config/notificaciones. Lista vacia si
-    todavia no se configuro ninguno (notificar_admin pasa a loguear-solo)."""
+    """Notificacion por email, editable en caliente via PUT /config/notificaciones.
+    `emails_admin`: destinatarios. Lista vacia si todavia no se configuro
+    ninguno (pasa a loguear-solo). `notif_niveles`: gate independiente por
+    nivel_sugerido — el mail se dispara si notif_niveles[nivel] es True,
+    sin importar que accion_id se haya decidido para ese evento (ya no
+    depende de que accion_id == 'notificar_admin'; esa accion sigue
+    existiendo en el catalogo de enforcement pero no tiene efecto especial
+    aca). Default preserva el comportamiento previo a este cambio: medio
+    dispara el mail, el resto no."""
     emails_admin: list[str] = []
+    notif_niveles: dict[str, bool] = {"bajo": False, "medio": True, "alto": False, "critico": False}
 
 
 class AuditoriaEntryIn(BaseModel):

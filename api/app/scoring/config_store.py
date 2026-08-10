@@ -149,6 +149,28 @@ def _validate_emails_admin(emails: list[str]) -> None:
             raise ValueError(f"emails_admin tiene un email con formato invalido: {email!r}")
 
 
+NOTIF_NIVELES_REDIS_KEY = "scoring:config:notif_niveles"
+NOTIF_NIVELES_DEFAULT = {"bajo": False, "medio": True, "alto": False, "critico": False}
+
+
+def get_notif_niveles() -> dict[str, bool]:
+    raw = get_redis_client().get(NOTIF_NIVELES_REDIS_KEY)
+    return json.loads(raw) if raw else dict(NOTIF_NIVELES_DEFAULT)
+
+
+def set_notif_niveles(niveles: dict[str, bool]) -> None:
+    _validate_notif_niveles(niveles)
+    get_redis_client().set(NOTIF_NIVELES_REDIS_KEY, json.dumps(niveles))
+
+
+def _validate_notif_niveles(niveles: dict[str, bool]) -> None:
+    if set(niveles.keys()) != set(NIVEL_ORDEN):
+        raise ValueError(f"notif_niveles debe tener exactamente los niveles {NIVEL_ORDEN}")
+    for nivel, flag in niveles.items():
+        if not isinstance(flag, bool):
+            raise ValueError(f"notif_niveles[{nivel!r}] debe ser bool (recibido: {flag!r})")
+
+
 EVENTOS_RECIENTES_REDIS_KEY = "scoring:config:eventos_recientes"
 EVENTOS_RECIENTES_LIMITE_DEFAULT = 30
 EVENTOS_RECIENTES_LIMITE_MIN = 1

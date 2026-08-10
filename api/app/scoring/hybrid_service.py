@@ -16,7 +16,7 @@ from dataclasses import asdict
 from datetime import datetime
 
 from app.scoring.artifacts import Artifacts, score_common
-from app.scoring.config_store import get_acciones, get_umbrales
+from app.scoring.config_store import get_acciones, get_notif_niveles, get_umbrales
 from app.scoring.coverage import COBERTURA_COMPLETA, COBERTURA_SIN_SCORE, determine_coverage
 from app.scoring.explainability import explicar_features
 from app.scoring.features import compute_lstm_event_features, location_country, parse_event_time
@@ -190,7 +190,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
     })
     if closed_day:
         write_closed_day(**closed_day)
-    if response.get("accion_id") == "notificar_admin":
+    if get_notif_niveles().get(response.get("nivel_sugerido"), False):
         notificar_admin_si_corresponde(
             uid,
             response.get("nivel_sugerido"),

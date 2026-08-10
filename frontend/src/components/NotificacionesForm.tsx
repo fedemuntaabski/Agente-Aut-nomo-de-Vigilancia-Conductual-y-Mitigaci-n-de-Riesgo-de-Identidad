@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { NotificacionesConfig } from '../types'
+import { NIVEL_ORDEN } from '../types/schemas'
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
@@ -12,6 +13,7 @@ type NotificacionesFormProps = {
 function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormProps) {
   const [emails, setEmails] = useState<string[]>(initial.emails_admin)
   const [nuevoEmail, setNuevoEmail] = useState('')
+  const [notifNiveles, setNotifNiveles] = useState(initial.notif_niveles)
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle')
 
@@ -42,7 +44,7 @@ function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormPro
     setError(null)
     setStatus('saving')
     try {
-      await onSave({ emails_admin: emails })
+      await onSave({ emails_admin: emails, notif_niveles: notifNiveles })
       setStatus('success')
     } catch (err) {
       setError((err as Error).message)
@@ -52,6 +54,24 @@ function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormPro
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="space-y-2">
+        <span className="text-sm text-text">Notificar por email al llegar a nivel</span>
+        {NIVEL_ORDEN.map((nivel) => (
+          <label key={nivel} className="flex items-center gap-2 text-sm text-text">
+            <input
+              type="checkbox"
+              checked={notifNiveles[nivel]}
+              disabled={readOnly}
+              onChange={(e) => {
+                setStatus('idle')
+                setNotifNiveles((prev) => ({ ...prev, [nivel]: e.target.checked }))
+              }}
+            />
+            <span className="w-24 capitalize">{nivel}</span>
+          </label>
+        ))}
+      </div>
+
       <div className="space-y-2">
         <span className="text-sm text-text">Emails admin</span>
         {emails.length === 0 && (

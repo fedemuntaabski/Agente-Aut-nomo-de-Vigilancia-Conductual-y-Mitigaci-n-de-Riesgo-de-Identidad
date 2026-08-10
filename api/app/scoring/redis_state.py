@@ -304,6 +304,10 @@ def marcar_notif_cooldown(uid: str, segundos: int) -> None:
     get_redis_client().set(_notif_cooldown_key(uid), str(time.time() + segundos))
 
 
+def delete_notif_cooldown(uid: str) -> None:
+    get_redis_client().delete(_notif_cooldown_key(uid))
+
+
 def update_state(
     uid: str,
     mutate_fn: Callable[[UserScoringState], UserScoringState],
