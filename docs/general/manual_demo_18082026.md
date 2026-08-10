@@ -5,13 +5,20 @@ referencia de contenido, talking points y tabla de corridas) — este documento 
 de comandos/acciones a ejecutar, en orden, con qué esperar y qué hacer si algo no sale.
 
 Escenario base: el guion original (escalamiento de score, columna Acción en `/alertas`, mención
-RF-11 por video). Único agregado aprobado para esta entrega: **notificar_admin**, con debounce
-por uid y contenido de mail enriquecido (`sesiones_10.md`), disparado orgánicamente durante la
-demo — ya no requiere un paso manual aparte (ver Escena 6).
+RF-11 por video). Agregado de esta entrega: notificación por mail con debounce por uid y
+contenido enriquecido (`sesiones_10.md`), disparada orgánicamente durante la demo — ya no
+requiere un paso manual aparte (ver Escena 6).
 
 Confirmado en dry-run del 2026-08-08 (`sesiones_9.md`): el guion corre punta a punta sin roces.
 Confirmado de nuevo en `sesiones_10.md` con el mapeo `medio→notificar_admin` y el debounce ya
 integrados. Este manual documenta ese flujo ya validado.
+
+**Cambio posterior (esta sesión, `parte_a_historial_y_parte_b_notif_independiente.md`):** el
+disparo del mail dejó de depender de que `accion_id` resultante sea `notificar_admin` — ahora es
+un tick independiente por nivel (`notif_niveles`, `GET/PUT /config/notificaciones`), para que la
+notificación no compita con la acción de enforcement. El default (`medio: true`, resto `false`)
+preserva el comportamiento orgánico que este manual ya documentaba; `notificar_admin` sigue
+existiendo en `/config/acciones` pero ya no tiene ningún efecto especial sobre el mail.
 
 ## 1. Checklist previo (T-30 min)
 
@@ -34,13 +41,16 @@ integrados. Este manual documenta ese flujo ya validado.
       emergencia).
 - [ ] `GET /config/acciones` (con `X-API-Key`) → confirmar mapeo vigente:
       `{"bajo":"alertar","medio":"notificar_admin","alto":"terminar_procesos","critico":"terminar_y_denegar"}`.
-      Cambio de esta entrega (`sesiones_10.md`): `medio` pasó de `alertar` a `notificar_admin`, para
-      que la escena 6 se dispare sola durante la escena 3/4 en vez de requerir un paso aparte. Si
-      difiere, corregir con `PUT /config/acciones` antes de seguir — no asumir que quedó igual que
-      la última sesión.
+      Este mapeo ya NO controla si la escena 6 se dispara (ver ítem siguiente) — solo importa acá
+      para que la acción de enforcement mostrada en `/alertas` sea la esperada. Si difiere,
+      corregir con `PUT /config/acciones` antes de seguir.
 - [ ] `GET /config/notificaciones` → confirmar `emails_admin` incluye al menos la dirección del
       autor (verificada en `sesiones_16.md`: `fedemunta@gmail.com`). Ya no hay restricción de
       destinatario único (Gmail SMTP, ver `sesiones_16.md`) — puede tener más de una dirección.
+- [ ] En la misma respuesta de `GET /config/notificaciones`, confirmar `notif_niveles` =
+      `{"bajo":false,"medio":true,"alto":false,"critico":false}` — es lo que efectivamente dispara
+      la escena 6 al pasar por `medio` (agregado en `parte_a_historial_y_parte_b_notif_independiente.md`,
+      independiente de `/config/acciones`). Si difiere, corregir con `PUT /config/notificaciones`.
 - [ ] Confirmar que `api/.env` tiene `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM`
       cargados (necesarios solo si se va a intentar el envío real de `notificar_admin` en vivo,
       ver escena 6). Sin esas variables, `notificar_admin` sigue funcionando pero solo loguea, no
@@ -118,19 +128,26 @@ confirmado en el dry-run (`sesiones_9.md`).
 **No repetir en vivo** — es enforcement real (mata proceso, aplica ACL real) y ya está grabado como
 evidencia.
 
-### Escena 6 — notificar_admin (agregado de esta entrega)
+### Escena 6 — notificación por nivel (agregado de esta entrega)
 
-Ya no es un paso aparte: con el mapeo `medio → notificar_admin` confirmado en el checklist
-previo, el email se dispara orgánicamente al pasar por `medio` en tránsito hacia `alto` (nivel
-final típico de la corrida, ver tabla vigente de 6 corridas en `guion_demo_50porciento_1.md`) —
-no hace falta invocar nada a mano ni correr un script aparte.
+Ya no es un paso aparte: con `notif_niveles.medio=true` confirmado en el checklist previo, el
+email se dispara orgánicamente al pasar por `medio` en tránsito hacia `alto` (nivel final típico
+de la corrida, ver tabla vigente de 6 corridas en `guion_demo_50porciento_1.md`) — no hace falta
+invocar nada a mano ni correr un script aparte.
 
-**Hacer:** mientras corre la Escena 4 (dashboard en vivo), mencionar que cada transición a
-`medio` con `accion_id=notificar_admin` dispara un intento de email vía SMTP (Gmail, desde
+**Importante (cambio de esta sesión):** el disparo depende de `notif_niveles[nivel_sugerido]`,
+NO de qué `accion_id` esté mapeado a ese nivel en `/config/acciones`. Antes de este cambio,
+`medio → notificar_admin` en `/config/acciones` era lo único que lo activaba; ahora esa acción
+podría ser cualquier otra (`alertar`, etc.) y el mail se dispararía igual, siempre que
+`notif_niveles.medio` esté en `true`. `notificar_admin` sigue existiendo como acción de
+enforcement seleccionable, pero ya no tiene ningún efecto especial sobre el mail.
+
+**Hacer:** mientras corre la Escena 4 (dashboard en vivo), mencionar que cada transición a un
+nivel con `notif_niveles[nivel]=true` dispara un intento de email vía SMTP (Gmail, desde
 `sesiones_16.md`), resuelto enteramente del lado de la API, no-op para el agente — y que hay un
 cooldown de 10 minutos por uid (`NOTIF_COOLDOWN_SEC`, `api/app/scoring/notifications.py`) para no
-mandar un mail por cada evento mientras el uid se queda sostenido en `medio`: se espera como mucho
-un email por corrida de demo. El mail trae uid, nivel, score, timestamp, narrativa (Gemini o
+mandar un mail por cada evento mientras el uid se queda sostenido en ese nivel: se espera como
+mucho un email por corrida de demo. El mail trae uid, nivel, score, timestamp, narrativa (Gemini o
 fallback mecánico), una sección "Qué hacer ahora" y el apéndice de eventos considerados.
 
 **Esperar:** log `notificar_admin: email enviado a <emails_admin> (uid=demo-pfi)` una sola vez
@@ -166,13 +183,12 @@ Correr esto entre cada ensayo completo, y al final del día:
 3. `POST /usuarios/demo-pfi/reset` — limpia estado vivo en Redis para ese uid. Recordar: esto
    **no** revierte configuración global (umbrales, mapeo, notificaciones) — son estados separados.
 4. `DELETE /usuarios/{uid}` para cualquier uid de prueba adicional usado en el ensayo (ej.
-   `ensayo-pep` si se corrió `ensayo_demo_pep.py` aparte). **Corrección (verificado en
-   `sesiones_11.md`): ni `DELETE` ni `reset` limpian `scoring:{uid}:notif_cooldown`** —
-   `delete_usuario()` (`api/app/scoring/routes.py`) solo llama `reset_state`,
-   `delete_recent_events` y `delete_historial`, ninguno toca esa key. El cooldown de 600s
-   (`NOTIF_COOLDOWN_SEC`) solo se libera esperando ese tiempo real. Si se quiere forzar un
-   segundo email en un reensayo inmediato durante la demo, no hay atajo por API — no prometer
-   un segundo mail antes de los 10 minutos.
+   `ensayo-pep` si se corrió `ensayo_demo_pep.py` aparte). **Actualizado (el gap de
+   `sesiones_11.md` ya fue corregido en `sesiones_19.md`): tanto `DELETE` como `POST .../reset`
+   sí limpian `scoring:{uid}:notif_cooldown`** — `delete_usuario()` y `reset_usuario()`
+   (`api/app/scoring/routes.py`) llaman `delete_notif_cooldown(uid)` explícitamente. Si se quiere
+   forzar un segundo email en un reensayo inmediato durante la demo, `DELETE /usuarios/{uid}` (o
+   `POST /usuarios/{uid}/reset`) ya alcanza — no hace falta esperar los 10 minutos del cooldown.
 5. Si se tocaron umbrales o mapeo de acciones durante el ensayo (ej. para forzar un nivel
    distinto y probar algo), volver a los valores de demo con `PUT /config/umbrales` /
    `PUT /config/acciones` antes del próximo ensayo o de la demo real.

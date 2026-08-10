@@ -139,8 +139,16 @@ export const ReentrenamientoConfigSchema = z.object({
 export const PERIODO_REENTRENAMIENTO_MIN_DIAS = 1
 export const PERIODO_REENTRENAMIENTO_MAX_DIAS = 365
 
+export const NotifNivelesConfigSchema = z.object({
+  bajo: z.boolean(),
+  medio: z.boolean(),
+  alto: z.boolean(),
+  critico: z.boolean(),
+})
+
 export const NotificacionesConfigSchema = z.object({
   emails_admin: z.array(z.string()),
+  notif_niveles: NotifNivelesConfigSchema,
 })
 
 export const HealthStatusSchema = z.object({

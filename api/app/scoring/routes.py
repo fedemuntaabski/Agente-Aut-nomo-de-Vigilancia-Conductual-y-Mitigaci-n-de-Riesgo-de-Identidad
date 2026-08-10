@@ -13,11 +13,13 @@ from app.scoring.config_store import (
     get_acciones,
     get_emails_admin,
     get_eventos_recientes_limite,
+    get_notif_niveles,
     get_periodo_reentrenamiento,
     get_umbrales,
     set_acciones,
     set_emails_admin,
     set_eventos_recientes_limite,
+    set_notif_niveles,
     set_periodo_reentrenamiento,
     set_umbrales,
 )
@@ -34,6 +36,7 @@ from app.scoring.history_store import (
 from app.scoring.hybrid_service import process_event
 from app.scoring.isoforest_service import feature_dict_desde
 from app.scoring.redis_state import (
+    delete_notif_cooldown,
     delete_recent_events,
     fake_redis_activo,
     get_redis_client,
@@ -129,6 +132,7 @@ def confirmar_accion(uid: str, confirmacion: ConfirmarAccionIn) -> ConfirmarAcci
 @router.post("/usuarios/{uid}/reset", response_model=ResetOut, dependencies=[Depends(require_admin_key)])
 def reset_usuario(uid: str) -> ResetOut:
     reset_state(uid)
+    delete_notif_cooldown(uid)
     return ResetOut(uid=uid, reset=True)
 
 
@@ -147,6 +151,7 @@ def delete_usuario(uid: str) -> Response:
     existed_redis = state.total_events > 0
     reset_state(uid)
     delete_recent_events(uid)
+    delete_notif_cooldown(uid)
     deleted_rows = delete_historial(uid)
     if not existed_redis and deleted_rows == 0:
         raise HTTPException(status_code=404, detail=f"uid={uid!r} no tiene estado ni historial")
@@ -284,16 +289,17 @@ def put_config_eventos(config: EventosConfig) -> EventosConfig:
 
 @router.get("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_api_key)])
 def get_config_notificaciones() -> NotificacionesConfig:
-    return NotificacionesConfig(emails_admin=get_emails_admin())
+    return NotificacionesConfig(emails_admin=get_emails_admin(), notif_niveles=get_notif_niveles())
 
 
 @router.put("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_admin_key)])
 def put_config_notificaciones(config: NotificacionesConfig) -> NotificacionesConfig:
     try:
         set_emails_admin(config.emails_admin)
+        set_notif_niveles(config.notif_niveles)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return NotificacionesConfig(emails_admin=config.emails_admin)
+    return NotificacionesConfig(emails_admin=config.emails_admin, notif_niveles=config.notif_niveles)
 
 
 @router.post("/config/auditoria", response_model=AuditoriaEntryIn, dependencies=[Depends(require_admin_key)])
