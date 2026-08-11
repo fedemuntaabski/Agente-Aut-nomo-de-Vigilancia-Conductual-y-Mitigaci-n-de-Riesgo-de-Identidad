@@ -36,6 +36,27 @@ ACCION_SUGERIDA = {
 }
 ACCION_FUERA_DE_ALCANCE = "Fuera de alcance del scoring."
 
+# Accion 1 (modo "usuario nuevo"): uids con pocos eventos reciben enforcement mas
+# suave para evitar terminar_procesos/terminar_y_denegar en los primeros eventos por
+# regla_piso + anomalia de horario en un uid sin baseline propio (ver sesiones_19.md
+# S5 y docs/general/accion1_modo_usuario_nuevo.md, sesion 2026-08-11). No
+# configurable en runtime todavia (CLAUDE.md, "Configuracion: fija vs runtime") --
+# requiere evidencia empirica adicional antes de exponerse como umbral editable.
+UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS = 20
+ACCION_USUARIO_NUEVO = "alertar"
+
+# Excepcion a Accion 1 (usuario nuevo): eventos originados en el recurso ya
+# marcado como sensible (FileSystemCollector, agent/collectors.py:54-57,
+# vigila EXCLUSIVAMENTE DEMO_ROOT/confidencial por agent/config.py:19-21 y
+# config.validate() en config.py:123-127) no se ablandan aunque el uid sea
+# nuevo: el motivo de Accion 1 es no sobre-reaccionar sin baseline, no bajar
+# la guardia justo sobre el recurso que la demo protege. Ver
+# docs/general/accion1_modo_usuario_nuevo.md (sesion 2026-08-11) y
+# docs/general/accion1_excepcion_recurso_y_ruido_fondo.md (esta sesion).
+# No hay campo categoria/colector en EventoIn (schemas.py:8-17) para este
+# colector: el tipo de evento es la unica senal de origen disponible.
+EVENTOS_RECURSO_SENSIBLE = {"file_created", "file_written", "file_renamed", "file_deleted"}
+
 # Identificador canonico de la accion, para que el agente (PEP) la ejecute sin
 # parsear el texto libre de ACCION_SUGERIDA (pensado para mostrarse en UI, no
 # para logica de negocio). Configurable via PUT /config/acciones
@@ -159,7 +180,12 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
         )
         accion_sugerida = ACCION_SUGERIDA[nivel_sugerido]
-        accion_id = get_acciones()[nivel_sugerido]
+        if event["type"] in EVENTOS_RECURSO_SENSIBLE:
+            accion_id = get_acciones()[nivel_sugerido]
+        elif state.total_events < UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS:
+            accion_id = ACCION_USUARIO_NUEVO
+        else:
+            accion_id = get_acciones()[nivel_sugerido]
 
         state.last_risk_score_hibrido = risk_score_hibrido
         state.last_nivel_sugerido = nivel_sugerido
