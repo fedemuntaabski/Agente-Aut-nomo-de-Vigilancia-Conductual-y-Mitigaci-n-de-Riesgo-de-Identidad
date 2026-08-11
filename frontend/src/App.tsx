@@ -34,9 +34,9 @@ function Navbar() {
   }
 
   return (
-    <nav className="sticky top-0 z-10 border-b border-border bg-surface px-4 py-3">
+    <nav className="sticky top-0 z-10 border-b border-border bg-surface px-4 py-3 shadow-card-sm">
       <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto">
-        <span className="mr-2 flex shrink-0 items-center gap-2 font-semibold text-text">
+        <span className="mr-2 flex shrink-0 items-center gap-2 font-semibold tracking-tight text-text">
           <ShieldHalf className="h-5 w-5 text-brand" />
           UEBA Dashboard
         </span>
@@ -91,7 +91,7 @@ function ProtectedShell() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <Routes>
           <Route path="/" element={<UsersListPage />} />
           <Route path="/usuarios/:uid" element={<UserDetailPage />} />

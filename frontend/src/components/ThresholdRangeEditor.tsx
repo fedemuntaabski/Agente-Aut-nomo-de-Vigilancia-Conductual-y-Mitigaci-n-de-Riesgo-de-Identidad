@@ -26,7 +26,7 @@ function ThresholdRangeEditor({
   disabled,
 }: ThresholdRangeEditorProps) {
   return (
-    <div className={`flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface p-3 ${NIVEL_ACCENT[nivel]}`}>
+    <div className={`flex flex-wrap items-center gap-3 rounded-md bg-bg p-3 ${NIVEL_ACCENT[nivel]}`}>
       <span className="w-20 shrink-0 text-sm font-medium capitalize text-text">{nivel}</span>
       <label className="flex items-center gap-1 text-sm text-text-secondary">
         desde

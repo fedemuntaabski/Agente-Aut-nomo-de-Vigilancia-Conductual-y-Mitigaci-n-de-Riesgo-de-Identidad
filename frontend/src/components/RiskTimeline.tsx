@@ -24,8 +24,9 @@ function RiskTimeline({ data }: { data: RiskTimelinePoint[] }) {
             type="monotone"
             dataKey="risk_score_hibrido"
             stroke="var(--color-brand)"
-            strokeWidth={2}
+            strokeWidth={2.5}
             dot={{ r: 3, fill: 'var(--color-brand)' }}
+            activeDot={{ r: 5 }}
           />
         </LineChart>
       </ResponsiveContainer>

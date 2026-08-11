@@ -28,7 +28,7 @@ function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface px-4">
+    <div className="flex min-h-screen items-center justify-center bg-bg px-4">
       <AdminKeyForm invalid={isError} pending={isPending} onSubmit={handleSubmit} />
     </div>
   )

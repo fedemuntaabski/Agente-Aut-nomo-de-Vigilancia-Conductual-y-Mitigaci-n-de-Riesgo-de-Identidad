@@ -1,5 +1,6 @@
 import RiskBadge from './RiskBadge'
 import CoverageBadge from './CoverageBadge'
+import Card from './Card'
 import type { EventoScoreOut, FeatureContribucion } from '../types'
 
 type UserScoreCardProps = {
@@ -31,7 +32,7 @@ function UserScoreCard({ uid, riskScore, nivel, cobertura, accionSugerida, expli
   const scoreColor = nivel ? SCORE_COLOR[nivel] : 'text-text'
 
   return (
-    <div className="rounded-md border border-border bg-surface p-4">
+    <Card>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-mono text-sm text-text">{uid}</h2>
         <div className="flex gap-2">
@@ -39,7 +40,10 @@ function UserScoreCard({ uid, riskScore, nivel, cobertura, accionSugerida, expli
           <CoverageBadge cobertura={cobertura} />
         </div>
       </div>
-      <p className={`font-mono text-4xl font-semibold ${scoreColor}`}>
+      <span className="text-xs font-medium uppercase tracking-wide text-text-muted">
+        Risk score
+      </span>
+      <p className={`font-mono text-4xl font-semibold sm:text-5xl ${scoreColor}`}>
         {riskScore !== null ? riskScore.toFixed(2) : '—'}
       </p>
       <p className="mt-2 text-sm text-text-secondary">{accionSugerida}</p>
@@ -48,7 +52,7 @@ function UserScoreCard({ uid, riskScore, nivel, cobertura, accionSugerida, expli
           Por qué: {explicacion.map(describirContribucion).join('; ')}
         </p>
       )}
-    </div>
+    </Card>
   )
 }
 

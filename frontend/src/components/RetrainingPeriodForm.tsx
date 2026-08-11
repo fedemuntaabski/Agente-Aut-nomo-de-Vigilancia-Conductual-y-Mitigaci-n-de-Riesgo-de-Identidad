@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PERIODO_REENTRENAMIENTO_MAX_DIAS, PERIODO_REENTRENAMIENTO_MIN_DIAS } from '../types/schemas'
+import FormStatusMessage from './FormStatusMessage'
 
 type RetrainingPeriodFormProps = {
   initial: number
@@ -33,42 +34,52 @@ function RetrainingPeriodForm({ initial, onSave, readOnly }: RetrainingPeriodFor
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
-      <label className="flex items-center gap-2 text-sm text-text">
-        <span className="w-40">Periodicidad (días)</span>
-        <input
-          type="number"
-          min={PERIODO_REENTRENAMIENTO_MIN_DIAS}
-          max={PERIODO_REENTRENAMIENTO_MAX_DIAS}
-          value={periodoDias}
-          disabled={readOnly}
-          onChange={(e) => {
-            setStatus('idle')
-            setPeriodoDias(Number(e.target.value))
-          }}
-          className="w-24 rounded-md border border-border bg-surface px-2 py-1 font-mono text-sm text-text disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-muted"
-        />
-      </label>
-
-      {error && (
-        <p className="rounded-md border border-risk-critical-border bg-risk-critical-bg p-3 text-sm text-risk-critical-text">
-          {error}
+    <div className="mx-auto max-w-xs">
+      <div className="text-center">
+        <span className="text-xs font-medium uppercase tracking-wide text-text-muted">
+          Periodicidad actual
+        </span>
+        <p className="font-mono text-4xl font-semibold text-brand sm:text-5xl">
+          {initial}
+          <span className="ml-1.5 text-base font-normal text-text-secondary">días</span>
         </p>
-      )}
-      {status === 'success' && (
-        <p className="rounded-md border border-risk-low-border bg-risk-low-bg p-3 text-sm text-risk-low-text">
-          Periodicidad guardada.
-        </p>
-      )}
+      </div>
 
-      <button
-        type="submit"
-        disabled={status === 'saving' || readOnly}
-        className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+      <form
+        onSubmit={handleSubmit}
+        className="mt-4 flex flex-col items-center gap-3 border-t border-border pt-4 text-center"
       >
-        {status === 'saving' ? 'Guardando...' : 'Guardar periodicidad'}
-      </button>
-    </form>
+        <label className="flex items-center gap-2 text-sm text-text">
+          <span className="w-40">Nuevo valor (días)</span>
+          <input
+            type="number"
+            min={PERIODO_REENTRENAMIENTO_MIN_DIAS}
+            max={PERIODO_REENTRENAMIENTO_MAX_DIAS}
+            value={periodoDias}
+            disabled={readOnly}
+            onChange={(e) => {
+              setStatus('idle')
+              setPeriodoDias(Number(e.target.value))
+            }}
+            className="w-24 rounded-md border border-border bg-surface px-2 py-1.5 font-mono text-sm text-text transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-muted"
+          />
+        </label>
+
+        <FormStatusMessage
+          status={status}
+          successText="Periodicidad guardada."
+          errors={error ? [error] : []}
+        />
+
+        <button
+          type="submit"
+          disabled={status === 'saving' || readOnly}
+          className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {status === 'saving' ? 'Guardando...' : 'Guardar periodicidad'}
+        </button>
+      </form>
+    </div>
   )
 }
 

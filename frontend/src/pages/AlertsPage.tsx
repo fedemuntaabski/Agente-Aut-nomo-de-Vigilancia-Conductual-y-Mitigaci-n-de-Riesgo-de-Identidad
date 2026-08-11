@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ShieldCheck } from 'lucide-react'
 import { useUsersList } from '../hooks/useUsersList'
 import RiskBadge from '../components/RiskBadge'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import RecentActivityPanel from '../components/RecentActivityPanel'
+import TableShell from '../components/TableShell'
+import EmptyRow from '../components/EmptyRow'
 import { useRowPulse } from '../hooks/useDemoEvents'
 import { acknowledge, isAcknowledged } from '../lib/alertAck'
 import type { Nivel } from '../types'
@@ -32,7 +35,7 @@ function AlertsPage() {
 
   return (
     <div>
-      <h1 className="mb-1 text-lg font-semibold text-text">
+      <h1 className="page-title mb-1 text-text">
         Alertas <span className="font-mono text-text-secondary">({alertas.length})</span>
       </h1>
       <p className="mb-4 text-xs text-text-muted">
@@ -44,9 +47,9 @@ function AlertsPage() {
 
       <RecentActivityPanel />
 
-      <div className="overflow-x-auto rounded-md border border-border">
+      <TableShell>
         <table className="w-full min-w-[560px] border-collapse text-left text-sm">
-          <thead className="bg-surface text-text-secondary">
+          <thead className="bg-surface-hover text-text-secondary">
             <tr>
               <th className="border-b border-border px-3 py-2 font-medium">UID</th>
               <th className="border-b border-border px-3 py-2 font-medium">Nivel</th>
@@ -91,7 +94,7 @@ function AlertsPage() {
                           acknowledge(u.uid)
                           forceUpdate((v) => v + 1)
                         }}
-                        className="rounded-md border border-border-strong px-2 py-1 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text"
+                        className="rounded-md border border-border-strong px-2 py-1 text-xs font-medium text-text-secondary transition-colors hover:border-brand hover:bg-brand/10 hover:text-brand"
                       >
                         Reconocer
                       </button>
@@ -103,15 +106,11 @@ function AlertsPage() {
               )
             })}
             {alertas.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-3 py-6 text-center text-text-muted">
-                  Sin alertas activas.
-                </td>
-              </tr>
+              <EmptyRow colSpan={5} icon={ShieldCheck} message="Sin alertas activas." />
             )}
           </tbody>
         </table>
-      </div>
+      </TableShell>
     </div>
   )
 }

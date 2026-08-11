@@ -1,3 +1,5 @@
+import { Bell, RotateCcw, SlidersHorizontal, Workflow } from 'lucide-react'
+import type { ComponentType } from 'react'
 import { useUmbrales } from '../hooks/useUmbrales'
 import { useAcciones } from '../hooks/useAcciones'
 import { useReentrenamiento } from '../hooks/useReentrenamiento'
@@ -8,7 +10,29 @@ import RetrainingPeriodForm from '../components/RetrainingPeriodForm'
 import NotificacionesForm from '../components/NotificacionesForm'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
+import Card from '../components/Card'
+import PageHeader from '../components/PageHeader'
 import { ApiError } from '../api/client'
+
+function SectionHeader({
+  icon: Icon,
+  title,
+  description,
+}: {
+  icon: ComponentType<{ className?: string }>
+  title: string
+  description: string
+}) {
+  return (
+    <div className="mb-3">
+      <div className="flex items-center gap-2">
+        <Icon className="h-4 w-4 text-text-secondary" />
+        <h2 className="section-title text-text">{title}</h2>
+      </div>
+      <p className="mt-1 text-xs text-text-muted">{description}</p>
+    </div>
+  )
+}
 
 function ThresholdsConfigPage() {
   const { data, isPending, isError, error, refetch, save } = useUmbrales()
@@ -38,61 +62,99 @@ function ThresholdsConfigPage() {
 
   return (
     <div>
-      <h1 className="mb-4 text-lg font-semibold text-text">Configuración de umbrales</h1>
-      <ThresholdsForm
-        initial={data}
-        onSave={(config) => guardedSave(() => save.mutateAsync(config))}
+      <PageHeader
+        icon={SlidersHorizontal}
+        title="Configuración de umbrales"
+        description="Rangos de riesgo, acciones automáticas, periodicidad de reentrenamiento y notificaciones del sistema UEBA."
       />
 
-      <div className="mt-6 rounded-md border border-border bg-surface p-4">
-        <h2 className="mb-2 text-sm font-medium text-text">Acción por nivel</h2>
-        {acciones.data ? (
-          <AccionesForm
-            initial={acciones.data}
-            onSave={(config) => guardedSave(() => acciones.save.mutateAsync(config))}
+      <div className="space-y-6">
+        <section>
+          <SectionHeader
+            icon={SlidersHorizontal}
+            title="Umbrales por nivel"
+            description="Rangos de score que determinan cada nivel de riesgo. Deben ser contiguos entre sí."
           />
-        ) : (
-          <p className="text-sm text-text-muted">
-            {acciones.isError ? (acciones.error as Error).message : 'Cargando acciones...'}
-          </p>
-        )}
-      </div>
-
-      <div className="mt-6 rounded-md border border-border bg-surface p-4">
-        <h2 className="mb-2 text-sm font-medium text-text">Periodicidad de reentrenamiento</h2>
-        {reentrenamiento.data ? (
-          <>
-            <RetrainingPeriodForm
-              initial={reentrenamiento.data.periodo_dias}
-              onSave={(periodoDias) =>
-                guardedSave(() => reentrenamiento.save.mutateAsync(periodoDias))
-              }
+          <Card>
+            <ThresholdsForm
+              initial={data}
+              onSave={(config) => guardedSave(() => save.mutateAsync(config))}
             />
-            <p className="mt-3 text-xs text-text-muted">{reentrenamiento.data.nota}</p>
-          </>
-        ) : (
-          <p className="text-sm text-text-muted">
-            {reentrenamiento.isError
-              ? (reentrenamiento.error as Error).message
-              : 'Cargando periodicidad...'}
-          </p>
-        )}
-      </div>
+          </Card>
+        </section>
 
-      <div className="mt-6 rounded-md border border-border bg-surface p-4">
-        <h2 className="mb-2 text-sm font-medium text-text">Notificaciones</h2>
-        {notificaciones.data ? (
-          <NotificacionesForm
-            initial={notificaciones.data}
-            onSave={(config) => guardedSave(() => notificaciones.save.mutateAsync(config))}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <section className="flex flex-col">
+            <SectionHeader
+              icon={Workflow}
+              title="Acción por nivel"
+              description="Acción automática disparada al alcanzar cada nivel de riesgo."
+            />
+            <Card className="flex flex-1 flex-col justify-center">
+              {acciones.data ? (
+                <AccionesForm
+                  initial={acciones.data}
+                  onSave={(config) => guardedSave(() => acciones.save.mutateAsync(config))}
+                />
+              ) : (
+                <p className="text-sm text-text-muted">
+                  {acciones.isError ? (acciones.error as Error).message : 'Cargando acciones...'}
+                </p>
+              )}
+            </Card>
+          </section>
+
+          <section className="flex flex-col">
+            <SectionHeader
+              icon={RotateCcw}
+              title="Periodicidad de reentrenamiento"
+              description="Cada cuántos días se reentrena el modelo de scoring."
+            />
+            <Card className="flex flex-1 flex-col justify-center">
+              {reentrenamiento.data ? (
+                <>
+                  <RetrainingPeriodForm
+                    initial={reentrenamiento.data.periodo_dias}
+                    onSave={(periodoDias) =>
+                      guardedSave(() => reentrenamiento.save.mutateAsync(periodoDias))
+                    }
+                  />
+                  <p className="mx-auto mt-3 max-w-xs text-center text-xs text-text-muted">
+                    {reentrenamiento.data.nota}
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-text-muted">
+                  {reentrenamiento.isError
+                    ? (reentrenamiento.error as Error).message
+                    : 'Cargando periodicidad...'}
+                </p>
+              )}
+            </Card>
+          </section>
+        </div>
+
+        <section>
+          <SectionHeader
+            icon={Bell}
+            title="Notificaciones"
+            description="Emails que reciben alertas y niveles de riesgo que disparan una notificación."
           />
-        ) : (
-          <p className="text-sm text-text-muted">
-            {notificaciones.isError
-              ? (notificaciones.error as Error).message
-              : 'Cargando notificaciones...'}
-          </p>
-        )}
+          <Card>
+            {notificaciones.data ? (
+              <NotificacionesForm
+                initial={notificaciones.data}
+                onSave={(config) => guardedSave(() => notificaciones.save.mutateAsync(config))}
+              />
+            ) : (
+              <p className="text-sm text-text-muted">
+                {notificaciones.isError
+                  ? (notificaciones.error as Error).message
+                  : 'Cargando notificaciones...'}
+              </p>
+            )}
+          </Card>
+        </section>
       </div>
     </div>
   )

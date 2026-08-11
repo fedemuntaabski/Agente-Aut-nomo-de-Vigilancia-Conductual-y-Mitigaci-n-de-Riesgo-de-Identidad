@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ThresholdRangeEditor from './ThresholdRangeEditor'
+import FormStatusMessage from './FormStatusMessage'
 import { NIVEL_ORDEN, UmbralesConfigWithRulesSchema } from '../types/schemas'
 import type { UmbralesConfig } from '../types'
 
@@ -66,18 +67,7 @@ function ThresholdsForm({ initial, onSave, readOnly }: ThresholdsFormProps) {
         />
       ))}
 
-      {errors.length > 0 && (
-        <ul className="list-inside list-disc rounded-md border border-risk-critical-border bg-risk-critical-bg p-3 text-sm text-risk-critical-text">
-          {errors.map((msg) => (
-            <li key={msg}>{msg}</li>
-          ))}
-        </ul>
-      )}
-      {status === 'success' && (
-        <p className="rounded-md border border-risk-low-border bg-risk-low-bg p-3 text-sm text-risk-low-text">
-          Umbrales guardados.
-        </p>
-      )}
+      <FormStatusMessage status={status} successText="Umbrales guardados." errors={errors} />
 
       <button
         type="submit"
