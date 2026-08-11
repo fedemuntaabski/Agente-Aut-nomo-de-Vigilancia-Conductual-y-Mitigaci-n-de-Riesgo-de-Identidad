@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ACCION_ID_VALUES, AccionesConfigSchema, NIVEL_ORDEN } from '../types/schemas'
+import FormStatusMessage from './FormStatusMessage'
 import type { AccionesConfig } from '../types'
 
 type AccionesFormProps = {
@@ -47,7 +48,7 @@ function AccionesForm({ initial, onSave, readOnly }: AccionesFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-4">
       {NIVEL_ORDEN.map((nivel) => (
         <label key={nivel} className="flex items-center gap-2 text-sm text-text">
           <span className="w-24 capitalize">{nivel}</span>
@@ -55,7 +56,7 @@ function AccionesForm({ initial, onSave, readOnly }: AccionesFormProps) {
             value={acciones[nivel]}
             onChange={(e) => handleChange(nivel, e.target.value as (typeof ACCION_ID_VALUES)[number])}
             disabled={readOnly}
-            className="rounded-md border border-border bg-surface px-2 py-1 text-sm text-text disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-text transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-50"
           >
             {ACCION_ID_VALUES.map((accionId) => (
               <option key={accionId} value={accionId}>
@@ -66,18 +67,7 @@ function AccionesForm({ initial, onSave, readOnly }: AccionesFormProps) {
         </label>
       ))}
 
-      {errors.length > 0 && (
-        <ul className="list-inside list-disc rounded-md border border-risk-critical-border bg-risk-critical-bg p-3 text-sm text-risk-critical-text">
-          {errors.map((msg) => (
-            <li key={msg}>{msg}</li>
-          ))}
-        </ul>
-      )}
-      {status === 'success' && (
-        <p className="rounded-md border border-risk-low-border bg-risk-low-bg p-3 text-sm text-risk-low-text">
-          Acciones guardadas.
-        </p>
-      )}
+      <FormStatusMessage status={status} successText="Acciones guardadas." errors={errors} />
 
       <button
         type="submit"

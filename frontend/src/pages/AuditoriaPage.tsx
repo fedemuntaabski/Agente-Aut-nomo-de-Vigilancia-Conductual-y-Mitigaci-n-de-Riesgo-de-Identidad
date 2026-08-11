@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
+import { ClipboardList } from 'lucide-react'
 import { getAuditoria } from '../api/auditoria'
 import type { AuditoriaEntryOut } from '../types'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
+import Card from '../components/Card'
 
 type AuditEntry = AuditoriaEntryOut
 
@@ -30,7 +32,7 @@ function fieldDiff(before: unknown, after: unknown): { key: string; before: unkn
 function EntryRow({ entry }: { entry: AuditEntry }) {
   const diff = fieldDiff(entry.before, entry.after)
   return (
-    <div className="rounded-md border border-border bg-surface p-3">
+    <Card className="p-3">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="font-medium text-text">{FORM_LABEL[entry.form]}</span>
         <span className="font-mono text-xs text-text-muted">
@@ -49,7 +51,7 @@ function EntryRow({ entry }: { entry: AuditEntry }) {
           ))}
         </ul>
       )}
-    </div>
+    </Card>
   )
 }
 
@@ -72,14 +74,17 @@ function AuditoriaPage() {
 
   return (
     <div>
-      <h1 className="mb-1 text-lg font-semibold text-text">Auditoría de configuración</h1>
+      <h1 className="page-title mb-1 text-text">Auditoría de configuración</h1>
       <p className="mb-4 text-xs text-text-muted">
         Historial de cambios de umbrales, acciones y periodicidad de reentrenamiento,
         persistido en Postgres vía <code>POST /config/auditoria</code>.
       </p>
 
       {data.items.length === 0 ? (
-        <p className="text-sm text-text-muted">Sin cambios registrados.</p>
+        <div className="flex flex-col items-center gap-2 rounded-md border border-border bg-surface py-10 text-text-muted">
+          <ClipboardList className="h-5 w-5" />
+          <span className="text-sm">Sin cambios registrados.</span>
+        </div>
       ) : (
         <div className="space-y-3">
           {data.items.map((entry, i) => (

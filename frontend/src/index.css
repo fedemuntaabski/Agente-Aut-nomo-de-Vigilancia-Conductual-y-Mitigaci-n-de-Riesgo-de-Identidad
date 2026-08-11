@@ -12,8 +12,13 @@
   --text: #f1f5f9;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
-  --brand: #3b82f6;
-  --brand-hover: #60a5fa;
+  --brand: #3760d6;
+  --brand-hover: #5478e0;
+  --accent: #d97706;
+  --accent-hover: #f59e0b;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
 
   --risk-low-bg: rgba(16, 185, 129, 0.12);
   --risk-low-text: #34d399;
@@ -55,8 +60,13 @@
   --text: #0f172a;
   --text-secondary: #475569;
   --text-muted: #64748b;
-  --brand: #2563eb;
-  --brand-hover: #1d4ed8;
+  --brand: #2648b8;
+  --brand-hover: #1e3a8a;
+  --accent: #b45309;
+  --accent-hover: #92400e;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.06);
 
   --risk-low-bg: #dcfce7;
   --risk-low-text: #166534;
@@ -101,6 +111,11 @@
   --color-text-muted: var(--text-muted);
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+
+  --shadow-card-sm: var(--shadow-sm);
+  --shadow-card-md: var(--shadow-md);
 
   --color-risk-low-bg: var(--risk-low-bg);
   --color-risk-low-text: var(--risk-low-text);
@@ -141,6 +156,17 @@ body {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+.page-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.section-title {
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {

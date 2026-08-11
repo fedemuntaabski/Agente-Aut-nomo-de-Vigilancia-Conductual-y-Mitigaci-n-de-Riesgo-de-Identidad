@@ -18,12 +18,12 @@ function AdminKeyForm({ invalid, pending, onSubmit }: AdminKeyFormProps) {
   }
 
   return (
-    <div className="mx-auto max-w-sm rounded-md border border-border bg-surface p-4">
+    <div className="mx-auto w-full max-w-sm rounded-md border border-border bg-surface p-6 shadow-card-md">
       <h1 className="mb-1 flex items-center gap-2 text-sm font-medium text-text">
         <KeyRound className="h-4 w-4 text-brand" />
         Acceso a configuración
       </h1>
-      <p className="mb-3 text-xs text-text-muted">
+      <p className="mb-4 text-xs text-text-muted">
         Ingresá tu usuario y contraseña del dashboard. La sesión se guarda solo para esta
         pestaña, no queda persistida entre sesiones del navegador.
       </p>
@@ -34,14 +34,14 @@ function AdminKeyForm({ invalid, pending, onSubmit }: AdminKeyFormProps) {
           onChange={(e) => setUsername(e.target.value)}
           placeholder="Usuario"
           autoFocus
-          className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-text"
+          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text transition-colors hover:border-border-strong"
         />
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Contraseña"
-          className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-text"
+          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text transition-colors hover:border-border-strong"
         />
         {invalid && (
           <p className="rounded-md border border-risk-critical-border bg-risk-critical-bg p-2 text-sm text-risk-critical-text">

@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft, Trash2, History, Activity } from 'lucide-react'
 import { useUserScore } from '../hooks/useUserScore'
 import { useUserHistorial } from '../hooks/useUserHistorial'
 import { useUserEventosRecientes } from '../hooks/useUserEventosRecientes'
@@ -11,6 +11,9 @@ import RiskTimeline from '../components/RiskTimeline'
 import RiskBadge from '../components/RiskBadge'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
+import Card from '../components/Card'
+import TableShell from '../components/TableShell'
+import EmptyRow from '../components/EmptyRow'
 
 function UserDetailPage() {
   const { uid = '' } = useParams<{ uid: string }>()
@@ -64,7 +67,7 @@ function UserDetailPage() {
           {deleteUsuario.isPending ? 'Borrando...' : 'Borrar usuario (demo)'}
         </button>
       </div>
-      <h1 className="mb-4 mt-2 text-lg font-semibold text-text">Detalle de usuario</h1>
+      <h1 className="page-title mb-4 mt-2 text-text">Detalle de usuario</h1>
       {deleteUsuario.isError && (
         <p className="mb-4 text-sm text-risk-critical-text">{(deleteUsuario.error as Error).message}</p>
       )}
@@ -78,8 +81,11 @@ function UserDetailPage() {
         explicacion={data.explicacion}
       />
 
-      <div className="mt-6 rounded-md border border-border bg-surface p-4">
-        <h2 className="mb-2 text-sm font-medium text-text">Histórico de score</h2>
+      <Card className="mt-6">
+        <h2 className="section-title mb-2 flex items-center gap-1.5 text-text">
+          <History className="h-4 w-4 text-text-secondary" />
+          Histórico de score
+        </h2>
         <p className="mb-3 text-xs text-text-muted">
           El punto de hoy es provisional (día aún no cerrado); el histórico incluye solo días ya
           cerrados.
@@ -89,18 +95,21 @@ function UserDetailPage() {
         ) : (
           <p className="text-sm text-text-muted">Sin score disponible para graficar.</p>
         )}
-      </div>
+      </Card>
 
-      <div className="mt-6 rounded-md border border-border bg-surface p-4">
-        <h2 className="mb-2 text-sm font-medium text-text">Eventos recientes</h2>
+      <Card className="mt-6">
+        <h2 className="section-title mb-2 flex items-center gap-1.5 text-text">
+          <Activity className="h-4 w-4 text-text-secondary" />
+          Eventos recientes
+        </h2>
         <p className="mb-3 text-xs text-text-muted">
           Últimos hasta 20 eventos evaluados para este usuario, más reciente primero. Lista
           acotada por tamaño (RF-09), complementaria al score vivo y al histórico diario de
           arriba — no reemplaza a ninguno de los dos.
         </p>
-        <div className="overflow-x-auto rounded-md border border-border">
+        <TableShell>
           <table className="w-full min-w-[560px] border-collapse text-left text-sm">
-            <thead className="bg-surface text-text-secondary">
+            <thead className="bg-surface-hover text-text-secondary">
               <tr>
                 <th className="border-b border-border px-3 py-2 font-medium">Timestamp</th>
                 <th className="border-b border-border px-3 py-2 font-medium">Tipo</th>
@@ -131,16 +140,16 @@ function UserDetailPage() {
                 </tr>
               ))}
               {(eventosRecientes.data?.items ?? []).length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-3 py-6 text-center text-text-muted">
-                    {eventosRecientes.isPending ? 'Cargando...' : 'Sin eventos registrados.'}
-                  </td>
-                </tr>
+                <EmptyRow
+                  colSpan={6}
+                  icon={Activity}
+                  message={eventosRecientes.isPending ? 'Cargando...' : 'Sin eventos registrados.'}
+                />
               )}
             </tbody>
           </table>
-        </div>
-      </div>
+        </TableShell>
+      </Card>
     </div>
   )
 }

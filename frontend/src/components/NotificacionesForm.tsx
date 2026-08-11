@@ -1,8 +1,26 @@
 import { useState } from 'react'
+import { AlertOctagon, AlertTriangle, ShieldAlert, ShieldCheck } from 'lucide-react'
+import type { ComponentType } from 'react'
 import type { NotificacionesConfig } from '../types'
 import { NIVEL_ORDEN } from '../types/schemas'
+import FormStatusMessage from './FormStatusMessage'
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
+const NIVEL_CHIP_ICON: Record<(typeof NIVEL_ORDEN)[number], ComponentType<{ className?: string }>> = {
+  bajo: ShieldCheck,
+  medio: ShieldAlert,
+  alto: AlertTriangle,
+  critico: AlertOctagon,
+}
+
+const NIVEL_CHIP_SELECTED: Record<(typeof NIVEL_ORDEN)[number], string> = {
+  bajo: 'border-risk-low-border bg-risk-low-bg text-risk-low-text',
+  medio: 'border-risk-medium-border bg-risk-medium-bg text-risk-medium-text',
+  alto: 'border-risk-high-border bg-risk-high-bg text-risk-high-text',
+  critico:
+    'border-risk-critical-border bg-risk-critical-bg text-risk-critical-text font-semibold ring-1 ring-risk-critical-border/50',
+}
 
 type NotificacionesFormProps = {
   initial: NotificacionesConfig
@@ -56,20 +74,33 @@ function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormPro
     <form onSubmit={handleSubmit} className="space-y-3">
       <div className="space-y-2">
         <span className="text-sm text-text">Notificar por email al llegar a nivel</span>
-        {NIVEL_ORDEN.map((nivel) => (
-          <label key={nivel} className="flex items-center gap-2 text-sm text-text">
-            <input
-              type="checkbox"
-              checked={notifNiveles[nivel]}
-              disabled={readOnly}
-              onChange={(e) => {
-                setStatus('idle')
-                setNotifNiveles((prev) => ({ ...prev, [nivel]: e.target.checked }))
-              }}
-            />
-            <span className="w-24 capitalize">{nivel}</span>
-          </label>
-        ))}
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Niveles a notificar">
+          {NIVEL_ORDEN.map((nivel) => {
+            const selected = notifNiveles[nivel]
+            const Icon = NIVEL_CHIP_ICON[nivel]
+            return (
+              <button
+                key={nivel}
+                type="button"
+                role="checkbox"
+                aria-checked={selected}
+                disabled={readOnly}
+                onClick={() => {
+                  setStatus('idle')
+                  setNotifNiveles((prev) => ({ ...prev, [nivel]: !prev[nivel] }))
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium capitalize transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  selected
+                    ? NIVEL_CHIP_SELECTED[nivel]
+                    : 'border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text'
+                }`}
+              >
+                {selected && <Icon className="h-3.5 w-3.5" />}
+                {nivel}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       <div className="space-y-2">
@@ -79,8 +110,11 @@ function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormPro
         )}
         <ul className="space-y-1">
           {emails.map((email) => (
-            <li key={email} className="flex items-center gap-2 text-sm text-text">
-              <span className="w-64">{email}</span>
+            <li
+              key={email}
+              className="flex items-center gap-2 rounded-md px-2 py-1 text-sm text-text hover:bg-surface-hover"
+            >
+              <span className="w-64 font-mono">{email}</span>
               <button
                 type="button"
                 disabled={readOnly}
@@ -101,28 +135,23 @@ function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormPro
           disabled={readOnly}
           onChange={(e) => setNuevoEmail(e.target.value)}
           placeholder="nuevo@email.com"
-          className="w-64 rounded-md border border-border bg-surface px-2 py-1 text-sm text-text disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-muted"
+          className="w-64 rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-text transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-muted"
         />
         <button
           type="button"
           disabled={readOnly}
           onClick={handleAgregar}
-          className="rounded-md border border-border px-3 py-1 text-sm text-text hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-md border border-border px-3 py-1.5 text-sm text-text hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           Agregar
         </button>
       </div>
 
-      {error && (
-        <p className="rounded-md border border-risk-critical-border bg-risk-critical-bg p-3 text-sm text-risk-critical-text">
-          {error}
-        </p>
-      )}
-      {status === 'success' && (
-        <p className="rounded-md border border-risk-low-border bg-risk-low-bg p-3 text-sm text-risk-low-text">
-          Emails guardados.
-        </p>
-      )}
+      <FormStatusMessage
+        status={status}
+        successText="Emails guardados."
+        errors={error ? [error] : []}
+      />
 
       <button
         type="submit"

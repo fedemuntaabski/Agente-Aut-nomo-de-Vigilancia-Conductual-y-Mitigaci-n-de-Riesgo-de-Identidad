@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom'
+import { History } from 'lucide-react'
 import { useUsuariosHistorial } from '../hooks/useUsuariosHistorial'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
+import TableShell from '../components/TableShell'
+import EmptyRow from '../components/EmptyRow'
 
 function HistorialUsuariosPage() {
   const { data, isPending, isError, error, refetch } = useUsuariosHistorial()
@@ -20,7 +23,7 @@ function HistorialUsuariosPage() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-text">
+        <h1 className="page-title text-text">
           Usuarios con historial <span className="font-mono text-text-secondary">({data.total})</span>
         </h1>
       </div>
@@ -30,9 +33,9 @@ function HistorialUsuariosPage() {
         operacional (Redis): un uid reseteado conserva su historial acá.
       </p>
 
-      <div className="overflow-x-auto rounded-md border border-border">
+      <TableShell>
         <table className="w-full min-w-[360px] border-collapse text-left text-sm">
-          <thead className="bg-surface text-text-secondary">
+          <thead className="bg-surface-hover text-text-secondary">
             <tr>
               <th className="border-b border-border px-3 py-2 font-medium">UID</th>
             </tr>
@@ -51,15 +54,11 @@ function HistorialUsuariosPage() {
               </tr>
             ))}
             {data.items.length === 0 && (
-              <tr>
-                <td className="px-3 py-6 text-center text-text-muted">
-                  No hay usuarios con historial en Postgres.
-                </td>
-              </tr>
+              <EmptyRow colSpan={1} icon={History} message="No hay usuarios con historial en Postgres." />
             )}
           </tbody>
         </table>
-      </div>
+      </TableShell>
     </div>
   )
 }
