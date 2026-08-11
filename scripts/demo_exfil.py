@@ -67,6 +67,8 @@ def ciclo_exfiltracion(carpeta: Path, indice: int, pausa: float) -> None:
 
     destino = carpeta / f"dump_{indice:02d}.tmp"
     print(f"  [{indice:02d}] preparando envio...", flush=True)
+    if destino.exists():
+        destino.unlink()
     origen.rename(destino)
     time.sleep(pausa)
 
