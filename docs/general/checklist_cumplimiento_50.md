@@ -1,6 +1,8 @@
 # Checklist de cumplimiento — Hito 50% PFI
 
 > Auditoría de solo lectura, 2026-08-09. Fuente de verdad: `docs/general/requerimientos_funcionales_50porciento.md` (versión corregida 2026-08-09). Alcance: RF-01 a RF-17, RNF-01/02/05/06/07/08/09/10/11/12 (RNF-03/04 excluidos por marca del propio documento fuente), CU-01, CU-02, HU-01 a HU-07 y HU-14 (HU-08 a HU-13 pertenecen a CU-03/CU-04, fuera de alcance del 50%). No se modificó código ni datos en esta sesión — toda evidencia proviene de lectura estática de `agent/`, `api/`, `frontend/` y documentación existente.
+>
+> **Auditoría de seguimiento, 2026-08-12.** Re-verificación de solo lectura sobre RF-01, 03, 05–17 (excluye RF-02 — canal seguro/TLS, pospuesto por decisión del autor — y RF-04, que corresponde a CU-04 fuera de alcance del 50%). Motivo: el commit `27ed13a` ("login con admin", 2026-08-09) cableó el login del dashboard *después* del commit del checklist original (`14848de`, mismo día) — la fila CU-02 quedó desactualizada en ese punto. Ver sección "Auditoría de seguimiento" al final de la tabla RF y la fila CU-02 corregida abajo. Ningún otro RF cambió de estado; solo se corrieron unos pocos números de línea por commits posteriores (`bf96bda`, `c3e0534`) sin cambio de lógica.
 
 ## Requerimientos Funcionales (RF-01 a RF-17)
 
@@ -48,7 +50,7 @@
 | ID | Estado | Nota |
 |---|---|---|
 | CU-01 | Parcial (arrastrado de RF-02) | Flujo completo (captura → envío → score → decisión → enforcement → confirmación) funciona end-to-end. El único punto débil es el canal no cifrado (RF-02), una decisión de alcance ya documentada, no un defecto sorpresivo. |
-| CU-02 | Parcial (arrastrado de RF-13) | Flujo de ajuste de umbrales/políticas funciona end-to-end. La limitación es no poder definir reglas nuevas más allá de los 4 niveles fijos. Paso 1 del flujo documentado ("el administrador inicia sesión en el dashboard") — marcado **Fuera de alcance del 50% (decisión del autor, login para entrega futura)**, no evaluado. Nota aparte: existe código de login (`AdminKeyForm.tsx`, `useLogin.ts`, `POST /auth/login` en `auth.py`) pero está desconectado — no montado en ninguna ruta, confirmado por comentario explícito del desarrollador en `frontend/src/pages/ThresholdsConfigPage.tsx:19-22` ("Login desconectado (pospuesto)"). |
+| CU-02 | Parcial (arrastrado de RF-13) | **Corregido 2026-08-12** (antes decía login desconectado/fuera de alcance — ya no es así). Paso 1 del flujo ("el administrador inicia sesión en el dashboard") **está conectado y verificado**: ruta `/login` montada (`frontend/src/App.tsx:115`), gate `ProtectedShell()` redirige a `/login` si no hay rol de sesión (`App.tsx:87-90`), `LoginPage.tsx` llama `POST /auth/login` (`auth.py:62-80`) con credencial fija `admin`/`admin` (override por env `ADMIN_PASSWORD`), sin roles reales — es un gate de UX/routing vía `sessionStorage` (`dashboardAuth.ts`), no una capa de autorización nueva: la autorización real de `PUT /config/*` sigue siendo `X-API-Key` (`require_api_key`/`require_admin_key`, `auth.py:42-59`), sin cambios. El único gap remanente de CU-02 es RF-13 (no poder definir reglas nuevas más allá de los 4 niveles fijos). |
 
 ## Historias de Usuario (HU-01 a HU-07, HU-14)
 
@@ -64,6 +66,38 @@
 | HU-14 | **Excluida** | — | Ligada únicamente a RNF-03, que el propio documento fuente ya marca excluido de la auditoría de esta entrega. No evaluada, respetando esa marca — la propia HU-14 trae la misma nota de alcance en el documento fuente. |
 
 **Resumen HU** (7 en alcance + 1 excluida): Implementado 6 · Parcial 1 (HU-02) · Excluida 1 (HU-14).
+
+## Auditoría de seguimiento — 2026-08-12 (RF-01, 03, 05–17; excluye RF-02, RF-04)
+
+Re-verificación de solo lectura de los 15 RF en alcance (CU-01/CU-02), cruzando cada cita de
+evidencia de la auditoría del 2026-08-09 contra el código actual. Motivo del alcance: RF-02
+(canal seguro/TLS) sigue pospuesto por decisión del autor, y RF-04 (línea base personal)
+corresponde a CU-04, fuera del hito 50% — ambos ya evaluados, no reevaluados aquí.
+
+| ID | Estado | Evidencia (2026-08-12) | Cambió vs. 2026-08-09 |
+|---|---|---|---|
+| RF-01 | Implementado | `agent/collectors.py:391` `EventFactory.build`; `:484` `detect_real_is_local_ip()` | No — misma lógica, línea de `build` corregida (391, no 111). |
+| RF-03 | Implementado | `agent/main.py:159,169` (`except requests.RequestException`) | No — mismo comportamiento, líneas movidas por commits posteriores no relacionados. |
+| RF-05 | Implementado | `hybrid_service.py:134,140-143` (combinación ponderada IsoForest+LSTM); `isoforest_service.py:76` | No. |
+| RF-06 | Implementado | `scripts/_score_common.py:55` `apply_temporal_decay()` | No — línea idéntica. |
+| RF-07 | Implementado | `hybrid_service.py:157-160` `assign_nivel_con_piso()` | No. |
+| RF-08 | Implementado | `hybrid_service.py:162` (`accion_id`); catálogo `config_store.py:75-82` (6 acciones) | No — línea del catálogo idéntica. |
+| RF-09 | Implementado | `redis_state.py:258` `push_recent_event()`; mirror en `history_store.py` | No — línea idéntica. |
+| RF-10 | Implementado | `agent/enforcement.py:131-145` `_apply_accion()` | No — misma lógica, línea corrida (antes 112, ahora 131). |
+| RF-11 | Implementado | `agent/api_client.py:48` `confirmar_accion()`; `agent/main.py:145-161` `_confirmar_accion()`/`_estado_confirmacion()` | No — el código ahora tiene comentario propio citando "RF-11" explícitamente. |
+| RF-12 | Implementado | `frontend/src/pages/UsersListPage.tsx:26,31` (filtro por `nivel_sugerido`) | No. |
+| RF-13 | **Parcial** | `ThresholdsForm.tsx`, `AccionesForm.tsx`, `config_store.py:57-71,101-108` | No — sigue sin soporte para regla nueva más allá de los 4 niveles fijos. |
+| RF-14 | Implementado | `frontend/src/api/umbrales.ts:5-11` → `PUT /config/umbrales` | No. |
+| RF-15 | Implementado | `config_store.py:57` `_validate_umbrales()`; `:101` `_validate_acciones()` | No — líneas idénticas. |
+| RF-16 | Implementado | `config_store.get_umbrales()`/`get_acciones()` sin caché, leen Redis por invocación | No. |
+| RF-17 | Implementado | `frontend/src/hooks/useUmbrales.ts:13` `recordAuditEntry()`; `history_store.py:161-193` (`historial_politicas`) | No — línea de `useUmbrales.ts` idéntica. |
+
+**Resumen ejecutivo de esta auditoría de seguimiento**: de los 15 RF en alcance (excl. RF-02,
+RF-04): **14 Implementado, 1 Parcial (RF-13), 0 No implementado, 0 No verificable**. Ningún RF
+individual cambió de estado respecto al 2026-08-09. El único cambio real de esta sesión es
+textual, sobre la descripción de CU-02: el gap de "login desconectado" ya no es correcto — el
+login está conectado (ver fila CU-02 arriba) — y el gap remanente de CU-02 queda acotado
+exclusivamente a RF-13.
 
 ## Resumen ejecutivo
 

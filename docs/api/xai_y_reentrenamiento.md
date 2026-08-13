@@ -285,5 +285,44 @@ Tampoco cambiaron valores por defecto, umbrales, ni el comportamiento del scorin
 
 ## Pendiente menor
 
-`docs/api/arquitectura_api.md:257` y `:469` siguen citando `CONFIG_KEY_SUFFIX`, que pasó
-a llamarse `CONFIG_KEY_PREFIX`. No se actualizó por estar fuera del alcance acordado.
+Resuelto (verificado 2026-08-12): `docs/api/arquitectura_api.md` ya usa `CONFIG_KEY_PREFIX`
+en su sección de enumeración de Redis (`redis_state.py:187,202`) — la referencia obsoleta a
+`CONFIG_KEY_SUFFIX` que este documento señalaba ya no existe ahí.
+
+---
+
+## Limitaciones actuales (no cubiertas por este documento en su versión original)
+
+Añadido 2026-08-12 a partir de `docs/general/analisis_sistema_completo_post50.md` (sección 4,
+"XAI incompleto — gravedad media") para que este documento quede como referencia completa del
+estado actual del XAI, no solo del cambio que lo introdujo:
+
+- **Sin explicación para LSTM.** `explicar_features()` (`explainability.py:35-52`) cubre
+  únicamente las 8 features de `ISOFOREST_FEATURE_COLS`. No existe equivalente para las 8
+  features de secuencia del LSTM ni para `lstm_risk_user`. Un score alto impulsado
+  principalmente por la señal LSTM no tiene, hoy, ninguna feature temporal identificada como
+  causa — la explicación que llega al analista SOC o al email de `notificar_admin` puede estar
+  incompleta en ese caso, sin que la API lo señale.
+- **Z-score siempre contra población de entrenamiento, nunca contra el propio historial del
+  usuario.** No hay baseline personal en ningún punto del pipeline (`redis_state.py` solo
+  guarda agregados corrientes, no una línea base individual acumulada). Un usuario con patrón
+  legítimo pero atípico frente a la población (turno nocturno, otro huso horario) recibe la
+  misma explicación "por encima de lo habitual" que un caso de riesgo real.
+- **Sin endpoint dedicado de explicabilidad.** La explicación viaja únicamente como campo
+  `explicacion` dentro de `POST /eventos` y `GET /usuarios/{uid}/score`; se descartó a propósito
+  un endpoint narrativo separado (ver `docs/general/sesiones_14.md`) porque la narrativa Gemini
+  vive dentro de `notifications.py`, no como servicio independiente.
+- **Sin explicación retroactiva.** Solo se explica el score vigente en el momento de la
+  consulta; no se persiste una justificación por evento en el historial (`historial_scores` en
+  Postgres no tiene columna de explicación).
+- **Constantes hardcodeadas, no runtime-editables.** `TOP_N_FEATURES = 3` y
+  `Z_SCORE_MINIMO = 1.0` (`explainability.py:52-53`) están fijas en código, a diferencia de
+  umbrales/acciones/periodicidad de reentrenamiento, que sí son configurables desde el
+  dashboard sin tocar código.
+- **Sin visualización gráfica.** El frontend (`UserScoreCard.tsx:46-50`) renderiza la
+  explicación como texto plano ("Por qué: ..."); no hay gráfico de barras/tipo SHAP.
+
+Ninguna de estas limitaciones es un bug: son recortes de alcance conscientes del hito 50% (ver
+`CLAUDE.md`, "Configuración: fija vs. runtime" y "Roadmap"). Se documentan acá para que quien
+retome el trabajo (incluido un LLM sin memoria de sesiones previas) sepa qué es explicable hoy
+y qué no, sin tener que inferirlo leyendo el código de cero.
