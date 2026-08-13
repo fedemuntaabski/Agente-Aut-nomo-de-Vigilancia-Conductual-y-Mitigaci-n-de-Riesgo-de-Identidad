@@ -477,3 +477,42 @@ segmentado por rol/departamento ni taxonomía de criticidad de recursos — el �
 - No se estimó cuantitativamente el impacto de ninguna de las opciones de la sección
   8 (tasa de falsos positivos/negativos) — son propuestas para discusión, no
   evaluadas con datos todavía.
+
+---
+
+## 10. Hallazgos de auditoría de código pre-50% (2026-08-13)
+
+Sección agregada por una auditoría de solo lectura separada, con alcance
+`agent/` + `api/app/scoring/` (detalle completo, incluyendo los hallazgos de
+Categoría A ya resueltos con diff propuesto sin aplicar, en
+`docs/general/auditoria_codigo_pre50.md`). Lo que sigue es exclusivamente
+Categoría B de esa auditoría: cosas que tocan lógica de negocio, scoring,
+enforcement, o archivos ya marcados como validados — **no se tocan bajo
+ninguna circunstancia antes del 18/08**, van al backlog sin prioridad
+asignada. **No mezclada con el trabajo de CU-04 ya priorizado en las
+secciones 1-9 de arriba** — esta sección es independiente de esa
+priorización, queda aparte a propósito para que el autor decida la prioridad
+relativa después del 18/08.
+
+| Hallazgo | Archivo(s) | Por qué importa | Esfuerzo estimado |
+|---|---|---|---|
+| Filtro de marcador de proceso triplicado | `agent/collectors.py` (`NetworkCollector._matched_pids`), `agent/enforcement.py` (`_terminate_marked_processes`, `_suspend_marked_processes`) | Mismo patrón "proceso propio + mismo usuario + marcador en cmdline" copiado 3 veces en 2 archivos que no se importan entre sí — un cambio de criterio de matching aplicado en un solo lugar deja los otros dos desincronizados sin error visible. | Baja |
+| `NETWORK_SCOPE_MARKED`/`NETWORK_SCOPE_ALL` duplicadas | `agent/collectors.py:230-231`, `agent/config.py:63-64` | Mismos valores hoy, pero sin import compartido — divergencia silenciosa posible (comparación de strings, sin error de import). | Baja |
+| Bug `--revert` exit code 0 con fallo interno de `icacls` | `agent/enforcement.py:165-186`, `agent/main.py:243-253` | Ya confirmado y citado en `checklist_cumplimiento_50.md` como motivo de que RNF-06 bajó de Implementado a Parcial. Cualquier script/tarea programada que confíe en el exit code de `python -m agent.main --revert` no se entera de un fallo real de reversión. | Media (el fix en sí es acotado — propagar el resultado de `_run_icacls` hasta el exit code — pero toca el camino de enforcement, así que exige revalidar contra `run_regression_test.py` y `ensayo_demo_pep.py` igual) |
+| Colectores con protección de errores inconsistente | `agent/collectors.py` (`ProcessCollector.poll`, `AppAccessCollector.poll` vs. `NetworkCollector.poll`) | Tres colectores estructuralmente equivalentes, solo uno envuelve su snapshot en try/except a nivel de `poll()`. Sin comentario que justifique la asimetría. | Baja |
+| `enforcer.apply()` sin try/except en el loop principal | `agent/main.py:181` (dentro de `handle_signal`), `run()` | Fallas de red degradan con gracia (logueadas, el loop sigue); una excepción no anticipada en enforcement tumba el proceso completo del agente sin log de "agente caído". Asimetría de robustez entre dos caminos igual de críticos. | Media |
+| `_deny_vigente` con side-effect oculto | `agent/enforcement.py:187-207` | El nombre sugiere consulta pura, pero muta `self._path_denied`. Riesgo de confusión para quien mantenga este código después. | Baja |
+| `watch_dirs` sin el guardrail de `DEMO_ROOT` | `agent/config.py` (`AgentConfig.validate`) | `protected_path` sí se valida contra `DEMO_ROOT`; `watch_dirs` no — con `AGENT_AUTO_CREATE_DEMO_DIR=1` el agente puede crear carpetas fuera de `DEMO_ROOT` vía `--watch-dir`. Toca el guardrail de seguridad central del proyecto (CLAUDE.md: "el agente actúa solo dentro de `DEMO_ROOT`"). | Media |
+| `POST /eventos` sin try/except propio | `api/app/scoring/routes.py:79-83` | El endpoint más crítico del PDP no tiene manejo de errores propio — una excepción no anticipada en `process_event` cae como 500 crudo, sin traducción, a diferencia de los endpoints `PUT /config/*` que sí capturan `ValueError`. | Media |
+| `DELETE /usuarios/{uid}` no captura el re-lanzamiento de `delete_historial` | `api/app/scoring/routes.py:139-158`, `history_store.py:97-101` | `history_store.delete_historial` está documentado explícitamente para re-lanzar ("el endpoint de borrado necesita saber si realmente funcionó"), pero `routes.py` no lo captura — el "necesita saber" nunca se traduce en una respuesta HTTP controlada, cae en 500 sin manejar igual que si no se hubiera documentado nada. | Baja |
+| Asimetría `get_historial` vs. resto de `history_store.py` | `api/app/scoring/history_store.py` (`get_historial` traga excepciones y devuelve `[]`; `list_historial_uids`/`delete_historial` re-lanzan) | `GET /usuarios/{uid}/historial` nunca puede distinguir "sin historial" de "Postgres caído" — y `HistorialScoresOut` no tiene campo `postgres_ok`, a diferencia de `UsuariosHistorialOut`/`AuditoriaListOut` que sí lo tienen. | Media |
+| `accion_id="notificar_admin"` ya no dispara nada por sí solo | `api/app/scoring/config_store.py` (catálogo `ACCIONES_VALIDAS`), `hybrid_service.py` (gate real vía `notif_niveles`) | Un admin puede configurar `nivel→accion_id="notificar_admin"` esperando que dispare un mail (por el nombre) y no pasa nada si `notif_niveles[nivel]` está en `False` — el propio catálogo de acciones queda con un valor cuyo nombre ya no describe su efecto real. | Baja (es un problema de UX/naming del catálogo, no de lógica rota) |
+| `SERVICE_ACCOUNT_VOLUME_THRESHOLD` duplicado | `api/app/scoring/hybrid_service.py:29`, `coverage.py:19` | Mismo valor (`500_000`) en dos constantes independientes que alimentan la reclasificación a `sin_score` por volumen — afecta `cobertura`, que a su vez afecta cuánta confianza se deposita en el score. Cambiar una sin la otra es un divergencia de negocio silenciosa, no solo estética. | Baja |
+| Lista de 4 niveles hardcodeada en `schemas.py` | `api/app/scoring/schemas.py` (`UmbralesConfig.as_dict`, `AccionesConfig.as_dict`, default de `NotificacionesConfig.notif_niveles`) vs. `config_store.NIVEL_ORDEN` | Mismo riesgo de divergencia silenciosa que el punto anterior. No se propuso como diff en la auditoría porque no se confirmó ausencia de ciclo de import entre `schemas.py` y `config_store.py` — requiere investigar el grafo de imports antes de decidir el enfoque. | Baja–Media (depende de si hay ciclo) |
+| TensorFlow y 8 dependencias más sin pin de versión | `api/requirements.txt` | `ml_core/requirements.txt` fija todo; `api/requirements.txt` mezcla pines estrictos con dependencias sueltas (`tensorflow`, `pandas`, `numpy`, `scipy`, `sqlalchemy`, `cryptography`, `python-jose`, `joblib`, `requests`). Riesgo de que una actualización de TensorFlow rompa la carga de `lstm_autoencoder.keras` sin aviso. | Media (fijar versiones requiere probar que el artefacto entrenado sigue cargando con la versión fijada) |
+| Lógica de "modo usuario nuevo" sin reflejo en documentos formales de requerimientos | `api/app/scoring/hybrid_service.py` (commit `f2abe5a`, rama `coldstart-mejoras-pre18`) | Fuerza `accion_id="alertar"` para uids con `total_events < 20` fuera de `EVENTOS_RECURSO_SENSIBLE`. Está bien documentada y validada en `docs/general/accion1_modo_usuario_nuevo.md` y `accion1_excepcion_recurso_y_ruido_fondo.md` (con regression test antes/después, sin nuevos MISMATCH), pero no aparece en `requerimientos_funcionales_50porciento.md` ni en `checklist_cumplimiento_50.md` ni en `estado_casos_de_uso.md`. Tiene solapamiento conceptual con RF-24/25 de CU-04 (período de aprendizaje) implementado dentro de CU-01, sin que el autor haya decidido formalmente si es un adelanto de CU-04 o un parche puntual de CU-01. **Decisión pendiente del autor**: ¿reflejar esto en los documentos de requerimientos como parte de CU-01, o tratarlo como una implementación parcial y no oficial de CU-04 a reconciliar cuando se aborde ese caso de uso? Ver detalle cruzado en `docs/general/verificacion_requerimientos_50.md`. | — (no es esfuerzo de código, es una decisión de alcance/documentación) |
+
+**Nota sobre prioridad**: ninguno de estos hallazgos tiene prioridad
+asignada acá a propósito — eso lo decide el autor después del 18/08, en una
+sesión aparte, junto con la priorización ya existente de CU-04 en las
+secciones 1-9 de este mismo documento.

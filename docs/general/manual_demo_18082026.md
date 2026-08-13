@@ -22,6 +22,10 @@ existiendo en `/config/acciones` pero ya no tiene ningún efecto especial sobre 
 
 ## 1. Checklist previo (T-30 min)
 
+- [ ] Leer `docs/general/puntos_criticos_demo.md` — preguntas esperadas del jurado, cómo
+      responderlas con criterio, y qué verificar antes del día (incluye un hallazgo de
+      seguridad urgente sobre `api/.env.example` que no depende de esta demo pero conviene
+      resolver antes del 18/08).
 - [ ] Usar el venv de **raíz** (`.venv/Scripts/python.exe`), no `.venv-api`. Todos los comandos de
       este manual asumen ese intérprete.
 - [ ] Cerrar aplicaciones de fondo que disparen `app_markers` del `AppAccessCollector` (OneDrive,
@@ -39,11 +43,20 @@ existiendo en `/config/acciones` pero ya no tiene ningún efecto especial sobre 
       problema es de red y no hay tiempo para diagnosticar, `SCORING_FAKE_REDIS=1` es el plan B
       instantáneo (implica perder el historial real de Postgres para esa corrida, aceptable en
       emergencia).
-- [ ] `GET /config/acciones` (con `X-API-Key`) → confirmar mapeo vigente:
-      `{"bajo":"alertar","medio":"notificar_admin","alto":"terminar_procesos","critico":"terminar_y_denegar"}`.
-      Este mapeo ya NO controla si la escena 6 se dispara (ver ítem siguiente) — solo importa acá
-      para que la acción de enforcement mostrada en `/alertas` sea la esperada. Si difiere,
-      corregir con `PUT /config/acciones` antes de seguir.
+- [ ] Levantar el frontend: `cd frontend && npm run dev` (Vite, puerto 5173 por default). Paso
+      agregado en esta revisión — no estaba en ninguna versión anterior de este manual, aunque la
+      Escena 4 siempre asumió el dashboard visible.
+- [ ] Loguearse en el dashboard (`admin`/`admin`) y confirmar que la sesión queda activa antes de
+      T-0 — evitar hacerlo por primera vez en vivo frente al jurado.
+- [ ] `GET /config/acciones` (con `X-API-Key`) → **reconfirmar en vivo, no asumir el valor de esta
+      lista** (no se pudo verificar contra la API real al escribir esta revisión, 2026-08-13, con
+      la API caída — ver `puntos_criticos_demo.md`). El valor esperado documentado hasta ahora es
+      `{"bajo":"alertar","medio":"notificar_admin","alto":"terminar_procesos","critico":"terminar_y_denegar"}`,
+      pero ese `medio:notificar_admin` es el mapeo *viejo*, previo al cambio a `notif_niveles` (ver
+      nota de más abajo) — hoy podría estar en cualquier valor y ya no importa para que dispare el
+      mail. Este mapeo sigue importando solo para que la acción de enforcement mostrada en
+      `/alertas` sea la esperada. Si difiere de lo que se quiere mostrar, corregir con
+      `PUT /config/acciones` antes de seguir.
 - [ ] `GET /config/notificaciones` → confirmar `emails_admin` incluye al menos la dirección del
       autor (verificada en `sesiones_16.md`: `fedemunta@gmail.com`). Ya no hay restricción de
       destinatario único (Gmail SMTP, ver `sesiones_16.md`) — puede tener más de una dirección.
