@@ -40,10 +40,12 @@ function ThresholdsConfigPage() {
   const reentrenamiento = useReentrenamiento()
   const notificaciones = useNotificaciones()
 
-  // Login desconectado (pospuesto) -> no hay gate ni rol que reaccionar a un 401/403
-  // de sesión. El único fallo real posible en un PUT admin-only es 403 por falta o
-  // desajuste de VITE_SCORING_ADMIN_KEY (ver dashboardAuth.ts); se traduce a un
-  // mensaje accionable que el form hijo ya sabe mostrar en su propio bloque de error.
+  // Login conectado (App.tsx: ruta /login + gate ProtectedShell), pero es solo gate de
+  // UX/routing vía sessionStorage (dashboardAuth.ts) — no cambia la autorización real de
+  // los PUT /config/*, que sigue siendo exclusivamente X-API-Key. El único fallo real
+  // posible en un PUT admin-only sigue siendo 403 por falta o desajuste de
+  // VITE_SCORING_ADMIN_KEY; se traduce a un mensaje accionable que el form hijo ya sabe
+  // mostrar en su propio bloque de error.
   async function guardedSave<T>(mutate: () => Promise<T>): Promise<void> {
     try {
       await mutate()

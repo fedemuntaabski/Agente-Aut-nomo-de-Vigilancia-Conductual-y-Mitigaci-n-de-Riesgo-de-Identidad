@@ -88,9 +88,13 @@ ACCIONES_DEFAULT = {
 }
 
 
+def _get_dict_config(key: str, default: dict) -> dict:
+    raw = get_redis_client().get(key)
+    return json.loads(raw) if raw else dict(default)
+
+
 def get_acciones() -> dict[str, str]:
-    raw = get_redis_client().get(ACCIONES_REDIS_KEY)
-    return json.loads(raw) if raw else dict(ACCIONES_DEFAULT)
+    return _get_dict_config(ACCIONES_REDIS_KEY, ACCIONES_DEFAULT)
 
 
 def set_acciones(acciones: dict[str, str]) -> None:
@@ -154,8 +158,7 @@ NOTIF_NIVELES_DEFAULT = {"bajo": False, "medio": True, "alto": False, "critico":
 
 
 def get_notif_niveles() -> dict[str, bool]:
-    raw = get_redis_client().get(NOTIF_NIVELES_REDIS_KEY)
-    return json.loads(raw) if raw else dict(NOTIF_NIVELES_DEFAULT)
+    return _get_dict_config(NOTIF_NIVELES_REDIS_KEY, NOTIF_NIVELES_DEFAULT)
 
 
 def set_notif_niveles(niveles: dict[str, bool]) -> None:

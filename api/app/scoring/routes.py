@@ -76,6 +76,21 @@ from app.scoring.schemas import (
 router = APIRouter()
 
 
+def _con_fallback_postgres(fn, *args, default, **kwargs):
+    # Unicas fallas esperadas del acceso a Postgres: la jerarquia de SQLAlchemy
+    # (conexion, timeout, tabla ausente, URL invalida) y el RuntimeError de
+    # `get_engine` sin SUPABASE_DB_URL. Cualquier otra excepcion se propaga en
+    # vez de disfrazarse de "Postgres no disponible".
+    try:
+        return fn(*args, **kwargs), True
+    except (SQLAlchemyError, RuntimeError):
+        return default, False
+
+
+def _fecha_str(valor) -> str:
+    return valor.isoformat() if hasattr(valor, "isoformat") else valor
+
+
 @router.post("/eventos", response_model=EventoScoreOut, dependencies=[Depends(require_admin_key)])
 def post_evento(evento: EventoIn) -> EventoScoreOut:
     artifacts = get_artifacts()
@@ -175,7 +190,7 @@ def get_historial_usuario(
     rows = get_historial(uid, desde=desde, hasta=hasta, limit=limit)
     items = [
         HistorialScoreItem(
-            fecha=row["fecha"].isoformat() if hasattr(row["fecha"], "isoformat") else row["fecha"],
+            fecha=_fecha_str(row["fecha"]),
             risk_score_hibrido=row["risk_score_hibrido"],
             nivel_sugerido=row["nivel_sugerido"],
             cobertura=row["cobertura"],
@@ -189,16 +204,7 @@ def get_historial_usuario(
 @router.get("/usuarios/historial", response_model=UsuariosHistorialOut, dependencies=[Depends(require_api_key)])
 def list_usuarios_historial(limit: int = 500) -> UsuariosHistorialOut:
     limit = max(1, min(limit, 1000))
-    try:
-        uids = list_historial_uids(limit)
-        postgres_ok = True
-    except (SQLAlchemyError, RuntimeError):
-        # Unicas fallas esperadas del acceso a Postgres: la jerarquia de SQLAlchemy
-        # (conexion, timeout, tabla ausente, URL invalida) y el RuntimeError de
-        # `get_engine` sin SUPABASE_DB_URL. `list_historial_uids` ya logueo el
-        # stacktrace antes de re-lanzar; aca solo se degrada. Cualquier otra
-        # excepcion se propaga en vez de disfrazarse de "Postgres no disponible".
-        uids, postgres_ok = [], False
+    uids, postgres_ok = _con_fallback_postgres(list_historial_uids, limit, default=[])
     items = [UsuarioHistorialItem(uid=uid) for uid in uids]
     return UsuariosHistorialOut(items=items, total=len(items), postgres_ok=postgres_ok)
 
@@ -314,18 +320,14 @@ def post_config_auditoria(entrada: AuditoriaEntryIn) -> AuditoriaEntryIn:
 @router.get("/config/auditoria", response_model=AuditoriaListOut, dependencies=[Depends(require_api_key)])
 def get_config_auditoria(limit: int = 50) -> AuditoriaListOut:
     limit = max(1, min(limit, 200))
-    try:
-        rows = list_audit_entries(limit)
-        postgres_ok = True
-    except (SQLAlchemyError, RuntimeError):
-        rows, postgres_ok = [], False
+    rows, postgres_ok = _con_fallback_postgres(list_audit_entries, limit, default=[])
     items = [
         AuditoriaEntryOut(
             form=row["form"],
             actor=row["actor"],
             before=row["before_json"],
             after=row["after_json"],
-            timestamp=row["created_at"].isoformat() if hasattr(row["created_at"], "isoformat") else row["created_at"],
+            timestamp=_fecha_str(row["created_at"]),
         )
         for row in rows
     ]
@@ -362,11 +364,7 @@ def health() -> HealthStatus:
     redis_modo = "fake" if fake_redis_activo() else "real"
 
     postgres_configurado_flag = postgres_configurado()
-    try:
-        list_historial_uids(limit=1)
-        postgres_ok = True
-    except (SQLAlchemyError, RuntimeError):
-        postgres_ok = False
+    _, postgres_ok = _con_fallback_postgres(list_historial_uids, limit=1, default=None)
 
     status = "healthy" if (artefactos_cargados and redis_ok) else "degraded"
     return HealthStatus(

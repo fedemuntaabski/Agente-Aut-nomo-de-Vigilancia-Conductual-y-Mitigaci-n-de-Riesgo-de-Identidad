@@ -219,6 +219,13 @@ Fuera de `_mutate` (`hybrid_service.py:182-195`), en orden:
     El cuerpo (narrativa Gemini o fallback mecánico + sección fija "Qué hacer ahora" +
     apéndice de eventos, `sesiones_16.md`) no cambia según cuántos destinatarios haya.
 
+**Corrección (auditoría pre-50%, 2026-08-13):** la condición de disparo de
+arriba (`accion_id == "notificar_admin"`) describe un mecanismo anterior.
+El gate real hoy es `get_notif_niveles().get(nivel_sugerido, False)` —
+independiente de `accion_id`, configurable por nivel vía
+`PUT /config/notificaciones` (ver `NotificacionesConfig` en §3.6, que
+también describía el mecanismo viejo — corregido ahí también).
+
 `_sin_score_response()` (`hybrid_service.py:76-83`, el camino del corte temprano del paso 2)
 **no** incluye la clave `explicacion`; el default de `schemas.py:33` la deja en `None`. Ese
 camino retorna temprano **dentro** de `_mutate` (no antes de llamarlo), así que los pasos
@@ -307,6 +314,13 @@ de `notificar_admin`. **Corrección (verificado en vivo, `sesiones_11.md`): `DEL
 incorrecta; ver §3.4a, que tampoco lo toca. El cooldown de 600s solo se libera esperando ese
 tiempo real; no hay atajo por API para forzar un segundo email en un reensayo inmediato.
 
+**Corrección (auditoría pre-50%, 2026-08-13):** lo de arriba ya no es así.
+`routes.py:132-136` (`reset_usuario`) y `routes.py:139-158` (`delete_usuario`)
+llaman ambos a `delete_notif_cooldown(uid)` — confirmado contra el código
+actual. El fix llegó en un commit posterior a esta sección y a la corrección
+de `sesiones_11.md`, sin que se actualizara este documento en su momento.
+Hoy un reset o un delete sí liberan el cooldown de `notificar_admin`.
+
 ### 3.4a Flujo de borrado — `DELETE /usuarios/{uid}`
 
 `routes.py:132-150`, gateado por `Depends(require_admin_key)`, `204` sin body. Herramienta de
@@ -365,9 +379,14 @@ cada dirección con `_validate_emails_admin()` y mapea `ValueError` a 400. Lista
 válido (equivale al `None` de antes: "nadie configurado", `notificar_admin` pasa a loguear-solo),
 así que no hace falta una vía de reset separada como la que tenía `email_admin=null`. Persiste en
 `SET scoring:config:emails_admin` (`config_store.py`). Consumido por
-`notificar_admin_si_corresponde()` (`notifications.py`, §3.1 paso 17) cuando
-`accion_id == "notificar_admin"`: no dispara nada por sí mismo, solo persiste los destinatarios
-que la siguiente evaluación de score va a leer.
+`notificar_admin_si_corresponde()` (`notifications.py`, §3.1 paso 17): no dispara nada por sí
+mismo, solo persiste los destinatarios que la siguiente evaluación de score va a leer.
+
+**Corrección (auditoría pre-50%, 2026-08-13):** el mismo PUT también setea `notif_niveles`
+(`set_notif_niveles(config.notif_niveles)`, `config_store.py`) — el flag por nivel que hoy es
+el gate real de disparo (`get_notif_niveles().get(nivel_sugerido, False)`), no la condición
+`accion_id == "notificar_admin"` que este párrafo describía antes. Ver la corrección
+equivalente en §3.1 paso 17.
 
 ---
 

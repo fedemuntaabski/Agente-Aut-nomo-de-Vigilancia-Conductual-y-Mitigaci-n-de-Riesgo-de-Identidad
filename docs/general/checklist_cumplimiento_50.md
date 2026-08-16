@@ -2,7 +2,7 @@
 
 > Auditoría de solo lectura, 2026-08-09. Fuente de verdad: `docs/general/requerimientos_funcionales_50porciento.md` (versión corregida 2026-08-09). Alcance: RF-01 a RF-17, RNF-01/02/05/06/07/08/09/10/11/12 (RNF-03/04 excluidos por marca del propio documento fuente), CU-01, CU-02, HU-01 a HU-07 y HU-14 (HU-08 a HU-13 pertenecen a CU-03/CU-04, fuera de alcance del 50%). No se modificó código ni datos en esta sesión — toda evidencia proviene de lectura estática de `agent/`, `api/`, `frontend/` y documentación existente.
 >
-> **Auditoría de seguimiento, 2026-08-12.** Re-verificación de solo lectura sobre RF-01, 03, 05–17 (excluye RF-02 — canal seguro/TLS, pospuesto por decisión del autor — y RF-04, que corresponde a CU-04 fuera de alcance del 50%). Motivo: el commit `27ed13a` ("login con admin", 2026-08-09) cableó el login del dashboard *después* del commit del checklist original (`14848de`, mismo día) — la fila CU-02 quedó desactualizada en ese punto. Ver sección "Auditoría de seguimiento" al final de la tabla RF y la fila CU-02 corregida abajo. Ningún otro RF cambió de estado; solo se corrieron unos pocos números de línea por commits posteriores (`bf96bda`, `c3e0534`) sin cambio de lógica.
+> **Auditoría de seguimiento, 2026-08-12.** Re-verificación de solo lectura sobre RF-01, 03, 05–17 (excluye RF-02 — canal seguro/TLS, pospuesto por decisión del autor — y RF-04, ya evaluado Implementado en la tabla principal y sin cambios que reevaluar; ver corrección 2026-08-13 al pie, sección "Auditoría de seguimiento", sobre por qué la justificación original de esta exclusión era incorrecta). Motivo: el commit `27ed13a` ("login con admin", 2026-08-09) cableó el login del dashboard *después* del commit del checklist original (`14848de`, mismo día) — la fila CU-02 quedó desactualizada en ese punto. Ver sección "Auditoría de seguimiento" al final de la tabla RF y la fila CU-02 corregida abajo. Ningún otro RF cambió de estado; solo se corrieron unos pocos números de línea por commits posteriores (`bf96bda`, `c3e0534`) sin cambio de lógica.
 
 ## Requerimientos Funcionales (RF-01 a RF-17)
 
@@ -15,7 +15,7 @@
 | RF-05 | Implementado | `hybrid_service.py:130-143`; `isoforest_service.py:76-89`; LSTM autoencoder vía `lstm_service.py` | IsoForest + LSTM combinados vía `combine_weighted_average`. |
 | RF-06 | Implementado | `scripts/_score_common.py:55-75` `apply_temporal_decay()` | `vida_media_dias=3.0` fijo (no runtime-editable por diseño, ver CLAUDE.md "Configuración: fija vs. runtime") — el RF no exige que sea configurable. |
 | RF-07 | Implementado | `hybrid_service.py:156-160` `assign_nivel_con_piso()` | Compara score vs umbrales configurados + aplica regla de piso. |
-| RF-08 | Implementado | `hybrid_service.py:161-162`; catálogo `config_store.py:75-82` (6 acciones exactas: `alertar`, `terminar_procesos`, `denegar_carpeta`, `terminar_y_denegar`, `suspender_proceso`, `notificar_admin`) | Mapeo nivel→acción configurable vía `PUT /config/acciones`. |
+| RF-08 | **Implementado, con comportamiento adicional no reflejado en el texto del RF** (agregado 2026-08-13) | `hybrid_service.py:161-162`; catálogo `config_store.py:75-82` (6 acciones exactas: `alertar`, `terminar_procesos`, `denegar_carpeta`, `terminar_y_denegar`, `suspender_proceso`, `notificar_admin`); commit `f2abe5a` agrega `UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS=20`/`ACCION_USUARIO_NUEVO="alertar"` | Mapeo nivel→acción configurable vía `PUT /config/acciones` — sigue cumpliéndose para uids con historial. Para `uid` con `state.total_events < 20` y evento fuera de `EVENTOS_RECURSO_SENSIBLE`, `accion_id` se sobreescribe a `"alertar"` sin pasar por el mapeo configurado (mitigación de cold-start dentro de CU-01, **no** una implementación de CU-04/RF-23). Ver nota agregada en `requerimientos_funcionales_50porciento.md` junto a RF-08 — pendiente de confirmación de encuadre por el autor. |
 | RF-09 | Implementado | `redis_state.py:258-278` `push_recent_event()`; `history_store.py:42-77` mirror en Postgres al cierre de día | Lista de eventos recientes acotada (30 por defecto, configurable vía `PUT /config/eventos`), no ilimitada — por diseño. |
 | RF-10 | Implementado | `agent/enforcement.py:112-145` `_apply_accion()`; `agent/main.py:181` | Ejecución 100% local, sin re-autenticación del usuario, sin dependencia de sistema externo. |
 | RF-11 | Implementado | `agent/api_client.py:48-57` `confirmar_accion()`; `agent/main.py:145-160` | Reporta `"ejecutado"`/`"fallido"` a la API; no distingue idempotencia ("ya estaba aplicado") de fallo real — limitación documentada en el propio código (`main.py:145-149`). |
@@ -71,8 +71,14 @@
 
 Re-verificación de solo lectura de los 15 RF en alcance (CU-01/CU-02), cruzando cada cita de
 evidencia de la auditoría del 2026-08-09 contra el código actual. Motivo del alcance: RF-02
-(canal seguro/TLS) sigue pospuesto por decisión del autor, y RF-04 (línea base personal)
-corresponde a CU-04, fuera del hito 50% — ambos ya evaluados, no reevaluados aquí.
+(canal seguro/TLS) sigue pospuesto por decisión del autor. RF-04 (recuperación de
+historial/baseline por evento) sí pertenece a CU-01 —`requerimientos_funcionales_50porciento.md`
+lo asigna ahí, no a CU-04— y ya estaba evaluado Implementado en la tabla principal (fila RF-04
+arriba); no se reevaluó en esta pasada por no haber cambiado. **Corrección (auditoría pre-50%,
+2026-08-13):** una versión anterior de esta nota decía "RF-04... corresponde a CU-04, fuera del
+hito 50%", contradiciendo tanto al documento fuente como a la tabla principal de este mismo
+archivo — probable error de transcripción (posible confusión con RF-23, el equivalente de CU-04
+sobre línea base personal). Corregido acá.
 
 | ID | Estado | Evidencia (2026-08-12) | Cambió vs. 2026-08-09 |
 |---|---|---|---|
