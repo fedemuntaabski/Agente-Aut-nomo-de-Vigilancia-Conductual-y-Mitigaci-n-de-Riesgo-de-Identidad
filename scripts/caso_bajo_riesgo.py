@@ -1,118 +1,226 @@
 """Caso "bueno" de la demo: usuario normal, bajo riesgo, sin exfiltracion.
 
-Contraparte de scripts/demo_exfil.py / scripts/ensayo_demo_pep.py: reproduce
-in-process (mismo motor real, mismo mecanismo que ensayo_demo_pep.py) una
-sesion de actividad cotidiana -- login, algunos archivos escritos, un par de
-procesos normales -- sin ciclos de exfiltracion ni cambio de pais, y muestra
-que el nivel se mantiene en 'bajo' (o a lo sumo 'medio') durante toda la
-sesion, nunca 'alto'/'critico'. Sirve para mostrar el contraste lado a lado
-con el guion de alto riesgo en la misma demo.
+Contraparte de scripts/demo_exfil.py: a diferencia de esa escena (rafaga real de
+archivos en la carpeta CONFIDENCIAL vigilada + terminacion de proceso), esta genera
+actividad cotidiana real y espaciada -- archivos normales fuera de
+DEMO_ROOT/confidencial, alternancia moderada de procesos efimeros -- capturada por
+el agente PEP real (no eventos sinteticos via POST /eventos directo). El objetivo es
+el mismo de siempre: mostrar que el nivel se mantiene en 'bajo' (o a lo sumo 'medio')
+durante toda la sesion, nunca dispara 'alto'/'critico' ni enforcement.
 
-Usa el stand-in de Redis en memoria (SCORING_FAKE_REDIS=1), igual que
-ensayo_demo_pep.py: no toca la maquina ni requiere infraestructura levantada.
+Mismo patron de dos terminales que demo_exfil.py/caso_conexion_red.py: este script
+NO arranca el agente, imprime el comando sugerido y espera a que el operador lo haga
+en otra terminal.
 
-Uso:
-    python scripts/caso_bajo_riesgo.py                  # jornada normal, hora 11 ART
-    python scripts/caso_bajo_riesgo.py --hora-simulada 16
-    python scripts/caso_bajo_riesgo.py --eventos 40      # jornada mas larga
+La carpeta de actividad `C:/PFI_DEMO/normal` (hermana de `confidencial`, dentro de
+DEMO_ROOT -- respeta el scope de enforcement del agente) se crea sola si no existe.
+
+Uso tipico (dos terminales, ademas de esta):
+
+    # Terminal 1: agente real, vigilando la carpeta "normal" (no confidencial).
+    python -m agent.main --uid usuario-normal-demo --watch-dir C:/PFI_DEMO/normal --dry-run-enforcement --hora-simulada 11
+
+    # Terminal 2: este script (preflight, resetea el uid, genera actividad, monitorea)
+    python scripts/caso_bajo_riesgo.py
+
+Nota: a diferencia de demo_exfil.py/caso_conexion_red.py, esta escena nunca activa el
+override de VPN -- si quedo uno colgado de una corrida anterior de otra escena, el
+preflight lo detecta y lo limpia solo (autocontencion: esta escena no puede depender
+de que otra la haya dejado en un estado limpio).
 """
 from __future__ import annotations
 
 import argparse
-import os
+import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+import threading
+import time
 from pathlib import Path
 
-os.environ.setdefault("SCORING_FAKE_REDIS", "1")
-
 REPO_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_DIR / "api"))
-sys.path.insert(0, str(REPO_DIR))
+if str(REPO_DIR) not in sys.path:
+    sys.path.insert(0, str(REPO_DIR))
+if str(REPO_DIR / "scripts") not in sys.path:
+    sys.path.insert(0, str(REPO_DIR / "scripts"))
 
-from fastapi.testclient import TestClient  # noqa: E402
+from agent.config import (  # noqa: E402
+    COUNTRY_OVERRIDE_FILE,
+    DEFAULT_API_URL,
+    DEMO_ROOT,
+    ISLOCALIP_OVERRIDE_FILE,
+)
 
-# Igual que ensayo_demo_pep.py: app.scoring.main importa tensorflow de forma
-# indirecta y en Windows debe cargarse antes que pandas/numpy.
-from app.scoring.main import app  # noqa: E402
+import requests  # noqa: E402
 
-from agent import collectors as col  # noqa: E402
+import demo_narracion  # noqa: E402
 
-UID_BAJO_RIESGO = "usuario-normal-demo"
-HORA_SIMULADA_DEFAULT = 11  # misma hora que el guion de alto riesgo, para comparar en igualdad de condiciones
+UID_DEFAULT = "usuario-normal-demo"
+CARPETA_NORMAL = DEMO_ROOT / "normal"
+HORA_SIMULADA_DEFAULT = 11  # misma hora que demo_exfil.py, para comparar en igualdad de condiciones
 PAIS_DEFAULT = "AR"
+CICLOS_DEFAULT = 8
+PAUSA_DEFAULT_SEG = 2.0  # > DEFAULT_POLL_INTERVAL_SEC (1.0s) para que cada paso se capture por separado
+VIDA_PROCESO_EFIMERO_SEG = 2.5  # debe superar el --poll-interval del agente (mismo valor que demo_exfil.py)
+NIVEL_ORDEN = {"bajo": 0, "medio": 1, "alto": 2, "critico": 3}
 
-# Jornada tipica: login, un ratito de archivos/procesos normales espaciados,
-# sin rafagas de create/rename/delete ni procesos de exfiltracion.
-CICLO_NORMAL = (col.FILE_WRITTEN, col.PROCESS_STARTED, col.PROCESS_ENDED)
+
+def _api_key(admin: bool = False) -> str | None:
+    import os
+
+    if admin:
+        return os.getenv("SCORING_ADMIN_KEY")
+    return os.getenv("SCORING_API_KEY") or os.getenv("SCORING_ADMIN_KEY")
 
 
-def construir_guion(eventos: int) -> list[str]:
-    guion = [col.SESSION_STARTED]
-    while len(guion) - 1 < eventos:
-        guion.extend(CICLO_NORMAL)
-    return guion[: eventos + 1]
+def limpiar_overrides_vpn() -> None:
+    """Esta escena nunca simula VPN -- si algun override quedo colgado de otra
+    escena, se limpia antes de arrancar (autocontencion, punto 0bis)."""
+    for override_file in (COUNTRY_OVERRIDE_FILE, ISLOCALIP_OVERRIDE_FILE):
+        if override_file.exists():
+            print(f"  >> override colgado de otra corrida detectado: {override_file} -- limpiando", flush=True)
+            override_file.unlink()
+
+
+def resetear_uid(api_url: str, uid: str) -> None:
+    admin_key = _api_key(admin=True)
+    if not admin_key:
+        print("  (sin SCORING_ADMIN_KEY en el entorno: se omite el reset)", flush=True)
+        return
+    resp = requests.post(f"{api_url}/usuarios/{uid}/reset", headers={"X-API-Key": admin_key}, timeout=10)
+    resp.raise_for_status()
+    print(f"  uid={uid} reseteado (estado limpio en Redis).", flush=True)
+
+
+def consultar_score(api_url: str, uid: str) -> dict | None:
+    resp = requests.get(f"{api_url}/usuarios/{uid}/score", headers={"X-API-Key": _api_key()}, timeout=10)
+    if resp.status_code == 404:
+        return None
+    resp.raise_for_status()
+    return resp.json()
+
+
+def _lanzar_proceso_efimero() -> None:
+    """Proceso real de corta vida (arranca y termina solo): aporta un par
+    app_enabled/app_disabled via ProcessCollector, sin dejar nada corriendo."""
+    subprocess.run([sys.executable, "-c", f"import time; time.sleep({VIDA_PROCESO_EFIMERO_SEG})"],
+                   check=False)
+
+
+def _vigilar_score(api_url: str, uid: str, niveles_vistos: set[str], detenido: threading.Event) -> None:
+    """Sondeo de solo lectura (no interviene en la actividad) que va
+    registrando cada nivel observado durante la corrida."""
+    ultimo = None
+    while not detenido.is_set():
+        try:
+            score = consultar_score(api_url, uid)
+            if score:
+                nivel = score.get("nivel_sugerido")
+                if nivel:
+                    niveles_vistos.add(nivel)
+                if nivel != ultimo:
+                    print(f"  [monitor] nivel={nivel} score={score.get('risk_score_hibrido')} "
+                          f"accion={score.get('accion_id')}", flush=True)
+                    ultimo = nivel
+        except requests.RequestException:
+            pass
+        detenido.wait(1.5)
+
+
+def ciclo_actividad_normal(carpeta: Path, indice: int, pausa: float) -> None:
+    """Un ciclo de jornada tipica: crear un archivo normal, alternar con un
+    proceso efimero, modificar el archivo -- sin rafaga create/rename/delete."""
+    archivo = carpeta / f"nota_{indice:02d}.txt"
+
+    print(f"  [{indice:02d}] escribiendo nota de trabajo...", flush=True)
+    archivo.write_text("apuntes de la jornada\n", encoding="utf-8")
+    time.sleep(pausa)
+
+    print(f"  [{indice:02d}] abriendo/cerrando una aplicacion...", flush=True)
+    _lanzar_proceso_efimero()
+    time.sleep(pausa)
+
+    print(f"  [{indice:02d}] agregando una linea a la nota...", flush=True)
+    with archivo.open("a", encoding="utf-8") as fh:
+        fh.write(f"linea adicional {indice}\n")
+    time.sleep(pausa)
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Caso bueno de la demo: usuario normal, bajo riesgo (contraparte de demo_exfil.py)."
+        description="Caso bueno de la demo: usuario normal, bajo riesgo, agente real (contraparte de demo_exfil.py)."
     )
+    p.add_argument("--uid", default=UID_DEFAULT, help="uid de la escena (default: %(default)s)")
+    p.add_argument("--carpeta", type=Path, default=CARPETA_NORMAL,
+                   help="carpeta de actividad normal, se crea sola si no existe (default: %(default)s)")
     p.add_argument("--hora-simulada", type=int, default=HORA_SIMULADA_DEFAULT,
-                   help="hora local argentina con la que se sellan los eventos (default: 11, igual "
-                        "que el guion de alto riesgo, para comparar en igualdad de condiciones)")
-    p.add_argument("--eventos", type=int, default=25,
-                   help="cantidad de eventos de actividad normal a simular (default: 25)")
-    p.add_argument("--pais", default=PAIS_DEFAULT)
+                   help="hora local argentina sugerida para el agente (default: %(default)s, "
+                        "misma que demo_exfil.py para comparar en igualdad de condiciones)")
+    p.add_argument("--pais", default=PAIS_DEFAULT, help="pais sugerido para --country del agente (default: %(default)s)")
+    p.add_argument("--ciclos", type=int, default=CICLOS_DEFAULT, help="ciclos de actividad normal (default: %(default)s)")
+    p.add_argument("--pausa", type=float, default=PAUSA_DEFAULT_SEG,
+                   help="segundos entre operaciones, debe superar el --poll-interval del agente (default: %(default)s)")
+    p.add_argument("--api-url", default=DEFAULT_API_URL, help="default: %(default)s")
+    p.add_argument("--reset", dest="reset", action="store_true", default=True)
+    p.add_argument("--no-reset", dest="reset", action="store_false", help="no resetear el uid antes de arrancar")
+    demo_narracion.agregar_flags_navegador(p)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.ciclos < 1:
+        parser.error(f"--ciclos debe ser >= 1 (recibido: {args.ciclos})")
+    if args.pausa < 0:
+        parser.error(f"--pausa no puede ser negativa (recibido: {args.pausa})")
 
-    reloj_real = datetime.now(timezone.utc)
-    base = col.base_simulada(args.hora_simulada, reloj_real)
-    guion = construir_guion(args.eventos)
+    demo_narracion.banner_escena(1, 1, f"preflight - jornada normal (bajo riesgo) - uid={args.uid}")
+    demo_narracion.abrir_dashboard(f"{args.dashboard_url}/usuarios/{args.uid}",
+                                    no_abrir=not args.abrir_navegador)
 
-    with TestClient(app) as client:
-        admin_key = os.getenv("SCORING_ADMIN_KEY")
-        if admin_key:
-            client.headers["X-API-Key"] = admin_key
-        client.post(f"/usuarios/{UID_BAJO_RIESGO}/reset")
-
-        print(f"Eventos sellados a las {(base.hour - 3) % 24:02d}:00 ART ({base.hour:02d}:00 UTC)")
-        print(f"{'#':>3}  {'tipo':<17} {'score':>7}  {'nivel':<8} accion_id")
-        print("-" * 60)
-
-        niveles_vistos: set[str] = set()
-        for n, tipo in enumerate(guion, start=1):
-            evento = {
-                "id": 800_000 + n,
-                "time": (base + timedelta(minutes=3 * n)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "uid": UID_BAJO_RIESGO, "uidType": "name", "type": tipo, "params": {},
-                "location": {"countryCode": args.pais}, "role": None, "isLocalIP": True,
-            }
-            resp = client.post("/eventos", json=evento)
-            resp.raise_for_status()
-            veredicto = resp.json()
-            nivel = veredicto["nivel_sugerido"]
-            if nivel:
-                niveles_vistos.add(nivel)
-            print(f"{n:>3}  {tipo:<17} {veredicto['risk_score_hibrido']:>7.2f}  "
-                  f"{nivel!s:<8} {veredicto.get('accion_id') or '-'}")
-
-        final = client.get(f"/usuarios/{UID_BAJO_RIESGO}/score").json()
+    args.carpeta.mkdir(parents=True, exist_ok=True)
+    limpiar_overrides_vpn()
+    if args.reset:
+        resetear_uid(args.api_url, args.uid)
 
     print()
+    print("  Arrancar ahora el agente real en otra terminal, por ejemplo:")
+    print(
+        f"    python -m agent.main --uid {args.uid} --watch-dir {args.carpeta} "
+        f"--country {args.pais} --hora-simulada {args.hora_simulada} --dry-run-enforcement"
+    )
+    print("  (--dry-run-enforcement por default: esta escena no deberia disparar")
+    print("   enforcement, pero se corre igual en ensayo)")
+    input("  Presionar Enter cuando el agente ya este corriendo y sondeando...")
+
+    demo_narracion.banner_escena(1, 2, f"generando {args.ciclos} ciclos de actividad cotidiana")
+    niveles_vistos: set[str] = set()
+    detenido = threading.Event()
+    hilo_monitor = threading.Thread(
+        target=_vigilar_score, args=(args.api_url, args.uid, niveles_vistos, detenido), daemon=True
+    )
+    hilo_monitor.start()
+
+    try:
+        for indice in range(1, args.ciclos + 1):
+            ciclo_actividad_normal(args.carpeta, indice, args.pausa)
+    finally:
+        detenido.set()
+        hilo_monitor.join(timeout=5)
+
+    demo_narracion.banner_escena(1, 3, "resultado final de la jornada")
+    final = consultar_score(args.api_url, args.uid)
     print(f"  niveles alcanzados durante la jornada: {sorted(niveles_vistos) or ['(sin score aun)']}")
-    print(f"  eventos totales: {len(guion)} (cobertura '{final['cobertura']}')")
+    if final:
+        print(f"  score final: {final['risk_score_hibrido']}  nivel: {final['nivel_sugerido']}  "
+              f"cobertura: {final['cobertura']}")
 
     if niveles_vistos & {"alto", "critico"}:
         print("  AVISO: la jornada normal alcanzo 'alto'/'critico' -- no sirve como contraste "
-              "del caso bueno. Revisar --hora-simulada o el ciclo de eventos.")
+              "del caso bueno. Revisar --hora-simulada, --pausa o el ciclo de actividad.")
         return 1
     print("  Caso bueno confirmado: la jornada normal se mantiene en 'bajo'/'medio', "
-          "nunca dispara enforcement. Correr junto a ensayo_demo_pep.py para el contraste.")
+          "nunca dispara enforcement. Correr junto a demo_exfil.py para el contraste.")
     return 0
 
 
