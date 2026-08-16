@@ -29,17 +29,60 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
+if str(REPO_DIR / "scripts") not in sys.path:
+    sys.path.insert(0, str(REPO_DIR / "scripts"))
 
-from agent.config import COUNTRY_OVERRIDE_FILE, DEFAULT_WATCH_DIR, ISLOCALIP_OVERRIDE_FILE  # noqa: E402
+from agent.config import (  # noqa: E402
+    COUNTRY_OVERRIDE_FILE,
+    DEFAULT_API_URL,
+    DEFAULT_WATCH_DIR,
+    ISLOCALIP_OVERRIDE_FILE,
+)
+
+import requests  # noqa: E402
+
+import demo_narracion  # noqa: E402
 
 CONTENIDO = "registro confidencial de la organizacion\n" * 50
 VIDA_AUXILIAR_SEG = 2.5  # debe superar el --poll-interval del agente
+UID_DEFAULT = "demo-pfi"  # mismo default que usa la hoja de comandos para el agente
+
+
+def _api_key() -> str | None:
+    import os
+
+    return os.getenv("SCORING_API_KEY") or os.getenv("SCORING_ADMIN_KEY")
+
+
+def _vigilar_nivel_alto(api_url: str, uid: str, detenido: threading.Event) -> None:
+    """Sondea el score en vivo (solo lectura) y avisa una vez, apenas el nivel
+    cruza a 'alto', sin frenar ni intervenir en los ciclos de exfiltracion.
+    Se sabe que sigue escalando a 'critico' si no se corta la grabacion aca."""
+    avisado = False
+    while not detenido.is_set():
+        try:
+            resp = requests.get(f"{api_url}/usuarios/{uid}/score",
+                                 headers={"X-API-Key": _api_key()}, timeout=5)
+            if resp.status_code == 200:
+                nivel = resp.json().get("nivel_sugerido")
+                if not avisado and nivel in ("alto", "critico"):
+                    avisado = True
+                    print()
+                    print("*" * 66)
+                    print("  *** NIVEL ALTO ALCANZADO -- cortar grabacion aca si el objetivo")
+                    print("  *** es mostrar terminar_procesos. Sigue subiendo a critico si no")
+                    print("  *** se corta la grabacion. ***")
+                    print("*" * 66, flush=True)
+        except requests.RequestException:
+            pass
+        detenido.wait(1.5)
 
 
 def _lanzar_auxiliar() -> None:
@@ -88,6 +131,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--vpn-desde-ciclo", type=int, default=1,
                    help="ciclo en el que se activa el pais simulado "
                         "(match exacto; una vez activado permanece asi)")
+    p.add_argument("--uid", default=UID_DEFAULT,
+                   help="uid con el que corre el agente real en Terminal 1, solo para el banner "
+                        "de nivel alto y el deep-link al dashboard (default: %(default)s)")
+    p.add_argument("--api-url", default=DEFAULT_API_URL,
+                   help="base URL de la API real, solo para el sondeo de nivel alto (default: %(default)s)")
+    p.add_argument("--no-notify", action="store_true",
+                   help="modo de ensayo adicional: desactiva los 4 niveles de notif_niveles durante "
+                        "esta corrida (PUT /config/notificaciones) para no mandar emails reales al "
+                        "escalar a 'alto', y los restaura al terminar. Requiere SCORING_ADMIN_KEY. "
+                        "Sin esta flag el comportamiento no cambia.")
+    demo_narracion.agregar_flags_navegador(p)
     return p
 
 
@@ -102,22 +156,78 @@ def main(argv: list[str] | None = None) -> int:
     if args.pausa < 0:
         parser.error(f"--pausa no puede ser negativa (recibido: {args.pausa})")
 
+    demo_narracion.banner_escena(2, 1, f"exfiltracion de datos en curso - uid={args.uid}")
+    demo_narracion.abrir_dashboard(f"{args.dashboard_url}/usuarios/{args.uid}",
+                                    no_abrir=not args.abrir_navegador)
     print("=" * 52)
     print("  EXFILTRACION DE DATOS EN CURSO")
     print(f"  origen: {args.carpeta}")
     print("=" * 52, flush=True)
 
-    for indice in range(1, args.ciclos + 1):
-        if args.vpn and indice == args.vpn_desde_ciclo:
-            COUNTRY_OVERRIDE_FILE.write_text(args.vpn, encoding="utf-8")
-            ISLOCALIP_OVERRIDE_FILE.write_text("false", encoding="utf-8")
-            print(f"  >> saliendo por VPN ({args.vpn}), fuera de la red corporativa", flush=True)
-        try:
-            ciclo_exfiltracion(args.carpeta, indice, args.pausa)
-        except PermissionError:
-            print("  >> ACCESO DENEGADO: el agente restringio la carpeta", flush=True)
-            return 2
+    import os
 
+    admin_key = os.getenv("SCORING_ADMIN_KEY")
+    notif_original = None
+    try:
+        resp = requests.get(f"{args.api_url}/config/notificaciones",
+                             headers={"X-API-Key": _api_key()}, timeout=10)
+        resp.raise_for_status()
+        notif_original = resp.json()
+    except requests.RequestException as exc:
+        print(f"  (no se pudo leer /config/notificaciones: {exc} -- se omite el chequeo)", flush=True)
+
+    if notif_original is not None:
+        niveles_que_notifican = [n for n, on in notif_original.get("notif_niveles", {}).items() if on]
+        if args.no_notify:
+            if not admin_key:
+                print("  ADVERTENCIA: --no-notify pedido pero SCORING_ADMIN_KEY no esta en el "
+                      "entorno -- no se puede aplicar (PUT /config/notificaciones es admin-gated).",
+                      flush=True)
+            else:
+                notif_ensayo = {
+                    "emails_admin": notif_original["emails_admin"],
+                    "notif_niveles": {n: False for n in notif_original["notif_niveles"]},
+                }
+                requests.put(f"{args.api_url}/config/notificaciones", json=notif_ensayo,
+                             headers={"X-API-Key": admin_key}, timeout=10).raise_for_status()
+                print("  MODO ENSAYO (--no-notify): notif_niveles desactivado en los 4 niveles para "
+                      "esta corrida -- no se va a mandar ningun email real.", flush=True)
+        elif niveles_que_notifican:
+            print(f"  ATENCION: esta corrida SI puede disparar un email real a "
+                  f"{notif_original.get('emails_admin') or '(sin emails_admin configurados)'} "
+                  f"al escalar a nivel {niveles_que_notifican} (notif_niveles=True en esos niveles, "
+                  "y esta escena escala a proposito hasta 'alto'). Usa --no-notify para ensayar "
+                  "sin mandar emails reales.", flush=True)
+        else:
+            print("  notif_niveles: ningun nivel en True. Esta corrida no deberia disparar "
+                  "ningun email real.", flush=True)
+
+    detenido = threading.Event()
+    hilo_vigia = threading.Thread(
+        target=_vigilar_nivel_alto, args=(args.api_url, args.uid, detenido), daemon=True
+    )
+    hilo_vigia.start()
+
+    try:
+        for indice in range(1, args.ciclos + 1):
+            if args.vpn and indice == args.vpn_desde_ciclo:
+                demo_narracion.banner_escena(2, 2, f"activando pais simulado (VPN {args.vpn})")
+                COUNTRY_OVERRIDE_FILE.write_text(args.vpn, encoding="utf-8")
+                ISLOCALIP_OVERRIDE_FILE.write_text("false", encoding="utf-8")
+                print(f"  >> saliendo por VPN ({args.vpn}), fuera de la red corporativa", flush=True)
+            try:
+                ciclo_exfiltracion(args.carpeta, indice, args.pausa)
+            except PermissionError:
+                print("  >> ACCESO DENEGADO: el agente restringio la carpeta", flush=True)
+                return 2
+    finally:
+        detenido.set()
+        if args.no_notify and admin_key and notif_original is not None:
+            requests.put(f"{args.api_url}/config/notificaciones", json=notif_original,
+                         headers={"X-API-Key": admin_key}, timeout=10)
+            print("  notif_niveles restaurado al original.", flush=True)
+
+    demo_narracion.banner_escena(2, 3, "resultado final")
     print("  exfiltracion completada (el agente no intervino)", flush=True)
     return 0
 
