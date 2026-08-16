@@ -49,6 +49,18 @@ Módulo 2 · Cálculo de score dinámico y decisión de riesgo (API / PDP) — s
 | RF-08  | La API debe responder al agente con una acción concreta de mitigación (catálogo implementado: alertar, notificar_admin, terminar_procesos, denegar_carpeta, terminar_y_denegar, suspender_proceso), mapeada por nivel de riesgo (bajo/medio/alto/critico) mediante una política configurable, en lugar de un único umbral binario de "alto riesgo". |
 | RF-09  | La API debe registrar cada evento evaluado junto con su score y la acción decidida, para su posterior visualización en el dashboard.                                                                                                                                                                                                                |
 
+> **Nota sobre RF-08 (agregada 2026-08-13, auditoría pre-50%).** Desde el commit `f2abe5a`
+> (`api/app/scoring/hybrid_service.py`), para un `uid` con `state.total_events < 20` y un evento
+> fuera de `EVENTOS_RECURSO_SENSIBLE` (`file_created`/`file_written`/`file_renamed`/`file_deleted`),
+> `accion_id` se fuerza a `"alertar"` en lugar del mapeo configurable de `PUT /config/acciones`
+> descrito arriba. Es una mitigación operativa de cold-start dentro de CU-01 (evitar
+> `terminar_procesos`/`terminar_y_denegar` sobre un uid sin baseline propio) — **no** es una
+> implementación de CU-04 (que requeriría una línea base personal real, ver RF-23/RF-25). Validado
+> con `run_regression_test.py` sin nuevos MISMATCH; documentado en
+> `docs/general/accion1_modo_usuario_nuevo.md` y `accion1_excepcion_recurso_y_ruido_fondo.md`. El
+> texto de RF-08 arriba no refleja esta excepción — queda agregada acá para trazabilidad, pendiente
+> de que el autor confirme el encuadre.
+
 Módulo 3 · Ejecución de la mitigación en el endpoint (Agente) — soporta CU-01
 
 | **ID** | **Requerimiento**                                                                                                                                                       |
