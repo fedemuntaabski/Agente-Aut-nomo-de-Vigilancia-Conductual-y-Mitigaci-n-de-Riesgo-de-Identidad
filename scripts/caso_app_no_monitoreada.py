@@ -18,6 +18,11 @@ paso 3- y nunca habla con Redis/Postgres directo: agrega, respecto de
 la API (`GET /usuarios/{uid}/score`, `GET /usuarios/{uid}/eventos-recientes`)
 para poder imprimir en vivo el nivel/score/accion y el reporte final.
 
+Este script SI orquesta el marcador liviano (Notepad por default): abre y
+cierra la ventana real en primer plano en un hilo aparte, en paralelo al
+monitoreo, para que la camara vea el efecto sin depender de que el operador lo
+haga a mano (ver `ciclo_app_no_monitoreada`/`sesiones_31.md`).
+
 Importante para el guion de grabacion: el enforcement de `terminar_procesos`
 solo mata procesos que matchean `process_markers` (default `demo_exfil`,
 `agent/config.py`), nunca los de `app_markers` (`agent/enforcement.py`). Esta
@@ -32,12 +37,9 @@ Uso tipico (dos terminales, ademas de esta):
     # de esta escena (notepad.exe) no esta en DEFAULT_APP_MARKERS del agente.
     python -m agent.main --uid demo-canal-no-monitoreado --app-marker notepad.exe --dry-run-enforcement
 
-    # Terminal 2: este script (chequea preflight, resetea el uid, monitorea)
+    # Terminal 2: este script (chequea preflight, resetea el uid, abre/cierra
+    # el marcador liviano solo, y monitorea en paralelo)
     python scripts/caso_app_no_monitoreada.py
-
-    # Camara: abrir y despues cerrar el marcador liviano (notepad.exe por
-    # default, o el --app-marker que corresponda) a mano, mientras el script
-    # de arriba imprime nivel/score en vivo.
 
 `--app-marker` acepta cualquier ejecutable ya validado como estable para un
 guion reproducible: sin comportamiento de multi-proceso ni relanzamiento
@@ -63,7 +65,9 @@ apertura y cierre.
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -83,6 +87,11 @@ import demo_narracion  # noqa: E402
 UID_DEFAULT = "demo-canal-no-monitoreado"
 APP_MARKER_DEFAULT = "notepad.exe"
 NIVEL_ORDEN = {"bajo": 0, "medio": 1, "alto": 2, "critico": 3}
+CICLOS_APP_DEFAULT = 8
+# Ritmo pensado para camara (abrir visible + cerrado = ~8s/ciclo), distinto del
+# cadence rapido de sesiones_23.md paragraph 4 (~55 ciclos, tuneado para velocidad
+# de score, no para narracion en video).
+PAUSA_APP_SEG = 4.0
 
 
 def _api_key(admin: bool = False) -> str | None:
@@ -119,6 +128,84 @@ def preflight(marker: str) -> bool:
         return False
     print(f"  {marker} no esta corriendo. Libre para arrancar el agente.")
     return True
+
+
+def _abrir_notepad_foreground() -> subprocess.Popen:
+    """Lanza Notepad visible en primer plano.
+
+    El PID de este Popen es el del stub de la app empaquetada de Windows 11:
+    se relanza a si misma y termina casi de inmediato, mientras el proceso real
+    vive bajo otro PID (confirmado en docs/general/sesiones_20.md, parrafo
+    'irrelevante para el script final...'). No usar este handle para cerrar.
+    """
+    return subprocess.Popen(["notepad.exe"])
+
+
+def _pids_con_ventana_visible() -> set[int]:
+    """PIDs duenios de al menos una ventana top-level visible y con titulo,
+    via WinAPI EnumWindows. Distingue el proceso real de notepad.exe del
+    stub de la app empaquetada de Windows 11, que no tiene ventana propia
+    (confirmado en verificacion real, sesiones_31.md: process_iter() por
+    nombre solo devolvia indistintamente cualquiera de los dos PIDs y a
+    veces cerraba el stub dejando la ventana visible abierta)."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    pids: set[int] = set()
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def _callback(hwnd: int, _lparam: int) -> bool:
+        if user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+            pid = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            pids.add(pid.value)
+        return True
+
+    user32.EnumWindows(_callback, 0)
+    return pids
+
+
+def _resolver_pid_real_notepad(*, intentos: int = 10, espera: float = 0.3) -> int | None:
+    """Busca el PID real de notepad.exe -con ventana visible propia, no el
+    stub empaquetado- por polling de psutil + WinAPI."""
+    for _ in range(intentos):
+        pids_visibles = _pids_con_ventana_visible()
+        for proc in psutil.process_iter(["pid", "name"]):
+            try:
+                if (proc.info["name"] or "").lower() == "notepad.exe" and proc.info["pid"] in pids_visibles:
+                    return proc.info["pid"]
+            except (psutil.Error, OSError):
+                continue
+        time.sleep(espera)
+    return None
+
+
+def _cerrar_notepad(pid_real: int | None) -> None:
+    """Cierra el Notepad real por PID. Nunca usa taskkill /IM: eso mataria
+    cualquier Notepad del operador, no solo el de la demo."""
+    if pid_real is None:
+        print("  (no se pudo resolver el PID real de notepad.exe; no se cierra nada)", flush=True)
+        return
+    try:
+        psutil.Process(pid_real).terminate()
+    except psutil.NoSuchProcess:
+        pass
+
+
+def ciclo_app_no_monitoreada(indice: int, pausa: float) -> None:
+    demo_narracion.banner_escena(3, 2, f"[{indice:02d}] abriendo {APP_MARKER_DEFAULT} (app no vigilada)")
+    _abrir_notepad_foreground()
+    pid_real = _resolver_pid_real_notepad()
+    time.sleep(pausa)
+    demo_narracion.banner_escena(3, 2, f"[{indice:02d}] cerrando {APP_MARKER_DEFAULT}")
+    _cerrar_notepad(pid_real)
+    time.sleep(pausa)
+
+
+def _ciclo_app_loop(ciclos: int, pausa: float) -> None:
+    for indice in range(1, ciclos + 1):
+        ciclo_app_no_monitoreada(indice, pausa)
 
 
 def resetear_uid(api_url: str, uid: str) -> None:
@@ -268,6 +355,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--poll-interval", type=float, default=2.0, help="segundos entre lecturas a la API")
     p.add_argument("--reset", dest="reset", action="store_true", default=True)
     p.add_argument("--no-reset", dest="reset", action="store_false", help="no resetear el uid antes de arrancar")
+    p.add_argument("--ciclos-app", type=int, default=CICLOS_APP_DEFAULT,
+                   help="ciclos de apertura/cierre automatico del marcador (default: %(default)s)")
+    p.add_argument("--pausa-app", type=float, default=PAUSA_APP_SEG,
+                   help="segundos que la ventana queda visible/cerrada por ciclo (default: %(default)s)")
     demo_narracion.agregar_flags_navegador(p)
     return p
 
@@ -300,8 +391,31 @@ def main(argv: list[str] | None = None) -> int:
     print("   explicita para ejercitar efectos reales de enforcement)")
     input("  Presionar Enter cuando el agente ya este corriendo y sondeando...")
 
+    hilo_app: threading.Thread | None = None
+    if args.app_marker.lower() == "notepad.exe":
+        hilo_app = threading.Thread(
+            target=_ciclo_app_loop, args=(args.ciclos_app, args.pausa_app), daemon=True
+        )
+        hilo_app.start()
+    else:
+        print(
+            f"  (apertura/cierre automatico solo soportado para notepad.exe; "
+            f"--app-marker={args.app_marker} -> abrir/cerrar a mano mientras se monitorea)",
+            flush=True,
+        )
+
     demo_narracion.banner_escena(3, 3, "monitoreo en vivo")
-    return monitorear(args.api_url, args.uid, args.objetivo_nivel, args.timeout, args.poll_interval)
+    try:
+        return monitorear(args.api_url, args.uid, args.objetivo_nivel, args.timeout, args.poll_interval)
+    finally:
+        if hilo_app is not None:
+            # monitorear() puede cortar mucho antes de que termine la
+            # automatizacion (validado en sesiones_31.md: 2.4s vs. ciclos
+            # de varios segundos) -- esperar el tiempo total que puede
+            # necesitar el hilo, no un timeout fijo corto, para no dejar
+            # a Notepad abierto a mitad de un ciclo cuando el proceso sale.
+            timeout_join = args.ciclos_app * 2 * args.pausa_app + 5
+            hilo_app.join(timeout=timeout_join)
 
 
 if __name__ == "__main__":
