@@ -63,6 +63,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--api-key", default=None,
                    help="key admin para X-API-Key (default: env SCORING_ADMIN_KEY)")
     demo_narracion.agregar_flags_navegador(p)
+    demo_narracion.agregar_flag_reporte(p)
     return p
 
 
@@ -110,6 +111,7 @@ def main(argv: list[str] | None = None) -> int:
         session.headers["X-API-Key"] = api_key
 
     ok = True
+    run = demo_narracion.iniciar_auditoria(6, "umbrales configurables", uid=None, api_url=args.api_url)
 
     demo_narracion.banner_escena(6, 1, "umbrales configurables - preparando corrida")
     demo_narracion.abrir_dashboard(f"{args.dashboard_url}/umbrales", no_abrir=not args.abrir_navegador)
@@ -200,6 +202,10 @@ def main(argv: list[str] | None = None) -> int:
         print("  AVISO: /config/acciones cambio durante la corrida (namespaces NO estarian aislados).")
 
     print()
+    if not ok:
+        run.anomalias.append("al menos un AVISO durante la corrida (ver stdout arriba)")
+    demo_narracion.reporte_auditoria(run, api_key=api_key, guardar=args.guardar_reporte)
+
     if ok:
         print("Resultado: RF-13/15/16 demostrados, umbrales restaurados, namespaces confirmados separados.")
         return 0

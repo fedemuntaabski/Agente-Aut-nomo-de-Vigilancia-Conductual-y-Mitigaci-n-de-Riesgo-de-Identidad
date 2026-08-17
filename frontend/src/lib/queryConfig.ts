@@ -1,1 +1,1 @@
-export const POLL_INTERVAL_MS = 7000
+export const POLL_INTERVAL_MS = 2000

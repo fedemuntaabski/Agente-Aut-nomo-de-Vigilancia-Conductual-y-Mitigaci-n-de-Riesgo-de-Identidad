@@ -80,7 +80,11 @@ if str(REPO_DIR) not in sys.path:
 if str(REPO_DIR / "scripts") not in sys.path:
     sys.path.insert(0, str(REPO_DIR / "scripts"))
 
-from agent.config import DEFAULT_API_URL  # noqa: E402
+from agent.config import (  # noqa: E402
+    COUNTRY_OVERRIDE_FILE,
+    DEFAULT_API_URL,
+    ISLOCALIP_OVERRIDE_FILE,
+)
 
 import demo_narracion  # noqa: E402
 
@@ -236,7 +240,10 @@ def consultar_eventos_recientes(api_url: str, uid: str) -> list[dict]:
     return resp.json()["items"]
 
 
-def monitorear(api_url: str, uid: str, objetivo_nivel: str, timeout: float, poll_interval: float) -> int:
+def monitorear(
+    api_url: str, uid: str, objetivo_nivel: str, timeout: float, poll_interval: float,
+    *, run: "demo_narracion.AuditoriaEscena",
+) -> int:
     print("=" * 60)
     print("  ACCESO A APLICACION FUERA DEL INVENTARIO VIGILADO")
     print(f"  uid: {uid}  objetivo: nivel >= {objetivo_nivel}")
@@ -251,6 +258,7 @@ def monitorear(api_url: str, uid: str, objetivo_nivel: str, timeout: float, poll
     # por la ultima, para no perderse la ventana.
     max_nivel_orden = -1
     max_nivel_nombre: str | None = None
+    nivel_registrado: str | None = None
 
     try:
         while True:
@@ -285,6 +293,11 @@ def monitorear(api_url: str, uid: str, objetivo_nivel: str, timeout: float, poll
                         f"accion={score['accion_id']}",
                         flush=True,
                     )
+                    if score["nivel_sugerido"] != nivel_registrado:
+                        demo_narracion.registrar_transicion(
+                            run, score["nivel_sugerido"], score["risk_score_hibrido"], score["accion_id"]
+                        )
+                        nivel_registrado = score["nivel_sugerido"]
 
             if score and score["nivel_sugerido"] in NIVEL_ORDEN:
                 nivel_orden_actual = NIVEL_ORDEN[score["nivel_sugerido"]]
@@ -311,6 +324,7 @@ def monitorear(api_url: str, uid: str, objetivo_nivel: str, timeout: float, poll
     score_final = consultar_score(api_url, uid)
     eventos_final = consultar_eventos_recientes(api_url, uid)
     transcurrido = time.monotonic() - inicio
+    run.eventos_despues = len(eventos_final)
 
     print("=" * 60)
     print("  REPORTE FINAL")
@@ -360,6 +374,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--pausa-app", type=float, default=PAUSA_APP_SEG,
                    help="segundos que la ventana queda visible/cerrada por ciclo (default: %(default)s)")
     demo_narracion.agregar_flags_navegador(p)
+    demo_narracion.agregar_flag_reporte(p)
     return p
 
 
@@ -377,18 +392,29 @@ def main(argv: list[str] | None = None) -> int:
     if args.reset:
         resetear_uid(args.api_url, args.uid)
 
-    demo_narracion.banner_escena(3, 2, "arrancar agente real y abrir/cerrar la app vigilada")
-    print()
-    print("  Arrancar ahora el agente real en otra terminal, por ejemplo:")
     # --app-marker siempre explicito: DEFAULT_APP_MARKERS (agent/config.py) es una
     # allowlist de apps de exfiltracion y no incluye el marcador liviano de esta
     # escena, asi que omitirlo deja al agente sin generar app_enabled/app_disabled.
-    print(
-        f"    python -m agent.main --uid {args.uid} "
+    comando_agente = (
+        f"python -m agent.main --uid {args.uid} "
         f"--app-marker {args.app_marker} --dry-run-enforcement"
     )
+    run = demo_narracion.iniciar_auditoria(
+        3, "acceso a app fuera del inventario vigilado", uid=args.uid, api_url=args.api_url,
+        comando_agente=comando_agente,
+    )
+    demo_narracion.verificar_reset_uid(run, args.api_url, args.uid, _api_key(admin=True), hecho=args.reset)
+
+    demo_narracion.banner_escena(3, 2, "arrancar agente real y abrir/cerrar la app vigilada")
+    print()
+    print("  Arrancar ahora el agente real en otra terminal, por ejemplo:")
+    print(f"    {comando_agente}")
     print("  (--dry-run-enforcement por default: solo sacarlo con autorizacion")
     print("   explicita para ejercitar efectos reales de enforcement)")
+    try:
+        run.eventos_antes = len(consultar_eventos_recientes(args.api_url, args.uid))
+    except requests.RequestException:
+        run.eventos_antes = None
     input("  Presionar Enter cuando el agente ya este corriendo y sondeando...")
 
     hilo_app: threading.Thread | None = None
@@ -406,7 +432,9 @@ def main(argv: list[str] | None = None) -> int:
 
     demo_narracion.banner_escena(3, 3, "monitoreo en vivo")
     try:
-        return monitorear(args.api_url, args.uid, args.objetivo_nivel, args.timeout, args.poll_interval)
+        codigo = monitorear(
+            args.api_url, args.uid, args.objetivo_nivel, args.timeout, args.poll_interval, run=run
+        )
     finally:
         if hilo_app is not None:
             # monitorear() puede cortar mucho antes de que termine la
@@ -416,6 +444,12 @@ def main(argv: list[str] | None = None) -> int:
             # a Notepad abierto a mitad de un ciclo cuando el proceso sale.
             timeout_join = args.ciclos_app * 2 * args.pausa_app + 5
             hilo_app.join(timeout=timeout_join)
+        demo_narracion.verificar_overrides_vpn(
+            run, COUNTRY_OVERRIDE_FILE, ISLOCALIP_OVERRIDE_FILE, vpn_usado=False, revertir_por_diseno=False
+        )
+        demo_narracion.verificar_acl_carpeta(run, None)
+        demo_narracion.reporte_auditoria(run, api_key=_api_key(), guardar=args.guardar_reporte)
+    return codigo
 
 
 if __name__ == "__main__":

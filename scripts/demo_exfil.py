@@ -61,17 +61,27 @@ def _api_key() -> str | None:
     return os.getenv("SCORING_API_KEY") or os.getenv("SCORING_ADMIN_KEY")
 
 
-def _vigilar_nivel_alto(api_url: str, uid: str, detenido: threading.Event) -> None:
-    """Sondea el score en vivo (solo lectura) y avisa una vez, apenas el nivel
-    cruza a 'alto', sin frenar ni intervenir en los ciclos de exfiltracion.
-    Se sabe que sigue escalando a 'critico' si no se corta la grabacion aca."""
+def _vigilar_nivel_alto(
+    api_url: str, uid: str, detenido: threading.Event, run: "demo_narracion.AuditoriaEscena"
+) -> None:
+    """Sondea el score en vivo (solo lectura), registra cada cambio de nivel,
+    y avisa una vez, apenas el nivel cruza a 'alto', sin frenar ni intervenir
+    en los ciclos de exfiltracion. Se sabe que sigue escalando a 'critico' si
+    no se corta la grabacion aca."""
     avisado = False
+    ultimo = None
     while not detenido.is_set():
         try:
             resp = requests.get(f"{api_url}/usuarios/{uid}/score",
                                  headers={"X-API-Key": _api_key()}, timeout=5)
             if resp.status_code == 200:
-                nivel = resp.json().get("nivel_sugerido")
+                score = resp.json()
+                nivel = score.get("nivel_sugerido")
+                if nivel != ultimo:
+                    demo_narracion.registrar_transicion(
+                        run, nivel, score.get("risk_score_hibrido"), score.get("accion_id")
+                    )
+                    ultimo = nivel
                 if not avisado and nivel in ("alto", "critico"):
                     avisado = True
                     print()
@@ -93,6 +103,23 @@ def _lanzar_auxiliar() -> None:
     """
     subprocess.run([sys.executable, "-c", f"import time; time.sleep({VIDA_AUXILIAR_SEG})"],
                    check=False)
+
+
+def resetear_uid(api_url: str, uid: str) -> None:
+    """Sin esto, `uid` arrastra el estado (incl. `n_distinct_countries`) de
+    cualquier corrida anterior que haya usado el mismo uid -- confirmado en
+    vivo: una corrida con el comando ya validado (sostiene 'alto' sin
+    'critico' desde estado limpio) arranco directo en 'critico' porque el uid
+    no se habia reseteado desde una corrida anterior en el mismo dia."""
+    import os
+
+    admin_key = os.getenv("SCORING_ADMIN_KEY")
+    if not admin_key:
+        print("  (sin SCORING_ADMIN_KEY en el entorno: se omite el reset)", flush=True)
+        return
+    resp = requests.post(f"{api_url}/usuarios/{uid}/reset", headers={"X-API-Key": admin_key}, timeout=10)
+    resp.raise_for_status()
+    print(f"  uid={uid} reseteado (estado limpio en Redis).", flush=True)
 
 
 def ciclo_exfiltracion(carpeta: Path, indice: int, pausa: float) -> None:
@@ -141,8 +168,14 @@ def build_parser() -> argparse.ArgumentParser:
                         "esta corrida (PUT /config/notificaciones) para no mandar emails reales al "
                         "escalar a 'alto', y los restaura al terminar. Requiere SCORING_ADMIN_KEY. "
                         "Sin esta flag el comportamiento no cambia.")
+    p.add_argument("--reset", dest="reset", action="store_true", default=True)
+    p.add_argument("--no-reset", dest="reset", action="store_false",
+                   help="no resetear el uid antes de arrancar (default: si resetea -- sin esto, "
+                        "el uid hereda estado de corridas anteriores y puede arrancar ya en "
+                        "'alto'/'critico' en vez de escalar en vivo durante esta corrida)")
     demo_narracion.agregar_flags_navegador(p)
     demo_narracion.agregar_flag_explorer(p)
+    demo_narracion.agregar_flag_reporte(p)
     return p
 
 
@@ -165,6 +198,13 @@ def main(argv: list[str] | None = None) -> int:
     print("  EXFILTRACION DE DATOS EN CURSO")
     print(f"  origen: {args.carpeta}")
     print("=" * 52, flush=True)
+
+    run = demo_narracion.iniciar_auditoria(2, "exfiltracion de datos", uid=args.uid, api_url=args.api_url)
+    run.no_notify = args.no_notify
+
+    if args.reset:
+        resetear_uid(args.api_url, args.uid)
+    demo_narracion.verificar_reset_uid(run, args.api_url, args.uid, _api_key(), hecho=args.reset)
 
     import os
 
@@ -203,13 +243,15 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print("  notif_niveles: ningun nivel en True. Esta corrida no deberia disparar "
                   "ningun email real.", flush=True)
+    run.notif_original = notif_original
 
     detenido = threading.Event()
     hilo_vigia = threading.Thread(
-        target=_vigilar_nivel_alto, args=(args.api_url, args.uid, detenido), daemon=True
+        target=_vigilar_nivel_alto, args=(args.api_url, args.uid, detenido, run), daemon=True
     )
     hilo_vigia.start()
 
+    vpn_activado = False
     try:
         for indice in range(1, args.ciclos + 1):
             if args.vpn and indice == args.vpn_desde_ciclo:
@@ -217,6 +259,7 @@ def main(argv: list[str] | None = None) -> int:
                 COUNTRY_OVERRIDE_FILE.write_text(args.vpn, encoding="utf-8")
                 ISLOCALIP_OVERRIDE_FILE.write_text("false", encoding="utf-8")
                 print(f"  >> saliendo por VPN ({args.vpn}), fuera de la red corporativa", flush=True)
+                vpn_activado = True
             try:
                 ciclo_exfiltracion(args.carpeta, indice, args.pausa)
             except PermissionError:
@@ -228,6 +271,18 @@ def main(argv: list[str] | None = None) -> int:
             requests.put(f"{args.api_url}/config/notificaciones", json=notif_original,
                          headers={"X-API-Key": admin_key}, timeout=10)
             print("  notif_niveles restaurado al original.", flush=True)
+        demo_narracion.verificar_overrides_vpn(
+            run, COUNTRY_OVERRIDE_FILE, ISLOCALIP_OVERRIDE_FILE,
+            vpn_usado=vpn_activado, revertir_por_diseno=True,
+        )
+        if args.no_notify:
+            demo_narracion.verificar_notif_restaurado(run, args.api_url, admin_key or _api_key(), notif_original)
+        else:
+            run.limpieza.append(demo_narracion.ItemLimpieza(
+                "notif_niveles", False, "no aplica (sin --no-notify, nada que restaurar)", None, "",
+            ))
+        demo_narracion.verificar_acl_carpeta(run, args.carpeta)
+        demo_narracion.reporte_auditoria(run, api_key=_api_key(), guardar=args.guardar_reporte)
 
     demo_narracion.banner_escena(2, 3, "resultado final")
     print("  exfiltracion completada (el agente no intervino)", flush=True)

@@ -69,6 +69,7 @@ solos - queda pendiente `python -m agent.main --revert` si se uso `--vpn`.
 from __future__ import annotations
 
 import argparse
+import os
 import socket
 import sys
 import threading
@@ -111,13 +112,27 @@ def _api_key(admin: bool = False) -> str | None:
 
 
 def _marker_en_cmdline(marker: str, proc: psutil.Process) -> bool:
-    """Mismo criterio que `NetworkCollector._matched_pids` (agent/collectors.py:338-339):
-    substring sobre el cmdline completo, no el nombre del ejecutable."""
+    """A diferencia de `NetworkCollector._matched_pids` (agent/collectors.py:350-351,
+    substring sobre el cmdline completo), este preflight compara contra CUALQUIER
+    proceso del sistema, no solo contra targets configurados a proposito -- un
+    substring crudo genera falsos positivos con cualquier proceso que solo
+    mencione el nombre del archivo (editor/IDE, un wrapper de shell, un script
+    de diagnostico que lo tenga como texto en su propio cmdline; confirmado en
+    vivo: un `python -c "..."` con el marker en el cuerpo del script matcheaba
+    sin ejecutar nada relacionado). Por eso aca se exige que el marker sea el
+    nombre de archivo exacto de alguno de los argumentos (`scripts/<marker>`,
+    no cualquier substring dentro de un argumento mas largo)."""
     try:
-        cmdline = " ".join(proc.cmdline() or [])
+        argv = proc.cmdline() or []
     except (psutil.Error, OSError):
         return False
-    return marker in cmdline
+    for token in argv:
+        try:
+            if Path(token).name == marker:
+                return True
+        except (ValueError, OSError):
+            continue
+    return False
 
 
 def _es_proceso_agente(proc: psutil.Process) -> bool:
@@ -135,12 +150,35 @@ def _es_proceso_agente(proc: psutil.Process) -> bool:
     return "agent.main" in cmdline or "agent\\main.py" in cmdline or "agent/main.py" in cmdline
 
 
-def marcador_en_uso(marker: str) -> bool:
-    import os
+def _pids_arbol_propio() -> set[int]:
+    """PIDs del propio arbol de proceso (ancestros + descendientes), no solo
+    el propio PID. Confirmado en vivo con 2 wrappers de lanzamiento reales:
+    (1) `.venv/Scripts/python.exe` en Windows es un stub "venvlauncher" que
+    SIEMPRE corre como hijo el interprete "home" real (`pyvenv.cfg`) con
+    identico argv -- cada corrida de este script existe como 2 PIDs, no 1;
+    (2) cualquier wrapper de lanzamiento (`timeout`, `bash -c`, una tarea de
+    CI) que invoque este script trae el propio nombre de archivo en SU
+    cmdline como ancestro, no como una segunda instancia en paralelo. Sin
+    esta exclusion, el proceso que ejecuta el chequeo ve a su propio
+    lanzador o hijo como "otro proceso" con el marcador y se autobloquea
+    siempre en cualquier maquina Windows con venv estandar."""
+    propio = psutil.Process(os.getpid())
+    pids = {propio.pid}
+    try:
+        pids.update(p.pid for p in propio.parents())
+    except psutil.Error:
+        pass
+    try:
+        pids.update(p.pid for p in propio.children(recursive=True))
+    except psutil.Error:
+        pass
+    return pids
 
-    propio_pid = os.getpid()
+
+def marcador_en_uso(marker: str) -> bool:
+    pids_propios = _pids_arbol_propio()
     for proc in psutil.process_iter():
-        if proc.pid == propio_pid:
+        if proc.pid in pids_propios:
             continue
         try:
             if _es_proceso_agente(proc):
@@ -186,13 +224,22 @@ def preflight(marker: str, puertos: list[int]) -> bool:
 
 
 def resetear_uid(api_url: str, uid: str) -> None:
+    """DELETE (no POST /reset): esta escena reusa siempre el mismo uid entre
+    corridas. POST /reset solo limpia scoring:{uid}, no la lista Redis de
+    eventos-recientes (tope fijo, EVENTOS_RECIENTES_LIMITE_DEFAULT=30,
+    api/app/scoring/config_store.py) -- si esa lista ya esta saturada de una
+    corrida anterior, el conteo antes/despues que arma reporte_auditoria()
+    se queda plano aunque entren eventos nuevos de verdad. DELETE
+    (api/app/scoring/routes.py) limpia score + eventos-recientes + historial
+    Postgres de este uid, pensado explicitamente para este caso de reuso."""
     admin_key = _api_key(admin=True)
     if not admin_key:
         print("  (sin SCORING_ADMIN_KEY en el entorno: se omite el reset)", flush=True)
         return
-    resp = requests.post(f"{api_url}/usuarios/{uid}/reset", headers={"X-API-Key": admin_key}, timeout=10)
-    resp.raise_for_status()
-    print(f"  uid={uid} reseteado (estado limpio en Redis).", flush=True)
+    resp = requests.delete(f"{api_url}/usuarios/{uid}", headers={"X-API-Key": admin_key}, timeout=10)
+    if resp.status_code not in (204, 404):
+        resp.raise_for_status()
+    print(f"  uid={uid} reseteado (score + eventos-recientes + historial Postgres limpios).", flush=True)
 
 
 def consultar_score(api_url: str, uid: str) -> dict | None:
@@ -283,28 +330,35 @@ def ejecutar_ciclos(
     pausa: float,
     vpn: str | None,
     vpn_desde_ciclo: int,
-) -> None:
+) -> bool:
+    """Devuelve True si el override de pais simulado se activo durante la corrida."""
     demo_narracion.banner_escena(5, 2, "generando conexiones de red salientes (loopback)")
     print("=" * 60)
     print("  CONEXION DE RED SALIENTE EN CURSO")
     print(f"  ciclos: {ciclos}  puertos: {puerto_base + 1}-{puerto_base + ciclos}")
     print("=" * 60, flush=True)
 
+    vpn_activado = False
     for indice, puerto in enumerate(puertos_para(ciclos, puerto_base), start=1):
         if vpn and indice == vpn_desde_ciclo:
             demo_narracion.banner_escena(5, 3, f"activando pais simulado (VPN {vpn})")
             COUNTRY_OVERRIDE_FILE.write_text(vpn, encoding="utf-8")
             ISLOCALIP_OVERRIDE_FILE.write_text("false", encoding="utf-8")
             print(f"  >> saliendo por VPN ({vpn}), fuera de la red corporativa", flush=True)
+            vpn_activado = True
         ciclo_conexion(puerto, indice, dwell, ciclos)
         if pausa > 0:
             print(f"  [  ] idle -- esperando {pausa:.1f}s antes del siguiente ciclo", flush=True)
         time.sleep(pausa)
 
     print("  conexiones completadas", flush=True)
+    return vpn_activado
 
 
-def monitorear(api_url: str, uid: str, objetivo_nivel: str, timeout: float, poll_interval: float) -> int:
+def monitorear(
+    api_url: str, uid: str, objetivo_nivel: str, timeout: float, poll_interval: float,
+    *, run: "demo_narracion.AuditoriaEscena",
+) -> int:
     demo_narracion.banner_escena(5, 4, "monitoreo en vivo")
     print("=" * 60)
     print("  CONEXION DE RED SALIENTE (public_share_accessed)")
@@ -320,6 +374,7 @@ def monitorear(api_url: str, uid: str, objetivo_nivel: str, timeout: float, poll
     # visto en cualquier lectura, no solo por la ultima.
     max_nivel_orden = -1
     max_nivel_nombre: str | None = None
+    nivel_registrado: str | None = None
 
     try:
         while True:
@@ -354,6 +409,11 @@ def monitorear(api_url: str, uid: str, objetivo_nivel: str, timeout: float, poll
                         f"accion={score['accion_id']}",
                         flush=True,
                     )
+                    if score["nivel_sugerido"] != nivel_registrado:
+                        demo_narracion.registrar_transicion(
+                            run, score["nivel_sugerido"], score["risk_score_hibrido"], score["accion_id"]
+                        )
+                        nivel_registrado = score["nivel_sugerido"]
 
             if score and score["nivel_sugerido"] in NIVEL_ORDEN:
                 nivel_orden_actual = NIVEL_ORDEN[score["nivel_sugerido"]]
@@ -380,6 +440,7 @@ def monitorear(api_url: str, uid: str, objetivo_nivel: str, timeout: float, poll
     score_final = consultar_score(api_url, uid)
     eventos_final = consultar_eventos_recientes(api_url, uid)
     transcurrido = time.monotonic() - inicio
+    run.eventos_despues = len(eventos_final)
 
     print("=" * 60)
     print("  REPORTE FINAL")
@@ -433,6 +494,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--reset", dest="reset", action="store_true", default=True)
     p.add_argument("--no-reset", dest="reset", action="store_false", help="no resetear el uid antes de arrancar")
     demo_narracion.agregar_flags_navegador(p)
+    demo_narracion.agregar_flag_reporte(p)
     return p
 
 
@@ -456,19 +518,42 @@ def main(argv: list[str] | None = None) -> int:
     if args.reset:
         resetear_uid(args.api_url, args.uid)
 
-    print()
-    print("  Arrancar ahora el agente real en otra terminal, por ejemplo:")
-    print(
-        f"    python -m agent.main --uid {args.uid} "
+    comando_agente = (
+        f"python -m agent.main --uid {args.uid} "
         f"--process-marker {args.marker} --dry-run-enforcement"
     )
+    run = demo_narracion.iniciar_auditoria(
+        5, "conexion de red saliente real", uid=args.uid, api_url=args.api_url, comando_agente=comando_agente
+    )
+    demo_narracion.verificar_reset_uid(run, args.api_url, args.uid, _api_key(admin=True), hecho=args.reset)
+
+    print()
+    print("  Arrancar ahora el agente real en otra terminal, por ejemplo:")
+    print(f"    {comando_agente}")
     print("  (--dry-run-enforcement por default: solo sacarlo con autorizacion")
     print("   explicita para ejercitar efectos reales de enforcement)")
+    try:
+        run.eventos_antes = len(consultar_eventos_recientes(args.api_url, args.uid))
+    except requests.RequestException:
+        run.eventos_antes = None
     input("  Presionar Enter cuando el agente ya este corriendo y sondeando...")
 
-    ejecutar_ciclos(args.ciclos, args.puerto_base, args.dwell, args.pausa, args.vpn, args.vpn_desde_ciclo)
-
-    return monitorear(args.api_url, args.uid, args.objetivo_nivel, args.timeout, args.poll_interval)
+    vpn_activado = False
+    try:
+        vpn_activado = ejecutar_ciclos(
+            args.ciclos, args.puerto_base, args.dwell, args.pausa, args.vpn, args.vpn_desde_ciclo
+        )
+        codigo = monitorear(
+            args.api_url, args.uid, args.objetivo_nivel, args.timeout, args.poll_interval, run=run
+        )
+    finally:
+        demo_narracion.verificar_overrides_vpn(
+            run, COUNTRY_OVERRIDE_FILE, ISLOCALIP_OVERRIDE_FILE,
+            vpn_usado=vpn_activado, revertir_por_diseno=True,
+        )
+        demo_narracion.verificar_acl_carpeta(run, None)
+        demo_narracion.reporte_auditoria(run, api_key=_api_key(), guardar=args.guardar_reporte)
+    return codigo
 
 
 if __name__ == "__main__":
