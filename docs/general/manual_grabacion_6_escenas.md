@@ -34,6 +34,40 @@ tocó `hybrid_service.py`, ninguna constante de negocio (`w_iso`,
   (`scoring:{uid}`) — sin riesgo de colisión entre escenas corridas en
   momentos distintos.
 
+## 0bis. Ver y matar procesos huérfanos (agente/API/dashboard)
+
+Confirmado en sesión 37 y de nuevo en una corrida real posterior: un agente
+o API de una sesión anterior que quedó vivo sin querer bloquea el
+`marcador_en_uso()` de `caso_conexion_red.py` (y contamina scoring si son 2
+APIs pegándole al mismo Redis — ver sección 0). Antes de arrancar cualquier
+escena, verificar que no haya sobrantes.
+
+**Ver qué hay corriendo (agente + API, ambas usan `python.exe`):**
+```powershell
+Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Select-Object ProcessId, CommandLine | Format-List
+```
+Revisar la lista: no debe haber más de **una** API (`uvicorn app.scoring.main:app`)
+ni más de **un** agente por marcador (`--process-marker ...`) activos a la vez.
+Cualquier PID de más (de una sesión/terminal previa) es huérfano — matarlo:
+```powershell
+Stop-Process -Id <PID> -Force
+```
+Para matar varios de una: `Stop-Process -Id <PID1>,<PID2> -Force`.
+
+**Ver dashboard (Vite/npm, proceso `node.exe`):**
+```powershell
+Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Select-Object ProcessId, CommandLine | Format-List
+```
+`npm run dev` y el `vite.js` hijo son 2 PIDs normales para 1 dashboard — no
+matar salvo que sobre un segundo dashboard corriendo en otro puerto.
+Mismo comando `Stop-Process -Id <PID> -Force` para tirarlo abajo.
+
+**Atajo (matar todo python.exe de golpe, solo si se confirmó que no hay
+nada legítimo corriendo que se quiera conservar):**
+```powershell
+Get-CimInstance Win32_Process -Filter "Name='python.exe'" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+```
+
 ## 1. Preflight común (una sola vez, antes de la primera escena del día)
 
 **API real:**
@@ -91,30 +125,35 @@ componentes hijos), sesión 30:
 | `RiskTimeline` | gráfico de línea (Recharts) de `risk_score_hibrido` vs. fecha, eje Y fijo 0-100; el punto de hoy está marcado como provisional | `GET /usuarios/{uid}/historial` |
 | Tabla de eventos recientes | hasta 20 filas: `timestamp`, `tipo`, `risk_score_hibrido`, `nivel_sugerido` (badge), `accion_id`, `detalle` | `GET /usuarios/{uid}/eventos-recientes` |
 
-Polling: **7 segundos** (`POLL_INTERVAL_MS`, `frontend/src/lib/queryConfig.ts:1`),
-igual en los 3 hooks de la página.
+Polling: **2 segundos** (`POLL_INTERVAL_MS`, `frontend/src/lib/queryConfig.ts:1`,
+bajado de 7s en sesión 34), igual en los 6 hooks que lo usan
+(`staleTime`==`refetchInterval` por diseño, ver `sesiones_34.md`).
 
 **Lo que el dashboard NO muestra**: desglose IsolationForest vs. LSTM (cero
 referencias en todo `frontend/src`) — solo el score ya fusionado. Tampoco
 hay un badge dedicado de `accion_sugerida`; es texto plano dentro de la
 explicación.
 
-**Advertencia de timing, crítica para Escenas 2 y 4**: el poll del
-dashboard (7s) es 5-17x más lento que los hilos de sondeo internos de los
-propios scripts (0.4-1.5s), que YA tienen dificultad para capturar la
-ventana transitoria de nivel `alto`. El dashboard tiene **todavía menos**
-probabilidad de mostrar `alto` en pantalla en el instante exacto, aunque el
-terminal lo haya anunciado. Para esas dos escenas, tratar el terminal como
-fuente primaria de verdad para el instante de `alto`, y el dashboard como
-confirmación de que el score/nivel general se está moviendo — no como
-garantía de capturar el frame exacto.
+**Advertencia de timing, crítica para Escena 2** (sesión 34, mejorada pero
+no eliminada): con `POLL_INTERVAL_MS=2s`, el poll del dashboard pasa de
+5-17x más lento que los hilos de sondeo internos de los scripts (0.4-1.5s)
+a solo ~1.3-5x más lento — para Escena 2, donde `alto` ahora se sostiene
+≥60s (`--vpn-desde-ciclo 4`, ver más abajo), 2s alcanza sobrado para
+capturarlo en pantalla. Para transiciones más cortas que 2s (cualquier
+escena que dependa de una ventana de nivel puramente transitoria) el
+dashboard sigue pudiendo perderse el frame exacto — tratar el terminal como
+fuente primaria de verdad en esos casos, el dashboard como confirmación de
+que el score se está moviendo.
 
-**Pendiente, no confirmado en esta sesión** (no hay herramienta de
-automatización de navegador disponible — ver `sesiones_30.md`): correr un
-ensayo propio y confirmar en vivo que el dashboard efectivamente refleja,
-dentro de la ventana de poll de 7s, (a) el evento recién llegado en la
-tabla, (b) el score subiendo en `RiskTimeline`, (c) el cambio de
-`RiskBadge`, (d) el texto de explicación actualizado — antes de dar la toma
+**Confirmado en sesión 34** (parcial): `npm run build` compila limpio con
+el nuevo valor, y los 6 hooks quedan acoplados al mismo `POLL_INTERVAL_MS`
+sin necesitar tocar nada más. **Sigue pendiente, no confirmado**: no hay
+herramienta de automatización de navegador disponible en este entorno (ver
+`sesiones_30.md`) — nadie corrió el dashboard en un browser real todavía
+para confirmar visualmente que (a) el evento recién llegado aparece en la
+tabla, (b) el score sube en `RiskTimeline`, (c) el `RiskBadge` cambia, (d)
+el texto de explicación se actualiza, dentro de la nueva ventana de poll de
+2s. Queda para quien tenga acceso a un browser real antes de dar la toma
 final por buena.
 
 Deep-links: Escenas 1-5 → `http://localhost:5173/usuarios/{uid}`;
@@ -145,7 +184,17 @@ curl.exe -X POST -H "X-API-Key: pfi-admin-demo-key" http://127.0.0.1:8001/usuari
 `C:/PFI_DEMO/normal` al arrancar (`--no-abrir-explorer` para desactivar). La
 carpeta refleja los archivos creados/modificados en vivo — NTFS local
 refresca sin F5, confirmar en la corrida real. Acomodar la ventana una vez en
-el ensayo (Explorer persiste posición/tamaño por carpeta entre corridas).
+el ensayo (Explorer persiste posición/tamaño por carpeta entre corridas); el
+orden de columna (ej. "Fecha de modificación" descendente) también se
+persiste por carpeta con un solo clic en el header — no hay forma de forzarlo
+por línea de comandos, fijarlo una vez en el ensayo (sesión 32).
+
+**Visibilidad sin depender de la columna de fecha** (sesión 32): cada archivo
+se llama `nota_<run_id>_NN.txt` (run-id = hora real de arranque del script,
+`HHMMSS`) — nunca se recicla el nombre entre tomas repetidas en la misma
+`--hora-simulada`. El contenido también cambia por operación (contador +
+hora real de escritura), visible con solo abrir el archivo o el panel de
+vista previa del Explorer, sin mirar ninguna columna.
 
 **Dashboard**: `http://localhost:5173/usuarios/usuario-normal-demo` — mirar
 `RiskBadge` (debe quedarse en verde/bajo, a lo sumo pasar por medio) y la
@@ -158,7 +207,9 @@ exit 1 si llega a cruzar (evidencia real, sesión 29: `niveles alcanzados:
 ['bajo', 'medio']`, score final 36.77/bajo, 62 eventos reales).
 
 **Limpieza**: esta escena nunca activa VPN — no requiere revert. Reset de
-uid opcional si se va a repetir la toma.
+uid opcional si se va a repetir la toma. La carpeta `C:/PFI_DEMO/normal`
+acumula un set de archivos por corrida (nada los borra solo) — limpieza
+manual periódica esperada durante un período de grabación con varias tomas.
 
 ---
 
@@ -178,7 +229,7 @@ curl.exe -X POST -H "X-API-Key: pfi-admin-demo-key" http://127.0.0.1:8001/usuari
 
 **Terminal 2 (script):**
 ```powershell
-.venv/Scripts/python.exe scripts/demo_exfil.py --ciclos 10 --pausa 1.2 --vpn RU --vpn-desde-ciclo 1 --uid demo-pfi --api-url http://127.0.0.1:8001 --no-notify
+.venv/Scripts/python.exe scripts/demo_exfil.py --ciclos 10 --pausa 1.2 --vpn RU --vpn-desde-ciclo 4 --uid demo-pfi --api-url http://127.0.0.1:8001 --no-notify
 ```
 
 **Explorer**: el script abre solo una ventana del Explorador de Windows en
@@ -190,14 +241,22 @@ eventos llenándose con la ráfaga create/modify/rename/delete, `RiskBadge`
 subiendo, y `RiskTimeline` trepando. Ver advertencia de timing arriba: el
 dashboard puede no capturar el frame exacto de `alto`.
 
-**Resultado esperado — ⚠️ ventana transitoria**: `alto` → `terminar_procesos`
-orgánico (confirmado sesiones 25/29, log real: `score=88.30 nivel=alto
-cobertura=completa accion_id=terminar_procesos isLocalIP=False`,
-`ENFORCEMENT (terminar_procesos): [dry-run] terminar bash.exe...`). El
-propio script tiene un hilo de sondeo (~1.5s) que imprime un banner
-`*** NIVEL ALTO ALCANZADO ***` apenas cruza — **cortar la grabación ahí**
-si el objetivo es mostrar específicamente `terminar_procesos` en `alto`, no
-`crítico` (sigue subiendo y dispara `terminar_y_denegar` si no se corta).
+**Resultado esperado — progresión gradual** (sesión 32, reemplaza el
+comando con `--vpn-desde-ciclo 1` usado hasta sesión 29): `bajo` breve al
+arrancar → alternancia breve `bajo`/`medio` durante los primeros ~3 ciclos
+(antes de que el VPN se active recién en el ciclo 4) → `alto` sostenido
+desde ahí en adelante, **sin saltar a `crítico`** dentro de los 10 ciclos
+(evidencia real sesión 32: 3 variantes corridas contra agente/API reales,
+`--vpn-desde-ciclo 4` se asienta en `alto` ~88 y se mantiene estable varias
+lecturas seguidas — a diferencia de `--vpn-desde-ciclo 1`, que sobrepasa
+directo a `crítico` en el primer evento tras activar el VPN y recién después
+decae a `alto`). `terminar_procesos` sigue disparando orgánicamente al
+llegar a `alto` (mecanismo sin cambios, confirmado sesiones 25/29/32). El
+hilo de sondeo (~1.5s) sigue imprimiendo el banner
+`*** NIVEL ALTO ALCANZADO ***` como referencia, pero con este comando ya no
+hace falta cortar la grabación ahí para evitar `crítico` — se puede dejar
+correr el resto de los ciclos mostrando `alto` sostenido. Si se quiere
+mostrar `crítico` además, extender `--ciclos` (no validado en sesión 32).
 
 **Limpieza**:
 ```powershell
@@ -213,7 +272,7 @@ archivos igual sube el riesgo (vector distinto de exfiltración de archivos).
 
 **Preflight**:
 ```powershell
-curl.exe -X POST -H "X-API-Key: <SCORING_ADMIN_KEY>" http://127.0.0.1:8001/usuarios/demo-canal-no-monitoreado/reset
+curl.exe -X POST -H "X-API-Key: pfi-admin-demo-key" http://127.0.0.1:8001/usuarios/demo-canal-no-monitoreado/reset
 ```
 
 **Terminal 1 (agente):**
@@ -304,7 +363,7 @@ después y restaurar manual si quedó desviado.
 
 **Preflight**:
 ```powershell
-curl.exe -X POST -H "X-API-Key: <SCORING_ADMIN_KEY>" http://127.0.0.1:8001/usuarios/demo-conexion-red/reset
+curl.exe -X POST -H "X-API-Key: pfi-admin-demo-key" http://127.0.0.1:8001/usuarios/demo-conexion-red/reset
 ```
 
 **Terminal 1 (agente):**

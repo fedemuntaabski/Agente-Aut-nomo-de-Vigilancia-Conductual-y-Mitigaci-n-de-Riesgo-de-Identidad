@@ -119,7 +119,19 @@ class FileSystemCollector:
     def __init__(self, watch_dir: Path) -> None:
         self._watch_dir = watch_dir
         self._inaccesible = False
-        self._known = self._snapshot()
+        try:
+            self._known = self._snapshot()
+        except PermissionError:
+            # Mismo caso que poll(): la carpeta ya puede estar denegada al
+            # arrancar el agente (enforcement de una corrida anterior sin
+            # revertir). No crashear el arranque completo por esto.
+            self._known = {}
+            self._reportar_inaccesible(
+                "Sin acceso a %s al arrancar: la denegacion del enforcement alcanza tambien "
+                "al agente. No se detectan cambios de archivos hasta revertirla", self._watch_dir)
+        except OSError as exc:
+            self._known = {}
+            self._reportar_inaccesible("No se pudo inspeccionar %s al arrancar: %s", self._watch_dir, exc)
 
     def _snapshot(self) -> dict[str, _FileState]:
         snapshot: dict[str, _FileState] = {}

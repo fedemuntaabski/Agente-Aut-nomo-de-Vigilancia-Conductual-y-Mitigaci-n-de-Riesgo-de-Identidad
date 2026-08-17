@@ -31,16 +31,25 @@ notificaciones nativas del SO) -- por eso cada pasada monitorea en vivo y corta 
 observar 'critico' (o al agotar --max-ciclos/--timeout), en vez de asumir un numero
 fijo de ciclos.
 
-**Limitacion real confirmada en vivo (docs/general/sesiones_29.md), no teorica**:
-en esta calibracion, el nivel 'alto' NO aparece como una lectura de score estable
--- una vez que la transicion de pais dispara la señal de anomalia, el score salta
-de 'medio' directo a 'critico' en un unico evento (confirmado en 3 corridas reales
-distintas, incluida la propia demo_exfil.py con su mecanismo ya validado). Por
-eso, de las 6 acciones del catalogo, las 2 mapeadas a 'alto' (terminar_procesos
-pasada 1, terminar_y_denegar pasada 2) normalmente NO se observan en una corrida
-real de este script -- se demuestran ya, de forma confiable, en la Escena 2
-(demo_exfil.py) via el mecanismo dedicado de "cortar la grabacion en el instante
-exacto" (hilo `_vigilar_nivel_alto`). Este script demuestra con fiabilidad
+**Limitacion real confirmada en vivo (docs/general/sesiones_29.md,
+sesiones_34.md), no teorica**: en esta calibracion, el nivel 'alto' NO
+aparece como una lectura de score estable -- una vez que la transicion de
+pais dispara la señal de anomalia, el score salta de 'medio' directo a
+'critico' en un unico evento (confirmado en 5 corridas reales distintas: 3
+en sesion 29, 2 en sesion 34). Sesion 32 encontro que demo_exfil.py SI logra
+sostener 'alto' con el mismo mecanismo base (burst completo + activacion de
+pais demorada, vpn_desde_ciclo=4) contra uid=demo-pfi; sesion 34 porto ese
+mismo cambio a este script (ver comentario en `correr_pasada`) y lo corrio 2
+veces en vivo contra uid=catalogo-acciones-demo -- no se reprodujo, mismo
+salto directo a 'critico' ambas veces. La diferencia real entre por que
+funciona para un uid y no para el otro no quedo resuelta (candidato no
+descartado en sesion 34: un segundo agente real corriendo en paralelo sobre
+la misma carpeta vigilada). Por eso, de las 6 acciones del catalogo, las 2
+mapeadas a 'alto' (terminar_procesos pasada 1, terminar_y_denegar pasada 2)
+normalmente NO se observan en una corrida real de este script -- se
+demuestran ya, de forma confiable, en la Escena 2 (demo_exfil.py) via el
+mecanismo dedicado de "cortar la grabacion en el instante exacto" (hilo
+`_vigilar_nivel_alto`). Este script demuestra con fiabilidad
 'alertar'/'notificar_admin'/'suspender_proceso' (bajo/medio) y 'denegar_carpeta'
 (critico) -- 4/6 en la practica, no 6/6.
 
@@ -58,6 +67,7 @@ Uso tipico (dos terminales, ademas de esta):
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import threading
 import time
@@ -113,8 +123,6 @@ TIMEOUT_SEG_DEFAULT = 180.0
 
 
 def _api_key(admin: bool = False) -> str | None:
-    import os
-
     if admin:
         return os.getenv("SCORING_ADMIN_KEY")
     return os.getenv("SCORING_API_KEY") or os.getenv("SCORING_ADMIN_KEY")
@@ -147,6 +155,7 @@ def correr_pasada(
     api_url: str, uid: str, carpeta: Path, mapeo: dict[str, str], *,
     n_pasada: int, paso: int, admin_key: str,
     pausa: float, vpn_pais: str, vpn_desde_ciclo: int, max_ciclos: float, timeout: float,
+    run: "demo_narracion.AuditoriaEscena",
 ) -> dict[str, str]:
     demo_narracion.banner_escena(
         4, paso,
@@ -157,6 +166,7 @@ def correr_pasada(
     resp.raise_for_status()
 
     resetear_uid(api_url, uid, admin_key)
+    demo_narracion.verificar_reset_uid(run, api_url, uid, admin_key, hecho=True, etiqueta=f"pasada {n_pasada}")
     limpiar_overrides_vpn()
 
     # El pais simulado se activa DESPUES de --vpn-desde-ciclo ciclos, no antes
@@ -197,6 +207,11 @@ def correr_pasada(
                     accion_por_nivel[nivel] = accion
                 if nivel != nivel_anterior:
                     print(f"  nivel={nivel} score={score.get('risk_score_hibrido')} accion={accion}", flush=True)
+                    if accion:
+                        demo_narracion.banner_escena(4, paso, f"AHORA DEMOSTRANDO: {nivel} -> {accion}")
+                    demo_narracion.registrar_transicion(
+                        run, nivel, score.get("risk_score_hibrido"), accion, sub_secuencia=f"pasada {n_pasada}"
+                    )
                     nivel_anterior = nivel
                 if nivel == "critico":
                     critico_alcanzado.set()
@@ -223,18 +238,35 @@ def correr_pasada(
             if indice == vpn_desde_ciclo:
                 activar_vpn(vpn_pais)
                 print(f"  >> saliendo por VPN ({vpn_pais}) desde el ciclo {vpn_desde_ciclo}", flush=True)
-                # El ciclo de la transicion es mas liviano que el resto (un solo
-                # file_created, no el burst completo create+write+rename+delete
-                # + proceso efimero): activar VPN Y el burst completo a la vez
-                # compone demasiadas señales de anomalia juntas y el score salta
-                # directo de 'medio' a 'critico' sin pasar por 'alto' de forma
-                # observable (confirmado en vivo, 2 corridas). Un evento liviano
-                # aisla la transicion de pais como señal principal de ese ciclo.
-                (carpeta / f"dump_{indice:02d}_transicion.dat").write_text(
-                    demo_exfil.CONTENIDO, encoding="utf-8")
-                time.sleep(pausa)
-            else:
+            # Antes (sesion 29) el ciclo de la transicion escribia un solo
+            # file_created liviano en vez del burst completo, bajo la
+            # hipotesis de que combinar VPN + burst completo componia
+            # demasiadas señales juntas. Sesion 32 encontro, contra
+            # demo_exfil.py/uid demo-pfi, que la variable que importaba ahi
+            # era DEMORAR la activacion del pais, no aligerar el ciclo de
+            # transicion -- con la activacion demorada, demo_exfil.py
+            # sostiene 'alto' incluso con el burst completo en el mismo
+            # ciclo que activa el pais. Sesion 34 porto ese cambio aqui
+            # (burst completo tambien en este ciclo) y lo probo 2 veces en
+            # vivo contra uid=catalogo-acciones-demo: NO se reprodujo --
+            # ambas corridas saltaron de 'medio' (~40-48) directo a
+            # 'critico' (~97-98) en este mismo ciclo, igual que con el
+            # ciclo liviano original. La causa de por que el mismo mecanismo
+            # funciona para demo-pfi y no para catalogo-acciones-demo quedo
+            # sin resolver (ver docs/general/sesiones_34.md) -- candidato no
+            # descartado: en las 2 corridas de sesion 34 habia un segundo
+            # agente real (uid=demo-pfi) corriendo en paralelo sobre la
+            # MISMA carpeta vigilada, algo que sesion 32 no tenia. Se deja
+            # el burst completo igual (mecanismo mas simple, unifica con
+            # demo_exfil.py, y no empeoro el resultado) pero 'alto' sigue
+            # sin observarse de forma confiable en este script.
+            try:
                 demo_exfil.ciclo_exfiltracion(carpeta, indice, pausa)
+            except PermissionError:
+                print(f"  >> ACCESO DENEGADO sobre {carpeta}: queda una denegacion de una "
+                      "corrida anterior sin revertir. Correr 'python -m agent.main --revert' "
+                      "y repetir la pasada. Cerrando esta pasada.", flush=True)
+                break
     finally:
         detener_sondeo.set()
         hilo_sondeo.join(timeout=5)
@@ -266,6 +298,7 @@ def build_parser() -> argparse.ArgumentParser:
                         "esta corrida (PUT /config/notificaciones) para no mandar emails reales, y "
                         "los restaura al terminar. Sin esta flag el comportamiento no cambia.")
     demo_narracion.agregar_flags_navegador(p)
+    demo_narracion.agregar_flag_reporte(p)
     return p
 
 
@@ -310,15 +343,36 @@ def main(argv: list[str] | None = None) -> int:
         print("  notif_niveles: ningun nivel en True. Esta corrida no deberia disparar "
               "ningun email real.", flush=True)
 
-    print()
-    print("  Arrancar ahora el agente real en otra terminal (UNA sola vez para las 2 pasadas):")
-    print(
-        f"    python -m agent.main --uid {args.uid} --watch-dir {args.carpeta} "
+    comando_agente = (
+        f"python -m agent.main --uid {args.uid} --watch-dir {args.carpeta} "
         f"--hora-simulada {args.hora_simulada} --dry-run-enforcement"
     )
+    print()
+    print("  Arrancar ahora el agente real en otra terminal (UNA sola vez para las 2 pasadas):")
+    print(f"    {comando_agente}")
     print("  (--dry-run-enforcement es OBLIGATORIO: un denegar_carpeta real en la pasada 1")
     print("   bloquearia la carpeta vigilada para la pasada 2)")
     input("  Presionar Enter cuando el agente ya este corriendo y sondeando...")
+
+    # Preflight: si una corrida anterior (real, sin --dry-run-enforcement, o
+    # revertida a mano de forma incompleta) dejo la carpeta denegada, fallar
+    # rapido aca en vez de recien en medio de la pasada 1 (PermissionError
+    # crudo en demo_exfil.ciclo_exfiltracion). Mismo probe funcional que
+    # demo_narracion.verificar_acl_carpeta / Enforcer._deny_vigente.
+    try:
+        with os.scandir(args.carpeta) as entries:
+            next(entries, None)
+    except PermissionError:
+        print(f"\nERROR: {args.carpeta} ya esta denegada (queda una restriccion DENY de una "
+              "corrida anterior sin revertir). Correr 'python -m agent.main --revert' y "
+              "volver a intentar.", file=sys.stderr)
+        return 1
+
+    run = demo_narracion.iniciar_auditoria(
+        4, "catalogo completo de 6 acciones", uid=args.uid, api_url=args.api_url, comando_agente=comando_agente
+    )
+    run.no_notify = args.no_notify
+    run.notif_original = notif_original
 
     vistas: dict[str, str] = {}
     try:
@@ -327,7 +381,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.api_url, args.uid, args.carpeta, mapeo,
                 n_pasada=i, paso=i + 1, admin_key=admin_key,
                 pausa=args.pausa, vpn_pais=args.vpn_pais, vpn_desde_ciclo=args.vpn_desde_ciclo,
-                max_ciclos=args.max_ciclos, timeout=args.timeout,
+                max_ciclos=args.max_ciclos, timeout=args.timeout, run=run,
             )
             for nivel, accion in resultado.items():
                 if accion not in vistas:
@@ -338,6 +392,13 @@ def main(argv: list[str] | None = None) -> int:
                      headers={"X-API-Key": admin_key}, timeout=10)
         requests.put(f"{args.api_url}/config/notificaciones", json=notif_original,
                      headers={"X-API-Key": admin_key}, timeout=10)
+        demo_narracion.verificar_overrides_vpn(
+            run, COUNTRY_OVERRIDE_FILE, ISLOCALIP_OVERRIDE_FILE, vpn_usado=True, revertir_por_diseno=False
+        )
+        demo_narracion.verificar_config_acciones_restaurado(run, args.api_url, admin_key, mapeo_original)
+        demo_narracion.verificar_notif_restaurado(run, args.api_url, admin_key, notif_original)
+        demo_narracion.verificar_acl_carpeta(run, args.carpeta)
+        demo_narracion.reporte_auditoria(run, api_key=admin_key, guardar=args.guardar_reporte)
 
     demo_narracion.banner_escena(4, len(PASADAS) + 2, "resultado final del catalogo")
     print()
