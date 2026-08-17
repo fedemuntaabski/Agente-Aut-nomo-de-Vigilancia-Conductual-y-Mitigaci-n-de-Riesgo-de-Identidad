@@ -142,6 +142,7 @@ def build_parser() -> argparse.ArgumentParser:
                         "escalar a 'alto', y los restaura al terminar. Requiere SCORING_ADMIN_KEY. "
                         "Sin esta flag el comportamiento no cambia.")
     demo_narracion.agregar_flags_navegador(p)
+    demo_narracion.agregar_flag_explorer(p)
     return p
 
 
@@ -159,6 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     demo_narracion.banner_escena(2, 1, f"exfiltracion de datos en curso - uid={args.uid}")
     demo_narracion.abrir_dashboard(f"{args.dashboard_url}/usuarios/{args.uid}",
                                     no_abrir=not args.abrir_navegador)
+    demo_narracion.abrir_explorer(args.carpeta, no_abrir=not args.abrir_explorer)
     print("=" * 52)
     print("  EXFILTRACION DE DATOS EN CURSO")
     print(f"  origen: {args.carpeta}")

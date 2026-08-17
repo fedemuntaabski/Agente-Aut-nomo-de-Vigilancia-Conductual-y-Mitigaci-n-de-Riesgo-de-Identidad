@@ -43,7 +43,7 @@ cd api
 ```
 Esperar ~25-30s (carga TensorFlow/LSTM). Confirmar antes de seguir:
 ```powershell
-curl http://127.0.0.1:8001/health
+curl.exe http://127.0.0.1:8001/health
 ```
 Esperado: `"redis_ok":true,"redis_modo":"real","postgres_ok":true,"artefactos_cargados":true`.
 Si `redis_modo` no es `"real"`, no seguir — revisar `.env`/`api/.env`
@@ -51,7 +51,7 @@ Si `redis_modo` no es `"real"`, no seguir — revisar `.env`/`api/.env`
 
 **Mapeo de acciones sin desvío:**
 ```powershell
-curl -H "X-API-Key: <SCORING_ADMIN_KEY>" http://127.0.0.1:8001/config/acciones
+curl.exe -H "X-API-Key: pfi-admin-demo-key" http://127.0.0.1:8001/config/acciones
 ```
 Esperado (`ACCIONES_DEFAULT`, `api/app/scoring/config_store.py:83-88`):
 `{"bajo":"alertar","medio":"alertar","alto":"terminar_procesos","critico":"terminar_y_denegar"}`.
@@ -128,7 +128,7 @@ Escena 6 → `http://localhost:5173/umbrales`.
 
 **Preflight**:
 ```powershell
-curl -X POST -H "X-API-Key: <SCORING_ADMIN_KEY>" http://127.0.0.1:8001/usuarios/usuario-normal-demo/reset
+curl.exe -X POST -H "X-API-Key: pfi-admin-demo-key" http://127.0.0.1:8001/usuarios/usuario-normal-demo/reset
 ```
 
 **Terminal 1 (agente):**
@@ -140,6 +140,12 @@ curl -X POST -H "X-API-Key: <SCORING_ADMIN_KEY>" http://127.0.0.1:8001/usuarios/
 ```powershell
 .venv/Scripts/python.exe scripts/caso_bajo_riesgo.py --api-url http://127.0.0.1:8001
 ```
+
+**Explorer**: el script abre solo una ventana del Explorador de Windows en
+`C:/PFI_DEMO/normal` al arrancar (`--no-abrir-explorer` para desactivar). La
+carpeta refleja los archivos creados/modificados en vivo — NTFS local
+refresca sin F5, confirmar en la corrida real. Acomodar la ventana una vez en
+el ensayo (Explorer persiste posición/tamaño por carpeta entre corridas).
 
 **Dashboard**: `http://localhost:5173/usuarios/usuario-normal-demo` — mirar
 `RiskBadge` (debe quedarse en verde/bajo, a lo sumo pasar por medio) y la
@@ -162,7 +168,7 @@ uid opcional si se va a repetir la toma.
 
 **Preflight**:
 ```powershell
-curl -X POST -H "X-API-Key: <SCORING_ADMIN_KEY>" http://127.0.0.1:8001/usuarios/demo-pfi/reset
+curl.exe -X POST -H "X-API-Key: pfi-admin-demo-key" http://127.0.0.1:8001/usuarios/demo-pfi/reset
 ```
 
 **Terminal 1 (agente):**
@@ -174,6 +180,10 @@ curl -X POST -H "X-API-Key: <SCORING_ADMIN_KEY>" http://127.0.0.1:8001/usuarios/
 ```powershell
 .venv/Scripts/python.exe scripts/demo_exfil.py --ciclos 10 --pausa 1.2 --vpn RU --vpn-desde-ciclo 1 --uid demo-pfi --api-url http://127.0.0.1:8001 --no-notify
 ```
+
+**Explorer**: el script abre solo una ventana del Explorador de Windows en
+`C:/PFI_DEMO/confidencial` al arrancar (`--no-abrir-explorer` para
+desactivar) — muestra en vivo el create/modify/rename/delete de la ráfaga.
 
 **Dashboard**: `http://localhost:5173/usuarios/demo-pfi` — mirar tabla de
 eventos llenándose con la ráfaga create/modify/rename/delete, `RiskBadge`
@@ -203,7 +213,7 @@ archivos igual sube el riesgo (vector distinto de exfiltración de archivos).
 
 **Preflight**:
 ```powershell
-curl -X POST -H "X-API-Key: <SCORING_ADMIN_KEY>" http://127.0.0.1:8001/usuarios/demo-canal-no-monitoreado/reset
+curl.exe -X POST -H "X-API-Key: <SCORING_ADMIN_KEY>" http://127.0.0.1:8001/usuarios/demo-canal-no-monitoreado/reset
 ```
 
 **Terminal 1 (agente):**
@@ -215,8 +225,13 @@ curl -X POST -H "X-API-Key: <SCORING_ADMIN_KEY>" http://127.0.0.1:8001/usuarios/
 ```powershell
 .venv/Scripts/python.exe scripts/caso_app_no_monitoreada.py --api-url http://127.0.0.1:8001
 ```
-Abrir y cerrar Notepad varias veces a mano mientras el agente sondea (el
-script solo monitorea/reporta, no orquesta la app).
+El script abre y cierra Notepad **solo**, visible en primer plano, en un
+hilo aparte en paralelo al monitoreo (`--ciclos-app`, default 8;
+`--pausa-app`, default 4.0s por mitad de ciclo — ~8s/ciclo, pensado para que
+se note en cámara). Ya no hace falta operarlo a mano. Si se pasa un
+`--app-marker` distinto de `notepad.exe`, la automatización se desactiva
+sola y vuelve al flujo manual (abrir/cerrar a mano) — la resolución de PID
+real solo está validada para Notepad (ver gotcha de Windows 11 abajo).
 
 **Dashboard**: `http://localhost:5173/usuarios/demo-canal-no-monitoreado` —
 mirar `RiskBadge` subiendo hacia medio, tabla con pares
@@ -226,6 +241,12 @@ mirar `RiskBadge` subiendo hacia medio, tabla con pares
 20/22/23, ej. score final 40.57/medio tras ~55 ciclos de apertura/cierre).
 `notepad.exe` es el marcador estable elegido — `outlook.exe` fue descartado
 por comportamiento espontáneo de terceros (ver `sesiones_22.md`).
+
+**Gotcha Windows 11** (`sesiones_20.md`): Notepad moderno es una app
+empaquetada — el `Popen` inicial lanza un stub que termina casi de
+inmediato; el proceso real vive en otro PID. El script resuelve el PID real
+por polling de `psutil` antes de cerrar — nunca usa `taskkill /IM
+notepad.exe` (mataría cualquier Notepad ajeno del operador).
 
 **Limpieza**: sin overrides de VPN en esta escena.
 
@@ -283,7 +304,7 @@ después y restaurar manual si quedó desviado.
 
 **Preflight**:
 ```powershell
-curl -X POST -H "X-API-Key: <SCORING_ADMIN_KEY>" http://127.0.0.1:8001/usuarios/demo-conexion-red/reset
+curl.exe -X POST -H "X-API-Key: <SCORING_ADMIN_KEY>" http://127.0.0.1:8001/usuarios/demo-conexion-red/reset
 ```
 
 **Terminal 1 (agente):**

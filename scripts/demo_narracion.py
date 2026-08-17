@@ -8,7 +8,9 @@ escenas que lo importan.
 from __future__ import annotations
 
 import argparse
+import subprocess
 import webbrowser
+from pathlib import Path
 
 TOTAL_ESCENAS = 6
 DASHBOARD_URL_DEFAULT = "http://localhost:5173"
@@ -45,3 +47,31 @@ def agregar_flags_navegador(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--no-abrir-navegador", dest="abrir_navegador", action="store_false",
                          default=True,
                          help="no abrir el navegador automaticamente al arrancar la escena")
+
+
+def abrir_explorer(carpeta: Path, *, no_abrir: bool = False) -> None:
+    """Abre el Explorador de Windows en `carpeta`. Nunca rompe la escena si falla.
+
+    Posicion de ventana no se automatiza: Explorer persiste posicion/tamano por
+    carpeta entre corridas, asi que alcanza con acomodarla una vez en el ensayo.
+    Refresh en vivo tampoco se automatiza: NTFS local refresca solo via
+    ReadDirectoryChangesW -- confirmar en corrida real, no asumir.
+    """
+    if no_abrir:
+        print(f"  (explorer: no se abre, --no-abrir-explorer. Carpeta: {carpeta})", flush=True)
+        return
+    carpeta.mkdir(parents=True, exist_ok=True)
+    print(f"  Abriendo Explorador de Windows en: {carpeta}", flush=True)
+    try:
+        # explorer.exe devuelve returncode 1 incluso al abrir bien (rareza de
+        # Windows) -- no chequear returncode, solo capturar fallo de spawn.
+        subprocess.Popen(["explorer.exe", str(carpeta)])
+    except Exception as exc:  # noqa: BLE001 - presentacion, nunca debe romper la demo
+        print(f"  (fallo al abrir el explorador automaticamente: {exc}; abrir manualmente)", flush=True)
+
+
+def agregar_flag_explorer(parser: argparse.ArgumentParser) -> None:
+    """Agrega --no-abrir-explorer a un parser existente."""
+    parser.add_argument("--no-abrir-explorer", dest="abrir_explorer", action="store_false",
+                         default=True,
+                         help="no abrir el Explorador de Windows automaticamente al arrancar la escena")

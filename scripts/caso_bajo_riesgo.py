@@ -163,6 +163,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--reset", dest="reset", action="store_true", default=True)
     p.add_argument("--no-reset", dest="reset", action="store_false", help="no resetear el uid antes de arrancar")
     demo_narracion.agregar_flags_navegador(p)
+    demo_narracion.agregar_flag_explorer(p)
     return p
 
 
@@ -177,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     demo_narracion.banner_escena(1, 1, f"preflight - jornada normal (bajo riesgo) - uid={args.uid}")
     demo_narracion.abrir_dashboard(f"{args.dashboard_url}/usuarios/{args.uid}",
                                     no_abrir=not args.abrir_navegador)
+    demo_narracion.abrir_explorer(args.carpeta, no_abrir=not args.abrir_explorer)
 
     args.carpeta.mkdir(parents=True, exist_ok=True)
     limpiar_overrides_vpn()
