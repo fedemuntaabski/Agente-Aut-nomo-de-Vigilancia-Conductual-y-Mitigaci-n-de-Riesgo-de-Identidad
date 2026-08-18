@@ -27,3 +27,7 @@ redis==5.0.0
 # psutil de forma transitiva via agent.enforcement:
 requests>=2.32
 psutil>=7.0
+
+# Necesario porque varios scripts (caso_*.py, demo_*.py, catalogo_acciones.py)
+# importan agent.config, que carga dotenv al importarse:
+python-dotenv>=1.0
