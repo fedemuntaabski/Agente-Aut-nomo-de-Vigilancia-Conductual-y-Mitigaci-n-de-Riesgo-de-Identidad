@@ -73,7 +73,7 @@ Get-CimInstance Win32_Process -Filter "Name='python.exe'" | ForEach-Object { Sto
 **API real:**
 ```powershell
 cd api
-../.venv/Scripts/python.exe -m uvicorn app.scoring.main:app --port 8001
+C:\venvs\agente_ueba\Scripts\python.exe -m uvicorn app.scoring.main:app --port 8001
 ```
 Esperar ~25-30s (carga TensorFlow/LSTM). Confirmar antes de seguir:
 ```powershell
@@ -109,7 +109,7 @@ dir C:\PFI_DEMO\country_override.txt C:\PFI_DEMO\islocalip_override.txt 2>nul
 ```
 Si existe alguno, limpiar antes de arrancar:
 ```powershell
-.venv/Scripts/python.exe -m agent.main --revert
+C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --revert
 ```
 (revierte también la ACL de la carpeta protegida y reanuda procesos
 suspendidos — `agent/main.py:243-253`).
@@ -172,12 +172,12 @@ curl.exe -X POST -H "X-API-Key: TU_SCORING_ADMIN_KEY" http://127.0.0.1:8001/usua
 
 **Terminal 1 (agente):**
 ```powershell
-.venv/Scripts/python.exe -m agent.main --uid usuario-normal-demo --watch-dir C:/PFI_DEMO/normal --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
+C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --uid usuario-normal-demo --watch-dir C:/PFI_DEMO/normal --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
 ```
 
 **Terminal 2 (script):**
 ```powershell
-.venv/Scripts/python.exe scripts/caso_bajo_riesgo.py --api-url http://127.0.0.1:8001
+C:\venvs\agente_ueba\Scripts\python.exe -m scripts.caso_bajo_riesgo --api-url http://127.0.0.1:8001
 ```
 
 **Explorer**: el script abre solo una ventana del Explorador de Windows en
@@ -224,12 +224,12 @@ curl.exe -X POST -H "X-API-Key: TU_SCORING_ADMIN_KEY" http://127.0.0.1:8001/usua
 
 **Terminal 1 (agente):**
 ```powershell
-.venv/Scripts/python.exe -m agent.main --uid demo-pfi --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
+C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --uid demo-pfi --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
 ```
 
 **Terminal 2 (script):**
 ```powershell
-.venv/Scripts/python.exe scripts/demo_exfil.py --ciclos 10 --pausa 1.2 --vpn RU --vpn-desde-ciclo 4 --uid demo-pfi --api-url http://127.0.0.1:8001 --no-notify
+C:\venvs\agente_ueba\Scripts\python.exe scripts/demo_exfil.py --ciclos 10 --pausa 1.2 --vpn RU --vpn-desde-ciclo 4 --uid demo-pfi --api-url http://127.0.0.1:8001 --no-notify
 ```
 
 **Explorer**: el script abre solo una ventana del Explorador de Windows en
@@ -260,7 +260,7 @@ mostrar `crítico` además, extender `--ciclos` (no validado en sesión 32).
 
 **Limpieza**:
 ```powershell
-.venv/Scripts/python.exe -m agent.main --revert
+C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --revert
 ```
 
 ---
@@ -277,12 +277,12 @@ curl.exe -X POST -H "X-API-Key: TU_SCORING_ADMIN_KEY" http://127.0.0.1:8001/usua
 
 **Terminal 1 (agente):**
 ```powershell
-.venv/Scripts/python.exe -m agent.main --uid demo-canal-no-monitoreado --app-marker notepad.exe --dry-run-enforcement --api-url http://127.0.0.1:8001
+C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --uid demo-canal-no-monitoreado --app-marker notepad.exe --dry-run-enforcement --api-url http://127.0.0.1:8001
 ```
 
 **Terminal 2 (script):**
 ```powershell
-.venv/Scripts/python.exe scripts/caso_app_no_monitoreada.py --api-url http://127.0.0.1:8001
+C:\venvs\agente_ueba\Scripts\python.exe scripts/caso_app_no_monitoreada.py --api-url http://127.0.0.1:8001
 ```
 El script abre y cierra Notepad **solo**, visible en primer plano, en un
 hilo aparte en paralelo al monitoreo (`--ciclos-app`, default 8;
@@ -318,12 +318,12 @@ reconfigurando `/config/acciones` en 2 pasadas.
 
 **Terminal 1 (agente — UNA sola vez para las 2 pasadas):**
 ```powershell
-.venv/Scripts/python.exe -m agent.main --uid catalogo-acciones-demo --watch-dir C:/PFI_DEMO/confidencial --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
+C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --uid catalogo-acciones-demo --watch-dir C:/PFI_DEMO/confidencial --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
 ```
 
 **Terminal 2 (script — resetea el uid solo, reconfigura acciones en cada pasada):**
 ```powershell
-.venv/Scripts/python.exe scripts/catalogo_acciones.py --api-url http://127.0.0.1:8001 --no-notify
+C:\venvs\agente_ueba\Scripts\python.exe scripts/catalogo_acciones.py --api-url http://127.0.0.1:8001 --no-notify
 ```
 `--dry-run-enforcement` en Terminal 1 es **requisito funcional, no
 opcional**: un `denegar_carpeta` real en la pasada 1 bloquearía la carpeta
@@ -368,12 +368,12 @@ curl.exe -X POST -H "X-API-Key: TU_SCORING_ADMIN_KEY" http://127.0.0.1:8001/usua
 
 **Terminal 1 (agente):**
 ```powershell
-.venv/Scripts/python.exe -m agent.main --uid demo-conexion-red --process-marker caso_conexion_red.py --dry-run-enforcement --api-url http://127.0.0.1:8001
+C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --uid demo-conexion-red --process-marker caso_conexion_red.py --dry-run-enforcement --api-url http://127.0.0.1:8001
 ```
 
 **Terminal 2 (script, default — sin VPN, recomendado para grabar):**
 ```powershell
-.venv/Scripts/python.exe scripts/caso_conexion_red.py --api-url http://127.0.0.1:8001
+C:\venvs\agente_ueba\Scripts\python.exe scripts/caso_conexion_red.py --api-url http://127.0.0.1:8001
 ```
 
 **Dashboard**: `http://localhost:5173/usuarios/demo-conexion-red` — mirar
@@ -390,7 +390,7 @@ aparece en el dashboard.
 **Variante `--vpn` (para `alto`) — no confirmada limpia, no usar como
 default**:
 ```powershell
-.venv/Scripts/python.exe scripts/caso_conexion_red.py --vpn RU --vpn-desde-ciclo 13 --objetivo-nivel alto --api-url http://127.0.0.1:8001
+C:\venvs\agente_ueba\Scripts\python.exe scripts/caso_conexion_red.py --vpn RU --vpn-desde-ciclo 13 --objetivo-nivel alto --api-url http://127.0.0.1:8001
 ```
 Bloqueada repetidamente por herramienta automatizada (`marcador_en_uso()`
 detecta el propio wrapper de lanzamiento del entorno de sesiones 26/28/29,
@@ -399,7 +399,7 @@ sin lanzador intermedio, antes de asumir que sirve para grabar.
 
 **Limpieza (solo si se usó `--vpn`):**
 ```powershell
-.venv/Scripts/python.exe -m agent.main --revert
+C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --revert
 ```
 
 ---
@@ -412,7 +412,7 @@ separado de `/config/acciones`.
 
 **Comando único** (no requiere agente ni uid):
 ```powershell
-.venv/Scripts/python.exe scripts/demo_umbrales_config.py --api-url http://127.0.0.1:8001
+C:\venvs\agente_ueba\Scripts\python.exe scripts/demo_umbrales_config.py --api-url http://127.0.0.1:8001
 ```
 
 **Dashboard**: `http://localhost:5173/umbrales` (no `/usuarios/:uid`). Esta
