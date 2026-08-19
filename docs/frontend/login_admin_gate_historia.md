@@ -1,12 +1,12 @@
 # Historia del login admin/operador en `/umbrales` (1-3/3, fusionado)
 
 **Nota de fusión** (2026-08-07, sesión de cierre pre-entrega 50%, ver
-[sesiones_8.md](../general/sesiones_8.md)): este documento fusiona, en un solo archivo y en
+[sesiones_1-10.md](../general/sesiones_1-10.md)): este documento fusiona, en un solo archivo y en
 orden cronológico, los tres logs de sesión que antes vivían como
 `login_admin_tier_fix.md`, `verificacion_login_y_fix_403_readonly.md` y
 `umbrales_login_gate_reversion.md`. Es un **merge, no un resumen** — ningún hallazgo real de
 los tres se recortó, mismo criterio que documentó
-[sesiones_3.md](../general/sesiones_3.md) para la reorganización anterior de `docs/`. Los
+[sesiones_1-10.md](../general/sesiones_1-10.md) para la reorganización anterior de `docs/`. Los
 tres contaban una secuencia única con sentido solo en conjunto: se implementó un login
 usuario/contraseña con gate en `/umbrales` (Parte 1/3) → se verificó end-to-end y se corrigió
 un bug 401/403 en el camino (Parte 2/3) → se decidió desconectar ese gate por fricción de

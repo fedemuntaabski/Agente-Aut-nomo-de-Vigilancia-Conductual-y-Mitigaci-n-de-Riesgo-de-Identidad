@@ -1,5 +1,9 @@
 # Manual operativo de demo — entrega 18/08/2026
 
+> **Archivado 2026-08-19** — copia congelada dentro del paquete `demo_50/` para la demo del
+> 18/08/2026, ya ocurrida y desincronizada de su fuente. La referencia vigente es
+> `docs/general/manual_demo_18082026.md`.
+
 Runbook del día. No reemplaza `docs/general/guion_demo_50porciento_1.md` (que sigue siendo la
 referencia de contenido, talking points y tabla de corridas) — este documento es la secuencia
 de comandos/acciones a ejecutar, en orden, con qué esperar y qué hacer si algo no sale.

@@ -29,7 +29,7 @@ umbrales de nivel, edición del mapeo nivel→acción (`AccionesForm`), edición
 periodicidad de reentrenamiento, y edición del email de admin para `accion_id="notificar_admin"`
 (`NotificacionesForm`, ver §2/§3). Actualizado en esta sesión — el doc anterior contaba tres
 (faltaba notificaciones, agregado en la sesión de
-[docs/general/sesiones_5.md](../general/sesiones_5.md)).
+[docs/general/sesiones_1-10.md](../general/sesiones_1-10.md)).
 
 **Qué NO hace (límites explícitos frente a las otras carpetas):**
 
@@ -138,7 +138,7 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 | `NotificacionesForm.tsx` | **No documentado hasta esta sesión.** Único campo `email_admin` (`:12-49`), validado con una regex simple de email (`:4`, no zod — segundo formulario del proyecto, después de `RetrainingPeriodForm`, que no usa `safeParse`). Guarda vía `PUT /config/notificaciones`. |
 | `ThresholdRangeEditor.tsx` | Una fila de rango `[low, high)`, con `lowDisabled` para `bajo`. |
 | `RetrainingPeriodForm.tsx` | Input numérico + validación de rango **manual** (`:16-22`, sin zod) + estados idle/saving/success/error. |
-| `AdminKeyForm.tsx` | **No documentado hasta esta sesión.** Formulario usuario/contraseña (63 líneas) para `POST /auth/login`. Compila, pero **sin ningún importador** en el árbol actual — el login quedó desconectado de `ThresholdsConfigPage` (ver §3.0.1, y `docs/frontend/login_admin_gate_historia.md` Parte 3/3). |
+| `AdminKeyForm.tsx` | Formulario usuario/contraseña (63 líneas) para `POST /auth/login`. Importado por `LoginPage.tsx` — conectado desde el commit `27ed13a` (2026-08-09, ver §3.0.1 y `docs/general/sesiones_17.md`). |
 | `RecentActivityPanel.tsx` | **No documentado hasta esta sesión.** Lista los últimos eventos detectados por el polling (`DemoNotificationsProvider`, vía `useDemoEvents()`), más nuevo primero; se oculta si no hay eventos o si `DEMO_ACTIVITY_PANEL_ENABLED` es `false`. No consulta la API directamente — es puramente derivado de lo que ya trae `GET /usuarios`. Montado en `UsersListPage` y `AlertsPage`. |
 | `DemoNotificationsProvider.tsx` / `DemoToast.tsx` / `NotificationPermissionButton.tsx` | **No documentados hasta esta sesión.** Ver "Capa de notificaciones demo" en §3. |
 | `LoadingState.tsx` | Spinner + etiqueta. |
@@ -218,36 +218,36 @@ escrituras de `/umbrales` y el borrado de usuario pasan por `put()`/`del()`
 leyendo el campo `detail` de FastAPI si el body es JSON parseable (`client.ts:23-26`). Si es
 `ok`, valida el body con el schema zod correspondiente (`client.ts:27`).
 
-### 3.0.1 Autenticación — estado actual: sin gate en `/umbrales`
+### 3.0.1 Autenticación — estado actual: gate activo en todas las rutas del dashboard
 
-**`/umbrales` no pide login.** `ThresholdsConfigPage.tsx` no tiene ningún chequeo de sesión o
-rol: entra directo a `isPending`/`isError`/formularios (`:36-37`), y el propio comentario del
-archivo lo dice explícitamente (`:19-22`): *"Login desconectado (pospuesto) -> no hay gate ni
-rol que reaccionar..."*. Esto es una decisión documentada, no un olvido — ver
-`docs/frontend/login_admin_gate_historia.md` (Partes 2/3 y 3/3): una sesión anterior había
-agregado gate + rol + modo solo-lectura a `/umbrales`, y una sesión posterior lo revirtió
-explícitamente.
+**El dashboard completo, incluido `/umbrales`, pide login.** Desde el commit `27ed13a`
+(2026-08-09, ver `docs/general/sesiones_17.md`), `App.tsx` monta la ruta `/login`
+(`App.tsx:115`) y envuelve las demás rutas en `ProtectedShell()` (`App.tsx:87-90`), que
+redirige a `/login` si no hay rol de sesión activo. Esto revierte la decisión documentada en
+`docs/frontend/login_admin_gate_historia.md` Parte 3/3 (2026-08-01) — esa parte ya no describe
+el estado actual del código, solo un estado intermedio ya superado.
 
-El login usuario/contraseña (`POST /auth/login`, `api/auth.ts:5-7`) **sigue implementado y
-alcanzable en el backend**, pero está desconectado del lado del cliente: `AdminKeyForm.tsx` y
-`useLogin.ts` compilan y no tienen ningún importador fuera de sí mismos. `getDashboardRole`/
-`setDashboardRole` (`dashboardAuth.ts:32-38`) están en la misma situación.
+El login usuario/contraseña (`POST /auth/login`, `api/auth.ts:5-7`) está **conectado de punta
+a punta**: `LoginPage.tsx` renderiza `AdminKeyForm.tsx` y llama `useLogin()` — ambos ya tienen
+importador real (dejaron de ser código sin uso). En éxito, `LoginPage.tsx` llama
+`setDashboardRole()`/`setDashboardKey()` (`dashboardAuth.ts`) y navega a `/`. `getDashboardRole`/
+`setDashboardRole` (`dashboardAuth.ts:32-38`) también dejaron de ser código sin uso.
 
-Sin login que la pueble, `getDashboardKey()` (`dashboardAuth.ts:15-17`) resuelve así en la
-práctica:
+Con login, `getDashboardKey()` (`dashboardAuth.ts:15-17`) resuelve así en la práctica:
 
 ```
 sessionStorage.getItem('ueba-dashboard-key') || import.meta.env.VITE_SCORING_ADMIN_KEY || undefined
 ```
 
-`sessionStorage` nunca se puebla (nada llama `setDashboardKey` en el código vivo), así que la
-única fuente real hoy es `VITE_SCORING_ADMIN_KEY` — una env var de build (`frontend/.env`, ver
-`.env.example`), horneada en el bundle por Vite y visible en devtools. `vite-env.d.ts` la tipa
-correctamente (`:5`) desde esta sesión — la variable vieja (`VITE_SCORING_API_KEY`, sin uso
-real) ya no está declarada ni leída en ningún archivo de `frontend/src`. `getDashboardKey()`
-se llama en cada `get()`/`put()`/`del()`, no una sola vez al cargar el módulo — así que si
-algún día se reconecta el login y escribe la key en `sessionStorage`, no hace falta recargar
-la página para que el resto de las llamadas la usen.
+`sessionStorage` ahora sí se puebla tras un login exitoso (`setDashboardKey` se llama desde
+`LoginPage.tsx`), así que la fuente real en uso normal es la key que entrega el backend en
+`POST /auth/login`, no `VITE_SCORING_ADMIN_KEY` — esa env var (`frontend/.env`, ver
+`.env.example`) queda como fallback para acceso directo sin pasar por `/login` (por ejemplo,
+en desarrollo), horneada en el bundle por Vite y visible en devtools si se usa. `vite-env.d.ts`
+la tipa correctamente (`:5`) — la variable vieja (`VITE_SCORING_API_KEY`, sin uso real) ya no
+está declarada ni leída en ningún archivo de `frontend/src`. `getDashboardKey()` se llama en
+cada `get()`/`put()`/`del()`, no una sola vez al cargar el módulo — así que tras el login, no
+hace falta recargar la página para que el resto de las llamadas usen la key nueva.
 
 ### 3.1 Vista live — `/` (respaldada por Redis)
 
@@ -397,7 +397,7 @@ ThresholdsConfigPage (useNotificaciones → GET /config/notificaciones)
 ```
 
 Configura el email de admin que usa `accion_id="notificar_admin"` (agregado junto con
-`suspender_proceso` en la sesión de [docs/general/sesiones_5.md](../general/sesiones_5.md)).
+`suspender_proceso` en la sesión de [docs/general/sesiones_1-10.md](../general/sesiones_1-10.md)).
 El envío real depende de credenciales SMTP del proceso de la API (variables de entorno, no
 runtime-editables); sin ellas, la acción sigue siendo válida pero no envía nada, solo loguea
 — el frontend no tiene forma de saber si el email efectivamente salió, solo de configurar el
@@ -472,7 +472,7 @@ URLs base hardcodeadas fuera de `.env`: `docker_config/docker-compose.yml:45`.
 
 | Contraparte | Medio | Detalle |
 |---|---|---|
-| `api/app/scoring/` | HTTP saliente | 12 lecturas + 5 escrituras (4 `PUT /config/*` + `DELETE /usuarios/{uid}`, dev-only) + `POST /auth/login` (sin uso real) — ver §3. Requiere que la API tenga `SCORING_CORS_ORIGINS` incluyendo el origen del dashboard. |
+| `api/app/scoring/` | HTTP saliente | 12 lecturas + 5 escrituras (4 `PUT /config/*` + `DELETE /usuarios/{uid}`, dev-only) + `POST /auth/login` (en uso real, gatea el dashboard desde `sesiones_17.md`) — ver §3. Requiere que la API tenga `SCORING_CORS_ORIGINS` incluyendo el origen del dashboard. |
 | `agent/` | **Ninguno directo** | Influencia indirecta: `PUT /config/umbrales` y `PUT /config/acciones` cambian qué `nivel_sugerido`/`accion_id` devuelve la API y por lo tanto qué hace el agente. |
 | `scripts/` | **Ninguno** | |
 
@@ -493,7 +493,7 @@ sí se llama hoy** — ver §3.2 "Borrar usuario (demo/dev-only)".
 | `filtro` de nivel | `useState` en `UsersListPage.tsx:25` | Hasta desmontar la página. Se pierde al navegar. |
 | `umbrales`/`acciones`, `errors`, `status` de cada formulario | `useState` en `ThresholdsForm.tsx:13-15`, `AccionesForm.tsx:21-23` | Hasta desmontar. `initial` se congela en el primer render: un refetch posterior de la query no lo actualiza (ver §8). |
 | `periodoDias`/`emailAdmin`, `error`, `status` de reentrenamiento/notificaciones | `useState` en `RetrainingPeriodForm.tsx:11-13`, `NotificacionesForm.tsx:13-15` | Hasta desmontar. Mismo problema de `initial` congelado. |
-| Key/rol de sesión admin | `sessionStorage['ueba-dashboard-key']`/`['ueba-dashboard-role']` (`dashboardAuth.ts:1-2`) | Nunca se puebla en el código vivo (login desconectado, ver §3.0.1) — en la práctica siempre vacío. |
+| Key/rol de sesión admin | `sessionStorage['ueba-dashboard-key']`/`['ueba-dashboard-role']` (`dashboardAuth.ts:1-2`) | Se puebla tras un login exitoso (ver §3.0.1) — persiste mientras dure la pestaña del navegador. |
 | Acuse de alertas | `sessionStorage['ueba-alert-ack']` (`alertAck.ts:1`) | Por sesión del navegador; se pierde al cerrar la pestaña. |
 | `recentlyChanged` (pulso de fila) / `recentEvents` (panel de actividad) | `useState` en `DemoNotificationsProvider.tsx:42-43`, expuesto vía `DemoEventsContext` | En memoria, por sesión de página. No persiste ni se comparte entre pestañas. |
 | Preferencia de tema | `localStorage["ueba-theme"]` (`ThemeToggle.tsx:5`, `ThemeToggle.tsx:17`) | **Permanente**, hasta que se limpie el storage del navegador. |
@@ -771,7 +771,7 @@ Sin corregir.
     anterior de este documento).** `ACCION_ID_VALUES` (`schemas.ts:115-122`) hoy es
     `alertar`, `terminar_procesos`, `denegar_carpeta`, `terminar_y_denegar`,
     `suspender_proceso`, `notificar_admin` — los dos últimos se agregaron en la sesión de
-    [docs/general/sesiones_5.md](../general/sesiones_5.md). El componente (`AccionesForm.tsx:60-64`)
+    [docs/general/sesiones_1-10.md](../general/sesiones_1-10.md). El componente (`AccionesForm.tsx:60-64`)
     itera `ACCION_ID_VALUES` sin hardcodear la cantidad, así que ya reflejaba las 6 antes de
     esta corrección de doc — el desfase estaba solo en el texto de arquitectura.
 
@@ -805,9 +805,11 @@ capa entera de "notificaciones demo" sin documentar (`sonner`, toasts, notificac
 escritorio, pulso de fila, panel de actividad reciente — §3.9, obs. 29), `client.ts`
 reestructurado en 5 helpers (`get`/`put`/`post`/`postWithKey`/`del`, §2), `vite-env.d.ts` y
 `.env.example` ya sin `VITE_SCORING_API_KEY` (§2/§4/§6, obs. 13 actualizada), y confirmación
-explícita de que **`/umbrales` sigue sin gate de login** (§3.0.1, nueva — este documento nunca
-había tenido una sección de autenticación propia). Se agregó una sección de auditoría de
-"Autenticación" (§3.0.1) que antes solo vivía en `review_funcionamiento_frontend.md`. Se
+explícita de que, en ese momento, `/umbrales` seguía sin gate de login (§3.0.1, nueva — este
+documento nunca había tenido una sección de autenticación propia). Se agregó una sección de
+auditoría de "Autenticación" (§3.0.1) que antes solo vivía en `review_funcionamiento_frontend.md`.
+**Actualización 2026-08-19**: §3.0.1 fue reescrita para reflejar que el gate de login está
+activo desde el commit `27ed13a` (2026-08-09) — ver esa sección para el estado actual. Se
 revisaron y corrigieron todas las citas archivo:línea tocadas por este pase, leyendo el
 código actual — no se asumió ningún número de línea preexistente. Ver también
 [dependencias_upstash_supabase.md](../api/dependencias_upstash_supabase.md) para el estado de
