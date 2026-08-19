@@ -20,54 +20,13 @@ python -m agent.main --uid demo-pfi --country AR --hora-simulada 11 --dry-run-en
 
 ## Clímax: alto vs. crítico
 
-### Tabla vigente — 6 corridas del 2026-08-08 (venv de raíz reparado, debounce + mapeo `medio→notificar_admin` final)
-
-3 ensayos de `sesiones_11.md` + 3 corridas de `sesiones_12.md`, mismo escenario exacto (`DELETE /usuarios/demo-pfi` antes de cada una, agente `--dry-run-enforcement --uid demo-pfi --country AR --hora-simulada 11`, `demo_exfil.py --ciclos 14 --pausa 1.2 --vpn RU --vpn-desde-ciclo 7`, Redis/Postgres reales). Se reporta aparte de la tabla del 2026-08-07 (abajo, ahora histórica) porque el entorno cambió entre medio: `.venv` de raíz reparado (`sesiones_11.md` §2) y esta es la primera muestra corrida íntegramente contra ese entorno reparado.
-
-| Corrida | Sesión | Fecha | Score final | Nivel | Acción | ¿Pasó por medio? | `notificar_admin` |
-|---|---|---|---|---|---|---|---|
-| 1 | sesiones_11 ensayo 1 | 2026-08-08 | ~89-90* | alto | terminar_procesos | sí | mail enviado |
-| 2 | sesiones_11 ensayo 2 | 2026-08-08 | ~89-90* | alto | terminar_procesos | sí | omitido (cooldown) |
-| 3 | sesiones_11 ensayo 3 | 2026-08-08 | ~89-90* | alto | terminar_procesos | sí | omitido (cooldown) |
-| 4 | sesiones_12 corrida 1 | 2026-08-08 | 88.12 | alto | terminar_procesos | sí | mail enviado |
-| 5 | sesiones_12 corrida 2 | 2026-08-08 | 89.41 | alto | terminar_procesos | sí | omitido (cooldown) |
-| 6 | sesiones_12 corrida 3 | 2026-08-08 | 89.74 | alto | terminar_procesos | sí | omitido (cooldown) |
-
-*`sesiones_11.md` no registró el score exacto por ensayo, solo el rango agregado "score ~89-90" (ver ese documento §5).
-
-**Veredicto: 6/6 alto, 0/6 medio, 0/6 crítico.** Con esta muestra, `alto` es el resultado típico a presentar — no `medio`. Las 6 corridas pasaron por `medio` en el camino (transitorio, no el nivel final), así que el mail se sigue disparando de forma orgánica en la escena 3/4 como está documentado; solo 2 de los 6 mandaron mail real porque el cooldown de 600s seguía activo entre corridas consecutivas (ver `sesiones_11.md` §6 y `sesiones_12.md` — al momento de esta corrida ni `DELETE` ni `reset` lo limpiaban; gap corregido después en `sesiones_19.md`, ambos endpoints ya lo limpian hoy). Umbrales sin cambios (`bajo` 0-40, `medio` 40-70, `alto` 70-90, `critico` 90-100); mapeo `nivel→acción` vigente al momento de esta medición: `bajo→alertar`, `medio→notificar_admin`, `alto→terminar_procesos`, `critico→terminar_y_denegar` (config runtime vía `PUT /config/acciones`, no el default de código — ver `arquitectura_api.md` §3.3b).
-
-**Nota (cambio posterior, ver `docs/general/parte_a_historial_y_parte_b_notif_independiente.md`):** al momento de esta corrida, el mail dependía de que `accion_id` resultante fuera `notificar_admin` (por eso importaba que `medio→notificar_admin` en el mapeo de arriba). Esto cambió: el disparo ahora depende de un tick independiente por nivel (`notif_niveles`, `GET/PUT /config/notificaciones`), no de qué acción de enforcement esté mapeada a cada nivel — el resultado observado en esta tabla no cambia, pero la causa documentada sí.
-
-No se investigó la causa raíz del cambio de distribución respecto a la tabla del 2026-08-07 (excede el alcance — aceptado como la misma variabilidad ya documentada abajo, ruido de fondo/Debouncer). El objetivo de esta medición era calibrar el talking point, no explicar el fenómeno.
-
-### Tabla histórica (2026-08-07, post-fix Upstash real + pooler Supabase + fix crash psutil) — ya no representa el comportamiento típico, se conserva como referencia
-
-Corridas en `--dry-run-enforcement`, Redis/Postgres reales (no `SCORING_FAKE_REDIS=1`), `DELETE /usuarios/demo-pfi` antes de cada una para partir de estado limpio:
-
-| Corrida | Fecha | Score final | Nivel | Acción |
-|---|---|---|---|---|
-| 1 | 2026-08-07 | 88.14 | alto | alertar |
-| 2 | 2026-08-07 | 55.53 | medio | alertar |
-| 3 | 2026-08-07 | 54.56 | medio | alertar |
-| 4 | 2026-08-07 | 55.36 | medio | alertar |
-| 5 | 2026-08-07 | 54.92 | medio | alertar |
-
-En su momento: 1/5 alto, 4/5 medio, 0/5 crítico. La tabla de 6 corridas de arriba (2026-08-08, venv reparado) muestra una distribución opuesta — se conserva esta tabla como referencia de la variabilidad entre sesiones, no como el talking point vigente.
-
-No se investigó a fondo la causa exacta de la caída de score entre corrida 1 y corridas 2-5 de esta tabla (excede el alcance de esa sesión) — la corrida 1 tuvo `n_distinct_countries` con z-score 10.29 como feature dominante, ausente en las corridas 2-5. Puede ser la misma variabilidad ya documentada abajo (ruido de fondo/Debouncer) u otro efecto de orden entre corridas consecutivas con reset.
-
-### Tabla histórica (2026-08-03/04, previa a Upstash real + fix pooler Supabase + fix crash psutil) — solo referencia
-
-| Corrida | Fecha | Score final | Nivel | Acción |
-|---|---|---|---|---|
-| 1 | 2026-08-03 | 88.42 | alto | terminar_procesos |
-| 2 | 2026-08-03 | 92.43 | critico | terminar_y_denegar |
-| 3 | 2026-08-04 | 92.16 | critico | terminar_y_denegar |
-| 4 | 2026-08-04 | 89.42 | alto | terminar_procesos |
-| 5 | 2026-08-04 | 89.47 | alto | terminar_procesos |
-
-En su momento: 3/5 `alto`, 2/5 `critico`. Ya no representa el comportamiento actual del sistema — se conserva como referencia de qué tan distinta puede ser la curva entre entornos/sesiones.
+El resultado exacto (nivel final, si pasa por `medio` en el camino, si dispara
+`notificar_admin`) varía entre corridas — ver `docs/general/reportes/` para evidencia vigente
+de corridas reales recientes (generadas por el tooling de auditoría de `sesiones_36.md`), en
+vez de las tablas de resultados históricos que este documento tenía antes (2026-08-03/04, -07,
+-08), ya superadas y retiradas de acá. Umbrales y mapeo `nivel→acción` configurables en runtime
+vía `PUT /config/umbrales`/`PUT /config/acciones` — confirmar el mapeo vigente antes de la
+demo, no asumir el histórico.
 
 Nota sobre variabilidad: ya documentada en `docs/agente/hallazgos_agente_1.md` (ex `ensayo_ratelimit_20260803.md`) — el `Debouncer` de 40 eventos/min del agente y ruido de fondo de aplicaciones reales de la máquina (OneDrive, navegadores, etc., vía `AppAccessCollector`) hacen que el mismo comando no produzca exactamente el mismo score dos veces. Es un comportamiento esperado del sistema, no un bug — vale mencionarlo si un evaluador pregunta por qué el número cambia entre corridas.
 
@@ -134,4 +93,4 @@ reparó y pobló en `sesiones_11.md` (2026-08-08), y es el que se usa en la prá
 - [docs/agente/hallazgos_agente_1.md](../agente/hallazgos_agente_1.md)
 - [docs/api/hallazgos_api_1.md](../api/hallazgos_api_1.md)
 - [docs/frontend/columna_accion_alertas_20260803.md](../frontend/columna_accion_alertas_20260803.md)
-- [docs/general/sesiones_3.md](sesiones_3.md) — cierre de esta sesión, con el detalle completo de las 3 corridas y del enforcement real.
+- [docs/general/sesiones_1-10.md](sesiones_1-10.md) — cierre de esta sesión, con el detalle completo de las 3 corridas y del enforcement real.

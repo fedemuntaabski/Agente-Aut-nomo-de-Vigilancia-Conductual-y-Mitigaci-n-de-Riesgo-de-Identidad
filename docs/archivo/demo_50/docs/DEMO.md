@@ -1,5 +1,8 @@
 # DEMO.md — guía actual de la demostración del agente PEP
 
+> **Archivado 2026-08-19** — copia congelada dentro del paquete `demo_50/` para la demo del
+> 18/08/2026, ya ocurrida. La referencia vigente es `DEMO.md` en la raíz del repo.
+
 Este documento explica qué partes del flujo existen sólo para la demo y cuáles forman parte del sistema real. Es la referencia principal para ejecutar la demostración en vivo del agente PEP sin mezclarla con el comportamiento normal del producto.
 
 La demo se apoya en el agente, la API de scoring, el frontend y algunos scripts auxiliares. El objetivo es reproducir una curva de riesgo controlada, mostrar mitigaciones locales y dejar el sistema listo para volver a ejecutarse.

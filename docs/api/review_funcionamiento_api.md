@@ -407,9 +407,11 @@ en `frontend/src/lib/dashboardAuth.ts:1-17` y `frontend/.env.example:1-11` que e
 es `VITE_SCORING_ADMIN_KEY`, una env var de Vite que **se hornea en el bundle de producción**
 (queda visible en devtools/network de cualquier usuario del dashboard) — documentado ahí mismo como
 "Aceptable solo en dev local; NUNCA usar esto en un deploy real". El login usuario/contraseña
-(`POST /auth/login`) existe en el backend y funciona, pero está desconectado de la UI del dashboard
-(confirmado en `docs/frontend/login_admin_gate_historia.md` Parte 3/3, fechado 2026-08-01 — no verificado
-por esta auditoría corriendo la UI, solo por lectura de código y de ese documento de sesión).
+(`POST /auth/login`) existe en el backend y está conectado a la UI del dashboard desde el
+commit `27ed13a` (2026-08-09, ver `docs/general/sesiones_17.md`) — gatea `/umbrales` y el resto
+de rutas vía `ProtectedShell`. Esto supera lo que documentaba
+`docs/frontend/login_admin_gate_historia.md` Parte 3/3 (fechado 2026-08-01), que quedó obsoleto
+tras ese commit.
 
 CORS: `allow_origins` desde `SCORING_CORS_ORIGINS` (env, default `http://localhost:5173`),
 `allow_methods=["GET","POST","PUT","DELETE"]`, `allow_headers=["*"]` (`main.py:91-97`). `DELETE`

@@ -1,5 +1,9 @@
 # Hoja de comandos — demo grabada (6 escenas), confirmada 2026-08-16
 
+> **Archivado 2026-08-19** — superseded por `docs/general/manual_grabacion_6_escenas.md` (marca
+> ya presente más abajo desde antes; esta nota solo documenta el movimiento físico a
+> `docs/archivo/`).
+
 > ⚠️ **SUPERSEDIDO (sesión 30, 2026-08-16)**: este archivo queda como
 > historial de cómo se llegó al estado actual — tiene capas contradictorias
 > entre sí (secciones que dicen que Escenas 1/4 "se mantienen simuladas,

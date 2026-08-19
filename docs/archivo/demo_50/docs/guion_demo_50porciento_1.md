@@ -1,5 +1,9 @@
 # Guion de demo — entrega del 50% (2026-08-18)
 
+> **Archivado 2026-08-19** — copia congelada dentro del paquete `demo_50/` para la demo del
+> 18/08/2026, ya ocurrida y desincronizada de su fuente. La referencia vigente es
+> `docs/general/guion_demo_50porciento_1.md`.
+
 Guion operativo para la presentación en vivo de la entrega del 50%. Se apoya en `DEMO.md` (raíz del repo), que sigue siendo la referencia general de qué es demo y qué es comportamiento real del sistema — este documento agrega el escenario concreto ya validado, el clímax decidido y el estado de la evidencia de respaldo.
 
 ## Escenario validado

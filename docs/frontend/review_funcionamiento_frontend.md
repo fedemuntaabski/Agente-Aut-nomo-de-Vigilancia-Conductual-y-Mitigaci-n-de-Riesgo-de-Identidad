@@ -434,29 +434,22 @@ esta auditoría.
 Verificado leyendo `client.ts`, `dashboardAuth.ts`, `auth.py`, `vite-env.d.ts`,
 `.env.example` y `docker_config/docker-compose.yml` completos.
 
-### Estado actual del gate en `/umbrales`: **no existe**
+### Estado actual del gate en `/umbrales`: **activo**
 
-`ThresholdsConfigPage.tsx` no tiene ningún `if (!unlocked)` ni ningún chequeo de rol — se
-confirma leyendo el archivo completo (101 líneas, creció desde la versión anterior de esta
-auditoría por la 4ta sección de notificaciones): entra directo a
-`isPending`/`isError`/formularios (líneas 36-37). El comentario en las líneas 19-22 lo dice
-explícitamente: *"Login desconectado (pospuesto) -> no hay gate ni rol que reaccionar"*. Esto
-coincide con lo que documenta `docs/frontend/login_admin_gate_historia.md` (Parte 3/3): una sesión
-anterior había agregado gate + rol + modo solo-lectura, y una sesión posterior lo revirtió
-explícitamente, dejando el código de login **intacto pero sin importar desde ningún lado que
-no sea él mismo**. Re-verificado en esta sesión: sigue sin haber ningún gate — es el mismo
-estado que documentaba la versión anterior de esta auditoría, confirmado de nuevo contra el
-código actual, no asumido.
+`App.tsx` monta la ruta `/login` (`App.tsx:115`) y envuelve las demás rutas, incluida
+`/umbrales`, en `ProtectedShell()` (`App.tsx:87-90`), que redirige a `/login` si no hay rol de
+sesión activo — desde el commit `27ed13a` (2026-08-09, ver `docs/general/sesiones_17.md`). Esto
+revierte lo que documentaba `docs/frontend/login_admin_gate_historia.md` Parte 3/3: esa parte
+ya no describe el estado actual del código, solo un estado intermedio ya superado.
 
-Confirmado por grep en `frontend/src`: `AdminKeyForm` y `useLogin` solo aparecen en sus
-propios archivos de definición (`components/AdminKeyForm.tsx`, `hooks/useLogin.ts`) — **cero
-importadores**. `api/auth.ts` (que expone `login()`) solo lo consume `useLogin.ts`, que a su
-vez no lo consume nadie. Es código muerto en el sentido estricto de "compila, pero no hay
-ningún camino de ejecución que lo alcance desde `App.tsx`" — no un residuo accidental, sino
-una decisión documentada de "desconectar, no borrar" (cita textual del propio doc de la sesión
-que lo hizo).
+Confirmado por grep en `frontend/src`: `AdminKeyForm` y `useLogin` ya tienen importador real —
+`LoginPage.tsx` renderiza `AdminKeyForm` y llama `useLogin()`. `api/auth.ts` (que expone
+`login()`) sigue consumido solo por `useLogin.ts`, pero ahora `useLogin.ts` sí lo consume
+`LoginPage.tsx`. Dejó de ser código muerto en el sentido de "compila, pero no hay ningún camino
+de ejecución que lo alcance desde `App.tsx`" — la decisión de "desconectar, no borrar" que
+documentaba la sesión anterior fue revertida.
 
-### Cómo se obtiene la key admin sin login
+### Cómo se obtiene la key admin — vía login
 
 `client.ts:57-64` (`put()`) llama `getDashboardKey()` **en cada invocación** (no la cachea a
 nivel de módulo); lo mismo hacen `get()` (`:48-53`) y `del()` (`:33-43`, nuevo, para el borrado
@@ -466,11 +459,12 @@ de usuario demo-only — ver §4.2). `getDashboardKey()` (`dashboardAuth.ts:15-1
 sessionStorage.getItem('ueba-dashboard-key') || import.meta.env.VITE_SCORING_ADMIN_KEY || undefined
 ```
 
-Sin login conectado, `sessionStorage` nunca se puebla (nada llama `setDashboardKey` en el
-código vivo), así que en la práctica **la única fuente real es
-`VITE_SCORING_ADMIN_KEY`** — una env var de build. Confirmado en `.env.example:11` con un
-comentario explícito de 8 líneas (`.env.example:3-10`) advirtiendo que es un atajo de
-desarrollo, no una solución de auth, y que viaja horneada en el bundle.
+Con login conectado, `sessionStorage` se puebla tras un login exitoso (`LoginPage.tsx` llama
+`setDashboardKey` en éxito), así que en la práctica la fuente real en uso normal es la key que
+entrega el backend en `POST /auth/login`. `VITE_SCORING_ADMIN_KEY` — una env var de build —
+queda como fallback para acceso directo sin pasar por `/login`. Confirmado en
+`.env.example:11` con un comentario explícito de 8 líneas (`.env.example:3-10`) advirtiendo que
+es un atajo de desarrollo, no una solución de auth, y que viaja horneada en el bundle.
 
 ### Exposición real en el bundle: confirmada
 
@@ -625,22 +619,21 @@ Enumeradas sin suavizar, cada una verificada leyendo el archivo referenciado:
    siguiendo el compose tal como está, la escritura de configuración desde `/umbrales`
    fallaría con 403 contra un backend con `SCORING_ADMIN_KEY` configurada.
 
-2. **`AdminKeyForm.tsx` y `useLogin.ts` compilan pero no tienen ningún importador fuera de sí
-   mismos.** No es un descuido — está documentado como decisión explícita en
-   `docs/frontend/login_admin_gate_historia.md` Parte 3/3 ("desconectar, no borrar") — pero sigue
-   siendo código de producción sin ningún camino de ejecución alcanzable desde `App.tsx`.
-   `getDashboardRole`/`setDashboardRole` (`dashboardAuth.ts:32-38`) están en la misma
-   situación: definidas, sin ningún llamador vivo. Re-verificado en esta sesión: sin cambios.
+2. **`AdminKeyForm.tsx` y `useLogin.ts` ya tienen importador real — `LoginPage.tsx`. Resuelto.**
+   Desde el commit `27ed13a` (2026-08-09, ver `docs/general/sesiones_17.md`), que revirtió la
+   decisión de "desconectar, no borrar" documentada en
+   `docs/frontend/login_admin_gate_historia.md` Parte 3/3 (ya obsoleta). `getDashboardRole`/
+   `setDashboardRole` (`dashboardAuth.ts:32-38`) también dejaron de estar sin llamador vivo —
+   los invoca `LoginPage.tsx` en el flujo de login. Re-verificado en esta sesión (2026-08-19):
+   ya no es una inconsistencia.
 
-3. **`/umbrales` no tiene ningún gate de acceso.** Cualquiera que abra la URL ve los cuatro
-   formularios de configuración editables de entrada, sin pedir credenciales — el único
-   control real es si el `PUT` subyacente tiene o no la key admin correcta, que se descubre
-   recién al intentar guardar. No es un bug de esta sesión: es el estado post-reversión
-   documentado, pero conviene tenerlo explícito porque contradice lo que documentaban las dos
-   sesiones anteriores (`docs/frontend/login_admin_gate_historia.md`, Partes 1/3 y 2/3),
-   ambas ya obsoletas para el código actual.
-   Re-verificado en esta sesión leyendo `ThresholdsConfigPage.tsx` completo (101 líneas): sigue
-   sin gate.
+3. **`/umbrales` sí tiene gate de acceso a nivel de ruta. Resuelto.** Desde el mismo commit,
+   `ProtectedShell()` (`App.tsx:87-90`) redirige a `/login` antes de mostrar cualquier ruta
+   protegida, incluida `/umbrales`, si no hay rol de sesión activo — el control vive un nivel
+   arriba de `ThresholdsConfigPage.tsx` (que sigue sin chequeo propio, ya no hace falta). Esto
+   ya no contradice lo que documentaban `docs/frontend/login_admin_gate_historia.md` Partes 1/3
+   y 2/3 — esas partes volvieron a describir el estado vigente.
+   Re-verificado en esta sesión (2026-08-19) leyendo `App.tsx` completo: gate activo.
 
 4. **Postgres caído se maneja de forma inconsistente entre `/historial`/`/auditoria` y
    `/usuarios/:uid`.** Mismo dato (`postgres_ok`/ausencia de historial), tratamiento
@@ -727,30 +720,34 @@ son de **formato y profundidad**, no de contenido:
 | Aspecto | `arquitectura_frontend.md` | Este documento |
 |---|---|---|
 | Estructura | Tablas de inventario por carpeta + flujo numerado + lista de "Observaciones" acumulativa | Narrativo por feature, con tabla de contrato API dedicada (§5) y comparación explícita contra el resto de `docs/frontend/` (esta sección) |
-| Auth (`/umbrales` sin gate) | Sección `3.0.1` dedicada, agregada recién en esta sesión — antes no tenía ninguna sección de autenticación propia | §6 completo, ya la tenía en detalle desde la versión original de esta auditoría |
+| Auth (`/umbrales` con gate, activo desde `sesiones_17.md`) | Sección `3.0.1` dedicada, agregada recién en esta sesión — antes no tenía ninguna sección de autenticación propia | §6 completo, ya la tenía en detalle desde la versión original de esta auditoría |
 | Convención de citas | `archivo.tsx:línea` | Igual |
 
 No se detectó ninguna afirmación sustantiva contradictoria entre ambos tras esta sesión.
 
 ### `frontend_key_auditoria_alertas.md` — descripción de diseño superada por una sesión posterior
 
-Ese documento describe un `ThresholdsConfigPage` con gate (`unlocked`, `AdminKeyForm`) como si
-siguiera vigente — es el estado *anterior* a la reversión que documenta
-`docs/frontend/login_admin_gate_historia.md` Parte 3/3 (sesión posterior, mismo día). Leído en
-orden cronológico junto a los otros documentos de la carpeta, no hay contradicción real: es
-una foto de un estado intermedio, superada por esa reversión. Quien lea solo
-`frontend_key_auditoria_alertas.md` sin los demás se llevaría una imagen del gate que ya no
-existe en el código — las otras dos features que describe (key fuera del bundle vía
-`sessionStorage`, auditoría client-side, vista de alertas) sí siguen vigentes tal como las
-describe. Sin cambios respecto de la versión anterior de esta auditoría.
+Ese documento describe un `ThresholdsConfigPage` con gate embebido en la propia página
+(`unlocked`, `AdminKeyForm`) — es el estado *anterior* a la reversión que documenta
+`docs/frontend/login_admin_gate_historia.md` Parte 3/3 (sesión posterior, mismo día). Ese
+diseño puntual (gate dentro de `ThresholdsConfigPage.tsx`) sigue sin existir en el código: el
+gate que hay hoy (desde `sesiones_17.md`, 2026-08-09) vive un nivel arriba, en `ProtectedShell`
+sobre el router (`App.tsx:87-90`), no dentro de la página — mismo objetivo (exigir login),
+mecanismo distinto al que describía este documento. Las otras dos features que describe (key
+fuera del bundle vía `sessionStorage`, auditoría client-side, vista de alertas) sí siguen
+vigentes tal como las describe.
 
 ### `docs/frontend/login_admin_gate_historia.md` — Partes 1/3 y 2/3
 
 Describen la implementación y verificación manual (vía `curl`, no navegador) del login
-usuario/contraseña con gate + modo solo lectura por rol. Confirmado que ese mecanismo **sigue
-existiendo en el backend** (`POST /auth/login`, `authenticate()` en `auth.py:62-80`, tiers
-`require_api_key`/`require_admin_key` sin cambios) pero **ya no está conectado en el
-frontend** — superado por la Parte 3/3 del mismo documento fusionado. Los cambios de frontend
+usuario/contraseña con gate + modo solo lectura por rol. Ese mecanismo backend (`POST
+/auth/login`, `authenticate()` en `auth.py:62-80`, tiers `require_api_key`/`require_admin_key`
+sin cambios) sigue existiendo, y desde `sesiones_17.md` (2026-08-09) el frontend **vuelve a
+tener login conectado** — aunque no exactamente como describen estas dos partes: el gate hoy
+vive en `ProtectedShell` sobre el router (`App.tsx:87-90`), no como `unlocked`/modo solo-lectura
+dentro de `ThresholdsConfigPage.tsx`. La Parte 3/3 (reversión) describe correctamente el estado
+intermedio entre estas dos partes y la reconexión actual, pero ya no describe el estado final.
+Los cambios de frontend
 que describen (`readOnly` en `ThresholdsForm`/`AccionesForm`/`RetrainingPeriodForm`/
 `ThresholdRangeEditor`) siguen presentes en el código como props aceptadas
 (`ThresholdsForm.tsx:9`, `AccionesForm.tsx:8`, `RetrainingPeriodForm.tsx:7`,
@@ -762,11 +759,12 @@ copiando por convención aunque no se use.
 
 ### `docs/frontend/login_admin_gate_historia.md` — Parte 3/3
 
-Es la parte más alineada con el estado real del código de los documentos de esta carpeta.
-Todas las afirmaciones puntuales verificadas en esta sesión (qué se eliminó de
-`ThresholdsConfigPage.tsx`, qué quedó intacto en `AdminKeyForm.tsx`/`useLogin.ts`, el cambio
-de `ENV_FALLBACK` en `dashboardAuth.ts`) coinciden con el código leído directamente. La única
-adición de esta auditoría es la consecuencia concreta no mencionada ahí: que
+**Ya no describe el estado vigente** — desde `sesiones_17.md` (2026-08-09) el login volvió a
+conectarse, revirtiendo lo que documenta esta Parte 3/3. Las afirmaciones puntuales sobre qué
+se eliminó de `ThresholdsConfigPage.tsx` y qué quedó intacto en `AdminKeyForm.tsx`/`useLogin.ts`
+en su momento coincidían con el código de entonces, pero `AdminKeyForm.tsx`/`useLogin.ts` ya
+no están sin importador — `LoginPage.tsx` los consume. La única adición de esta auditoría que
+sigue vigente es la consecuencia concreta no mencionada ahí: que
 `docker-compose.yml` y `README.md` raíz quedaron desalineados con ese cambio de env var (§6,
 §10.1) — esa parte se enfoca en el frontend y no llega a auditar Docker/README raíz.
 
@@ -814,14 +812,16 @@ sobre `vite-env.d.ts` no tipar `VITE_SCORING_ADMIN_KEY`: hoy sí la tipa, y ya n
 `VITE_SCORING_API_KEY` — la parte del hallazgo sobre Docker/README sigue vigente solo para
 `docker-compose.yml`, ya no para `README.md` raíz. Se corrigió una afirmación stale de §8 sobre
 `AuditoriaPage` ("única página que no consulta red") — sí consulta, y sigue el mismo patrón de
-`LoadingState`/`ErrorState`/`postgres_ok` que `/historial`. Se re-verificó explícitamente que
-**`/umbrales` sigue sin gate de login** (§6) — es el hallazgo de mayor valor para confirmar en
-este pase, y coincide con lo que ya documentaba la versión anterior de este documento: no
-había ninguna afirmación stale de "el gate existe" que corregir acá, a diferencia de otras
-partes de `docs/frontend/login_admin_gate_historia.md` ya obsoletas para el código actual
-(Partes 1/3 y 2/3, ver §11). Se re-verificaron todas las citas
-archivo:línea tocadas por este pase leyendo el código actual — no se asumió ningún número de
-línea preexistente. `arquitectura_frontend.md` se actualizó en la misma sesión (ver §11).
+`LoadingState`/`ErrorState`/`postgres_ok` que `/historial`. Se re-verificó explícitamente que,
+en ese momento, `/umbrales` seguía sin gate de login (§6) — era el hallazgo de mayor valor
+confirmado en ese pase. Se re-verificaron todas las citas archivo:línea tocadas por este pase
+leyendo el código actual — no se asumió ningún número de línea preexistente.
+`arquitectura_frontend.md` se actualizó en la misma sesión (ver §11).
+
+**Actualización 2026-08-19**: §6 y §11 fueron reescritos — el login se reconectó vía commit
+`27ed13a` (2026-08-09, ver `docs/general/sesiones_17.md`), un gate a nivel de `ProtectedShell`
+en `App.tsx` reemplazó el mecanismo que describían las Partes 1/3-2/3 de
+`login_admin_gate_historia.md`. Ver §6 para el estado actual.
 
 **2026-08-03** — Corregida la sección de `AuditoriaPage`: ya no describe el registro de
 auditoría como `sessionStorage`-only "pendiente de implementación real" (desactualizado

@@ -1,5 +1,8 @@
 # Demo del 50% — 18/08/2026
 
+> **Archivado 2026-08-19** — la demo del 18/08/2026 ya ocurrió; esta carpeta queda como
+> registro histórico.
+
 Índice de todo lo necesario para presentar CU-01 y CU-02, con contraste
 explícito entre caso bueno (usuario normal, bajo riesgo) y caso malo
 (exfiltración, score alto, enforcement disparado).
@@ -26,9 +29,9 @@ explícito entre caso bueno (usuario normal, bajo riesgo) y caso malo
 Ver `docs/gaps_conocidos.md`. Resumen: faltaba caso bueno y catálogo completo de
 acciones — ambos ya tienen script nuevo, corrido y verificado
 (`scripts/caso_bajo_riesgo.py`, `scripts/catalogo_acciones.py`). Sigue faltando
-evidencia grabada para RF-11 (usar el log de respaldo mientras tanto) y el login
-de CU-02 sigue desconectado por decisión de alcance (no es un bug a arreglar
-antes de la demo).
+evidencia grabada para RF-11 (usar el log de respaldo mientras tanto). El login
+de CU-02 está conectado desde el commit `27ed13a` (2026-08-09) — ya no es un
+punto pendiente de la demo.
 
 ## Referencia completa
 

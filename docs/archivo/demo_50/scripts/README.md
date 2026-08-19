@@ -1,5 +1,8 @@
 # Scripts de la demo — referencia, no copia
 
+> **Archivado 2026-08-19** — la demo del 18/08/2026 ya ocurrió; esta carpeta queda como
+> registro histórico.
+
 Ninguno de estos scripts vive físicamente en `demo_50/`. Todos dependen de
 `REPO_DIR = Path(__file__).resolve().parent.parent` y de `agent/`/`api/` como
 hermanos directos de `scripts/` — moverlos rompe esos imports (ver

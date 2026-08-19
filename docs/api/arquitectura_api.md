@@ -285,7 +285,7 @@ Mismo patrón que 3.3: `routes.py:239-245` → `set_acciones(config.as_dict())` 
 uno de los 6 valores de `ACCIONES_VALIDAS` — `alertar`, `terminar_procesos`,
 `denegar_carpeta`, `terminar_y_denegar`, `suspender_proceso`, `notificar_admin`
 (`config_store.py:70-77`; los dos últimos se agregaron en la sesión de
-[sesiones_5.md](../general/sesiones_5.md)) → `SET scoring:config:acciones`. Un `ValueError`
+[sesiones_1-10.md](../general/sesiones_1-10.md)) → `SET scoring:config:acciones`. Un `ValueError`
 de validación se traduce a **400**. `get_acciones()` se llama dentro de `_mutate` en cada
 evento (`hybrid_service.py:162`), el cambio tiene efecto en el evento siguiente, sin
 reinicio ni redeploy (ver [arquitectura_agent.md](../agente/arquitectura_agent.md) §8).
@@ -414,7 +414,7 @@ desde `api/app/scoring/` — llegan arrastradas por `scripts/_score_common.py` y
 | Contraparte | Medio | Detalle |
 |---|---|---|
 | `agent/` | HTTP entrante | `POST /eventos` y `POST /usuarios/{uid}/confirmar-accion` (RF-11, §3.4b). Ambos con `X-API-Key` = `SCORING_ADMIN_KEY`. La API no inicia ninguna conexión hacia el agente. |
-| `frontend/` | HTTP entrante cross-origin | Lecturas (incluye `GET /usuarios/{uid}/eventos-recientes`, RF-09) + `PUT /config/umbrales` + `PUT /config/acciones` + `PUT /config/reentrenamiento` + `PUT /config/notificaciones` (§3.6) + `POST/GET /config/auditoria` (RF-17, §3.4c) + `POST /auth/login` (implementado, hoy desconectado del gate de `/umbrales` — ver [arquitectura_frontend.md](../frontend/arquitectura_frontend.md)). CORS controlado por `SCORING_CORS_ORIGINS` (`main.py`), default `http://localhost:5173`. |
+| `frontend/` | HTTP entrante cross-origin | Lecturas (incluye `GET /usuarios/{uid}/eventos-recientes`, RF-09) + `PUT /config/umbrales` + `PUT /config/acciones` + `PUT /config/reentrenamiento` + `PUT /config/notificaciones` (§3.6) + `POST/GET /config/auditoria` (RF-17, §3.4c) + `POST /auth/login` (implementado y conectado — gatea `/umbrales` y el resto de las rutas del dashboard vía `ProtectedShell` desde el commit `27ed13a`, 2026-08-09, ver [arquitectura_frontend.md](../frontend/arquitectura_frontend.md)). CORS controlado por `SCORING_CORS_ORIGINS` (`main.py`), default `http://localhost:5173`. |
 | `scripts/` | HTTP entrante **y** import in-process | `simulator.py` habla por HTTP; `run_regression_test.py` y `ensayo_demo_pep.py` importan `app.scoring.main` directamente con `SCORING_FAKE_REDIS=1`. |
 | `scripts/` | Import de módulo | `artifacts.py:22-26` inserta `scripts/` en `sys.path` para importar `_score_common` y `_audit_common`. **La API depende de `scripts/` en runtime**, no solo en desarrollo. |
 
@@ -467,7 +467,7 @@ gap encontrado contra Upstash real: cada vuelta paga latencia de red de verdad (
 del stand-in en memoria, donde `watch()` es un no-op instantáneo que nunca lanza
 `WatchError`), y bajo concurrencia alta el loop original agotaba los reintentos antes de
 converger — ver [dependencias_upstash_supabase.md](dependencias_upstash_supabase.md) y
-[sesiones_4.md](../general/sesiones_4.md).
+[sesiones_1-10.md](../general/sesiones_1-10.md).
 
 **Enumeración**: `list_uids()` (`redis_state.py:196-207`) usa `scan_iter(match="scoring:*")`,
 nunca `KEYS`, y excluye dos tipos de claves por sufijo/prefijo del resto de `scoring:*`: las
