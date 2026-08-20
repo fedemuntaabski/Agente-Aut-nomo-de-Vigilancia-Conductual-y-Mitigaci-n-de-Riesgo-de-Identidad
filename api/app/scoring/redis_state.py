@@ -176,13 +176,17 @@ class UserScoringState:
     last_confirmacion_timestamp: str | None = None
     last_confirmacion_detalle: list[str] = field(default_factory=list)
 
-    def en_aprendizaje(self, umbral: int) -> bool:
+    def en_aprendizaje(self, umbral: int, es_evento_sensible: bool = False) -> bool:
         """Estado derivado (no persistido): CU-04, RF-24. Metodo en vez de
         field para que asdict()/_deserialize() lo ignoren -- no rompe
         compatibilidad con blobs ya persistidos en Redis. Recibe el umbral
         como parametro (no importa hybrid_service.UMBRAL_USUARIO_NUEVO_
         TOTAL_EVENTS aca) para evitar import circular: hybrid_service.py ya
-        importa de este modulo."""
+        importa de este modulo. Mismo motivo para es_evento_sensible: el
+        caller decide si el evento pertenece a EVENTOS_RECURSO_SENSIBLE
+        (hybrid_service.py) en vez de importar esa constante aca."""
+        if es_evento_sensible:
+            return False
         return self.total_events < umbral
 
 

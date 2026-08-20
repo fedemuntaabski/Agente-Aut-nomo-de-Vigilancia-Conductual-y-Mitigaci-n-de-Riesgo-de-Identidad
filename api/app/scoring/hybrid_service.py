@@ -208,7 +208,9 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             "accion_sugerida": accion_sugerida,
             "accion_id": accion_id,
             "explicacion": [asdict(contribucion) for contribucion in explicacion],
-            "en_aprendizaje": state.en_aprendizaje(UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS),
+            "en_aprendizaje": state.en_aprendizaje(
+                UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS, event["type"] in EVENTOS_RECURSO_SENSIBLE
+            ),
             "total_events": state.total_events,
             "umbral_aprendizaje": UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
         })

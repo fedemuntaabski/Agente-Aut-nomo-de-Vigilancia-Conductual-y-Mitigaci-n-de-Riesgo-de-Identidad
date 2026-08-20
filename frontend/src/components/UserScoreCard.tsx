@@ -11,6 +11,7 @@ type UserScoreCardProps = {
   cobertura: EventoScoreOut['cobertura']
   accionSugerida: string
   explicacion?: EventoScoreOut['explicacion']
+  enAprendizaje: EventoScoreOut['en_aprendizaje']
   totalEvents: EventoScoreOut['total_events']
   umbralAprendizaje: EventoScoreOut['umbral_aprendizaje']
 }
@@ -38,6 +39,7 @@ function UserScoreCard({
   cobertura,
   accionSugerida,
   explicacion,
+  enAprendizaje,
   totalEvents,
   umbralAprendizaje,
 }: UserScoreCardProps) {
@@ -50,7 +52,7 @@ function UserScoreCard({
         <div className="flex flex-wrap gap-2">
           <RiskBadge nivel={nivel} />
           <CoverageBadge cobertura={cobertura} />
-          <LearningProgressBadge totalEvents={totalEvents} umbral={umbralAprendizaje} />
+          <LearningProgressBadge enAprendizaje={enAprendizaje} totalEvents={totalEvents} umbral={umbralAprendizaje} />
         </div>
       </div>
       <span className="text-xs font-medium uppercase tracking-wide text-text-muted">
