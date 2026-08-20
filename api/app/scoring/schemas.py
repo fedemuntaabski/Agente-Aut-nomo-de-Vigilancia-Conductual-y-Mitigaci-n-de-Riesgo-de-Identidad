@@ -164,6 +164,10 @@ class ReentrenamientoConfig(BaseModel):
     periodo_dias: int
     # Informativos: la API persiste la preferencia pero no ejecuta el reentrenamiento.
     reentrenamiento_automatico: bool = False
+    # RF-18: ventana horaria de bajo impacto, formato "HH:MM-HH:MM" (24hs),
+    # puede cruzar medianoche (ej. "22:00-02:00"). Igual que
+    # reentrenamiento_automatico: se persiste, no programa ni dispara nada.
+    ventana_horaria: str | None = None
     nota: str = (
         "Preferencia de periodicidad. El reentrenamiento es manual: no hay pipeline "
         "de entrenamiento reutilizable en el repositorio."
@@ -212,6 +216,29 @@ class AuditoriaEntryOut(BaseModel):
 
 class AuditoriaListOut(BaseModel):
     items: list[AuditoriaEntryOut]
+    postgres_ok: bool
+
+
+class ReentrenamientoLogEntryIn(BaseModel):
+    """RF-22: carga manual de un reentrenamiento ya corrido a mano (Fase4-6).
+    No dispara ni valida nada real contra los notebooks — es solo el
+    registro de que alguien lo hizo."""
+    fecha: str  # "YYYY-MM-DD", fecha en que se corrio el reentrenamiento
+    cantidad_eventos: int
+    variacion_metrica: str  # texto libre, ej. "AUC 0.91 -> 0.93"
+    actor: str | None = None
+
+
+class ReentrenamientoLogEntryOut(BaseModel):
+    fecha: str
+    cantidad_eventos: int
+    variacion_metrica: str
+    actor: str | None
+    timestamp: str
+
+
+class ReentrenamientoLogListOut(BaseModel):
+    items: list[ReentrenamientoLogEntryOut]
     postgres_ok: bool
 
 

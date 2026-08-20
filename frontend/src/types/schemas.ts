@@ -139,11 +139,16 @@ export const AccionesConfigSchema = z.object({
 export const ReentrenamientoConfigSchema = z.object({
   periodo_dias: z.number(),
   reentrenamiento_automatico: z.boolean(),
+  ventana_horaria: z.string().nullable(),
   nota: z.string(),
 })
 
 export const PERIODO_REENTRENAMIENTO_MIN_DIAS = 1
 export const PERIODO_REENTRENAMIENTO_MAX_DIAS = 365
+
+/** RF-18: ventana horaria de bajo impacto, formato "HH:MM-HH:MM" (24hs).
+ * Replica `VENTANA_HORARIA_RE` de api/app/scoring/config_store.py. */
+export const VENTANA_HORARIA_RE = /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/
 
 export const NotifNivelesConfigSchema = z.object({
   bajo: z.boolean(),
@@ -186,6 +191,26 @@ export const AuditoriaEntryOutSchema = z.object({
 
 export const AuditoriaListOutSchema = z.object({
   items: z.array(AuditoriaEntryOutSchema),
+  postgres_ok: z.boolean(),
+})
+
+export const ReentrenamientoLogEntryInSchema = z.object({
+  fecha: z.string(),
+  cantidad_eventos: z.number(),
+  variacion_metrica: z.string(),
+  actor: z.string().nullable().optional(),
+})
+
+export const ReentrenamientoLogEntryOutSchema = z.object({
+  fecha: z.string(),
+  cantidad_eventos: z.number(),
+  variacion_metrica: z.string(),
+  actor: z.string().nullable(),
+  timestamp: z.string(),
+})
+
+export const ReentrenamientoLogListOutSchema = z.object({
+  items: z.array(ReentrenamientoLogEntryOutSchema),
   postgres_ok: z.boolean(),
 })
 

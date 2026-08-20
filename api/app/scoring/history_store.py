@@ -192,3 +192,59 @@ def list_audit_entries(limit: int = 50) -> list[dict]:
     except Exception:
         logger.exception("No se pudo listar historial_politicas")
         raise
+
+
+def write_reentrenamiento_log(
+    fecha: str,
+    cantidad_eventos: int,
+    variacion_metrica: str,
+    actor: str | None,
+) -> None:
+    """RF-22: registro manual de un reentrenamiento ya corrido a mano
+    (notebooks Fase4-6). No valida ni dispara nada real contra esos
+    notebooks — es carga de datos por el admin. Tabla separada de
+    `historial_politicas`: esa es para cambios de config, esta es para
+    eventos de reentrenamiento del modelo. Mismo criterio best-effort que
+    `write_audit_entry`: Postgres caido no debe tumbar el endpoint."""
+    try:
+        engine = get_engine()
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO historial_reentrenamientos
+                        (fecha, cantidad_eventos, variacion_metrica, actor)
+                    VALUES
+                        (:fecha, :cantidad_eventos, :variacion_metrica, :actor)
+                    """
+                ),
+                {
+                    "fecha": fecha,
+                    "cantidad_eventos": cantidad_eventos,
+                    "variacion_metrica": variacion_metrica,
+                    "actor": actor,
+                },
+            )
+    except Exception:
+        logger.exception("No se pudo persistir historial_reentrenamientos fecha=%r", fecha)
+
+
+def list_reentrenamiento_log(limit: int = 50) -> list[dict]:
+    """Log de reentrenamientos registrados a mano, mas reciente primero. A
+    diferencia de `write_reentrenamiento_log`, NO traga el error (mismo
+    criterio que `list_audit_entries`)."""
+    query = text(
+        """
+        SELECT fecha, cantidad_eventos, variacion_metrica, actor, created_at
+        FROM historial_reentrenamientos
+        ORDER BY created_at DESC
+        LIMIT :limit
+        """
+    )
+    try:
+        engine = get_engine()
+        with engine.connect() as conn:
+            return [dict(row) for row in conn.execute(query, {"limit": limit}).mappings().all()]
+    except Exception:
+        logger.exception("No se pudo listar historial_reentrenamientos")
+        raise

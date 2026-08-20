@@ -16,12 +16,14 @@ from app.scoring.config_store import (
     get_notif_niveles,
     get_periodo_reentrenamiento,
     get_umbrales,
+    get_ventana_horaria,
     set_acciones,
     set_emails_admin,
     set_eventos_recientes_limite,
     set_notif_niveles,
     set_periodo_reentrenamiento,
     set_umbrales,
+    set_ventana_horaria,
 )
 from app.scoring.coverage import COBERTURA_SIN_SCORE
 from app.scoring.explainability import explicar_features
@@ -30,8 +32,10 @@ from app.scoring.history_store import (
     get_historial,
     list_audit_entries,
     list_historial_uids,
+    list_reentrenamiento_log,
     postgres_configurado,
     write_audit_entry,
+    write_reentrenamiento_log,
 )
 from app.scoring.hybrid_service import (
     EVENTOS_RECURSO_SENSIBLE,
@@ -69,6 +73,9 @@ from app.scoring.schemas import (
     LoginOut,
     NotificacionesConfig,
     ReentrenamientoConfig,
+    ReentrenamientoLogEntryIn,
+    ReentrenamientoLogEntryOut,
+    ReentrenamientoLogListOut,
     ResetOut,
     UmbralesConfig,
     UsuarioHistorialItem,
@@ -281,18 +288,57 @@ def put_config_acciones(config: AccionesConfig) -> AccionesConfig:
 
 @router.get("/config/reentrenamiento", response_model=ReentrenamientoConfig, dependencies=[Depends(require_api_key)])
 def get_config_reentrenamiento() -> ReentrenamientoConfig:
-    return ReentrenamientoConfig(periodo_dias=get_periodo_reentrenamiento())
+    return ReentrenamientoConfig(
+        periodo_dias=get_periodo_reentrenamiento(),
+        ventana_horaria=get_ventana_horaria(),
+    )
 
 
 @router.put("/config/reentrenamiento", response_model=ReentrenamientoConfig, dependencies=[Depends(require_admin_key)])
 def put_config_reentrenamiento(config: ReentrenamientoConfig) -> ReentrenamientoConfig:
-    """Persiste la periodicidad deseada. No programa ni ejecuta ningun
-    reentrenamiento: ver el docstring de config_store.py."""
+    """Persiste la periodicidad y la ventana horaria (RF-18) deseadas. No
+    programa ni ejecuta ningun reentrenamiento: ver el docstring de
+    config_store.py."""
     try:
         set_periodo_reentrenamiento(config.periodo_dias)
+        set_ventana_horaria(config.ventana_horaria)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return ReentrenamientoConfig(periodo_dias=config.periodo_dias)
+    return ReentrenamientoConfig(periodo_dias=config.periodo_dias, ventana_horaria=config.ventana_horaria)
+
+
+@router.post(
+    "/config/reentrenamiento-log",
+    response_model=ReentrenamientoLogEntryIn,
+    dependencies=[Depends(require_admin_key)],
+)
+def post_reentrenamiento_log(entrada: ReentrenamientoLogEntryIn) -> ReentrenamientoLogEntryIn:
+    """RF-22: registra a mano un reentrenamiento ya corrido (notebooks
+    Fase4-6). Best-effort: si Postgres no responde, no rompe el flujo (ver
+    `write_reentrenamiento_log`)."""
+    write_reentrenamiento_log(entrada.fecha, entrada.cantidad_eventos, entrada.variacion_metrica, entrada.actor)
+    return entrada
+
+
+@router.get(
+    "/config/reentrenamiento-log",
+    response_model=ReentrenamientoLogListOut,
+    dependencies=[Depends(require_api_key)],
+)
+def get_reentrenamiento_log(limit: int = 50) -> ReentrenamientoLogListOut:
+    limit = max(1, min(limit, 200))
+    rows, postgres_ok = _con_fallback_postgres(list_reentrenamiento_log, limit, default=[])
+    items = [
+        ReentrenamientoLogEntryOut(
+            fecha=row["fecha"].isoformat(),
+            cantidad_eventos=row["cantidad_eventos"],
+            variacion_metrica=row["variacion_metrica"],
+            actor=row["actor"],
+            timestamp=_fecha_str(row["created_at"]),
+        )
+        for row in rows
+    ]
+    return ReentrenamientoLogListOut(items=items, postgres_ok=postgres_ok)
 
 
 @router.get("/config/eventos", response_model=EventosConfig, dependencies=[Depends(require_api_key)])
