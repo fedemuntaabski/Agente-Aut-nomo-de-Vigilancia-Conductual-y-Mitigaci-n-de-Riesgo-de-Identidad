@@ -2,19 +2,56 @@
 de CLUE-LDS (id, time, uid, uidType, type, params, location opcional)."""
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from datetime import datetime
+
+from pydantic import BaseModel, Field, field_validator
+
+
+RESERVED_UID_PREFIXES = ("config:",)
+RESERVED_UID_SUFFIXES = (":eventos", ":notif_cooldown")
 
 
 class EventoIn(BaseModel):
     id: int
     time: str  # ISO8601, ej. '2017-07-07T08:57:57Z'
     uid: str = Field(min_length=1)
-    uidType: str
-    type: str
+    uidType: str = Field(min_length=1)
+    type: str = Field(min_length=1)
     params: dict = Field(default_factory=dict)
     location: dict | None = None
     role: str | None = None
     isLocalIP: bool | None = None
+
+    @field_validator("time")
+    @classmethod
+    def _validate_time_iso8601(cls, value: str) -> str:
+        parsed = value.strip()
+        try:
+            datetime.fromisoformat(parsed.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("time debe tener formato ISO8601") from exc
+        return parsed
+
+    @field_validator("uid")
+    @classmethod
+    def _validate_uid(cls, value: str) -> str:
+        uid = value.strip()
+        if not uid:
+            raise ValueError("uid vacio")
+        if any(ch in uid for ch in ("\n", "\r", "\t")):
+            raise ValueError("uid contiene caracteres no permitidos")
+        lowered = uid.lower()
+        if lowered.startswith(RESERVED_UID_PREFIXES) or lowered.endswith(RESERVED_UID_SUFFIXES):
+            raise ValueError("uid reservado para claves internas")
+        return uid
+
+    @field_validator("uidType", "type")
+    @classmethod
+    def _validate_non_empty_text(cls, value: str) -> str:
+        parsed = value.strip()
+        if not parsed:
+            raise ValueError("campo de texto vacio")
+        return parsed
 
 
 class FeatureContribucion(BaseModel):
@@ -32,6 +69,12 @@ class EventoScoreOut(BaseModel):
     accion_sugerida: str
     accion_id: str | None = None
     explicacion: list[FeatureContribucion] | None = None
+    # CU-04 / RF-24-26: estado de linea base insuficiente, derivado de
+    # total_events < umbral_aprendizaje (constante fija, ver hybrid_service.
+    # UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS). Solo lectura, sin PUT de config.
+    en_aprendizaje: bool
+    total_events: int
+    umbral_aprendizaje: int
 
 
 class UsuarioResumen(BaseModel):
@@ -41,6 +84,9 @@ class UsuarioResumen(BaseModel):
     cobertura: str
     accion_sugerida: str | None
     ultima_actividad: str | None
+    en_aprendizaje: bool
+    total_events: int
+    umbral_aprendizaje: int
 
 
 class UsuariosListOut(BaseModel):

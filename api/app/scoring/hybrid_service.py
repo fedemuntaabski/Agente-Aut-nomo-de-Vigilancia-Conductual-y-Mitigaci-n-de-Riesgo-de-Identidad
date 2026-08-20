@@ -94,13 +94,19 @@ def _derivar_detalle(event: dict) -> str | None:
     return None
 
 
-def _sin_score_response(uid: str) -> dict:
+def _sin_score_response(uid: str, total_events: int) -> dict:
     return {
         "uid": uid,
         "risk_score_hibrido": None,
         "nivel_sugerido": None,
         "cobertura": COBERTURA_SIN_SCORE,
         "accion_sugerida": ACCION_FUERA_DE_ALCANCE,
+        # Uid de tipo ipaddress/volumen de cuenta de servicio: el concepto de
+        # aprendizaje personal no aplica, se completa el campo igual para no
+        # dejar un hueco en EventoScoreOut.
+        "en_aprendizaje": False,
+        "total_events": total_events,
+        "umbral_aprendizaje": UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
     }
 
 
@@ -124,7 +130,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
 
         if uid_type == "ipaddress" or state.total_events > SERVICE_ACCOUNT_VOLUME_THRESHOLD:
             response.clear()
-            response.update(_sin_score_response(uid))
+            response.update(_sin_score_response(uid, state.total_events))
             return state
 
         if state.iso_day.date is not None and state.iso_day.date != event_date and state.last_day_score is not None:
@@ -202,6 +208,9 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             "accion_sugerida": accion_sugerida,
             "accion_id": accion_id,
             "explicacion": [asdict(contribucion) for contribucion in explicacion],
+            "en_aprendizaje": state.en_aprendizaje(UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS),
+            "total_events": state.total_events,
+            "umbral_aprendizaje": UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
         })
         return state
 

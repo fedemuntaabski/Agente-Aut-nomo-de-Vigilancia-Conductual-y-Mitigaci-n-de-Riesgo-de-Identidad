@@ -1,5 +1,6 @@
 import RiskBadge from './RiskBadge'
 import CoverageBadge from './CoverageBadge'
+import LearningProgressBadge from './LearningProgressBadge'
 import Card from './Card'
 import type { EventoScoreOut, FeatureContribucion } from '../types'
 
@@ -10,6 +11,8 @@ type UserScoreCardProps = {
   cobertura: EventoScoreOut['cobertura']
   accionSugerida: string
   explicacion?: EventoScoreOut['explicacion']
+  totalEvents: EventoScoreOut['total_events']
+  umbralAprendizaje: EventoScoreOut['umbral_aprendizaje']
 }
 
 const DIRECCION_TEXTO: Record<FeatureContribucion['direccion'], string> = {
@@ -28,16 +31,26 @@ const SCORE_COLOR: Record<string, string> = {
   critico: 'text-risk-critical-text',
 }
 
-function UserScoreCard({ uid, riskScore, nivel, cobertura, accionSugerida, explicacion }: UserScoreCardProps) {
+function UserScoreCard({
+  uid,
+  riskScore,
+  nivel,
+  cobertura,
+  accionSugerida,
+  explicacion,
+  totalEvents,
+  umbralAprendizaje,
+}: UserScoreCardProps) {
   const scoreColor = nivel ? SCORE_COLOR[nivel] : 'text-text'
 
   return (
     <Card>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-mono text-sm text-text">{uid}</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <RiskBadge nivel={nivel} />
           <CoverageBadge cobertura={cobertura} />
+          <LearningProgressBadge totalEvents={totalEvents} umbral={umbralAprendizaje} />
         </div>
       </div>
       <span className="text-xs font-medium uppercase tracking-wide text-text-muted">

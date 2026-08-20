@@ -4,6 +4,7 @@ import { Filter, Users } from 'lucide-react'
 import { useUsersList } from '../hooks/useUsersList'
 import RiskBadge from '../components/RiskBadge'
 import CoverageBadge from '../components/CoverageBadge'
+import LearningProgressBadge from '../components/LearningProgressBadge'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import RecentActivityPanel from '../components/RecentActivityPanel'
@@ -85,6 +86,7 @@ function UsersListPage() {
               <tr>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">UID</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Nivel</th>
+                <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Aprendizaje</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Acción</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Cobertura</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Última actividad</th>
@@ -104,6 +106,9 @@ function UsersListPage() {
                   <td className="px-4 py-2.5">
                     <RiskBadge nivel={u.nivel_sugerido} />
                   </td>
+                  <td className="px-4 py-2.5">
+                    <LearningProgressBadge totalEvents={u.total_events} umbral={u.umbral_aprendizaje} />
+                  </td>
                   <td className="px-4 py-2.5 text-text-secondary">{u.accion_sugerida ?? '—'}</td>
                   <td className="px-4 py-2.5">
                     <CoverageBadge cobertura={u.cobertura} />
@@ -112,7 +117,7 @@ function UsersListPage() {
                 </tr>
               ))}
               {items.length === 0 && (
-                <EmptyRow colSpan={5} icon={Users} message="No hay usuarios para este filtro." />
+                <EmptyRow colSpan={6} icon={Users} message="No hay usuarios para este filtro." />
               )}
             </tbody>
           </table>
