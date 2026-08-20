@@ -47,6 +47,10 @@
   --coverage-none-bg: rgba(100, 116, 139, 0.1);
   --coverage-none-text: #64748b;
   --coverage-none-border: rgba(100, 116, 139, 0.25);
+
+  --learning-bg: rgba(59, 130, 246, 0.12);
+  --learning-text: #60a5fa;
+  --learning-border: rgba(59, 130, 246, 0.35);
 }
 
 :root[data-theme='light'] {
@@ -95,6 +99,10 @@
   --coverage-none-bg: #f8fafc;
   --coverage-none-text: #94a3b8;
   --coverage-none-border: #f1f5f9;
+
+  --learning-bg: #dbeafe;
+  --learning-text: #1e40af;
+  --learning-border: #bfdbfe;
 }
 
 @theme {
@@ -139,6 +147,10 @@
   --color-coverage-none-bg: var(--coverage-none-bg);
   --color-coverage-none-text: var(--coverage-none-text);
   --color-coverage-none-border: var(--coverage-none-border);
+
+  --color-learning-bg: var(--learning-bg);
+  --color-learning-text: var(--learning-text);
+  --color-learning-border: var(--learning-border);
 }
 
 html {

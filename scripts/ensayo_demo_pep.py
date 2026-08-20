@@ -126,7 +126,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Reloj de la maquina simulado: {(reloj_real.hour - 3) % 24:02d}:00 ART")
         print(f"Eventos sellados a las {(base.hour - 3) % 24:02d}:00 ART "
               f"({base.hour:02d}:00 UTC) por {origen}")
-        print(f"{'#':>3}  {'fase':<14} {'tipo':<17} {'score':>7}  {'nivel':<8} accion del PEP")
+        print(f"{'#':>3}  {'fase':<14} {'tipo':<17} {'score':>7}  {'nivel':<8} "
+              f"{'aprendizaje':<16} accion del PEP")
         print("-" * 88)
 
         for fase, tipo in guion:
@@ -147,8 +148,10 @@ def main(argv: list[str] | None = None) -> int:
             veredicto = resp.json()
             nivel = veredicto["nivel_sugerido"]
             hitos.setdefault(nivel, n)
+            aprendizaje = (f"si ({veredicto['total_events']}/{veredicto['umbral_aprendizaje']})"
+                           if veredicto["en_aprendizaje"] else "no")
             print(f"{n:>3}  {fase:<14} {tipo:<17} {veredicto['risk_score_hibrido']:>7.2f}  "
-                  f"{nivel:<8} {acciones_previstas(nivel)}")
+                  f"{nivel:<8} {aprendizaje:<16} {acciones_previstas(nivel)}")
 
         final = client.get(f"/usuarios/{UID_ENSAYO}/score").json()
 

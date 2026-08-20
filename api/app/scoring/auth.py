@@ -28,6 +28,10 @@ def _configured(name: str) -> str | None:
     return value or None
 
 
+def strict_auth_enabled() -> bool:
+    return os.getenv("SCORING_STRICT_AUTH") == "1"
+
+
 def keys_configuradas() -> list[str]:
     """Keys que habilitan el tier dashboard. Vacía = auth apagada por completo.
     Expuesta para que el arranque de la API pueda anunciar el fail-open sin
@@ -43,6 +47,14 @@ def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
     """Tier dashboard: acepta la key de dashboard o la de admin (superset)."""
     valid = keys_configuradas()
     if not valid:
+        if strict_auth_enabled():
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Autenticacion estricta activa: definir SCORING_API_KEY "
+                    "o SCORING_ADMIN_KEY"
+                ),
+            )
         return
     if x_api_key and any(hmac.compare_digest(x_api_key, key) for key in valid):
         return
@@ -53,6 +65,11 @@ def require_admin_key(x_api_key: str | None = Header(default=None)) -> None:
     """Tier admin/ops: exige exactamente la key de administrador."""
     admin = _configured("SCORING_ADMIN_KEY")
     if admin is None:
+        if strict_auth_enabled():
+            raise HTTPException(
+                status_code=503,
+                detail="Autenticacion estricta activa: falta SCORING_ADMIN_KEY",
+            )
         return
     if x_api_key and hmac.compare_digest(x_api_key, admin):
         return
@@ -66,6 +83,11 @@ def authenticate(username: str, password: str) -> tuple[str, str | None] | None:
     Devuelve (role, api_key) en éxito, o None si el usuario no existe o la
     password no matchea (mismo 401 para ambos casos, sin distinguir cuál)."""
     if username == "admin":
+        if strict_auth_enabled() and (
+            _configured("SCORING_ADMIN_KEY") is None
+            or os.getenv("ADMIN_PASSWORD") in (None, "admin")
+        ):
+            return None
         if hmac.compare_digest(password, os.getenv("ADMIN_PASSWORD", "admin")):
             # api_key puede ser None si SCORING_ADMIN_KEY no está seteada: mismo
             # fail-open que require_admin_key arriba — el login "funciona" pero
@@ -74,6 +96,11 @@ def authenticate(username: str, password: str) -> tuple[str, str | None] | None:
             return "admin", _configured("SCORING_ADMIN_KEY")
         return None
     if username == "operador":
+        if strict_auth_enabled() and (
+            _configured("SCORING_API_KEY") is None
+            or os.getenv("OPERADOR_PASSWORD") in (None, "operador")
+        ):
+            return None
         if hmac.compare_digest(password, os.getenv("OPERADOR_PASSWORD", "operador")):
             return "operador", _configured("SCORING_API_KEY")
         return None

@@ -79,6 +79,8 @@ function UserDetailPage() {
         cobertura={data.cobertura}
         accionSugerida={data.accion_sugerida}
         explicacion={data.explicacion}
+        totalEvents={data.total_events}
+        umbralAprendizaje={data.umbral_aprendizaje}
       />
 
       <Card className="mt-6">

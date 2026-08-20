@@ -33,7 +33,7 @@ from app.scoring.history_store import (
     postgres_configurado,
     write_audit_entry,
 )
-from app.scoring.hybrid_service import process_event
+from app.scoring.hybrid_service import UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS, process_event
 from app.scoring.isoforest_service import feature_dict_desde
 from app.scoring.redis_state import (
     delete_notif_cooldown,
@@ -94,7 +94,10 @@ def _fecha_str(valor) -> str:
 @router.post("/eventos", response_model=EventoScoreOut, dependencies=[Depends(require_admin_key)])
 def post_evento(evento: EventoIn) -> EventoScoreOut:
     artifacts = get_artifacts()
-    result = process_event(evento.uid, evento.model_dump(), artifacts)
+    try:
+        result = process_event(evento.uid, evento.model_dump(), artifacts)
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=f"Evento invalido: {exc}") from exc
     return EventoScoreOut(**result)
 
 
@@ -117,6 +120,9 @@ def get_score(uid: str) -> EventoScoreOut:
         accion_sugerida=state.last_accion_sugerida,
         accion_id=state.last_accion_id,
         explicacion=explicacion,
+        en_aprendizaje=state.en_aprendizaje(UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS),
+        total_events=state.total_events,
+        umbral_aprendizaje=UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
     )
 
 
@@ -226,6 +232,9 @@ def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
                 cobertura=state.last_cobertura or "sin_score",
                 accion_sugerida=state.last_accion_sugerida,
                 ultima_actividad=state.continuity.last_time,
+                en_aprendizaje=state.en_aprendizaje(UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS),
+                total_events=state.total_events,
+                umbral_aprendizaje=UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
             )
         )
     return UsuariosListOut(items=items, total=len(all_uids), limit=limit, offset=offset)

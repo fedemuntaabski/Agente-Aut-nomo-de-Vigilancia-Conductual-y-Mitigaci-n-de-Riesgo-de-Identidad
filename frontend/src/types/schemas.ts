@@ -16,6 +16,9 @@ export const EventoScoreOutSchema = z.object({
   cobertura: CoberturaSchema,
   accion_sugerida: z.string(),
   explicacion: z.array(FeatureContribucionSchema).nullable().optional(),
+  en_aprendizaje: z.boolean(),
+  total_events: z.number(),
+  umbral_aprendizaje: z.number(),
 })
 
 export const UsuarioResumenSchema = z.object({
@@ -25,6 +28,9 @@ export const UsuarioResumenSchema = z.object({
   cobertura: CoberturaSchema,
   accion_sugerida: z.string().nullable(),
   ultima_actividad: z.string().nullable(),
+  en_aprendizaje: z.boolean(),
+  total_events: z.number(),
+  umbral_aprendizaje: z.number(),
 })
 
 export const UsuariosListOutSchema = z.object({

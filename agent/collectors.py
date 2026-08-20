@@ -62,6 +62,15 @@ SESSION_STARTED = "login_successful"
 SESSION_ENDED = "logout_occured"
 
 
+def _normalized_account_name(value: str | None) -> str:
+    account = (value or "").strip().lower()
+    if "\\" in account:
+        account = account.rsplit("\\", 1)[1]
+    if "/" in account:
+        account = account.rsplit("/", 1)[1]
+    return account
+
+
 @dataclass(frozen=True)
 class Signal:
     """Señal local ya traducida al vocabulario del motor."""
@@ -203,13 +212,21 @@ class FileSystemCollector:
 
 
 class ProcessCollector:
-    """Detecta procesos iniciados y terminados comparando snapshots de PIDs."""
+    """Detecta procesos iniciados y terminados comparando snapshots de PIDs.
 
-    def __init__(self) -> None:
+    `denylist` excluye procesos de sistema/ruido de fondo conocidos (ver
+    agent/config.py:DEFAULT_PROCESS_NOISE_DENYLIST) que aparecen/desaparecen
+    sin accion deliberada del usuario e inflan total_events, agotando el
+    umbral de Accion 1 en 1-2 min de background noise (medido en
+    docs/general/accion1_excepcion_recurso_y_ruido_fondo.md, Parte B). Mismo
+    shape que AppAccessCollector (agent/collectors.py:255-296), invertido:
+    excluir en vez de incluir."""
+
+    def __init__(self, denylist: tuple[str, ...] = ()) -> None:
+        self._denylist = tuple(name.lower() for name in denylist)
         self._known = self._snapshot()
 
-    @staticmethod
-    def _snapshot() -> dict[int, str]:
+    def _snapshot(self) -> dict[int, str]:
         # process_iter(attrs=[...]) hace el fetch de esos atributos ANTES de
         # yieldear cada proceso, y solo atrapa NoSuchProcess internamente -
         # un OSError crudo (ej. WinError 87 de Windows por un proceso que
@@ -219,7 +236,10 @@ class ProcessCollector:
         snapshot: dict[int, str] = {}
         for proc in psutil.process_iter():
             try:
-                snapshot[proc.pid] = proc.name() or "desconocido"
+                name = proc.name() or "desconocido"
+                if name.lower() in self._denylist:
+                    continue
+                snapshot[proc.pid] = name
             except (psutil.Error, OSError) as exc:
                 logger.debug("Proceso no accesible durante snapshot: %s", exc)
                 continue
@@ -324,7 +344,7 @@ class NetworkCollector:
     def __init__(self, process_markers: tuple[str, ...], scope: str = NETWORK_SCOPE_MARKED) -> None:
         self._markers = process_markers
         self._scope = scope
-        self._own_user = getpass.getuser().lower()
+        self._own_user = _normalized_account_name(getpass.getuser())
         self._own_pid = os.getpid()
         self._known = self._snapshot()
 
@@ -341,8 +361,7 @@ class NetworkCollector:
             try:
                 if proc.pid == self._own_pid:
                     continue
-                username = (proc.username() or "").lower()
-                if self._own_user not in username:
+                if _normalized_account_name(proc.username()) != self._own_user:
                     continue
                 if self._scope == NETWORK_SCOPE_ALL:
                     pids.append(proc.pid)

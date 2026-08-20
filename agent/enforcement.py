@@ -90,6 +90,19 @@ def _current_principal() -> str:
     return f"{domain}\\{user}" if domain else user
 
 
+def _normalized_account_name(value: str | None) -> str:
+    account = (value or "").strip().lower()
+    if "\\" in account:
+        account = account.rsplit("\\", 1)[1]
+    if "/" in account:
+        account = account.rsplit("/", 1)[1]
+    return account
+
+
+def _is_same_user(process_username: str | None, own_user: str) -> bool:
+    return _normalized_account_name(process_username) == own_user
+
+
 def _run_icacls(args: list[str]) -> None:
     subprocess.run(["icacls", *args], check=True, capture_output=True, text=True,
                    timeout=_ICACLS_TIMEOUT_SEC)
@@ -208,7 +221,7 @@ class Enforcer:
 
     def _terminate_marked_processes(self) -> list[str]:
         own_pid = os.getpid()
-        own_user = getpass.getuser().lower()
+        own_user = _normalized_account_name(getpass.getuser())
         terminated: list[str] = []
 
         # process_iter(attrs=[...]) hace el fetch de esos atributos (incluye
@@ -222,8 +235,7 @@ class Enforcer:
             try:
                 if proc.pid == own_pid:
                     continue
-                username = (proc.username() or "").lower()
-                if own_user not in username:
+                if not _is_same_user(proc.username(), own_user):
                     continue
                 cmdline = " ".join(proc.cmdline() or [])
                 if not any(marker in cmdline for marker in self._policy.process_markers):
@@ -256,7 +268,7 @@ class Enforcer:
         invocación nueva del agente (el estado se persiste en disco, no solo
         en memoria — un PID puede reasignarse entre medio)."""
         own_pid = os.getpid()
-        own_user = getpass.getuser().lower()
+        own_user = _normalized_account_name(getpass.getuser())
         suspended: list[str] = []
         nuevas_entradas: list[dict] = []
 
@@ -264,8 +276,7 @@ class Enforcer:
             try:
                 if proc.pid == own_pid:
                     continue
-                username = (proc.username() or "").lower()
-                if own_user not in username:
+                if not _is_same_user(proc.username(), own_user):
                     continue
                 cmdline = " ".join(proc.cmdline() or [])
                 if not any(marker in cmdline for marker in self._policy.process_markers):

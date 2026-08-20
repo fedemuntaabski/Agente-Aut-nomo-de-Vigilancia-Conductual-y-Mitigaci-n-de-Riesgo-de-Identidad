@@ -81,7 +81,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="codigo de pais declarado por el agente")
     p.add_argument("--api-url", default=defaults.api_url, help="base URL de la API de scoring")
     p.add_argument("--api-key", default=defaults.api_key,
-                   help="key para X-API-Key (default: env SCORING_ADMIN_KEY)")
+                   help="key para X-API-Key (default: env SCORING_AGENT_KEY, fallback SCORING_ADMIN_KEY)")
     p.add_argument("--watch-dir", type=Path, action="append", default=None,
                    help="carpeta vigilada (repetible; default: AGENT_WATCH_DIRS separada "
                         f"por '{os.pathsep}' o {defaults.watch_dirs[0]})")
@@ -190,7 +190,7 @@ def run(cfg: AgentConfig) -> int:
     cfg.validate()
     sources = (
         *(FileSystemCollector(watch_dir) for watch_dir in cfg.watch_dirs),
-        ProcessCollector(),
+        ProcessCollector(cfg.process_noise_denylist),
         AppAccessCollector(cfg.app_markers),
         NetworkCollector(cfg.process_markers, scope=cfg.network_scope),
     )

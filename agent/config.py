@@ -25,6 +25,7 @@ DEFAULT_SUSPENDED_STATE = DEMO_ROOT / "suspended_procesos.json"
 DEFAULT_API_URL = "http://localhost:8001"
 DEFAULT_COUNTRY = "AR"
 DEFAULT_PROCESS_MARKERS = ("demo_exfil",)
+DEFAULT_API_KEY_ENV = "SCORING_AGENT_KEY"
 
 # Allowlist de VIGILANCIA (no de bloqueo) para AppAccessCollector: ejecutables
 # tipicamente asociados a exfiltracion. Separada de DEFAULT_PROCESS_MARKERS,
@@ -34,6 +35,20 @@ DEFAULT_APP_MARKERS = (
     "dropbox.exe", "onedrive.exe", "googledrivesync.exe", "megasync.exe",
     "filezilla.exe", "winscp.exe", "psftp.exe",
     "outlook.exe", "thunderbird.exe",
+)
+
+# Denylist de ruido de fondo para ProcessCollector: servicios/procesos de
+# sistema que aparecen/desaparecen sin accion deliberada del usuario e
+# inflan total_events, agotando el umbral de Accion 1 (UMBRAL_USUARIO_NUEVO_
+# TOTAL_EVENTS, api/app/scoring/hybrid_service.py) en 1-2 min de background
+# noise (medido en docs/general/accion1_excepcion_recurso_y_ruido_fondo.md,
+# Parte B). Mismo shape que DEFAULT_APP_MARKERS, invertido (excluir en vez
+# de incluir).
+DEFAULT_PROCESS_NOISE_DENYLIST = (
+    "svchost.exe", "explorer.exe", "dllhost.exe", "runtimebroker.exe",
+    "searchindexer.exe", "searchapp.exe", "conhost.exe", "dwm.exe",
+    "taskhostw.exe", "wmiprvse.exe", "backgroundtaskhost.exe",
+    "sihost.exe", "ctfmon.exe", "textinputhost.exe",
 )
 
 # El escenario de riesgo escribe el codigo de pais aca para simular una IP de
@@ -84,7 +99,9 @@ class AgentConfig:
     uid: str = field(default_factory=default_uid)
     country: str = DEFAULT_COUNTRY
     api_url: str = DEFAULT_API_URL
-    api_key: str | None = field(default_factory=lambda: os.getenv("SCORING_ADMIN_KEY"))
+    api_key: str | None = field(
+        default_factory=lambda: os.getenv(DEFAULT_API_KEY_ENV) or os.getenv("SCORING_ADMIN_KEY")
+    )
 
     watch_dirs: tuple[Path, ...] = field(default_factory=default_watch_dirs)
     protected_path: Path = DEFAULT_PROTECTED_PATH
@@ -92,6 +109,7 @@ class AgentConfig:
     suspended_state_path: Path = DEFAULT_SUSPENDED_STATE
     process_markers: tuple[str, ...] = DEFAULT_PROCESS_MARKERS
     app_markers: tuple[str, ...] = DEFAULT_APP_MARKERS
+    process_noise_denylist: tuple[str, ...] = DEFAULT_PROCESS_NOISE_DENYLIST
     country_override_file: Path = COUNTRY_OVERRIDE_FILE
     is_local_ip_override_file: Path = ISLOCALIP_OVERRIDE_FILE
 
