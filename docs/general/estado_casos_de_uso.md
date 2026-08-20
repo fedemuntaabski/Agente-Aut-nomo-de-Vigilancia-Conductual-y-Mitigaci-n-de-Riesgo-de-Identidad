@@ -23,7 +23,7 @@ CU-04) dentro del documento de requerimientos funcionales de arriba.
 | CU-01 | Detección de desviación conductual + aislamiento automático del proceso | Dentro del hito 50%, implementación completa | **Implementado y demoable end-to-end** |
 | CU-02 | Ajuste de umbrales y políticas desde el dashboard | Dentro del hito 50%, implementación completa | **Implementado, con 1 gap documentado** (alta de reglas nuevas). Login ya conectado y verificado (gate de UX/routing; la autorización real sigue siendo `X-API-Key`, sin cambios) |
 | CU-03 | Reentrenamiento periódico del modelo | Fuera de alcance del 50%, solo diseño documentado | **No implementado** — solo una preferencia de periodicidad persistida, sin pipeline |
-| CU-04 | Alta de usuario nuevo / cold-start | Fuera de alcance del 50%, solo diseño documentado | **No implementado** — cero código |
+| CU-04 | Alta de usuario nuevo / cold-start | Fuera de alcance del 50%, solo diseño documentado | **Parcial, implementación inicial** (cold-start + excepción recurso sensible; RF-24/25 no runtime-configurable) |
 
 Ningún documento del repo sobre-declara el estado de estos 4 CU: la propia
 `requerimientos_funcionales_50porciento.md:17` marca CU-03/CU-04 como "fuera de alcance ni de
@@ -115,25 +115,64 @@ sin código funcional. No hay script de demo para este CU porque no hay nada que
 
 ---
 
-## CU-04 — Alta de usuario nuevo y cold-start — FUERA DE ALCANCE DEL 50%
+## CU-04 — Alta de usuario nuevo y cold-start — FUERA DE ALCANCE DEL 50%, implementación inicial agregada 2026-08-20
 
-**Estado real:** cero código. No existe estado "en período de aprendizaje", ni umbral mínimo
-de días/eventos para salir de él, ni vista diferenciada en el dashboard, ni transición
-automática. Grep sobre `api/` para conceptos de cold-start/calibración/período de aprendizaje
-no devuelve resultados.
+**Flujo:** evento llega → `hybrid_service.py` calcula `total_events` del usuario → si
+`total_events < UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS` (=20) y el evento no es sobre recurso
+sensible, `en_aprendizaje=True` → API expone el flag + `umbral_aprendizaje` de solo lectura →
+frontend muestra `LearningProgressBadge` leyendo ese flag tal cual (no lo recalcula).
+
+**Evidencia de implementación:**
+- `api/app/scoring/redis_state.py:179-190` — `UserScoringState.en_aprendizaje(umbral,
+  es_evento_sensible)`.
+- `api/app/scoring/hybrid_service.py:45` (`UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS = 20`), `:58`
+  (`EVENTOS_RECURSO_SENSIBLE`), `:189-191` (ablanda `accion_id`), `:211-215` (arma
+  `en_aprendizaje`/`umbral_aprendizaje` en la respuesta).
+- `api/app/scoring/routes.py:127-132` (`GET /score`), `:242-247` (`GET /usuarios`) — exponen
+  ambos campos.
+- `api/app/scoring/schemas.py:75,77,87,89` — `en_aprendizaje: bool` / `umbral_aprendizaje: int`
+  en `EventoScoreOut` y `UsuarioResumen`.
+- Frontend: `frontend/src/components/LearningProgressBadge.tsx` (lee el flag, no lo recalcula)
+  + call sites `UserScoreCard.tsx:14,55`, `UserDetailPage.tsx:82`, `UsersListPage.tsx:110`;
+  tipos `frontend/src/types/schemas.ts:19,31`.
+- Verificación en vivo: uids de prueba `smoketest-coldstart-1787253128` (bajo umbral) y
+  `smoketest-sensible-1787253232` (evento sobre recurso sensible) contra Redis/Postgres reales,
+  badge confirmado visualmente en navegador (`sesiones_39.md`, Paso 3-4).
+
+**Estado por RF** (mismo criterio que RF-02/RF-13 arriba — decisión de alcance documentada, no
+hallazgo nuevo):
+- RF-23: **Implementado**.
+- RF-24: **Parcial** — el estado "en período de aprendizaje" existe y se expone por API
+  (`schemas.py:75,77`), pero el umbral es la constante fija
+  `UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS=20` (`hybrid_service.py:45`), no configurable desde el
+  dashboard como pide la letra del RF — decisión de alcance consciente, requiere evidencia
+  empírica antes de exponerse como editable (ver `CLAUDE.md`).
+- RF-25: **Parcial**, misma razón — la política permisiva durante aprendizaje
+  (`hybrid_service.py:189-191`) aplica, pero tampoco es runtime-configurable.
+- RF-26: **Implementado** — confirmado visualmente en navegador real (no solo verificación
+  estática de código).
+- RF-27: **Implementado** — confirmado en vivo contra Redis/Postgres reales con los uids de
+  prueba.
 
 **Relación con XAI:** el gap de baseline personal por usuario (ver
 `docs/api/xai_y_reentrenamiento.md`, sección "Limitaciones actuales", y
-`docs/general/analisis_sistema_completo_post50.md` sección 4) es precisamente el mecanismo
-que CU-04 iba a resolver — hoy un usuario nuevo se compara contra la población de
-entrenamiento desde el primer evento, sin período de gracia.
+`docs/general/analisis_sistema_completo_post50.md` sección 4) sigue sin resolverse — un usuario
+nuevo se sigue comparando contra la población de entrenamiento desde el primer evento; lo que
+cambia con esta implementación es que la acción y el flag de aprendizaje se ablandan mientras
+tanto, no el score en sí.
 
-**Por qué no está implementado:** igual que CU-03, marcado "FUERA DE ALCANCE DEL 50%" de
-forma explícita en la fuente (RF-23 a RF-27, HU-11 a HU-13).
+**Por qué sigue Parcial y no Implementado:** RF-23/26/27 quedaron cubiertos, pero RF-24/25 (la
+parte "configurable desde el dashboard" de la letra del RF) y el pipeline de reentrenamiento /
+baseline personal (RF-18 a RF-22, HU-08 a HU-13) siguen marcados "FUERA DE ALCANCE DEL 50%" en
+la fuente de requerimientos.
 
-**Veredicto:** documentado a nivel de diseño únicamente. Es la brecha más citada en el
-análisis de viabilidad (`analisis_sistema_completo_post50.md`) como la más relevante a
-resolver en la segunda mitad del PFI.
+**Veredicto:** ya no es "cero código" — CU-04 tiene una primera implementación funcional y
+demoable (cold-start + excepción de recurso sensible), con 2 de 5 RF en Parcial por la misma
+razón de alcance que ya aplica en otras partes del sistema (constante de negocio sin evidencia
+empírica todavía para volverla runtime-editable). Sigue sin pipeline de reentrenamiento ni
+baseline personal por usuario — esa es la parte de CU-04 que sigue fuera de alcance y sigue
+siendo, según `analisis_sistema_completo_post50.md`, la brecha más relevante a resolver en la
+segunda mitad del PFI.
 
 ---
 
@@ -143,10 +182,11 @@ resolver en la segunda mitad del PFI.
   login incluido. Cualquier pedido de "demo" o "mostrar
   el sistema funcionando" debe apoyarse en `scripts/ensayo_demo_pep.py` (seguro, in-process) o
   `scripts/demo_exfil.py` (real, toca `DEMO_ROOT`).
-- CU-03 y CU-04 son trabajo de diseño ya hecho, cero código — si se pide implementarlos,
-  es una feature nueva grande, no un "completar lo que falta". Requiere decisión del autor
-  antes de empezar (ver `CLAUDE.md`, "Cuándo pedir confirmación al autor antes de avanzar"),
-  y toca decidir primero el pipeline de reentrenamiento real y el mecanismo de baseline
-  personal.
+- CU-03 sigue siendo trabajo de diseño, cero código. CU-04 ya tiene una primera
+  implementación (cold-start + excepción de recurso sensible, RF-23/26/27 Implementado,
+  RF-24/25 Parcial) — lo que falta ahí es el pipeline de reentrenamiento real y el mecanismo
+  de baseline personal (RF-18 a RF-22), no todo el CU desde cero. Ampliar cualquiera de los
+  dos sigue requiriendo decisión del autor antes de empezar (ver `CLAUDE.md`, "Cuándo pedir
+  confirmación al autor antes de avanzar").
 - El gap de XAI para LSTM (documentado en `docs/api/xai_y_reentrenamiento.md`) es una mejora
   incremental sobre CU-01, no un CU nuevo — no confundir con CU-03/CU-04.
