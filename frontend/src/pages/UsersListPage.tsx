@@ -107,7 +107,7 @@ function UsersListPage() {
                     <RiskBadge nivel={u.nivel_sugerido} />
                   </td>
                   <td className="px-4 py-2.5">
-                    <LearningProgressBadge totalEvents={u.total_events} umbral={u.umbral_aprendizaje} />
+                    <LearningProgressBadge enAprendizaje={u.en_aprendizaje} totalEvents={u.total_events} umbral={u.umbral_aprendizaje} />
                   </td>
                   <td className="px-4 py-2.5 text-text-secondary">{u.accion_sugerida ?? '—'}</td>
                   <td className="px-4 py-2.5">

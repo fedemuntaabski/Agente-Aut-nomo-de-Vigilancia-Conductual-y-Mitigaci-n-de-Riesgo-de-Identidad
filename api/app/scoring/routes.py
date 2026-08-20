@@ -33,7 +33,11 @@ from app.scoring.history_store import (
     postgres_configurado,
     write_audit_entry,
 )
-from app.scoring.hybrid_service import UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS, process_event
+from app.scoring.hybrid_service import (
+    EVENTOS_RECURSO_SENSIBLE,
+    UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
+    process_event,
+)
 from app.scoring.isoforest_service import feature_dict_desde
 from app.scoring.redis_state import (
     delete_notif_cooldown,
@@ -120,7 +124,10 @@ def get_score(uid: str) -> EventoScoreOut:
         accion_sugerida=state.last_accion_sugerida,
         accion_id=state.last_accion_id,
         explicacion=explicacion,
-        en_aprendizaje=state.en_aprendizaje(UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS),
+        en_aprendizaje=state.en_aprendizaje(
+            UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
+            state.continuity.last_type in EVENTOS_RECURSO_SENSIBLE,
+        ),
         total_events=state.total_events,
         umbral_aprendizaje=UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
     )
@@ -232,7 +239,10 @@ def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
                 cobertura=state.last_cobertura or "sin_score",
                 accion_sugerida=state.last_accion_sugerida,
                 ultima_actividad=state.continuity.last_time,
-                en_aprendizaje=state.en_aprendizaje(UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS),
+                en_aprendizaje=state.en_aprendizaje(
+                    UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
+                    state.continuity.last_type in EVENTOS_RECURSO_SENSIBLE,
+                ),
                 total_events=state.total_events,
                 umbral_aprendizaje=UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
             )

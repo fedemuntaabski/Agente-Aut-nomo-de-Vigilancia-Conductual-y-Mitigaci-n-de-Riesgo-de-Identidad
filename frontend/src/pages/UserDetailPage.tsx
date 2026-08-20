@@ -79,6 +79,7 @@ function UserDetailPage() {
         cobertura={data.cobertura}
         accionSugerida={data.accion_sugerida}
         explicacion={data.explicacion}
+        enAprendizaje={data.en_aprendizaje}
         totalEvents={data.total_events}
         umbralAprendizaje={data.umbral_aprendizaje}
       />

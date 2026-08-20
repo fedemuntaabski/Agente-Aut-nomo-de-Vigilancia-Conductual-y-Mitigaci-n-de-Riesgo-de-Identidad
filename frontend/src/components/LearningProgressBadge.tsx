@@ -1,12 +1,13 @@
 import { GraduationCap } from 'lucide-react'
 
 type LearningProgressBadgeProps = {
+  enAprendizaje: boolean
   totalEvents: number
   umbral: number
 }
 
-function LearningProgressBadge({ totalEvents, umbral }: LearningProgressBadgeProps) {
-  if (totalEvents >= umbral) return null
+function LearningProgressBadge({ enAprendizaje, totalEvents, umbral }: LearningProgressBadgeProps) {
+  if (!enAprendizaje) return null
 
   const pct = Math.min(100, Math.round((totalEvents / umbral) * 100))
 
