@@ -13,6 +13,8 @@ sigue siendo manual (notebooks `scripts/Fase4_forest.ipynb` y
 `scripts/Fase5_autoencoders.ipynb`) porque no existe en el repositorio un
 pipeline de entrenamiento reutilizable que la API pueda invocar. Su default
 vive acá y no en `config_score_hibrido.json` porque ese JSON no tiene la clave.
+`ventana_horaria` (RF-18) vive en la misma key con el mismo criterio:
+informativa, sin scheduler que la lea.
 
 Emails de notificacion (PUT /config/notificaciones): lista de destinos de
 accion_id='notificar_admin'. Sin default de negocio (a diferencia de
@@ -112,16 +114,23 @@ def _validate_acciones(acciones: dict[str, str]) -> None:
             )
 
 
-def get_periodo_reentrenamiento() -> int:
+VENTANA_HORARIA_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$")
+
+
+def _get_reentrenamiento_dict() -> dict:
     raw = get_redis_client().get(REENTRENAMIENTO_REDIS_KEY)
-    if raw is None:
-        return PERIODO_REENTRENAMIENTO_DEFAULT_DIAS
-    return int(json.loads(raw)["periodo_dias"])
+    return json.loads(raw) if raw else {}
+
+
+def get_periodo_reentrenamiento() -> int:
+    return _get_reentrenamiento_dict().get("periodo_dias", PERIODO_REENTRENAMIENTO_DEFAULT_DIAS)
 
 
 def set_periodo_reentrenamiento(dias: int) -> None:
     _validate_periodo_reentrenamiento(dias)
-    get_redis_client().set(REENTRENAMIENTO_REDIS_KEY, json.dumps({"periodo_dias": dias}))
+    data = _get_reentrenamiento_dict()
+    data["periodo_dias"] = dias
+    get_redis_client().set(REENTRENAMIENTO_REDIS_KEY, json.dumps(data))
 
 
 def _validate_periodo_reentrenamiento(dias: int) -> None:
@@ -130,6 +139,26 @@ def _validate_periodo_reentrenamiento(dias: int) -> None:
             f"periodo_dias debe estar entre {PERIODO_REENTRENAMIENTO_MIN_DIAS} y "
             f"{PERIODO_REENTRENAMIENTO_MAX_DIAS} dias (recibido: {dias})"
         )
+
+
+def get_ventana_horaria() -> str | None:
+    """RF-18: ventana horaria de bajo impacto, informativa (mismo espiritu
+    que reentrenamiento_automatico). Se persiste, no dispara ningun
+    scheduler ni job real."""
+    return _get_reentrenamiento_dict().get("ventana_horaria")
+
+
+def set_ventana_horaria(ventana: str | None) -> None:
+    if ventana is not None:
+        _validate_ventana_horaria(ventana)
+    data = _get_reentrenamiento_dict()
+    data["ventana_horaria"] = ventana
+    get_redis_client().set(REENTRENAMIENTO_REDIS_KEY, json.dumps(data))
+
+
+def _validate_ventana_horaria(ventana: str) -> None:
+    if not VENTANA_HORARIA_RE.match(ventana):
+        raise ValueError(f'ventana_horaria debe tener formato "HH:MM-HH:MM" (recibido: {ventana!r})')
 
 
 EMAILS_ADMIN_REDIS_KEY = "scoring:config:emails_admin"

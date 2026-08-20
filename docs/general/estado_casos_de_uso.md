@@ -91,27 +91,62 @@ hashing fuerte. Es un gate de UX/routing vía `sessionStorage`
 
 ---
 
-## CU-03 — Reentrenamiento periódico del modelo — FUERA DE ALCANCE DEL 50%
+## CU-03 — Reentrenamiento periódico del modelo — alcance mínimo agregado 2026-08-20 (RF-18 + RF-22)
 
-**Estado real:** no hay pipeline de reentrenamiento reutilizable en el repo. Lo único que
-existe es configuración de una *preferencia* de periodicidad:
-- `PUT /config/reentrenamiento` persiste `periodo_dias` en Redis (`config_store.py`,
-  `REENTRENAMIENTO_REDIS_KEY`), con validación de rango 1–365 días.
-- `reentrenamiento_automatico: bool = False` en `api/app/scoring/schemas.py:120` — flag
-  informativo, no accionable; no hay scheduler, no hay background task, no hay proceso
-  aislado de entrenamiento.
-- Reentrenamiento real sigue siendo 100% manual vía notebooks `Fase1`–`Fase6`
-  (`docs/api/xai_y_reentrenamiento.md`, sección 2, documenta esta decisión de diseño en
-  detalle: no hay `train.py`, ni Makefile/DVC/MLflow, y `ml_core/main.py` es un stub muerto
-  con CSV inexistente).
+**Flujo (RF-18):** admin edita periodicidad y ventana horaria en el dashboard →
+`PUT /config/reentrenamiento` valida ambos campos → `config_store.py` persiste los dos en la
+misma key Redis (`scoring:config:reentrenamiento`, lectura-modificación-escritura para que
+ninguno pise al otro) → `GET /config/reentrenamiento` los devuelve → dashboard los muestra.
+Ninguno de los dos dispara nada real: son preferencia informativa, no hay scheduler.
 
-**Por qué no está implementado:** decisión explícita, no descuido — la propia fuente de
-requerimientos lo marca "FUERA DE ALCANCE DEL 50%" en el título del módulo (RF-18 a RF-22) y
-en la épica correspondiente (HU-08 a HU-10). RNF-10 (aislamiento del proceso de
-reentrenamiento) también queda sin implementar por la misma razón.
+**Flujo (RF-22):** admin corre a mano los notebooks `Fase4`–`Fase6` → carga en el dashboard
+fecha / cantidad de eventos usados / variación de métrica → `POST /config/reentrenamiento-log`
+inserta en Postgres (`historial_reentrenamientos`) → `GET /config/reentrenamiento-log` lista el
+historial, más reciente primero.
 
-**Veredicto:** documentado a nivel de diseño para dejar registrado el alcance final del PFI,
-sin código funcional. No hay script de demo para este CU porque no hay nada que demostrar.
+**Evidencia de implementación:**
+- `api/app/scoring/schemas.py` — `ReentrenamientoConfig.ventana_horaria: str | None` (RF-18);
+  `ReentrenamientoLogEntryIn`/`Out`/`ReentrenamientoLogListOut` (RF-22).
+- `api/app/scoring/config_store.py` — `VENTANA_HORARIA_RE`, `_get_reentrenamiento_dict`,
+  `get_ventana_horaria`/`set_ventana_horaria`/`_validate_ventana_horaria`.
+- `api/app/scoring/routes.py` — `GET`/`PUT /config/reentrenamiento` actualizados con
+  `ventana_horaria`; `POST`/`GET /config/reentrenamiento-log` nuevos, mismo tier de auth que
+  `/config/auditoria` (`require_admin_key` en escritura, `require_api_key` en lectura).
+- `api/app/scoring/history_store.py` — `write_reentrenamiento_log`/`list_reentrenamiento_log`
+  (mismo criterio write-best-effort/list-re-raise que `write_audit_entry`/`list_audit_entries`).
+- `api/app/scoring/sql/003_create_historial_reentrenamientos.sql` — tabla nueva, append-only,
+  mismo patrón que `002_create_historial_politicas.sql` (RLS habilitado sin políticas).
+- Frontend: `frontend/src/types/schemas.ts` (`ReentrenamientoConfigSchema.ventana_horaria`,
+  `ReentrenamientoLog*Schema`), `frontend/src/components/RetrainingPeriodForm.tsx` (input de
+  ventana horaria), `frontend/src/components/RetrainingLogForm.tsx` (nuevo, formulario + lista),
+  `frontend/src/pages/ThresholdsConfigPage.tsx` (sección "Log de reentrenamientos"),
+  `frontend/src/hooks/useReentrenamientoLog.ts`, `frontend/src/api/reentrenamientoLog.ts`.
+- Validación: `npx tsc --noEmit` sin errores.
+
+**Estado por RF:**
+- RF-18: **Implementado** — periodicidad (ya existía) + ventana horaria (agregada), ambas
+  informativas: se persisten, no disparan ningún scheduler real. Coherente con la letra del RF
+  ("configurar... una ventana horaria de bajo impacto"), no con un scheduler que la respete —
+  eso no fue pedido por el RF ni por RNF-10.
+- RF-19, RF-20, RF-21: **Fuera de alcance — decisión consciente, no hallazgo pendiente.**
+  HU-09 requiere construir infraestructura de entrenamiento productivo (extracción de eventos,
+  aislamiento de proceso, versionado de modelos) que el proyecto deliberadamente no adoptó por
+  su filosofía de simplicidad, y que además violaría invariantes de diseño ya vigentes (Redis
+  sin eventos crudos, `artifacts.py` de carga única); se prioriza demostrar el mecanismo
+  completo (RF-18/22) sobre construir el pipeline pesado sin la robustez productiva que
+  requeriría. Ver diagnóstico completo con evidencia file:línea en
+  `docs/general/relevamiento_cu03_reentrenamiento.md` y justificación en `CLAUDE.md`.
+- RF-22: **Implementado (versión manual).** Cumple el criterio de aceptación de HU-10 ("veo el
+  registro correspondiente con sus métricas") sin depender de que RF-19/20/21 existan — el admin
+  carga el log a mano después de correr los notebooks, como ya hacía antes de esta entrega.
+
+**Veredicto:** CU-03 deja de ser "cero código" — RF-18 y RF-22 están implementados end-to-end
+(config/persistencia/UI y tabla/endpoints/UI respectivamente). RF-19/20/21 (HU-09, la parte de
+mayor prioridad formal) siguen sin implementar, mismo criterio de alcance consciente que
+RF-24/25 en CU-04: no es un vacío, es una decisión documentada con la razón puesta por escrito.
+No hay script de demo dedicado — la prueba es manual contra la API/dashboard reales (ver
+`docs/general/relevamiento_cu03_reentrenamiento.md` sección (b) para el razonamiento de alcance
+mínimo detrás de esta entrega).
 
 ---
 
@@ -182,11 +217,13 @@ segunda mitad del PFI.
   login incluido. Cualquier pedido de "demo" o "mostrar
   el sistema funcionando" debe apoyarse en `scripts/ensayo_demo_pep.py` (seguro, in-process) o
   `scripts/demo_exfil.py` (real, toca `DEMO_ROOT`).
-- CU-03 sigue siendo trabajo de diseño, cero código. CU-04 ya tiene una primera
-  implementación (cold-start + excepción de recurso sensible, RF-23/26/27 Implementado,
-  RF-24/25 Parcial) — lo que falta ahí es el pipeline de reentrenamiento real y el mecanismo
-  de baseline personal (RF-18 a RF-22), no todo el CU desde cero. Ampliar cualquiera de los
-  dos sigue requiriendo decisión del autor antes de empezar (ver `CLAUDE.md`, "Cuándo pedir
-  confirmación al autor antes de avanzar").
+- CU-03 ya tiene alcance mínimo implementado (RF-18 completo, RF-22 versión manual) — lo que
+  falta ahí es el pipeline de entrenamiento productivo real (RF-19/20/21, HU-09), fuera de
+  alcance por decisión consciente (ver `CLAUDE.md` y `docs/general/relevamiento_cu03_reentrenamiento.md`).
+  CU-04 ya tiene una primera implementación (cold-start + excepción de recurso sensible,
+  RF-23/26/27 Implementado, RF-24/25 Parcial) — lo que falta ahí es el mecanismo de baseline
+  personal por usuario, no todo el CU desde cero. Ampliar cualquiera de los dos sigue
+  requiriendo decisión del autor antes de empezar (ver `CLAUDE.md`, "Cuándo pedir confirmación
+  al autor antes de avanzar").
 - El gap de XAI para LSTM (documentado en `docs/api/xai_y_reentrenamiento.md`) es una mejora
   incremental sobre CU-01, no un CU nuevo — no confundir con CU-03/CU-04.

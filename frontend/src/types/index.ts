@@ -19,6 +19,9 @@ import type {
   AuditoriaEntryInSchema,
   AuditoriaEntryOutSchema,
   AuditoriaListOutSchema,
+  ReentrenamientoLogEntryInSchema,
+  ReentrenamientoLogEntryOutSchema,
+  ReentrenamientoLogListOutSchema,
 } from './schemas'
 
 export type Nivel = 'bajo' | 'medio' | 'alto' | 'critico' | null
@@ -43,3 +46,6 @@ export type LoginOut = z.infer<typeof LoginOutSchema>
 export type AuditoriaEntryIn = z.infer<typeof AuditoriaEntryInSchema>
 export type AuditoriaEntryOut = z.infer<typeof AuditoriaEntryOutSchema>
 export type AuditoriaListOut = z.infer<typeof AuditoriaListOutSchema>
+export type ReentrenamientoLogEntryIn = z.infer<typeof ReentrenamientoLogEntryInSchema>
+export type ReentrenamientoLogEntryOut = z.infer<typeof ReentrenamientoLogEntryOutSchema>
+export type ReentrenamientoLogListOut = z.infer<typeof ReentrenamientoLogListOutSchema>

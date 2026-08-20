@@ -1,12 +1,14 @@
-import { Bell, RotateCcw, SlidersHorizontal, Workflow } from 'lucide-react'
+import { Bell, ClipboardList, RotateCcw, SlidersHorizontal, Workflow } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { useUmbrales } from '../hooks/useUmbrales'
 import { useAcciones } from '../hooks/useAcciones'
 import { useReentrenamiento } from '../hooks/useReentrenamiento'
+import { useReentrenamientoLog } from '../hooks/useReentrenamientoLog'
 import { useNotificaciones } from '../hooks/useNotificaciones'
 import ThresholdsForm from '../components/ThresholdsForm'
 import AccionesForm from '../components/AccionesForm'
 import RetrainingPeriodForm from '../components/RetrainingPeriodForm'
+import RetrainingLogForm from '../components/RetrainingLogForm'
 import NotificacionesForm from '../components/NotificacionesForm'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
@@ -38,6 +40,7 @@ function ThresholdsConfigPage() {
   const { data, isPending, isError, error, refetch, save } = useUmbrales()
   const acciones = useAcciones()
   const reentrenamiento = useReentrenamiento()
+  const reentrenamientoLog = useReentrenamientoLog()
   const notificaciones = useNotificaciones()
 
   // Login conectado (App.tsx: ruta /login + gate ProtectedShell), pero es solo gate de
@@ -117,8 +120,9 @@ function ThresholdsConfigPage() {
                 <>
                   <RetrainingPeriodForm
                     initial={reentrenamiento.data.periodo_dias}
-                    onSave={(periodoDias) =>
-                      guardedSave(() => reentrenamiento.save.mutateAsync(periodoDias))
+                    initialVentana={reentrenamiento.data.ventana_horaria}
+                    onSave={(periodoDias, ventanaHoraria) =>
+                      guardedSave(() => reentrenamiento.save.mutateAsync({ periodoDias, ventanaHoraria }))
                     }
                   />
                   <p className="mx-auto mt-3 max-w-xs text-center text-xs text-text-muted">
@@ -155,6 +159,22 @@ function ThresholdsConfigPage() {
                   : 'Cargando notificaciones...'}
               </p>
             )}
+          </Card>
+        </section>
+
+        <section>
+          <SectionHeader
+            icon={ClipboardList}
+            title="Log de reentrenamientos"
+            description="Registro manual de reentrenamientos corridos (Fase4-6): fecha, eventos usados, variación de métrica."
+          />
+          <Card>
+            <RetrainingLogForm
+              data={reentrenamientoLog.data}
+              isPending={reentrenamientoLog.isPending}
+              isError={reentrenamientoLog.isError}
+              onCreate={(entry) => guardedSave(() => reentrenamientoLog.create.mutateAsync(entry))}
+            />
           </Card>
         </section>
       </div>

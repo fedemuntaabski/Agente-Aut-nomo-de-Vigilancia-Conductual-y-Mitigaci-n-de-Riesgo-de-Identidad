@@ -1,15 +1,21 @@
 import { useState } from 'react'
-import { PERIODO_REENTRENAMIENTO_MAX_DIAS, PERIODO_REENTRENAMIENTO_MIN_DIAS } from '../types/schemas'
+import {
+  PERIODO_REENTRENAMIENTO_MAX_DIAS,
+  PERIODO_REENTRENAMIENTO_MIN_DIAS,
+  VENTANA_HORARIA_RE,
+} from '../types/schemas'
 import FormStatusMessage from './FormStatusMessage'
 
 type RetrainingPeriodFormProps = {
   initial: number
-  onSave: (periodoDias: number) => Promise<void>
+  initialVentana: string | null
+  onSave: (periodoDias: number, ventanaHoraria: string | null) => Promise<void>
   readOnly?: boolean
 }
 
-function RetrainingPeriodForm({ initial, onSave, readOnly }: RetrainingPeriodFormProps) {
+function RetrainingPeriodForm({ initial, initialVentana, onSave, readOnly }: RetrainingPeriodFormProps) {
   const [periodoDias, setPeriodoDias] = useState(initial)
+  const [ventanaHoraria, setVentanaHoraria] = useState(initialVentana ?? '')
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle')
 
@@ -22,10 +28,15 @@ function RetrainingPeriodForm({ initial, onSave, readOnly }: RetrainingPeriodFor
       setStatus('error')
       return
     }
+    if (ventanaHoraria.trim() !== '' && !VENTANA_HORARIA_RE.test(ventanaHoraria.trim())) {
+      setError('ventana_horaria debe tener formato "HH:MM-HH:MM" (24hs)')
+      setStatus('error')
+      return
+    }
     setError(null)
     setStatus('saving')
     try {
-      await onSave(periodoDias)
+      await onSave(periodoDias, ventanaHoraria.trim() === '' ? null : ventanaHoraria.trim())
       setStatus('success')
     } catch (err) {
       setError((err as Error).message)
@@ -62,6 +73,21 @@ function RetrainingPeriodForm({ initial, onSave, readOnly }: RetrainingPeriodFor
               setPeriodoDias(Number(e.target.value))
             }}
             className="w-24 rounded-md border border-border bg-surface px-2 py-1.5 font-mono text-sm text-text transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-muted"
+          />
+        </label>
+
+        <label className="flex items-center gap-2 text-sm text-text">
+          <span className="w-40">Ventana horaria</span>
+          <input
+            type="text"
+            placeholder="HH:MM-HH:MM"
+            value={ventanaHoraria}
+            disabled={readOnly}
+            onChange={(e) => {
+              setStatus('idle')
+              setVentanaHoraria(e.target.value)
+            }}
+            className="w-32 rounded-md border border-border bg-surface px-2 py-1.5 font-mono text-sm text-text transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-muted"
           />
         </label>
 
