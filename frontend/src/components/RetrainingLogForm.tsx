@@ -15,6 +15,7 @@ function RetrainingLogForm({ data, isPending, isError, onCreate, readOnly }: Ret
   const [fecha, setFecha] = useState('')
   const [cantidadEventos, setCantidadEventos] = useState(0)
   const [variacionMetrica, setVariacionMetrica] = useState('')
+  const [actor, setActor] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle')
 
@@ -30,14 +31,25 @@ function RetrainingLogForm({ data, isPending, isError, onCreate, readOnly }: Ret
       setStatus('error')
       return
     }
+    if (actor !== '' && actor.trim() === '') {
+      setError('actor no puede ser solo espacios')
+      setStatus('error')
+      return
+    }
     setError(null)
     setStatus('saving')
     try {
-      await onCreate({ fecha, cantidad_eventos: cantidadEventos, variacion_metrica: variacionMetrica.trim() })
+      await onCreate({
+        fecha,
+        cantidad_eventos: cantidadEventos,
+        variacion_metrica: variacionMetrica.trim(),
+        actor: actor.trim() || undefined,
+      })
       setStatus('success')
       setFecha('')
       setCantidadEventos(0)
       setVariacionMetrica('')
+      setActor('')
     } catch (err) {
       setError((err as Error).message)
       setStatus('error')
@@ -88,6 +100,21 @@ function RetrainingLogForm({ data, isPending, isError, onCreate, readOnly }: Ret
               setVariacionMetrica(e.target.value)
             }}
             className="min-w-48 rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-text transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-muted"
+          />
+        </label>
+
+        <label className="flex flex-col gap-1 text-sm text-text">
+          <span className="text-xs text-text-muted">Actor</span>
+          <input
+            type="text"
+            placeholder="ej. admin_juan"
+            value={actor}
+            disabled={readOnly}
+            onChange={(e) => {
+              setStatus('idle')
+              setActor(e.target.value)
+            }}
+            className="min-w-32 rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-text transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-muted"
           />
         </label>
 

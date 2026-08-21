@@ -100,9 +100,10 @@ ninguno pise al otro) → `GET /config/reentrenamiento` los devuelve → dashboa
 Ninguno de los dos dispara nada real: son preferencia informativa, no hay scheduler.
 
 **Flujo (RF-22):** admin corre a mano los notebooks `Fase4`–`Fase6` → carga en el dashboard
-fecha / cantidad de eventos usados / variación de métrica → `POST /config/reentrenamiento-log`
-inserta en Postgres (`historial_reentrenamientos`) → `GET /config/reentrenamiento-log` lista el
-historial, más reciente primero.
+fecha / cantidad de eventos usados / variación de métrica / actor responsable de la carga
+(opcional) → `POST /config/reentrenamiento-log` inserta en Postgres (`historial_reentrenamientos`)
+→ `GET /config/reentrenamiento-log` lista el historial, más reciente primero, actualizándose
+automáticamente sin refresh (invalidación de React Query).
 
 **Evidencia de implementación:**
 - `api/app/scoring/schemas.py` — `ReentrenamientoConfig.ventana_horaria: str | None` (RF-18);
@@ -118,8 +119,10 @@ historial, más reciente primero.
   mismo patrón que `002_create_historial_politicas.sql` (RLS habilitado sin políticas).
 - Frontend: `frontend/src/types/schemas.ts` (`ReentrenamientoConfigSchema.ventana_horaria`,
   `ReentrenamientoLog*Schema`), `frontend/src/components/RetrainingPeriodForm.tsx` (input de
-  ventana horaria), `frontend/src/components/RetrainingLogForm.tsx` (nuevo, formulario + lista),
-  `frontend/src/pages/ThresholdsConfigPage.tsx` (sección "Log de reentrenamientos"),
+  ventana horaria), `frontend/src/components/RetrainingLogForm.tsx` (formulario con los 4 campos
+  de la tabla — fecha, cantidad de eventos, variación de métrica, actor opcional — + lista con
+  actualización automática), `frontend/src/pages/ThresholdsConfigPage.tsx` (sección "Log de
+  reentrenamientos"),
   `frontend/src/hooks/useReentrenamientoLog.ts`, `frontend/src/api/reentrenamientoLog.ts`.
 - Validación: `npx tsc --noEmit` sin errores.
 
@@ -127,7 +130,8 @@ historial, más reciente primero.
 - RF-18: **Implementado** — periodicidad (ya existía) + ventana horaria (agregada), ambas
   informativas: se persisten, no disparan ningún scheduler real. Coherente con la letra del RF
   ("configurar... una ventana horaria de bajo impacto"), no con un scheduler que la respete —
-  eso no fue pedido por el RF ni por RNF-10.
+  eso no fue pedido por el RF ni por RNF-10. Probado manualmente en la UI (caso válido y caso
+  inválido de `ventana_horaria`).
 - RF-19, RF-20, RF-21: **Fuera de alcance — decisión consciente, no hallazgo pendiente.**
   HU-09 requiere construir infraestructura de entrenamiento productivo (extracción de eventos,
   aislamiento de proceso, versionado de modelos) que el proyecto deliberadamente no adoptó por
@@ -139,6 +143,10 @@ historial, más reciente primero.
 - RF-22: **Implementado (versión manual).** Cumple el criterio de aceptación de HU-10 ("veo el
   registro correspondiente con sus métricas") sin depender de que RF-19/20/21 existan — el admin
   carga el log a mano después de correr los notebooks, como ya hacía antes de esta entrega.
+  El formulario captura los 4 campos de la tabla (fecha, cantidad de eventos, variación de
+  métrica, actor), con `actor` opcional — puede quedar NULL si no se completa, mismo criterio
+  best-effort que el resto de los campos no obligatorios del sistema. Probado manualmente en la
+  UI: alta de una entrada completa y actualización automática de la lista sin refresh.
 
 **Veredicto:** CU-03 deja de ser "cero código" — RF-18 y RF-22 están implementados end-to-end
 (config/persistencia/UI y tabla/endpoints/UI respectivamente). RF-19/20/21 (HU-09, la parte de
