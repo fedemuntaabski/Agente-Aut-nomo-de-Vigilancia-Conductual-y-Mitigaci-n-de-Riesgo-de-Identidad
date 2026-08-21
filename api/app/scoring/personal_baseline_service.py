@@ -11,6 +11,8 @@ comportamiento ya senalado como sospechoso.
 """
 from __future__ import annotations
 
+import math
+
 from app.scoring.features import ISOFOREST_FEATURE_COLS, LSTM_SEQUENCE_FEATURES
 from app.scoring.redis_state import PersonalBaselineState, WelfordStat
 
@@ -41,3 +43,52 @@ def update_personal_baseline(
     if lstm_feature_dict is not None:
         new_lstm = {c: _update_welford(state.lstm[c], lstm_feature_dict[c]) for c in LSTM_SEQUENCE_FEATURES}
     return PersonalBaselineState(iso=new_iso, lstm=new_lstm)
+
+
+def _feature_z(stat: WelfordStat, x: float) -> float | None:
+    """z-score de x contra el baseline Welford de una feature. None si el
+    baseline todavia no tiene suficientes muestras (n<2, varianza
+    indefinida) o si la varianza es 0 (feature constante hasta ahora, no
+    hay desviacion estandar valida para dividir)."""
+    if stat.n < 2:
+        return None
+    variance = stat.m2 / (stat.n - 1)
+    if variance <= 0:
+        return None
+    return (x - stat.mean) / math.sqrt(variance)
+
+
+def _rms_percentile(zs: list[float]) -> float:
+    """RMS de z-scores -> percentil 0-100 via CDF normal estandar de dos
+    colas (Phi(x) = 0.5*(1+erf(x/sqrt(2)))), mismo criterio de escala
+    ('mas alto = mas riesgo', 0-100) que score_common.to_risk_percentile,
+    pero parametrico: personal_baseline solo guarda Welford por feature (no
+    un historial de scores crudo), asi que no hay percentil empirico
+    posible como el que usa la referencia poblacional."""
+    rms = math.sqrt(sum(z * z for z in zs) / len(zs))
+    phi = 0.5 * (1 + math.erf(rms / math.sqrt(2)))
+    return max(0.0, min(100.0, 100.0 * (2 * phi - 1)))
+
+
+def personal_risk_percentile(
+    baseline: dict[str, WelfordStat], feature_cols: list[str], feature_dict: dict[str, float]
+) -> float | None:
+    """Percentil de riesgo (0-100) del evento/dia actual contra el baseline
+    personal del uid, agregando el z-score de cada feature que ya tiene
+    suficientes muestras. None si ninguna feature califica todavia (uid sin
+    historial personal suficiente para esta mitad iso/lstm)."""
+    zs = [z for col in feature_cols if (z := _feature_z(baseline[col], feature_dict[col])) is not None]
+    if not zs:
+        return None
+    return _rms_percentile(zs)
+
+
+def blend_con_personal(risk_poblacional: float, risk_personal: float | None, w_personal: float) -> float:
+    """Fase 2a (ver docs/general/fase2a_blend_personal_por_usuario.md):
+    mezcla el riesgo poblacional con el personal, Opcion A del diagnostico.
+    Si risk_personal es None (baseline personal aun sin muestras
+    suficientes), devuelve risk_poblacional sin tocar -- equivalente a
+    w_personal efectivo 0 sin importar cuantos eventos acumulo el uid."""
+    if risk_personal is None:
+        return risk_poblacional
+    return w_personal * risk_personal + (1 - w_personal) * risk_poblacional

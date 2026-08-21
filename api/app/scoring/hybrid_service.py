@@ -19,12 +19,18 @@ from app.scoring.artifacts import Artifacts, score_common
 from app.scoring.config_store import get_acciones, get_notif_niveles, get_umbrales
 from app.scoring.coverage import COBERTURA_COMPLETA, COBERTURA_SIN_SCORE, determine_coverage
 from app.scoring.explainability import explicar_features
-from app.scoring.features import LSTM_SEQUENCE_FEATURES, compute_lstm_event_features, location_country, parse_event_time
+from app.scoring.features import (
+    ISOFOREST_FEATURE_COLS,
+    LSTM_SEQUENCE_FEATURES,
+    compute_lstm_event_features,
+    location_country,
+    parse_event_time,
+)
 from app.scoring.history_store import write_closed_day
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import compute_lstm_user_risk, update_lstm_buffer
 from app.scoring.notifications import notificar_admin_si_corresponde
-from app.scoring.personal_baseline_service import update_personal_baseline
+from app.scoring.personal_baseline_service import blend_con_personal, personal_risk_percentile, update_personal_baseline
 from app.scoring.redis_state import ContinuityState, HybridAnchorState, UserScoringState, push_recent_event, update_state
 
 SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000
@@ -45,6 +51,21 @@ ACCION_FUERA_DE_ALCANCE = "Fuera de alcance del scoring."
 # requiere evidencia empirica adicional antes de exponerse como umbral editable.
 UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS = 20
 ACCION_USUARIO_NUEVO = "alertar"
+
+# Fase 2a, blend del baseline personal (ver docs/general/diagnostico_
+# baseline_personal_por_usuario.md punto 6, Opcion A, y docs/general/
+# fase2a_blend_personal_por_usuario.md): peso maximo que el riesgo personal
+# puede alcanzar en el blend con el riesgo poblacional, una vez que
+# total_events >= N_MIN. N_MIN reusa UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS (no
+# se crea una constante nueva para eso, pedido explicito del encargo).
+# W_PERSONAL_MAX=1.0 es un default sin evidencia empirica propia -- mismo
+# criterio de transparencia que w_iso/vida_media_dias/regla_piso (CLAUDE.md,
+# "Configuracion: fija vs runtime"), no un valor calibrado.
+W_PERSONAL_MAX = 0.7
+
+
+def _peso_personal(total_events: int) -> float:
+    return min(total_events / UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS, 1.0) * W_PERSONAL_MAX
 
 # Excepcion a Accion 1 (usuario nuevo): eventos originados en el recurso ya
 # marcado como sensible (FileSystemCollector, agent/collectors.py:54-57,
@@ -170,27 +191,42 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         # rama COBERTURA_COMPLETA de abajo.
         lstm_risk = compute_lstm_user_risk(state.lstm, artifacts)
 
-        # --- Fase 1, baseline personal (100% aditivo, ver docs/general/
-        # diagnostico_baseline_personal_por_usuario.md): side-effect puro
-        # sobre state.personal_baseline. NO participa de
-        # risk_score_hibrido_dia, nivel_sugerido, accion_id ni regla_piso --
-        # eso queda para una fase futura no implementada aca. Se congela si
-        # el evento es anomalo segun cualquiera de los dos modelos.
         lstm_feature_dict = None
         if lstm_features.type_encoded is not None:
             lstm_feature_dict = dict(zip(LSTM_SEQUENCE_FEATURES, lstm_features.as_vector()))
+
+        # --- Fase 2a, blend con el baseline personal (ver docs/general/
+        # fase2a_blend_personal_por_usuario.md): calculado ANTES de que
+        # update_personal_baseline mute state.personal_baseline mas abajo,
+        # para no incluir el evento actual en su propia referencia. No toca
+        # iso_result.is_anomaly ni lstm_risk.is_anomaly_lstm_user (esos ya
+        # quedaron resueltos arriba, contra el modelo poblacional puro) --
+        # regla_piso (assign_nivel_con_piso mas abajo) sigue viendo
+        # exclusivamente esos dos booleans, sin dependencia del blend.
+        w_personal = _peso_personal(state.total_events)
+        personal_risk_iso = personal_risk_percentile(state.personal_baseline.iso, ISOFOREST_FEATURE_COLS, feature_dict)
+        risk_score_iso_ajustado = blend_con_personal(iso_result.risk_score_iso, personal_risk_iso, w_personal)
+        personal_risk_lstm = None
+        if lstm_feature_dict is not None:
+            personal_risk_lstm = personal_risk_percentile(state.personal_baseline.lstm, LSTM_SEQUENCE_FEATURES, lstm_feature_dict)
+
+        # --- Fase 1, baseline personal (ver docs/general/diagnostico_
+        # baseline_personal_por_usuario.md): side-effect puro sobre
+        # state.personal_baseline, se congela si el evento es anomalo segun
+        # cualquiera de los dos modelos.
         state.personal_baseline = update_personal_baseline(
             state.personal_baseline, feature_dict, lstm_feature_dict,
             iso_result.is_anomaly, lstm_risk.is_anomaly_lstm_user,
         )
 
         if coverage == COBERTURA_COMPLETA:
+            lstm_risk_ajustado = blend_con_personal(lstm_risk.lstm_risk_user, personal_risk_lstm, w_personal)
             risk_score_hibrido_dia = score_common.combine_weighted_average(
-                iso_result.risk_score_iso, lstm_risk.lstm_risk_user, artifacts.config["w_iso"]
+                risk_score_iso_ajustado, lstm_risk_ajustado, artifacts.config["w_iso"]
             )
             is_anomaly_lstm_user = lstm_risk.is_anomaly_lstm_user
         else:
-            risk_score_hibrido_dia = iso_result.risk_score_iso
+            risk_score_hibrido_dia = risk_score_iso_ajustado
             is_anomaly_lstm_user = False
 
         state.last_day_score = float(risk_score_hibrido_dia)
