@@ -18,6 +18,8 @@ from typing import Callable
 
 import redis
 
+from app.scoring.features import ISOFOREST_FEATURE_COLS, LSTM_SEQUENCE_FEATURES
+
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
 
@@ -152,11 +154,39 @@ class HybridAnchorState:
 
 
 @dataclass
+class WelfordStat:
+    """Terna Welford (n, mean, m2) para estadistica incremental de UNA
+    feature. m2 es la suma de diferencias al cuadrado respecto a la media
+    corrida (varianza = m2/n o m2/(n-1), sin resolver todavia -- Fase 1 del
+    baseline personal solo acumula, no consume esto en ningun calculo, ver
+    docs/general/diagnostico_baseline_personal_por_usuario.md)."""
+    n: int = 0
+    mean: float = 0.0
+    m2: float = 0.0
+
+
+@dataclass
+class PersonalBaselineState:
+    """Baseline personal por uid, Fase 1 (100% aditivo). Una terna Welford
+    por cada una de las 16 features (8 IsoForest + 8 LSTM, ver features.py).
+    No participa todavia de risk_score_hibrido_dia/nivel_sugerido/
+    regla_piso -- se actualiza exclusivamente via
+    personal_baseline_service.update_personal_baseline."""
+    iso: dict[str, WelfordStat] = field(
+        default_factory=lambda: {c: WelfordStat() for c in ISOFOREST_FEATURE_COLS}
+    )
+    lstm: dict[str, WelfordStat] = field(
+        default_factory=lambda: {c: WelfordStat() for c in LSTM_SEQUENCE_FEATURES}
+    )
+
+
+@dataclass
 class UserScoringState:
     continuity: ContinuityState = field(default_factory=ContinuityState)
     lstm: LstmState = field(default_factory=LstmState)
     iso_day: IsoDayState = field(default_factory=IsoDayState)
     hybrid_anchor: HybridAnchorState = field(default_factory=HybridAnchorState)
+    personal_baseline: PersonalBaselineState = field(default_factory=PersonalBaselineState)
     total_events: int = 0
     # score_hibrido_dia (pre-decaimiento) del día que iso_day.date está acumulando;
     # se usa para plegar ese día dentro del ancla cuando llegue el primer evento
@@ -229,6 +259,22 @@ def list_uids() -> list[str]:
     return uids
 
 
+def _deserialize_baseline(data: dict | None) -> PersonalBaselineState:
+    """Tolerante a blobs viejos sin esta key (campo agregado despues del
+    rollout inicial, mismo criterio que last_day_score/last_risk_score_
+    hibrido mas abajo) y a features desconocidas (protege contra drift
+    futuro de ISOFOREST_FEATURE_COLS/LSTM_SEQUENCE_FEATURES sin crashear)."""
+    state = PersonalBaselineState()
+    if data:
+        for col, stat in data.get("iso", {}).items():
+            if col in state.iso:
+                state.iso[col] = WelfordStat(**stat)
+        for col, stat in data.get("lstm", {}).items():
+            if col in state.lstm:
+                state.lstm[col] = WelfordStat(**stat)
+    return state
+
+
 def _deserialize(raw: str | None) -> UserScoringState:
     if raw is None:
         return UserScoringState()
@@ -238,6 +284,7 @@ def _deserialize(raw: str | None) -> UserScoringState:
         lstm=LstmState(**data["lstm"]),
         iso_day=IsoDayState(**data["iso_day"]),
         hybrid_anchor=HybridAnchorState(**data["hybrid_anchor"]),
+        personal_baseline=_deserialize_baseline(data.get("personal_baseline")),
         total_events=data["total_events"],
         last_day_score=data.get("last_day_score"),
         last_risk_score_hibrido=data.get("last_risk_score_hibrido"),

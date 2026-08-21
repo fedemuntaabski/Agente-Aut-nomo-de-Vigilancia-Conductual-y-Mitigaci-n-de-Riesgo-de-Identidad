@@ -19,11 +19,12 @@ from app.scoring.artifacts import Artifacts, score_common
 from app.scoring.config_store import get_acciones, get_notif_niveles, get_umbrales
 from app.scoring.coverage import COBERTURA_COMPLETA, COBERTURA_SIN_SCORE, determine_coverage
 from app.scoring.explainability import explicar_features
-from app.scoring.features import compute_lstm_event_features, location_country, parse_event_time
+from app.scoring.features import LSTM_SEQUENCE_FEATURES, compute_lstm_event_features, location_country, parse_event_time
 from app.scoring.history_store import write_closed_day
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import compute_lstm_user_risk, update_lstm_buffer
 from app.scoring.notifications import notificar_admin_si_corresponde
+from app.scoring.personal_baseline_service import update_personal_baseline
 from app.scoring.redis_state import ContinuityState, HybridAnchorState, UserScoringState, push_recent_event, update_state
 
 SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000
@@ -162,9 +163,28 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         explicacion = explicar_features(feature_dict, artifacts)
 
         coverage = determine_coverage(uid_type, state.total_events, state.lstm.chunks_completed)
+        # compute_lstm_user_risk ya devuelve is_anomaly_lstm_user=False cuando
+        # chunks_completed==0 -- exactamente la condicion bajo la cual coverage
+        # da 'parcial' (coverage.py). Llamarlo aca, incondicional, adelanta el
+        # calculo sin cambiar el valor que antes solo se resolvia dentro de la
+        # rama COBERTURA_COMPLETA de abajo.
+        lstm_risk = compute_lstm_user_risk(state.lstm, artifacts)
+
+        # --- Fase 1, baseline personal (100% aditivo, ver docs/general/
+        # diagnostico_baseline_personal_por_usuario.md): side-effect puro
+        # sobre state.personal_baseline. NO participa de
+        # risk_score_hibrido_dia, nivel_sugerido, accion_id ni regla_piso --
+        # eso queda para una fase futura no implementada aca. Se congela si
+        # el evento es anomalo segun cualquiera de los dos modelos.
+        lstm_feature_dict = None
+        if lstm_features.type_encoded is not None:
+            lstm_feature_dict = dict(zip(LSTM_SEQUENCE_FEATURES, lstm_features.as_vector()))
+        state.personal_baseline = update_personal_baseline(
+            state.personal_baseline, feature_dict, lstm_feature_dict,
+            iso_result.is_anomaly, lstm_risk.is_anomaly_lstm_user,
+        )
 
         if coverage == COBERTURA_COMPLETA:
-            lstm_risk = compute_lstm_user_risk(state.lstm, artifacts)
             risk_score_hibrido_dia = score_common.combine_weighted_average(
                 iso_result.risk_score_iso, lstm_risk.lstm_risk_user, artifacts.config["w_iso"]
             )
