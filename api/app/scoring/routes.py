@@ -31,6 +31,7 @@ from app.scoring.history_store import (
     delete_historial,
     get_historial,
     list_audit_entries,
+    list_drift_alerts,
     list_historial_uids,
     list_reentrenamiento_log,
     postgres_configurado,
@@ -61,6 +62,8 @@ from app.scoring.schemas import (
     AuditoriaListOut,
     ConfirmarAccionIn,
     ConfirmarAccionOut,
+    DriftAlertListOut,
+    DriftAlertOut,
     EventoIn,
     EventoRecienteItem,
     EventoScoreOut,
@@ -339,6 +342,32 @@ def get_reentrenamiento_log(limit: int = 50) -> ReentrenamientoLogListOut:
         for row in rows
     ]
     return ReentrenamientoLogListOut(items=items, postgres_ok=postgres_ok)
+
+
+@router.get(
+    "/config/drift-alerts",
+    response_model=DriftAlertListOut,
+    dependencies=[Depends(require_api_key)],
+)
+def get_drift_alerts(limit: int = 50) -> DriftAlertListOut:
+    """Fase 2b: lectura de los drift alerts que la API escribe internamente
+    (drift_service.check_and_rotate_anchor + history_store.write_drift_
+    alerts). Solo lectura -- no existe un POST, nadie carga estas filas a
+    mano."""
+    limit = max(1, min(limit, 200))
+    rows, postgres_ok = _con_fallback_postgres(list_drift_alerts, limit, default=[])
+    items = [
+        DriftAlertOut(
+            uid=row["uid"],
+            fecha=row["fecha"].isoformat(),
+            lado=row["lado"],
+            features=row["features"],
+            corrimiento_max=row["corrimiento_max"],
+            timestamp=_fecha_str(row["created_at"]),
+        )
+        for row in rows
+    ]
+    return DriftAlertListOut(items=items, postgres_ok=postgres_ok)
 
 
 @router.get("/config/eventos", response_model=EventosConfig, dependencies=[Depends(require_api_key)])

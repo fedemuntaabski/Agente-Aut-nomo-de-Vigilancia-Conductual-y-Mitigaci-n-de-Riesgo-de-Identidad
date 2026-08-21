@@ -21,3 +21,6 @@ scipy
 
 # Cliente HTTP del simulador/replayer (scripts/simulator.py).
 requests
+
+# Testing (api/tests/) -- unico test framework usado, standalone, sin CI.
+pytest

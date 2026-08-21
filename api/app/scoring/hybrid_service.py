@@ -26,7 +26,8 @@ from app.scoring.features import (
     location_country,
     parse_event_time,
 )
-from app.scoring.history_store import write_closed_day
+from app.scoring.drift_service import check_and_rotate_anchor
+from app.scoring.history_store import write_closed_day, write_drift_alerts
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import compute_lstm_user_risk, update_lstm_buffer
 from app.scoring.notifications import notificar_admin_si_corresponde
@@ -145,9 +146,11 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
 
     response: dict = {}
     closed_day: dict = {}
+    drift_findings: list = []
 
     def _mutate(state: UserScoringState) -> UserScoringState:
         closed_day.clear()
+        drift_findings.clear()
         state.total_events += 1
 
         if uid_type == "ipaddress" or state.total_events > SERVICE_ACCOUNT_VOLUME_THRESHOLD:
@@ -219,6 +222,16 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             iso_result.is_anomaly, lstm_risk.is_anomaly_lstm_user,
         )
 
+        # --- Fase 2b, drift alert (ver drift_service.py): rotacion reactiva
+        # del ancla, calculada DESPUES de la mutacion de Fase 1 de arriba
+        # (lee la media ya actualizada con el evento actual). No participa
+        # de risk_score_hibrido_dia/nivel_sugerido/accion_id/regla_piso --
+        # solo detecta y deja un finding para persistir afuera de _mutate
+        # (mismo patron que closed_day/write_closed_day: el side-effect real
+        # a Postgres queda fuera de este closure, que puede reintentarse).
+        state.personal_baseline, findings = check_and_rotate_anchor(state.personal_baseline, event_date)
+        drift_findings.extend(findings)
+
         if coverage == COBERTURA_COMPLETA:
             lstm_risk_ajustado = blend_con_personal(lstm_risk.lstm_risk_user, personal_risk_lstm, w_personal)
             risk_score_hibrido_dia = score_common.combine_weighted_average(
@@ -283,6 +296,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
     })
     if closed_day:
         write_closed_day(**closed_day)
+    if drift_findings:
+        write_drift_alerts(uid, event_date, drift_findings)
     if get_notif_niveles().get(response.get("nivel_sugerido"), False):
         notificar_admin_si_corresponde(
             uid,

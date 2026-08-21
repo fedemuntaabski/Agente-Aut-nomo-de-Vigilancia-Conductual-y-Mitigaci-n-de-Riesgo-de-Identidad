@@ -42,7 +42,10 @@ def update_personal_baseline(
     new_lstm = dict(state.lstm)
     if lstm_feature_dict is not None:
         new_lstm = {c: _update_welford(state.lstm[c], lstm_feature_dict[c]) for c in LSTM_SEQUENCE_FEATURES}
-    return PersonalBaselineState(iso=new_iso, lstm=new_lstm)
+    return PersonalBaselineState(
+        iso=new_iso, lstm=new_lstm,
+        anchor_iso=state.anchor_iso, anchor_lstm=state.anchor_lstm, anchor_date=state.anchor_date,
+    )
 
 
 def _feature_z(stat: WelfordStat, x: float) -> float | None:

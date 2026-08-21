@@ -171,13 +171,29 @@ class PersonalBaselineState:
     por cada una de las 16 features (8 IsoForest + 8 LSTM, ver features.py).
     No participa todavia de risk_score_hibrido_dia/nivel_sugerido/
     regla_piso -- se actualiza exclusivamente via
-    personal_baseline_service.update_personal_baseline."""
+    personal_baseline_service.update_personal_baseline.
+
+    anchor_iso/anchor_lstm/anchor_date (Fase 2b, drift alert, ver
+    drift_service.py): copia congelada del WelfordStat de cada feature al
+    momento de la ultima rotacion, mas su fecha. Se guarda el WelfordStat
+    completo (no solo la media) porque el desvio estandar del corrimiento se
+    calcula con el m2/n DEL ANCLA, no del baseline actual (pedido explicito
+    del encargo). anchor_date=None significa "sin ancla todavia" (uid nuevo o
+    blob viejo sin este campo) -- drift_service.check_and_rotate_anchor lo
+    interpreta como "primera vez", fija el ancla inicial sin comparar."""
     iso: dict[str, WelfordStat] = field(
         default_factory=lambda: {c: WelfordStat() for c in ISOFOREST_FEATURE_COLS}
     )
     lstm: dict[str, WelfordStat] = field(
         default_factory=lambda: {c: WelfordStat() for c in LSTM_SEQUENCE_FEATURES}
     )
+    anchor_iso: dict[str, WelfordStat] = field(
+        default_factory=lambda: {c: WelfordStat() for c in ISOFOREST_FEATURE_COLS}
+    )
+    anchor_lstm: dict[str, WelfordStat] = field(
+        default_factory=lambda: {c: WelfordStat() for c in LSTM_SEQUENCE_FEATURES}
+    )
+    anchor_date: str | None = None
 
 
 @dataclass
@@ -272,6 +288,13 @@ def _deserialize_baseline(data: dict | None) -> PersonalBaselineState:
         for col, stat in data.get("lstm", {}).items():
             if col in state.lstm:
                 state.lstm[col] = WelfordStat(**stat)
+        for col, stat in data.get("anchor_iso", {}).items():
+            if col in state.anchor_iso:
+                state.anchor_iso[col] = WelfordStat(**stat)
+        for col, stat in data.get("anchor_lstm", {}).items():
+            if col in state.anchor_lstm:
+                state.anchor_lstm[col] = WelfordStat(**stat)
+        state.anchor_date = data.get("anchor_date")
     return state
 
 
