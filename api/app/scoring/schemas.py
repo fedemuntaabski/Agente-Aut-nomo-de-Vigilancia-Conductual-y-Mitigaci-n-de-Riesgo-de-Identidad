@@ -242,6 +242,28 @@ class ReentrenamientoLogListOut(BaseModel):
     postgres_ok: bool
 
 
+class DriftAlertFeature(BaseModel):
+    feature: str
+    corrimiento_std: float
+
+
+class DriftAlertOut(BaseModel):
+    """Fase 2b: la API escribe estas filas internamente (drift_service.py +
+    history_store.write_drift_alerts), no hay carga manual -- por eso no
+    existe un DriftAlertIn ni un POST /config/drift-alerts."""
+    uid: str
+    fecha: str
+    lado: str  # "iso" | "lstm"
+    features: list[DriftAlertFeature]
+    corrimiento_max: float
+    timestamp: str
+
+
+class DriftAlertListOut(BaseModel):
+    items: list[DriftAlertOut]
+    postgres_ok: bool
+
+
 class HealthStatus(BaseModel):
     status: str
     artefactos_cargados: bool

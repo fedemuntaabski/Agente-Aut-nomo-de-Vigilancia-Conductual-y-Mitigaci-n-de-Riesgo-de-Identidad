@@ -12,6 +12,8 @@ import os
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 
+from app.scoring.drift_service import DriftFinding
+
 logger = logging.getLogger(__name__)
 
 SUPABASE_DB_URL = os.getenv("SUPABASE_DB_URL")
@@ -227,6 +229,63 @@ def write_reentrenamiento_log(
             )
     except Exception:
         logger.exception("No se pudo persistir historial_reentrenamientos fecha=%r", fecha)
+
+
+def write_drift_alerts(uid: str, fecha: str, findings: list[DriftFinding]) -> None:
+    """Fase 2b (ver drift_service.py): persiste los drift findings de una
+    rotacion de ancla, agrupados por lado (una fila por lado con >=1 feature
+    en drift -- no se escribe fila "sin drift"). Mismo criterio best-effort
+    que write_closed_day/write_reentrenamiento_log: Postgres caido no debe
+    tumbar POST /eventos."""
+    try:
+        engine = get_engine()
+        with engine.begin() as conn:
+            por_lado: dict[str, list] = {}
+            for finding in findings:
+                por_lado.setdefault(finding.lado, []).append(finding)
+            for lado, items in por_lado.items():
+                features = [
+                    {"feature": item.feature, "corrimiento_std": item.corrimiento_std} for item in items
+                ]
+                corrimiento_max = max(abs(item.corrimiento_std) for item in items)
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO drift_alerts (uid, fecha, lado, features, corrimiento_max)
+                        VALUES (:uid, :fecha, :lado, :features, :corrimiento_max)
+                        """
+                    ),
+                    {
+                        "uid": uid,
+                        "fecha": fecha,
+                        "lado": lado,
+                        "features": json.dumps(features),
+                        "corrimiento_max": corrimiento_max,
+                    },
+                )
+    except Exception:
+        logger.exception("No se pudo persistir drift_alerts uid=%r fecha=%r", uid, fecha)
+
+
+def list_drift_alerts(limit: int = 50) -> list[dict]:
+    """Drift alerts registrados, mas reciente primero. A diferencia de
+    write_drift_alerts, NO traga el error (mismo criterio que
+    list_reentrenamiento_log)."""
+    query = text(
+        """
+        SELECT uid, fecha, lado, features, corrimiento_max, created_at
+        FROM drift_alerts
+        ORDER BY created_at DESC
+        LIMIT :limit
+        """
+    )
+    try:
+        engine = get_engine()
+        with engine.connect() as conn:
+            return [dict(row) for row in conn.execute(query, {"limit": limit}).mappings().all()]
+    except Exception:
+        logger.exception("No se pudo listar drift_alerts")
+        raise
 
 
 def list_reentrenamiento_log(limit: int = 50) -> list[dict]:
