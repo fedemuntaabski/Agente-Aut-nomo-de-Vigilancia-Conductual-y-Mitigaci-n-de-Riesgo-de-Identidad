@@ -31,3 +31,10 @@ psutil>=7.0
 # Necesario porque varios scripts (caso_*.py, demo_*.py, catalogo_acciones.py)
 # importan agent.config, que carga dotenv al importarse:
 python-dotenv>=1.0
+
+# Necesarios para scripts/export_clue_combinado.py (lee eventos_crudos de
+# Supabase/Postgres para el adapter RF-19; mismas versiones que
+# api/requirements.txt para consistencia, aunque scripts/ y api/ son
+# manifests separados):
+sqlalchemy>=2.0
+psycopg2-binary==2.9.9
