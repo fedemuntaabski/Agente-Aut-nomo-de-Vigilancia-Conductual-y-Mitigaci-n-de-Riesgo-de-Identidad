@@ -27,7 +27,7 @@ from app.scoring.features import (
     parse_event_time,
 )
 from app.scoring.drift_service import check_and_rotate_anchor
-from app.scoring.history_store import write_closed_day, write_drift_alerts
+from app.scoring.history_store import write_closed_day, write_drift_alerts, write_evento_crudo
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import compute_lstm_user_risk, update_lstm_buffer
 from app.scoring.notifications import notificar_admin_si_corresponde
@@ -294,6 +294,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         "accion_id": response.get("accion_id"),
         "detalle": _derivar_detalle(event),
     })
+    write_evento_crudo(uid, event_time, event["type"], event)
     if closed_day:
         write_closed_day(**closed_day)
     if drift_findings:
