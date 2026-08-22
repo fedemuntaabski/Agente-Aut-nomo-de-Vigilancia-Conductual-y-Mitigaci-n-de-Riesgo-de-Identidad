@@ -7,9 +7,10 @@ probar sin arrastrar TensorFlow via `artifacts.py` -- ese import solo pasa
 dentro de `_tick`, que importa `config_store`/`history_store` de forma
 perezosa para el mismo fin.
 
-No hace hot-swap de modelos en el proceso vivo de la API: eso es RF-21,
-sin implementar. Este modulo unicamente dispara el pipeline y registra el
-intento en `historial_reentrenamientos`.
+RF-21: tras un pipeline exitoso, delega en `metricas_service.comparar_y_promover()`
+la decision de hot-swap — este modulo solo dispara el pipeline, registra el
+intento en `historial_reentrenamientos` y pasa el id de esa fila para que
+`comparar_y_promover()` reemplace el placeholder con el resultado real.
 """
 from __future__ import annotations
 
@@ -159,12 +160,12 @@ async def _tick() -> None:
     logger.warning("Disparando pipeline de reentrenamiento automatico (scheduler-automatico)")
     exito, detalle = await ejecutar_pipeline_reentrenamiento()
     cantidad_eventos = history_store.contar_eventos_crudos()
-    history_store.write_reentrenamiento_log(
+    reentrenamiento_id = history_store.write_reentrenamiento_log(
         fecha=date.today().isoformat(),
         cantidad_eventos=cantidad_eventos,
         variacion_metrica=(
-            "no capturada — ver hallazgo RF-21 en el diagnostico previo, "
-            "Fase4/5 no persisten metricas todavia"
+            "pipeline en curso — comparar_y_promover() actualiza este valor "
+            "si el paso de comparacion corre"
         ),
         actor="scheduler-automatico",
     )
@@ -174,6 +175,16 @@ async def _tick() -> None:
         detalle,
         cantidad_eventos,
     )
+
+    if exito:
+        from app.scoring import metricas_service
+
+        promovio, detalle_metricas = metricas_service.comparar_y_promover(reentrenamiento_id)
+        logger.info(
+            "comparar_y_promover terminado promovio=%s detalle=%s",
+            promovio,
+            detalle_metricas,
+        )
 
 
 async def loop_reentrenamiento_periodico() -> None:

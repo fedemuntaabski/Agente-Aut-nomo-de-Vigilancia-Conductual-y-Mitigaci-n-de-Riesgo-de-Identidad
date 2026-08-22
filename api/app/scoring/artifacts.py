@@ -61,13 +61,12 @@ class Artifacts:
 _artifacts: Artifacts | None = None
 
 
-def load_artifacts() -> Artifacts:
-    """Carga todos los artefactos en memoria. Llamar una sola vez desde el
-    lifespan de la app; llamadas posteriores devuelven la misma instancia."""
-    global _artifacts
-    if _artifacts is not None:
-        return _artifacts
-
+def _build_artifacts() -> Artifacts:
+    """Construye un `Artifacts` nuevo desde disco, sin tocar `_artifacts`.
+    Toda la carga ocurre en variables locales; el caller decide si y como
+    asignar el resultado al global — reusado por `load_artifacts()` (solo
+    si todavia no hay nada cargado) y por `reload_artifacts()` (RF-21,
+    siempre reconstruye)."""
     isolation_forest = joblib.load(ISOFOREST_MODEL_DIR / "isolation_forest.joblib")
     with open(FEATURE_DIR / "scaler_isoforest.pkl", "rb") as f:
         scaler_isoforest = pickle.load(f)
@@ -95,7 +94,7 @@ def load_artifacts() -> Artifacts:
     with open(SCORE_HIBRIDO_MODEL_DIR / "lstm_user_mean_error_train_reference.pkl", "rb") as f:
         lstm_user_mean_error_train_reference = pickle.load(f)
 
-    _artifacts = Artifacts(
+    return Artifacts(
         isolation_forest=isolation_forest,
         scaler_isoforest=scaler_isoforest,
         lstm_autoencoder=lstm_autoencoder,
@@ -107,6 +106,32 @@ def load_artifacts() -> Artifacts:
         iso_train_reference=iso_train_reference,
         lstm_user_mean_error_train_reference=lstm_user_mean_error_train_reference,
     )
+
+
+def load_artifacts() -> Artifacts:
+    """Carga todos los artefactos en memoria. Llamar una sola vez desde el
+    lifespan de la app; llamadas posteriores devuelven la misma instancia
+    (no-op si ya hay algo cargado — para forzar una recarga real usar
+    `reload_artifacts()`, RF-21)."""
+    global _artifacts
+    if _artifacts is not None:
+        return _artifacts
+    _artifacts = _build_artifacts()
+    return _artifacts
+
+
+def reload_artifacts() -> Artifacts:
+    """RF-21: reconstruye todos los artefactos desde disco y reasigna
+    `_artifacts`, ignorando el guard de `load_artifacts()`. Llamar
+    solamente despues de confirmar (via `metricas_service.comparar_y_promover`)
+    que el modelo nuevo iguala o mejora al vigente. Seguro sin lock: cada
+    campo se construye en variables locales de `_build_artifacts()` y la
+    reasignacion final es un swap de referencia unico (atomico por el GIL
+    de CPython) — ningun servicio cachea campos individuales de `Artifacts`
+    por fuera del objeto, todos llaman `get_artifacts()` fresco en cada uso
+    (confirmado en docs/general/rf21_diagnostico_metricas_hotswap.md)."""
+    global _artifacts
+    _artifacts = _build_artifacts()
     return _artifacts
 
 

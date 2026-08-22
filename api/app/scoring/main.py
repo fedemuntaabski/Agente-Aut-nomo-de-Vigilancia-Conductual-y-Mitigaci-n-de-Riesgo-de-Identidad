@@ -36,6 +36,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.scoring.artifacts import load_artifacts
 from app.scoring.auth import admin_key_configurada, keys_configuradas
+from app.scoring.metricas_service import bootstrap_metricas_vigentes
 from app.scoring.redis_state import fake_redis_activo
 from app.scoring.reentrenamiento_scheduler import loop_reentrenamiento_periodico
 from app.scoring.routes import router
@@ -81,6 +82,7 @@ async def lifespan(app: FastAPI):
         )
         raise SystemExit(1) from exc
     logger.info("Artefactos cargados.")
+    bootstrap_metricas_vigentes()
     task = asyncio.create_task(loop_reentrenamiento_periodico())
     try:
         yield
