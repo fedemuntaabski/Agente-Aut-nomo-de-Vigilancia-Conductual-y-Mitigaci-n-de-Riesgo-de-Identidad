@@ -27,6 +27,19 @@ LSTM_TEST_RESULTS_PATH = ISOFOREST_MODEL_DIR / "lstm_test_results.parquet"
 
 _MODELOS = ("iso", "lstm")
 
+# Neutraliza el ruido de ~1-2 ULP que introduce el round-trip de un
+# DOUBLE PRECISION por el protocolo de texto de psycopg2 (confirmado: dos
+# calculos en el mismo proceso sobre el mismo parquet dan bit-a-bit el
+# mismo resultado -- la diferencia aparece solo al comparar contra un valor
+# que paso por Postgres). NO es la tolerancia difusa de negocio que el
+# autor decidio no agregar todavia ("iguala o mejora" sigue siendo literal,
+# ver docstring de comparar_y_promover) -- 6 decimales preserva cualquier
+# diferencia real de negocio (las metricas de este proyecto se mueven en
+# ordenes de magnitud de 1e-2 a 1e-1) mientras absorbe el ruido de
+# representacion de ~1e-16 a 1e-18. Ver docs/general/rf21_metricas_hotswap.md,
+# seccion "Hallazgo no anticipado".
+PRECISION_COMPARACION_DECIMALES = 6
+
 
 def calcular_metrica_iso() -> tuple[float, int]:
     """Tasa de anomalias en test (Fase4). Deja propagar FileNotFoundError
@@ -109,7 +122,11 @@ def comparar_y_promover(reentrenamiento_id: int | None) -> tuple[bool, str]:
             continue
 
         vigente_valor = vigente["metrica_valor"] if vigente is not None else None
-        mejora = vigente_valor is None or nuevo_valor <= vigente_valor
+        mejora = (
+            vigente_valor is None
+            or round(nuevo_valor, PRECISION_COMPARACION_DECIMALES)
+            <= round(vigente_valor, PRECISION_COMPARACION_DECIMALES)
+        )
         resultados[modelo] = {
             "evaluable": True,
             "nuevo_valor": nuevo_valor,
