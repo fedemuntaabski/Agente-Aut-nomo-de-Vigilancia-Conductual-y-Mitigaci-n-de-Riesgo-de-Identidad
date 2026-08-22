@@ -7,14 +7,19 @@ configurables) y se leen siempre de `config_score_hibrido.json` a través de
 (PUT /config/acciones) se pueden sobreescribir, con fallback a sus defaults
 de módulo.
 
-Periodicidad de reentrenamiento (PUT /config/reentrenamiento): ATENCIÓN,
-este valor persiste la preferencia pero NO dispara nada. El reentrenamiento
-sigue siendo manual (notebooks `scripts/Fase4_forest.ipynb` y
-`scripts/Fase5_autoencoders.ipynb`) porque no existe en el repositorio un
-pipeline de entrenamiento reutilizable que la API pueda invocar. Su default
-vive acá y no en `config_score_hibrido.json` porque ese JSON no tiene la clave.
-`ventana_horaria` (RF-18) vive en la misma key con el mismo criterio:
-informativa, sin scheduler que la lea.
+Periodicidad de reentrenamiento (PUT /config/reentrenamiento): `periodo_dias`,
+`ventana_horaria` (RF-18) y `reentrenamiento_automatico` (RF-20) viven en la
+misma key. Desde RF-20 los tres SÍ tienen efecto real: el loop periódico de
+`app.scoring.reentrenamiento_scheduler` (arrancado desde el `lifespan` de
+`main.py`) los lee en cada chequeo. `reentrenamiento_automatico=False`
+(default) preserva el comportamiento históricamente manual (notebooks
+`scripts/Fase1_analisis.ipynb` a `Fase6_score_hibrido.ipynb`, corridos a
+mano). `reentrenamiento_automatico=True` hace que la propia API dispare el
+pipeline completo (`export_clue_combinado.py` + nbconvert Fase1-6) como
+subprocess separado cuando `periodo_dias` venció y la hora actual cae
+dentro de `ventana_horaria` — nunca recarga los modelos en el proceso vivo
+de la API (eso es RF-21, sin implementar). Su default vive acá y no en
+`config_score_hibrido.json` porque ese JSON no tiene la clave.
 
 Emails de notificacion (PUT /config/notificaciones): lista de destinos de
 accion_id='notificar_admin'. Sin default de negocio (a diferencia de
@@ -159,6 +164,16 @@ def set_ventana_horaria(ventana: str | None) -> None:
 def _validate_ventana_horaria(ventana: str) -> None:
     if not VENTANA_HORARIA_RE.match(ventana):
         raise ValueError(f'ventana_horaria debe tener formato "HH:MM-HH:MM" (recibido: {ventana!r})')
+
+
+def get_reentrenamiento_automatico() -> bool:
+    return _get_reentrenamiento_dict().get("reentrenamiento_automatico", False)
+
+
+def set_reentrenamiento_automatico(automatico: bool) -> None:
+    data = _get_reentrenamiento_dict()
+    data["reentrenamiento_automatico"] = automatico
+    get_redis_client().set(REENTRENAMIENTO_REDIS_KEY, json.dumps(data))
 
 
 EMAILS_ADMIN_REDIS_KEY = "scoring:config:emails_admin"

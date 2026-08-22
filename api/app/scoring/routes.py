@@ -15,6 +15,7 @@ from app.scoring.config_store import (
     get_eventos_recientes_limite,
     get_notif_niveles,
     get_periodo_reentrenamiento,
+    get_reentrenamiento_automatico,
     get_umbrales,
     get_ventana_horaria,
     set_acciones,
@@ -22,6 +23,7 @@ from app.scoring.config_store import (
     set_eventos_recientes_limite,
     set_notif_niveles,
     set_periodo_reentrenamiento,
+    set_reentrenamiento_automatico,
     set_umbrales,
     set_ventana_horaria,
 )
@@ -293,21 +295,28 @@ def put_config_acciones(config: AccionesConfig) -> AccionesConfig:
 def get_config_reentrenamiento() -> ReentrenamientoConfig:
     return ReentrenamientoConfig(
         periodo_dias=get_periodo_reentrenamiento(),
+        reentrenamiento_automatico=get_reentrenamiento_automatico(),
         ventana_horaria=get_ventana_horaria(),
     )
 
 
 @router.put("/config/reentrenamiento", response_model=ReentrenamientoConfig, dependencies=[Depends(require_admin_key)])
 def put_config_reentrenamiento(config: ReentrenamientoConfig) -> ReentrenamientoConfig:
-    """Persiste la periodicidad y la ventana horaria (RF-18) deseadas. No
-    programa ni ejecuta ningun reentrenamiento: ver el docstring de
-    config_store.py."""
+    """Persiste periodicidad, ventana horaria (RF-18) y el flag
+    reentrenamiento_automatico (RF-20). Con el flag en True, el loop
+    periodico de app.scoring.reentrenamiento_scheduler puede disparar el
+    pipeline sola: ver el docstring de config_store.py."""
     try:
         set_periodo_reentrenamiento(config.periodo_dias)
+        set_reentrenamiento_automatico(config.reentrenamiento_automatico)
         set_ventana_horaria(config.ventana_horaria)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return ReentrenamientoConfig(periodo_dias=config.periodo_dias, ventana_horaria=config.ventana_horaria)
+    return ReentrenamientoConfig(
+        periodo_dias=config.periodo_dias,
+        reentrenamiento_automatico=config.reentrenamiento_automatico,
+        ventana_horaria=config.ventana_horaria,
+    )
 
 
 @router.post(

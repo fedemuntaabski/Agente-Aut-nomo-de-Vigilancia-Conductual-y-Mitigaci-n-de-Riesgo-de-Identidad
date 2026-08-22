@@ -310,6 +310,30 @@ def list_reentrenamiento_log(limit: int = 50) -> list[dict]:
         raise
 
 
+def get_ultimo_reentrenamiento() -> dict | None:
+    """RF-20: fila mas reciente de historial_reentrenamientos (automatica o
+    manual, created_at DESC), o None si la tabla esta vacia. Wrapper
+    semantico sobre list_reentrenamiento_log(limit=1) para el scheduler --
+    hereda su mismo criterio de no tragar errores."""
+    rows = list_reentrenamiento_log(limit=1)
+    return rows[0] if rows else None
+
+
+def contar_eventos_crudos() -> int:
+    """RF-20: COUNT(*) de eventos_crudos, usado como cantidad_eventos al
+    registrar un reentrenamiento automatico -- export_clue_combinado.py
+    concatena la tabla completa en cada corrida (sin dedup), asi que el
+    total es lo que realmente alimenta esa corrida, no un delta."""
+    query = text("SELECT COUNT(*) FROM eventos_crudos")
+    try:
+        engine = get_engine()
+        with engine.connect() as conn:
+            return conn.execute(query).scalar_one()
+    except Exception:
+        logger.exception("No se pudo contar eventos_crudos")
+        raise
+
+
 def write_evento_crudo(uid: str, ts: datetime, tipo_evento: str, payload: dict) -> None:
     """RF-19 (captura de eventos crudos): persiste cada evento recibido en
     POST /eventos tal cual llego (payload = EventoIn.model_dump(), sin

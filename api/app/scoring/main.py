@@ -6,6 +6,8 @@ reales de Supabase) — corre standalone:
 """
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -35,6 +37,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.scoring.artifacts import load_artifacts
 from app.scoring.auth import admin_key_configurada, keys_configuradas
 from app.scoring.redis_state import fake_redis_activo
+from app.scoring.reentrenamiento_scheduler import loop_reentrenamiento_periodico
 from app.scoring.routes import router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
@@ -78,7 +81,13 @@ async def lifespan(app: FastAPI):
         )
         raise SystemExit(1) from exc
     logger.info("Artefactos cargados.")
-    yield
+    task = asyncio.create_task(loop_reentrenamiento_periodico())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
 
 
 def create_scoring_app() -> FastAPI:

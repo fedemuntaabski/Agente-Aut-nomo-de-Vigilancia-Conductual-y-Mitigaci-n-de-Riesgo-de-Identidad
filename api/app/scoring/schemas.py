@@ -162,15 +162,20 @@ class AccionesConfig(BaseModel):
 
 class ReentrenamientoConfig(BaseModel):
     periodo_dias: int
-    # Informativos: la API persiste la preferencia pero no ejecuta el reentrenamiento.
+    # RF-20: con efecto real. True hace que el loop periodico de
+    # app.scoring.reentrenamiento_scheduler dispare el pipeline (subprocess
+    # separado) cuando corresponda. Nunca recarga modelos en la API viva
+    # (RF-21, sin implementar).
     reentrenamiento_automatico: bool = False
     # RF-18: ventana horaria de bajo impacto, formato "HH:MM-HH:MM" (24hs),
-    # puede cruzar medianoche (ej. "22:00-02:00"). Igual que
-    # reentrenamiento_automatico: se persiste, no programa ni dispara nada.
+    # puede cruzar medianoche (ej. "22:00-02:00"). Leida por el mismo loop
+    # cuando reentrenamiento_automatico=True; sin configurar (None) no
+    # restringe el chequeo.
     ventana_horaria: str | None = None
     nota: str = (
-        "Preferencia de periodicidad. El reentrenamiento es manual: no hay pipeline "
-        "de entrenamiento reutilizable en el repositorio."
+        "Preferencia de periodicidad. Con reentrenamiento_automatico=False el "
+        "reentrenamiento sigue siendo manual; con True, la API dispara el pipeline "
+        "sola (ver app.scoring.reentrenamiento_scheduler)."
     )
 
 
