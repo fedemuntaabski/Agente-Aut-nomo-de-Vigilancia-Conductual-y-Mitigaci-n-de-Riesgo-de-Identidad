@@ -202,23 +202,32 @@ def write_reentrenamiento_log(
     cantidad_eventos: int,
     variacion_metrica: str,
     actor: str | None,
-) -> None:
+) -> int | None:
     """RF-22: registro manual de un reentrenamiento ya corrido a mano
     (notebooks Fase4-6). No valida ni dispara nada real contra esos
     notebooks — es carga de datos por el admin. Tabla separada de
     `historial_politicas`: esa es para cambios de config, esta es para
     eventos de reentrenamiento del modelo. Mismo criterio best-effort que
-    `write_audit_entry`: Postgres caido no debe tumbar el endpoint."""
+    `write_audit_entry`: Postgres caido no debe tumbar el endpoint.
+
+    RF-21: devuelve el id de la fila insertada (o None si Postgres caido,
+    el caller best-effort ya trago la excepcion) para que el scheduler
+    automatico pueda despues actualizar `variacion_metrica` de ESTA fila
+    via `update_variacion_metrica()` en vez de insertar una fila nueva
+    cuando `comparar_y_promover()` calcule el valor real. El caller manual
+    (POST /config/reentrenamiento-log) simplemente ignora el valor de
+    retorno."""
     try:
         engine = get_engine()
         with engine.begin() as conn:
-            conn.execute(
+            result = conn.execute(
                 text(
                     """
                     INSERT INTO historial_reentrenamientos
                         (fecha, cantidad_eventos, variacion_metrica, actor)
                     VALUES
                         (:fecha, :cantidad_eventos, :variacion_metrica, :actor)
+                    RETURNING id
                     """
                 ),
                 {
@@ -228,8 +237,32 @@ def write_reentrenamiento_log(
                     "actor": actor,
                 },
             )
+            return result.scalar_one()
     except Exception:
         logger.exception("No se pudo persistir historial_reentrenamientos fecha=%r", fecha)
+        return None
+
+
+def update_variacion_metrica(reentrenamiento_id: int, variacion_metrica: str) -> None:
+    """RF-21: reemplaza el `variacion_metrica` de una fila ya insertada de
+    `historial_reentrenamientos` (el placeholder que deja el scheduler
+    automatico al insertar, o un texto manual previo) con el resultado real
+    de `comparar_y_promover()`. Mismo criterio best-effort que el resto del
+    modulo: Postgres caido no debe tumbar el tick del scheduler."""
+    try:
+        engine = get_engine()
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "UPDATE historial_reentrenamientos SET variacion_metrica = :v WHERE id = :id"
+                ),
+                {"v": variacion_metrica, "id": reentrenamiento_id},
+            )
+    except Exception:
+        logger.exception(
+            "No se pudo actualizar variacion_metrica de historial_reentrenamientos id=%r",
+            reentrenamiento_id,
+        )
 
 
 def write_drift_alerts(uid: str, fecha: str, findings: list[DriftFinding]) -> None:
@@ -356,3 +389,80 @@ def write_evento_crudo(uid: str, ts: datetime, tipo_evento: str, payload: dict) 
             )
     except Exception:
         logger.exception("No se pudo persistir eventos_crudos uid=%r tipo_evento=%r", uid, tipo_evento)
+
+
+def write_metrica_modelo(
+    modelo: str,
+    metrica_valor: float,
+    cantidad_muestras: int,
+    es_vigente: bool,
+) -> None:
+    """RF-21: registra la metrica comparable de un modelo ('iso'|'lstm'),
+    calculada por `metricas_service`. Mismo criterio best-effort que el
+    resto del modulo — Postgres caido no debe tumbar el tick del
+    scheduler ni el bootstrap del lifespan."""
+    try:
+        engine = get_engine()
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO metricas_modelo
+                        (modelo, metrica_valor, cantidad_muestras, es_vigente)
+                    VALUES
+                        (:modelo, :metrica_valor, :cantidad_muestras, :es_vigente)
+                    """
+                ),
+                {
+                    "modelo": modelo,
+                    "metrica_valor": metrica_valor,
+                    "cantidad_muestras": cantidad_muestras,
+                    "es_vigente": es_vigente,
+                },
+            )
+    except Exception:
+        logger.exception("No se pudo persistir metricas_modelo modelo=%r", modelo)
+
+
+def marcar_metrica_no_vigente(modelo: str) -> None:
+    """RF-21: apaga el flag `es_vigente` de la fila vigente actual de
+    `modelo`, antes de insertar la nueva vigente en `comparar_y_promover()`.
+    Mismo criterio best-effort que el resto del modulo."""
+    try:
+        engine = get_engine()
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "UPDATE metricas_modelo SET es_vigente = false WHERE modelo = :modelo AND es_vigente = true"
+                ),
+                {"modelo": modelo},
+            )
+    except Exception:
+        logger.exception("No se pudo desmarcar metrica vigente modelo=%r", modelo)
+
+
+def get_metrica_vigente(modelo: str) -> dict | None:
+    """RF-21: fila vigente actual de `modelo` ('iso'|'lstm'), o None si
+    nunca se establecio una (deploy nuevo, bootstrap pendiente). A
+    diferencia de los `write_*`/`marcar_*` de este modulo, NO traga el
+    error: `comparar_y_promover()` necesita distinguir "sin vigente
+    todavia" (None, legitimo) de "Postgres caido" (excepcion) — promover
+    a ciegas por una excepcion mal interpretada seria peor que no
+    promover. Mismo criterio que `list_historial_uids`/`list_audit_entries`."""
+    query = text(
+        """
+        SELECT id, modelo, metrica_valor, cantidad_muestras, es_vigente, created_at
+        FROM metricas_modelo
+        WHERE modelo = :modelo AND es_vigente = true
+        ORDER BY created_at DESC
+        LIMIT 1
+        """
+    )
+    try:
+        engine = get_engine()
+        with engine.connect() as conn:
+            row = conn.execute(query, {"modelo": modelo}).mappings().first()
+            return dict(row) if row is not None else None
+    except Exception:
+        logger.exception("No se pudo leer metrica vigente modelo=%r", modelo)
+        raise
