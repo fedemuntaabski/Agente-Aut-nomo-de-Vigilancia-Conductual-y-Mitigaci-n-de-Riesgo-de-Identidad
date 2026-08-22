@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+from datetime import datetime
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
@@ -307,3 +308,27 @@ def list_reentrenamiento_log(limit: int = 50) -> list[dict]:
     except Exception:
         logger.exception("No se pudo listar historial_reentrenamientos")
         raise
+
+
+def write_evento_crudo(uid: str, ts: datetime, tipo_evento: str, payload: dict) -> None:
+    """RF-19 (captura de eventos crudos): persiste cada evento recibido en
+    POST /eventos tal cual llego (payload = EventoIn.model_dump(), sin
+    transformar a features). Se llama incondicionalmente en TODOS los
+    eventos (a diferencia de write_closed_day/write_drift_alerts, que son
+    condicionales/raras) -- ver hybrid_service.process_event, fuera de
+    _mutate. Mismo criterio best-effort que el resto del modulo: Postgres
+    caido no debe tumbar POST /eventos."""
+    try:
+        engine = get_engine()
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO eventos_crudos (uid, ts, tipo_evento, payload)
+                    VALUES (:uid, :ts, :tipo_evento, :payload)
+                    """
+                ),
+                {"uid": uid, "ts": ts, "tipo_evento": tipo_evento, "payload": json.dumps(payload)},
+            )
+    except Exception:
+        logger.exception("No se pudo persistir eventos_crudos uid=%r tipo_evento=%r", uid, tipo_evento)
