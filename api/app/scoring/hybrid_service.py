@@ -12,6 +12,7 @@ sin romper la recursión del decaimiento.
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import asdict
 from datetime import datetime
 
@@ -33,6 +34,8 @@ from app.scoring.lstm_service import compute_lstm_user_risk, update_lstm_buffer
 from app.scoring.notifications import notificar_admin_si_corresponde
 from app.scoring.personal_baseline_service import blend_con_personal, personal_risk_percentile, update_personal_baseline
 from app.scoring.redis_state import ContinuityState, HybridAnchorState, UserScoringState, push_recent_event, update_state
+
+logger = logging.getLogger(__name__)
 
 SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000
 
@@ -158,7 +161,25 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             response.update(_sin_score_response(uid, state.total_events))
             return state
 
-        if state.iso_day.date is not None and state.iso_day.date != event_date and state.last_day_score is not None:
+        # 1.1: un evento backdated (timestamp anterior al dia que iso_day.date
+        # viene acumulando -- agente reenviando cola tras un blip de red,
+        # correccion de reloj, reordenamiento entre captura y POST /eventos)
+        # nunca debe entrar al branch de cierre de abajo: cerraria el dia en
+        # curso con un score parcial y resetearia iso_day hacia atras,
+        # corrompiendo hybrid_anchor en silencio (ver docs/api/hallazgos_api_7.md
+        # 1.1 y docs/general/opciones_fix_1_1_1_2_y_cierre_1_4.md, opcion (a)).
+        # event_date == iso_day.date (mismo dia, sigue acumulando normal) ya
+        # cae fuera de ambas ramas de este if/elif sin necesidad de un guard
+        # aparte.
+        is_backdated = state.iso_day.date is not None and event_date < state.iso_day.date
+
+        if is_backdated:
+            logger.warning(
+                "Evento backdated descartado del agregado diario IsoForest "
+                "(uid=%s, event_date=%s, iso_day.date=%s)",
+                uid, event_date, state.iso_day.date,
+            )
+        elif state.iso_day.date is not None and state.iso_day.date != event_date and state.last_day_score is not None:
             closing_date = state.iso_day.date
             state.hybrid_anchor = _fold_in_closed_day(
                 state.hybrid_anchor, closing_date, state.last_day_score, artifacts.config["vida_media_dias"]
@@ -182,7 +203,16 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         state.lstm, _chunk_result = update_lstm_buffer(state.lstm, lstm_features, artifacts)
         state.continuity = ContinuityState(last_time=event_time.isoformat(), last_country=country, last_type=event["type"])
 
-        state.iso_day, feature_dict = update_daily_aggregate(state.iso_day, event, event_date)
+        # is_backdated: update_daily_aggregate tambien resetea el acumulado
+        # cuando event_date != state.iso_day.date (mismo mecanismo interno
+        # que el branch de cierre) -- descartar el resultado en vez de
+        # asignarlo es lo que efectivamente mantiene iso_day sin tocar. El
+        # feature_dict resultante (acumulador arrancado fresco en event_date)
+        # sigue siendo valido para scorear ESTE evento en tiempo real.
+        if is_backdated:
+            _, feature_dict = update_daily_aggregate(state.iso_day, event, event_date)
+        else:
+            state.iso_day, feature_dict = update_daily_aggregate(state.iso_day, event, event_date)
         iso_result = score_isoforest(feature_dict, artifacts)
         explicacion = explicar_features(feature_dict, artifacts)
 
@@ -286,14 +316,17 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         return state
 
     update_state(uid, _mutate)
-    push_recent_event(uid, {
-        "timestamp": event_time.isoformat(),
-        "tipo": event["type"],
-        "risk_score_hibrido": response.get("risk_score_hibrido"),
-        "nivel_sugerido": response.get("nivel_sugerido"),
-        "accion_id": response.get("accion_id"),
-        "detalle": _derivar_detalle(event),
-    })
+    try:
+        push_recent_event(uid, {
+            "timestamp": event_time.isoformat(),
+            "tipo": event["type"],
+            "risk_score_hibrido": response.get("risk_score_hibrido"),
+            "nivel_sugerido": response.get("nivel_sugerido"),
+            "accion_id": response.get("accion_id"),
+            "detalle": _derivar_detalle(event),
+        })
+    except Exception:
+        logger.exception("No se pudo actualizar eventos recientes uid=%r", uid)
     write_evento_crudo(uid, event_time, event["type"], event)
     if closed_day:
         write_closed_day(**closed_day)

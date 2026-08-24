@@ -34,6 +34,7 @@ retroactivamente lo ya persistido para un uid.
 from __future__ import annotations
 
 import json
+import math
 import re
 
 from app.scoring.artifacts import Artifacts
@@ -64,6 +65,10 @@ def set_umbrales(umbrales: dict[str, tuple[float, float]]) -> None:
 def _validate_umbrales(umbrales: dict[str, tuple[float, float]]) -> None:
     if set(umbrales.keys()) != set(NIVEL_ORDEN):
         raise ValueError(f"umbrales debe tener exactamente los niveles {NIVEL_ORDEN}")
+
+    for nivel, (low, high) in umbrales.items():
+        if not (math.isfinite(low) and math.isfinite(high)):
+            raise ValueError(f"umbral de {nivel!r} no finito: [{low}, {high})")
 
     ordered = [umbrales[nivel] for nivel in NIVEL_ORDEN]
     if ordered[0][0] != 0.0:
