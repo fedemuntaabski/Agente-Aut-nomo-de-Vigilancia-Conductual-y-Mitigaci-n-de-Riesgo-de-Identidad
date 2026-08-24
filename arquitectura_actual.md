@@ -87,7 +87,7 @@ Corre en el host (Windows-only). Entrypoint real: `python -m agent.main --uid <u
 
 ### `frontend/src` — dashboard
 
-Vite + React + TS. Comandos: `npm run dev` (puerto por defecto, consume `VITE_API_URL` de `frontend/.env`, apunta a `http://localhost:8001`), `npm run build` (`tsc -b && vite build`). Estructura: `api/` (llamadas HTTP a la API), `hooks/` (data fetching, ej. `useUsersList`, `useUmbrales`, `useNotificaciones`), `components/`, `pages/` (8 páginas, todas wireadas en el routing de `App.tsx`), `types/` (schemas compartidos). Cero lógica de scoring — solo lectura + editor de config operativa (umbrales, mapeo de acción, período de reentrenamiento, email admin). Poll cada 7s.
+Vite + React + TS. Comandos: `npm run dev` (puerto por defecto, consume `VITE_API_URL` de `frontend/.env`, apunta a `http://localhost:8001`), `npm run build` (`tsc -b && vite build`). Estructura: `api/` (llamadas HTTP a la API), `hooks/` (data fetching, ej. `useUsersList`, `useUmbrales`, `useNotificaciones`), `components/`, `pages/` (8 páginas, todas wireadas en el routing de `App.tsx`), `types/` (schemas compartidos). Cero lógica de scoring — solo lectura + editor de config operativa (umbrales, mapeo de acción, período de reentrenamiento, email admin). Poll cada 2s.
 
 ### `ml_core/`
 
@@ -106,7 +106,7 @@ Host → agent (poll+diff) → POST /eventos → api/app/scoring
   → nivel_sugerido + accion_id
   → Redis (scoring:{uid}, estado vivo) [+ Postgres si cierra el día, historial_scores]
   → respuesta al agente → enforcement local (agent/enforcement.py)
-  → dashboard (poll 7s) lee GET /usuarios, /score, /historial
+  → dashboard (poll 2s) lee GET /usuarios, /score, /historial
 ```
 
 Redis = única fuente de verdad operativa. Postgres = mirror de agregados diarios, nunca releído para decidir en vivo. Cierre de día reactivo (detectado al llegar evento con fecha nueva), sin scheduler.

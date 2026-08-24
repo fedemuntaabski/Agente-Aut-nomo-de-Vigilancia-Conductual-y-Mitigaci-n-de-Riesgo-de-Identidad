@@ -6,6 +6,7 @@ import { useUserEventosRecientes } from '../hooks/useUserEventosRecientes'
 // DEMO/DEV-ONLY: ver comentario en hooks/useDeleteUsuario.ts. Sacar este
 // import junto con el resto de esta feature antes de producto final.
 import { useDeleteUsuario } from '../hooks/useDeleteUsuario'
+import { getDashboardRole } from '../lib/dashboardAuth'
 import UserScoreCard from '../components/UserScoreCard'
 import RiskTimeline from '../components/RiskTimeline'
 import RiskBadge from '../components/RiskBadge'
@@ -25,6 +26,7 @@ function UserDetailPage() {
   // feature de producto. Sacar este hook y el botón de abajo antes de
   // producto final (ver routes.py: DELETE /usuarios/{uid}).
   const deleteUsuario = useDeleteUsuario(uid)
+  const isOperador = getDashboardRole() === 'operador'
 
   function handleDelete() {
     if (!window.confirm(`Borrar todos los datos de "${uid}" (Redis + historial en Postgres)? No se puede deshacer.`)) {
@@ -60,7 +62,8 @@ function UserDetailPage() {
         <button
           type="button"
           onClick={handleDelete}
-          disabled={deleteUsuario.isPending}
+          disabled={deleteUsuario.isPending || isOperador}
+          title={isOperador ? 'Requiere rol admin' : undefined}
           className="inline-flex items-center gap-1 rounded-md border border-risk-critical-border px-2 py-1 text-xs text-risk-critical-text hover:bg-risk-critical-bg disabled:opacity-50"
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -93,7 +96,9 @@ function UserDetailPage() {
           El punto de hoy es provisional (día aún no cerrado); el histórico incluye solo días ya
           cerrados.
         </p>
-        {timelineData.length > 0 ? (
+        {historial.isError ? (
+          <ErrorState message={(historial.error as Error).message} onRetry={historial.refetch} />
+        ) : timelineData.length > 0 ? (
           <RiskTimeline data={timelineData} />
         ) : (
           <p className="text-sm text-text-muted">Sin score disponible para graficar.</p>
@@ -110,48 +115,55 @@ function UserDetailPage() {
           acotada por tamaño (RF-09), complementaria al score vivo y al histórico diario de
           arriba — no reemplaza a ninguno de los dos.
         </p>
-        <TableShell>
-          <table className="w-full min-w-[560px] border-collapse text-left text-sm">
-            <thead className="bg-surface-hover text-text-secondary">
-              <tr>
-                <th className="border-b border-border px-3 py-2 font-medium">Timestamp</th>
-                <th className="border-b border-border px-3 py-2 font-medium">Tipo</th>
-                <th className="border-b border-border px-3 py-2 font-medium">Score</th>
-                <th className="border-b border-border px-3 py-2 font-medium">Nivel</th>
-                <th className="border-b border-border px-3 py-2 font-medium">Acción</th>
-                <th className="border-b border-border px-3 py-2 font-medium">Detalle</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(eventosRecientes.data?.items ?? []).map((evento, i) => (
-                <tr
-                  key={`${evento.timestamp}-${i}`}
-                  className="border-b border-border bg-surface last:border-b-0 hover:bg-surface-hover"
-                >
-                  <td className="px-3 py-2 font-mono text-text-secondary">
-                    {new Date(evento.timestamp).toLocaleString()}
-                  </td>
-                  <td className="px-3 py-2 text-text-secondary">{evento.tipo}</td>
-                  <td className="px-3 py-2 font-mono text-text-secondary">
-                    {evento.risk_score_hibrido !== null ? evento.risk_score_hibrido.toFixed(2) : '—'}
-                  </td>
-                  <td className="px-3 py-2">
-                    <RiskBadge nivel={evento.nivel_sugerido} />
-                  </td>
-                  <td className="px-3 py-2 text-text-secondary">{evento.accion_id ?? '—'}</td>
-                  <td className="px-3 py-2 text-text-secondary">{evento.detalle ?? '—'}</td>
+        {eventosRecientes.isError ? (
+          <ErrorState
+            message={(eventosRecientes.error as Error).message}
+            onRetry={eventosRecientes.refetch}
+          />
+        ) : (
+          <TableShell>
+            <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+              <thead className="bg-surface-hover text-text-secondary">
+                <tr>
+                  <th className="border-b border-border px-3 py-2 font-medium">Timestamp</th>
+                  <th className="border-b border-border px-3 py-2 font-medium">Tipo</th>
+                  <th className="border-b border-border px-3 py-2 font-medium">Score</th>
+                  <th className="border-b border-border px-3 py-2 font-medium">Nivel</th>
+                  <th className="border-b border-border px-3 py-2 font-medium">Acción</th>
+                  <th className="border-b border-border px-3 py-2 font-medium">Detalle</th>
                 </tr>
-              ))}
-              {(eventosRecientes.data?.items ?? []).length === 0 && (
-                <EmptyRow
-                  colSpan={6}
-                  icon={Activity}
-                  message={eventosRecientes.isPending ? 'Cargando...' : 'Sin eventos registrados.'}
-                />
-              )}
-            </tbody>
-          </table>
-        </TableShell>
+              </thead>
+              <tbody>
+                {(eventosRecientes.data?.items ?? []).map((evento, i) => (
+                  <tr
+                    key={`${evento.timestamp}-${i}`}
+                    className="border-b border-border bg-surface last:border-b-0 hover:bg-surface-hover"
+                  >
+                    <td className="px-3 py-2 font-mono text-text-secondary">
+                      {new Date(evento.timestamp).toLocaleString()}
+                    </td>
+                    <td className="px-3 py-2 text-text-secondary">{evento.tipo}</td>
+                    <td className="px-3 py-2 font-mono text-text-secondary">
+                      {evento.risk_score_hibrido !== null ? evento.risk_score_hibrido.toFixed(2) : '—'}
+                    </td>
+                    <td className="px-3 py-2">
+                      <RiskBadge nivel={evento.nivel_sugerido} />
+                    </td>
+                    <td className="px-3 py-2 text-text-secondary">{evento.accion_id ?? '—'}</td>
+                    <td className="px-3 py-2 text-text-secondary">{evento.detalle ?? '—'}</td>
+                  </tr>
+                ))}
+                {(eventosRecientes.data?.items ?? []).length === 0 && (
+                  <EmptyRow
+                    colSpan={6}
+                    icon={Activity}
+                    message={eventosRecientes.isPending ? 'Cargando...' : 'Sin eventos registrados.'}
+                  />
+                )}
+              </tbody>
+            </table>
+          </TableShell>
+        )}
       </Card>
     </div>
   )

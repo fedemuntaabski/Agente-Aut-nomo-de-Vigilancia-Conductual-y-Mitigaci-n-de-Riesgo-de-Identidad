@@ -15,6 +15,7 @@ import ErrorState from '../components/ErrorState'
 import Card from '../components/Card'
 import PageHeader from '../components/PageHeader'
 import { ApiError } from '../api/client'
+import { getDashboardRole } from '../lib/dashboardAuth'
 
 function SectionHeader({
   icon: Icon,
@@ -43,19 +44,25 @@ function ThresholdsConfigPage() {
   const reentrenamientoLog = useReentrenamientoLog()
   const notificaciones = useNotificaciones()
 
-  // Login conectado (App.tsx: ruta /login + gate ProtectedShell), pero es solo gate de
-  // UX/routing vía sessionStorage (dashboardAuth.ts) — no cambia la autorización real de
-  // los PUT /config/*, que sigue siendo exclusivamente X-API-Key. El único fallo real
-  // posible en un PUT admin-only sigue siendo 403 por falta o desajuste de
-  // VITE_SCORING_ADMIN_KEY; se traduce a un mensaje accionable que el form hijo ya sabe
-  // mostrar en su propio bloque de error.
+  const role = getDashboardRole()
+  const isOperador = role === 'operador'
+
+  // Login conectado (App.tsx: ruta /login + gate ProtectedShell) gatea la ruta, y el modo
+  // solo-lectura de acá abajo (readOnly={isOperador}) gatea la UI — pero ninguno de los dos
+  // cambia la autorización real de los PUT /config/*, que sigue siendo exclusivamente
+  // X-API-Key. El único fallo real posible en un PUT admin-only sigue siendo 403 por falta
+  // o desajuste de VITE_SCORING_ADMIN_KEY (rol admin) o por rol sin permiso de escritura
+  // (rol operador); se traduce a un mensaje accionable que el form hijo ya sabe mostrar en
+  // su propio bloque de error.
   async function guardedSave<T>(mutate: () => Promise<T>): Promise<void> {
     try {
       await mutate()
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
         throw new Error(
-          'Falta configurar VITE_SCORING_ADMIN_KEY en frontend/.env, o no coincide con SCORING_ADMIN_KEY del backend.',
+          isOperador
+            ? 'Tu rol no tiene permiso para modificar esta configuración.'
+            : 'Falta configurar VITE_SCORING_ADMIN_KEY en frontend/.env, o no coincide con SCORING_ADMIN_KEY del backend.',
         )
       }
       throw err
@@ -73,6 +80,12 @@ function ThresholdsConfigPage() {
         description="Rangos de riesgo, acciones automáticas, periodicidad de reentrenamiento y notificaciones del sistema UEBA."
       />
 
+      {isOperador && (
+        <div className="mb-4 rounded-md border border-border-strong bg-surface-hover px-4 py-3 text-sm text-text-secondary">
+          Modo solo lectura — iniciá sesión como admin para modificar la configuración.
+        </div>
+      )}
+
       <div className="space-y-6">
         <section>
           <SectionHeader
@@ -84,6 +97,7 @@ function ThresholdsConfigPage() {
             <ThresholdsForm
               initial={data}
               onSave={(config) => guardedSave(() => save.mutateAsync(config))}
+              readOnly={isOperador}
             />
           </Card>
         </section>
@@ -100,6 +114,7 @@ function ThresholdsConfigPage() {
                 <AccionesForm
                   initial={acciones.data}
                   onSave={(config) => guardedSave(() => acciones.save.mutateAsync(config))}
+                  readOnly={isOperador}
                 />
               ) : (
                 <p className="text-sm text-text-muted">
@@ -124,6 +139,7 @@ function ThresholdsConfigPage() {
                     onSave={(periodoDias, ventanaHoraria) =>
                       guardedSave(() => reentrenamiento.save.mutateAsync({ periodoDias, ventanaHoraria }))
                     }
+                    readOnly={isOperador}
                   />
                   <p className="mx-auto mt-3 max-w-xs text-center text-xs text-text-muted">
                     {reentrenamiento.data.nota}
@@ -151,6 +167,7 @@ function ThresholdsConfigPage() {
               <NotificacionesForm
                 initial={notificaciones.data}
                 onSave={(config) => guardedSave(() => notificaciones.save.mutateAsync(config))}
+                readOnly={isOperador}
               />
             ) : (
               <p className="text-sm text-text-muted">
@@ -174,6 +191,7 @@ function ThresholdsConfigPage() {
               isPending={reentrenamientoLog.isPending}
               isError={reentrenamientoLog.isError}
               onCreate={(entry) => guardedSave(() => reentrenamientoLog.create.mutateAsync(entry))}
+              readOnly={isOperador}
             />
           </Card>
         </section>

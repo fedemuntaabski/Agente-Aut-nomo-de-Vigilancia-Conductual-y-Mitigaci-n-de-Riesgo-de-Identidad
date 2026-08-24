@@ -24,10 +24,6 @@ export function clearDashboardKey(): void {
   sessionStorage.removeItem(ROLE_STORAGE_KEY)
 }
 
-export function hasDashboardKey(): boolean {
-  return Boolean(getDashboardKey())
-}
-
 export function getDashboardRole(): string | undefined {
   return sessionStorage.getItem(ROLE_STORAGE_KEY) || undefined
 }
