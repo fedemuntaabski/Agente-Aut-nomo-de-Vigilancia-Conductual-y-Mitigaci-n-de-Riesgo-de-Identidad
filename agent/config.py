@@ -7,6 +7,7 @@ sólo actúa sobre rutas que resuelven dentro de esa raíz, así un error de tip
 from __future__ import annotations
 
 import getpass
+import logging
 import os
 import platform
 from dataclasses import dataclass, field
@@ -16,7 +17,29 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-DEMO_ROOT = Path("C:/PFI_DEMO")
+logger = logging.getLogger("agent.config")
+
+
+def _resolve_demo_root() -> Path:
+    """`AGENT_DEMO_ROOT` override, con guardas: esta raiz acota el blast
+    radius de acciones irreversibles (ver docstring del modulo), asi que no
+    puede relajarse por un typo silencioso. Sin la env var, comportamiento
+    identico al default historico."""
+    raw = os.getenv("AGENT_DEMO_ROOT")
+    if not raw:
+        return Path("C:/PFI_DEMO")
+    override = Path(raw)
+    if not override.is_absolute():
+        raise ValueError(
+            f"AGENT_DEMO_ROOT debe ser un path absoluto, recibido: {raw!r}"
+        )
+    logger.warning(
+        "DEMO_ROOT override por AGENT_DEMO_ROOT: %s (default: C:/PFI_DEMO)", override
+    )
+    return override
+
+
+DEMO_ROOT = _resolve_demo_root()
 DEFAULT_WATCH_DIR = DEMO_ROOT / "confidencial"
 DEFAULT_PROTECTED_PATH = DEMO_ROOT / "confidencial"
 DEFAULT_ACL_BACKUP = DEMO_ROOT / "acl_backup.txt"
@@ -146,6 +169,14 @@ class AgentConfig:
 
         if not self.watch_dirs:
             raise ValueError("watch_dirs vacio: no hay ninguna carpeta para vigilar")
+
+        demo_root_resuelto = DEMO_ROOT.resolve()
+        for watch_dir in self.watch_dirs:
+            resolved_watch = watch_dir.resolve()
+            if demo_root_resuelto not in (resolved_watch, *resolved_watch.parents):
+                raise ValueError(
+                    f"watch_dir debe estar dentro de {DEMO_ROOT}, recibido {resolved_watch}"
+                )
 
         if self.auto_create_dirs:
             for watch_dir in self.watch_dirs:

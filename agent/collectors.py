@@ -49,6 +49,12 @@ from typing import Callable
 
 import psutil
 
+from agent.process_filter import (
+    NETWORK_SCOPE_MARKED,
+    _normalized_account_name,
+    matches_process_filter,
+)
+
 logger = logging.getLogger("agent.collectors")
 
 FILE_CREATED = "file_created"
@@ -60,15 +66,6 @@ PROCESS_ENDED = "app_disabled"
 NETWORK_CONNECTION = "public_share_accessed"
 SESSION_STARTED = "login_successful"
 SESSION_ENDED = "logout_occured"
-
-
-def _normalized_account_name(value: str | None) -> str:
-    account = (value or "").strip().lower()
-    if "\\" in account:
-        account = account.rsplit("\\", 1)[1]
-    if "/" in account:
-        account = account.rsplit("/", 1)[1]
-    return account
 
 
 @dataclass(frozen=True)
@@ -222,19 +219,20 @@ class ProcessCollector:
     shape que AppAccessCollector (agent/collectors.py:255-296), invertido:
     excluir en vez de incluir."""
 
-    def __init__(self, denylist: tuple[str, ...] = ()) -> None:
+    def __init__(self, denylist: tuple[str, ...], procesos: list[psutil.Process]) -> None:
         self._denylist = tuple(name.lower() for name in denylist)
-        self._known = self._snapshot()
+        self._known = self._snapshot(procesos)
 
-    def _snapshot(self) -> dict[int, str]:
+    def _snapshot(self, procesos: list[psutil.Process]) -> dict[int, str]:
+        # No se usa attrs=[...] en el snapshot compartido (ver main.py:run()):
         # process_iter(attrs=[...]) hace el fetch de esos atributos ANTES de
         # yieldear cada proceso, y solo atrapa NoSuchProcess internamente -
         # un OSError crudo (ej. WinError 87 de Windows por un proceso que
         # cambia de estado a mitad de lectura) escaparia del try/except de
         # abajo porque ocurre en el "for", no en el cuerpo del loop. Por eso
-        # se itera sin attrs y se leen los atributos a mano, ya protegidos.
+        # se itera bare y se leen los atributos a mano, ya protegidos.
         snapshot: dict[int, str] = {}
-        for proc in psutil.process_iter():
+        for proc in procesos:
             try:
                 name = proc.name() or "desconocido"
                 if name.lower() in self._denylist:
@@ -245,8 +243,8 @@ class ProcessCollector:
                 continue
         return snapshot
 
-    def poll(self) -> list[Signal]:
-        current = self._snapshot()
+    def poll(self, procesos: list[psutil.Process]) -> list[Signal]:
+        current = self._snapshot(procesos)
         signals = [
             Signal(PROCESS_STARTED, {"process": name}, f"start:{pid}")
             for pid, name in current.items() if pid not in self._known
@@ -257,10 +255,6 @@ class ProcessCollector:
         ]
         self._known = current
         return signals
-
-
-NETWORK_SCOPE_MARKED = "marked"
-NETWORK_SCOPE_ALL = "all"
 
 
 class AppAccessCollector:
@@ -287,16 +281,16 @@ class AppAccessCollector:
     de esta ronda.
     """
 
-    def __init__(self, app_markers: tuple[str, ...]) -> None:
+    def __init__(self, app_markers: tuple[str, ...], procesos: list[psutil.Process]) -> None:
         self._markers = tuple(marker.lower() for marker in app_markers)
-        self._known = self._snapshot()
+        self._known = self._snapshot(procesos)
 
-    def _snapshot(self) -> dict[int, str]:
+    def _snapshot(self, procesos: list[psutil.Process]) -> dict[int, str]:
         # Ver comentario en ProcessCollector._snapshot: sin attrs en
         # process_iter para que el try/except de abajo cubra de verdad la
         # lectura de .name().
         snapshot: dict[int, str] = {}
-        for proc in psutil.process_iter():
+        for proc in procesos:
             try:
                 name = proc.name() or ""
                 if name.lower() in self._markers:
@@ -306,8 +300,8 @@ class AppAccessCollector:
                 continue
         return snapshot
 
-    def poll(self) -> list[Signal]:
-        current = self._snapshot()
+    def poll(self, procesos: list[psutil.Process]) -> list[Signal]:
+        current = self._snapshot(procesos)
         signals = [
             Signal(PROCESS_STARTED, {"process": name, "categoria": "app_vigilada"}, f"app_access:start:{pid}")
             for pid, name in current.items() if pid not in self._known
@@ -341,42 +335,36 @@ class NetworkCollector:
     caso de volumen en ambos modos.
     """
 
-    def __init__(self, process_markers: tuple[str, ...], scope: str = NETWORK_SCOPE_MARKED) -> None:
+    def __init__(self, process_markers: tuple[str, ...], procesos: list[psutil.Process],
+                scope: str = NETWORK_SCOPE_MARKED) -> None:
         self._markers = process_markers
         self._scope = scope
         self._own_user = _normalized_account_name(getpass.getuser())
         self._own_pid = os.getpid()
-        self._known = self._snapshot()
+        self._known = self._snapshot(procesos)
 
-    def _matched_pids(self) -> list[int]:
+    def _matched_pids(self, procesos: list[psutil.Process]) -> list[int]:
         # Ver comentario en ProcessCollector._snapshot: process_iter(attrs=[...])
         # dispara la lectura de cmdline() (via ReadProcessMemory en Windows)
         # ANTES del yield, y solo NoSuchProcess queda atrapado ahi adentro -
         # un OSError (ej. WinError 87, proceso que cambia de estado a mitad
         # de la lectura) escapaba del try/except de abajo porque ocurria en
         # el propio "for", no en el cuerpo del loop. Sitio real del crash
-        # reportado. Se itera sin attrs y se leen los atributos a mano.
+        # reportado. Se itera bare y se leen los atributos a mano.
         pids: list[int] = []
-        for proc in psutil.process_iter():
+        for proc in procesos:
             try:
-                if proc.pid == self._own_pid:
-                    continue
-                if _normalized_account_name(proc.username()) != self._own_user:
-                    continue
-                if self._scope == NETWORK_SCOPE_ALL:
-                    pids.append(proc.pid)
-                    continue
-                cmdline = " ".join(proc.cmdline() or [])
-                if any(marker in cmdline for marker in self._markers):
+                if matches_process_filter(proc, self._own_pid, self._own_user,
+                                          self._markers, self._scope):
                     pids.append(proc.pid)
             except (psutil.Error, OSError) as exc:
                 logger.debug("Proceso no accesible durante barrido de red: %s", exc)
                 continue
         return pids
 
-    def _snapshot(self) -> set[tuple[int, str, int]]:
+    def _snapshot(self, procesos: list[psutil.Process]) -> set[tuple[int, str, int]]:
         conexiones: set[tuple[int, str, int]] = set()
-        for pid in self._matched_pids():
+        for pid in self._matched_pids(procesos):
             try:
                 for conn in psutil.Process(pid).net_connections(kind="inet"):
                     if conn.status == psutil.CONN_ESTABLISHED and conn.raddr:
@@ -386,9 +374,9 @@ class NetworkCollector:
                 continue
         return conexiones
 
-    def poll(self) -> list[Signal]:
+    def poll(self, procesos: list[psutil.Process]) -> list[Signal]:
         try:
-            current = self._snapshot()
+            current = self._snapshot(procesos)
         except (psutil.Error, OSError) as exc:
             logger.error("No se pudo leer conexiones de red: %s", exc)
             return []
