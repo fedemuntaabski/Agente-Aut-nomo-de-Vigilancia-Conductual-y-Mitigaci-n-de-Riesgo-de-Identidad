@@ -35,6 +35,7 @@ from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+import psutil
 import requests
 
 from agent import collectors
@@ -172,6 +173,12 @@ def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
 
     nivel = verdict.get("nivel_sugerido")
     accion_id = verdict.get("accion_id")
+    if nivel is not None and not isinstance(nivel, str):
+        logger.warning("Respuesta de la API con tipo inesperado para nivel_sugerido: %r", nivel)
+        nivel = None
+    if accion_id is not None and not isinstance(accion_id, str):
+        logger.warning("Respuesta de la API con tipo inesperado para accion_id: %r", accion_id)
+        accion_id = None
     logger.info("%s -> score=%s nivel=%s cobertura=%s accion_id=%s isLocalIP=%s",
                 signal.event_type, verdict.get("risk_score_hibrido"), nivel,
                 verdict.get("cobertura"), accion_id, event.get("isLocalIP"))
@@ -188,11 +195,15 @@ def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
 
 def run(cfg: AgentConfig) -> int:
     cfg.validate()
-    sources = (
-        *(FileSystemCollector(watch_dir) for watch_dir in cfg.watch_dirs),
-        ProcessCollector(cfg.process_noise_denylist),
-        AppAccessCollector(cfg.app_markers),
-        NetworkCollector(cfg.process_markers, scope=cfg.network_scope),
+    fs_sources = tuple(FileSystemCollector(watch_dir) for watch_dir in cfg.watch_dirs)
+    # P1: un unico snapshot de psutil.process_iter() por ciclo, compartido
+    # entre los 3 colectores basados en procesos (antes cada uno barria la
+    # tabla completa de procesos por su cuenta - 3x el costo por ciclo).
+    procesos_iniciales = list(psutil.process_iter())
+    proc_collectors = (
+        ProcessCollector(cfg.process_noise_denylist, procesos_iniciales),
+        AppAccessCollector(cfg.app_markers, procesos_iniciales),
+        NetworkCollector(cfg.process_markers, procesos_iniciales, scope=cfg.network_scope),
     )
     debouncer = Debouncer(cfg.debounce_sec, cfg.max_events_per_minute)
     factory = EventFactory(cfg.uid,
@@ -212,8 +223,13 @@ def run(cfg: AgentConfig) -> int:
             handle_signal(Signal(collectors.SESSION_STARTED, {}, "session:start"),
                           factory, client, enforcer)
             while True:
-                for source in sources:
+                for source in fs_sources:
                     for signal in source.poll():
+                        if debouncer.allow(signal):
+                            handle_signal(signal, factory, client, enforcer)
+                procesos = list(psutil.process_iter())
+                for collector in proc_collectors:
+                    for signal in collector.poll(procesos):
                         if debouncer.allow(signal):
                             handle_signal(signal, factory, client, enforcer)
                 time.sleep(cfg.poll_interval_sec)
@@ -242,15 +258,21 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.revert:
         enforcer = build_enforcer(cfg)
-        actions = enforcer.revert()
-        actions += enforcer.resume_suspended_processes()
-        cfg.country_override_file.unlink(missing_ok=True)
-        actions.append(f"pais simulado limpiado ({cfg.country_override_file.name})")
-        cfg.is_local_ip_override_file.unlink(missing_ok=True)
-        actions.append(f"isLocalIP simulado limpiado ({cfg.is_local_ip_override_file.name})")
+        revert_outcome = enforcer.revert()
+        resume_outcome = enforcer.resume_suspended_processes()
+        actions = revert_outcome.actions + resume_outcome.actions
+        ok = revert_outcome.ok and resume_outcome.ok
+        try:
+            cfg.country_override_file.unlink(missing_ok=True)
+            actions.append(f"pais simulado limpiado ({cfg.country_override_file.name})")
+            cfg.is_local_ip_override_file.unlink(missing_ok=True)
+            actions.append(f"isLocalIP simulado limpiado ({cfg.is_local_ip_override_file.name})")
+        except OSError as exc:
+            logger.error("No se pudo limpiar los archivos de override de demo: %s", exc)
+            ok = False
         for action in actions:
             logger.info("%s", action)
-        return 0
+        return 0 if ok else 1
 
     try:
         return run(cfg)

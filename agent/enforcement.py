@@ -51,6 +51,8 @@ from pathlib import Path
 
 import psutil
 
+from agent.process_filter import _normalized_account_name, matches_process_filter
+
 logger = logging.getLogger("agent.enforcement")
 
 NIVEL_ORDEN = ["bajo", "medio", "alto", "critico"]
@@ -78,6 +80,15 @@ class EnforcementPolicy:
     suspended_state_path: Path
 
 
+@dataclass
+class RevertOutcome:
+    """Resultado de `revert()`/`resume_suspended_processes()`: distingue "nada
+    que hacer" (ok=True, actions=[]) de un fallo real (ok=False), algo que
+    antes se perdia al devolver solo `list[str]` (RNF-06)."""
+    actions: list[str]
+    ok: bool = True
+
+
 def _alcanza(nivel: str, nivel_minimo: str) -> bool:
     if nivel not in NIVEL_ORDEN:
         return False
@@ -88,19 +99,6 @@ def _current_principal() -> str:
     domain = os.environ.get("USERDOMAIN")
     user = getpass.getuser()
     return f"{domain}\\{user}" if domain else user
-
-
-def _normalized_account_name(value: str | None) -> str:
-    account = (value or "").strip().lower()
-    if "\\" in account:
-        account = account.rsplit("\\", 1)[1]
-    if "/" in account:
-        account = account.rsplit("/", 1)[1]
-    return account
-
-
-def _is_same_user(process_username: str | None, own_user: str) -> bool:
-    return _normalized_account_name(process_username) == own_user
 
 
 def _run_icacls(args: list[str]) -> None:
@@ -175,27 +173,30 @@ class Enforcer:
                      self._policy.protected_path)
         return []
 
-    def revert(self) -> list[str]:
+    def revert(self) -> RevertOutcome:
         if not self._policy.protected_path.exists():
-            return []
+            return RevertOutcome(actions=[], ok=True)
         principal = _current_principal()
         if self._dry_run:
             logger.info("[dry-run] restauraria el acceso a %s para %s",
                         self._policy.protected_path, principal)
             self._path_denied = False
-            return [f"[dry-run] restaurar acceso en {self._policy.protected_path}"]
+            return RevertOutcome(
+                actions=[f"[dry-run] restaurar acceso en {self._policy.protected_path}"],
+                ok=True,
+            )
         try:
             _run_icacls([str(self._policy.protected_path), "/remove:d", principal, "/T", "/C"])
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
             logger.error("No se pudo revertir la denegacion sobre %s: %s",
                          self._policy.protected_path, exc)
-            return []
+            return RevertOutcome(actions=[], ok=False)
         self._path_denied = False
         logger.info("Acceso restaurado sobre %s para %s", self._policy.protected_path, principal)
         acciones = [f"acceso restaurado en {self._policy.protected_path}"]
         if self._descartar_backup_acl():
             acciones.append(f"backup de ACL descartado ({self._policy.acl_backup_path.name})")
-        return acciones
+        return RevertOutcome(actions=acciones, ok=True)
 
     def _deny_vigente(self) -> bool:
         """¿La denegación sigue aplicada en la máquina?
@@ -233,12 +234,7 @@ class Enforcer:
         # leen los atributos a mano, ya protegidos.
         for proc in psutil.process_iter():
             try:
-                if proc.pid == own_pid:
-                    continue
-                if not _is_same_user(proc.username(), own_user):
-                    continue
-                cmdline = " ".join(proc.cmdline() or [])
-                if not any(marker in cmdline for marker in self._policy.process_markers):
+                if not matches_process_filter(proc, own_pid, own_user, self._policy.process_markers):
                     continue
 
                 label = f"{proc.name()} (pid={proc.pid})"
@@ -255,7 +251,7 @@ class Enforcer:
                 logger.warning("Proceso terminado por politica: %s", label)
                 terminated.append(f"proceso terminado {label}")
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, OSError) as exc:
-                logger.debug("Proceso no accesible durante el barrido: %s", exc)
+                logger.warning("Proceso no accesible durante el barrido: %s", exc)
             except psutil.Error as exc:
                 logger.error("Fallo al terminar un proceso marcado: %s", exc)
 
@@ -274,12 +270,7 @@ class Enforcer:
 
         for proc in psutil.process_iter():
             try:
-                if proc.pid == own_pid:
-                    continue
-                if not _is_same_user(proc.username(), own_user):
-                    continue
-                cmdline = " ".join(proc.cmdline() or [])
-                if not any(marker in cmdline for marker in self._policy.process_markers):
+                if not matches_process_filter(proc, own_pid, own_user, self._policy.process_markers):
                     continue
 
                 label = f"{proc.name()} (pid={proc.pid})"
@@ -304,14 +295,19 @@ class Enforcer:
                     "suspendido_en": datetime.now(timezone.utc).isoformat(),
                 })
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, OSError) as exc:
-                logger.debug("Proceso no accesible durante el barrido: %s", exc)
+                logger.warning("Proceso no accesible durante el barrido: %s", exc)
             except psutil.Error as exc:
                 logger.error("Fallo al suspender un proceso marcado: %s", exc)
 
         if nuevas_entradas:
             estado = self._load_suspended_state()
             estado.extend(nuevas_entradas)
-            self._save_suspended_state(estado)
+            if not self._save_suspended_state(estado):
+                detalle = ", ".join(e["exe"] for e in nuevas_entradas)
+                suspended.append(
+                    f"ADVERTENCIA: suspendido(s) SIN registro recuperable ({detalle}): "
+                    "fallo al guardar estado, requiere intervencion manual"
+                )
 
         return suspended
 
@@ -325,15 +321,17 @@ class Enforcer:
             logger.error("No se pudo leer el estado de procesos suspendidos %s: %s", path, exc)
             return []
 
-    def _save_suspended_state(self, entradas: list[dict]) -> None:
+    def _save_suspended_state(self, entradas: list[dict]) -> bool:
         path = self._policy.suspended_state_path
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(entradas), encoding="utf-8")
+            return True
         except OSError as exc:
             logger.error("No se pudo guardar el estado de procesos suspendidos %s: %s", path, exc)
+            return False
 
-    def resume_suspended_processes(self) -> list[str]:
+    def resume_suspended_processes(self) -> RevertOutcome:
         """Parte del flujo de `--revert`: reanuda, en una invocación NUEVA del
         agente, cualquier proceso vivo que siga suspendido y matchee lo
         registrado en `suspended_state_path`. No re-verifica el marcador de
@@ -341,10 +339,11 @@ class Enforcer:
         por ejecutable + estado STOPPED, que alcanza para el alcance del PFI."""
         entradas = self._load_suspended_state()
         if not entradas:
-            return []
+            return RevertOutcome(actions=[], ok=True)
 
         pendientes: list[dict] = []
         acciones: list[str] = []
+        ok = True
         for entrada in entradas:
             exe = entrada.get("exe")
             resumido = False
@@ -373,13 +372,15 @@ class Enforcer:
                     continue
                 except psutil.Error as exc:
                     logger.error("Fallo al reanudar un proceso suspendido: %s", exc)
+                    ok = False
 
             if not resumido:
                 pendientes.append(entrada)
 
         if not self._dry_run:
-            self._save_suspended_state(pendientes)
-        return acciones
+            if not self._save_suspended_state(pendientes):
+                ok = False
+        return RevertOutcome(actions=acciones, ok=ok)
 
     def _deny_path(self) -> bool:
         path = self._policy.protected_path
