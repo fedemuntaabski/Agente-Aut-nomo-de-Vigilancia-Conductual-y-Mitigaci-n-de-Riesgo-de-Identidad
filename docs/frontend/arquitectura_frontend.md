@@ -69,7 +69,7 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 | `frontend/src/main.tsx` | `createRoot(...).render(<StrictMode><App/></StrictMode>)`. |
 | `frontend/src/App.tsx` | `QueryClient` a nivel de módulo (`App.tsx:17`, sin opciones por defecto), `Navbar` (`App.tsx:26-65`, 6 `NavLink` + `NotificationPermissionButton` + `ThemeToggle`), y `App` (`App.tsx:67-92`) que envuelve todo en `DemoNotificationsProvider` y monta `<Toaster>` de sonner condicionado a `DEMO_TOASTS_ENABLED` (`App.tsx:70,86-88`). `BrowserRouter` + 7 rutas (`App.tsx:74-82`). Sin ruta catch-all `*`. |
 | `frontend/src/index.css` | Import de fuentes, `@import "tailwindcss"`, tokens de diseño como custom properties para tema oscuro (`:root`) y claro (`:root[data-theme='light']`), y mapeo a `@theme` de Tailwind. |
-| `frontend/src/lib/queryConfig.ts` | Existe (`:1`, ver precondición al inicio del documento — la causa raíz ya se resolvió). Una sola línea: `export const POLL_INTERVAL_MS = 7000`, importado por 6 hooks con polling. |
+| `frontend/src/lib/queryConfig.ts` | Existe (`:1`, ver precondición al inicio del documento — la causa raíz ya se resolvió). Una sola línea: `export const POLL_INTERVAL_MS = 2000` (bajado de 7000 el 2026-08-17, ver `docs/general/sesiones_34.md`), importado por 6 hooks con polling. |
 | `frontend/src/vite-env.d.ts` | Tipa `VITE_API_URL` (obligatoria) y `VITE_SCORING_ADMIN_KEY` (opcional, `:5`). Ya **no** declara `VITE_SCORING_API_KEY` — esa variable fue retirada del todo del código y de esta interfaz (ver §4/§8). |
 | `frontend/.env.example` | Plantilla de las 2 env vars de Vite reales (`VITE_API_URL`, `VITE_SCORING_ADMIN_KEY`) + comentario de 8 líneas explicando que el login está desconectado y que la key admin viaja horneada en el bundle, solo aceptable en dev local. |
 | `frontend/.oxlintrc.json` | Config de oxlint — plantilla de Vite sin modificar (2 reglas: `react/rules-of-hooks`, `react/only-export-components`). |
@@ -99,12 +99,12 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 
 | Archivo | Qué hace |
 |---|---|
-| `useHealth.ts` | `useQuery(['health'])`, polling 7 s. |
-| `useUsersList.ts` | `useQuery(['usuarios', params])`, polling 7 s. |
-| `useUserScore.ts` | `useQuery(['userScore', uid])`, polling 7 s, con `retry` custom: **no reintenta ante 404** y corta en 2 intentos (`useUserScore.ts:12-15`). |
-| `useUserHistorial.ts` | `useQuery(['userHistorial', uid])`, polling 7 s. |
-| `useUsuariosHistorial.ts` | `useQuery(['usuariosHistorial'])`, polling 7 s. |
-| `useUserEventosRecientes.ts` | **No documentado hasta esta sesión.** `useQuery(['userEventosRecientes', uid])` (`:5-12`), polling 7 s (`refetchInterval`/`staleTime` = `POLL_INTERVAL_MS`). |
+| `useHealth.ts` | `useQuery(['health'])`, polling 2 s. |
+| `useUsersList.ts` | `useQuery(['usuarios', params])`, polling 2 s. |
+| `useUserScore.ts` | `useQuery(['userScore', uid])`, polling 2 s, con `retry` custom: **no reintenta ante 404** y corta en 2 intentos (`useUserScore.ts:12-15`). |
+| `useUserHistorial.ts` | `useQuery(['userHistorial', uid])`, polling 2 s. |
+| `useUsuariosHistorial.ts` | `useQuery(['usuariosHistorial'])`, polling 2 s. |
+| `useUserEventosRecientes.ts` | **No documentado hasta esta sesión.** `useQuery(['userEventosRecientes', uid])` (`:5-12`), polling 2 s (`refetchInterval`/`staleTime` = `POLL_INTERVAL_MS`). |
 | `useUmbrales.ts` | `useQuery(['umbrales'])` **sin polling** + `useMutation` que en `onSuccess` escribe la respuesta en la caché **y** llama `recordAuditEntry('umbrales', previous, data)` (`useUmbrales.ts:10-14`, nuevo respecto de la versión anterior de este doc — antes no auditaba). Devuelve `{ ...query, save }`. |
 | `useAcciones.ts` | Calco exacto de `useUmbrales.ts` para `['acciones']`, mismo `recordAuditEntry`. Devuelve `{ ...query, save }`. |
 | `useReentrenamiento.ts` | Calco exacto de `useUmbrales.ts` para `['reentrenamiento']`: sin polling, `useMutation` con `setQueryData` + `recordAuditEntry` en `onSuccess`. Devuelve `{ ...query, save }`. |
@@ -153,7 +153,7 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 
 | Archivo | Qué hace |
 |---|---|
-| `queryConfig.ts` | `export const POLL_INTERVAL_MS = 7000` (`:1`). |
+| `queryConfig.ts` | `export const POLL_INTERVAL_MS = 2000` (`:1`). |
 | `dashboardAuth.ts` | Resuelve la key admin para las 4 escrituras de `PUT /config/*` y para `DELETE /usuarios/{uid}` (ver §3.0.1 para el detalle completo del mecanismo). `getDashboardKey()` (`:15-17`): `sessionStorage['ueba-dashboard-key']` con fallback a `VITE_SCORING_ADMIN_KEY`. También expone `setDashboardKey`/`clearDashboardKey`/`hasDashboardKey`/`getDashboardRole`/`setDashboardRole` (`:19-38`), todas sin ningún llamador vivo salvo `getDashboardKey`. |
 | `auditLog.ts` | `recordAuditEntry(form, before, after)` (`:30-39`): llama `POST /config/auditoria` (best-effort, `.catch` que solo loguea) desde el `onSuccess` de los 4 hooks de config. `actorId()` (`:18-21`) hashea la key admin con FNV-1a (`shortHash`, `:9-16`) para no guardar el secreto en claro en el log. |
 | `alertAck.ts` | Set de uids "reconocidos" en `/alertas`, persistido en `sessionStorage['ueba-alert-ack']` (`:1,12-20`). |
@@ -252,7 +252,7 @@ hace falta recargar la página para que el resto de las llamadas usen la key nue
 ### 3.1 Vista live — `/` (respaldada por Redis)
 
 `useUsersList({limit: 100, offset: 0})` (`UsersListPage.tsx:26`) → `GET /usuarios?limit=100&offset=0`,
-repoll cada 7 s. El backend enumera las claves de Redis y devuelve, por uid, el último
+repoll cada 2 s. El backend enumera las claves de Redis y devuelve, por uid, el último
 snapshot (`nivel_sugerido`, `accion_sugerida`, `cobertura`, `ultima_actividad`).
 
 La página filtra por nivel y ordena `critico → alto → medio → bajo → sin nivel` en un
@@ -311,7 +311,7 @@ sacar antes de producto final".
 ### 3.3 Vista historial — `/historial` (respaldada por Postgres)
 
 `useUsuariosHistorial()` (`HistorialUsuariosPage.tsx:7`) → `GET /usuarios/historial`, repoll
-cada 7 s. El backend devuelve `{items, total, postgres_ok}` y degrada a
+cada 2 s. El backend devuelve `{items, total, postgres_ok}` y degrada a
 `postgres_ok: false` con **status 200** cuando Postgres no responde.
 
 Por eso esta página tiene **tres** estados en vez de dos (`HistorialUsuariosPage.tsx:9-18`):
@@ -349,7 +349,7 @@ error se relanza para que lo muestre el `catch` de `ThresholdsForm`. `save.isErr
 
 ### 3.5 Estado del sistema — `/salud`
 
-`useHealth()` → `GET /health` (endpoint sin auth en el backend), repoll cada 7 s. Muestra
+`useHealth()` → `GET /health` (endpoint sin auth en el backend), repoll cada 2 s. Muestra
 `status` (`healthy`/`degraded`), `artefactos_cargados`, `redis_ok` (con `redis_modo` opcional
 "real"/"fake"), y Postgres (`postgres_configurado`/`postgres_ok` opcionales — "No configurado
 (dev)" si `postgres_configurado` es falso, `SystemHealthPage.tsx:44-63`), más la lista de
@@ -409,7 +409,7 @@ destinatario. Triaje ad-hoc igual que las otras dos secciones nuevas
 `DemoNotificationsProvider` (montado una sola vez en `App.tsx:70`, envolviendo todo el árbol)
 observa **pasivamente** el `QueryCache` de TanStack Query: se suscribe a `event.type ===
 'updated'` sobre la query `['usuarios']` (`:72-76`) — la misma que ya pollean `/` y
-`/alertas` cada 7 s — y no agrega ninguna llamada de red nueva. Cuando detecta un cambio
+`/alertas` cada 2 s — y no agrega ninguna llamada de red nueva. Cuando detecta un cambio
 relevante (`riskDiff.ts:diffUsuarios`, ver §2), dispara hasta tres avisos simultáneos,
 cada uno gateado por su propio flag en `demoNotifications.ts`:
 
@@ -489,7 +489,7 @@ sí se llama hoy** — ver §3.2 "Borrar usuario (demo/dev-only)".
 
 | Estado | Dónde | Vida |
 |---|---|---|
-| Caché de queries (`usuarios`, `userScore`, `userHistorial`, `userEventosRecientes`, `usuariosHistorial`, `umbrales`, `acciones`, `reentrenamiento`, `notificaciones`, `auditoria`, `health`) | Memoria del navegador, `QueryClient` de `App.tsx:17` | Hasta recargar la página. `staleTime = 7000` en las queries con polling; `useUmbrales`, `useAcciones`, `useReentrenamiento` y `useNotificaciones` no definen `staleTime` ni `refetchInterval` — con el `QueryClient` por default (`staleTime` global 0), TanStack Query igual las revalida al remontar el componente o al refocalizar la pestaña (`refetchOnWindowFocus` por default en v5), aunque no haya polling activo. |
+| Caché de queries (`usuarios`, `userScore`, `userHistorial`, `userEventosRecientes`, `usuariosHistorial`, `umbrales`, `acciones`, `reentrenamiento`, `notificaciones`, `auditoria`, `health`) | Memoria del navegador, `QueryClient` de `App.tsx:17` | Hasta recargar la página. `staleTime = 2000` en las queries con polling; `useUmbrales`, `useAcciones`, `useReentrenamiento` y `useNotificaciones` no definen `staleTime` ni `refetchInterval` — con el `QueryClient` por default (`staleTime` global 0), TanStack Query igual las revalida al remontar el componente o al refocalizar la pestaña (`refetchOnWindowFocus` por default en v5), aunque no haya polling activo. |
 | `filtro` de nivel | `useState` en `UsersListPage.tsx:25` | Hasta desmontar la página. Se pierde al navegar. |
 | `umbrales`/`acciones`, `errors`, `status` de cada formulario | `useState` en `ThresholdsForm.tsx:13-15`, `AccionesForm.tsx:21-23` | Hasta desmontar. `initial` se congela en el primer render: un refetch posterior de la query no lo actualiza (ver §8). |
 | `periodoDias`/`emailAdmin`, `error`, `status` de reentrenamiento/notificaciones | `useState` en `RetrainingPeriodForm.tsx:11-13`, `NotificacionesForm.tsx:13-15` | Hasta desmontar. Mismo problema de `initial` congelado. |
@@ -520,7 +520,7 @@ un build viejo quedó obsoleta).
 
 | Valor | Dónde | Default |
 |---|---|---|
-| Intervalo de polling | `lib/queryConfig.ts:1` | `7000` ms, compartido por 6 de las 11 queries (las que pollean: health, usuarios, userScore, userHistorial, usuariosHistorial, userEventosRecientes) |
+| Intervalo de polling | `lib/queryConfig.ts:1` | `2000` ms (bajado de `7000` el 2026-08-17, ver `docs/general/sesiones_34.md`), compartido por 6 de las 11 queries (las que pollean: health, usuarios, userScore, userHistorial, usuariosHistorial, userEventosRecientes) |
 | Tamaño de página del listado | `UsersListPage.tsx:26` | `{limit: 100, offset: 0}`, hardcodeado |
 | Tema inicial | `ThemeToggle.tsx:9` | `'dark'` si no hay nada en `localStorage` |
 | Dominio del eje Y del gráfico | `RiskTimeline.tsx:12` | `[0, 100]` |
@@ -664,10 +664,10 @@ Sin corregir.
    recibe un `MouseEvent` como bolsa de opciones. Hoy no rompe nada, pero el tipo declarado
    `onRetry?: () => void` (`ErrorState.tsx:3`) no describe lo que realmente pasa.
 
-8. **`/usuarios/historial` hace polling cada 7 s contra Postgres.**
+8. **`/usuarios/historial` hace polling cada 2 s contra Postgres.**
    `useUsuariosHistorial.ts:9` usa el mismo intervalo que las vistas de Redis, aunque esos
    datos solo cambian al cerrar un día. Cada pestaña abierta mantiene un loop de consultas a
-   Supabase cada 7 segundos.
+   Supabase cada 2 segundos.
 
 9. **El estado de error de las mutaciones de config nunca llega a la página directamente.**
    `ThresholdsConfigPage.tsx` hace `await mutate()` dentro de `guardedSave` (`:23-34`) para
