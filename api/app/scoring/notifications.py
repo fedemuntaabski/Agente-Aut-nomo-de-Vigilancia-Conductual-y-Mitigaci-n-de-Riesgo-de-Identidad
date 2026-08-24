@@ -277,17 +277,22 @@ def notificar_admin_si_corresponde(
     explicacion: list[dict] | None = None,
     timestamp: str | None = None,
 ) -> None:
-    emails = get_emails_admin()
-    host = os.getenv("SMTP_HOST")
-    if not emails or not host:
-        logger.info("notificar_admin: SMTP no configurado, se omite envio real")
-        return
-
-    if notif_cooldown_activo(uid):
-        logger.info("notificar_admin: omitido por cooldown activo (uid=%s)", uid)
-        return
-
+    # 1.2: get_emails_admin()/notif_cooldown_activo() son lecturas Redis --
+    # movidas dentro de este try (antes corrian afuera, sin proteccion) para
+    # que un blip transitorio de Redis nunca se propague como excepcion no
+    # manejada hacia routes.py:post_evento (ver docs/api/hallazgos_api_7.md
+    # 1.2 y docs/general/opciones_fix_1_1_1_2_y_cierre_1_4.md, opcion (a)).
     try:
+        emails = get_emails_admin()
+        host = os.getenv("SMTP_HOST")
+        if not emails or not host:
+            logger.info("notificar_admin: SMTP no configurado, se omite envio real")
+            return
+
+        if notif_cooldown_activo(uid):
+            logger.info("notificar_admin: omitido por cooldown activo (uid=%s)", uid)
+            return
+
         port = int(os.getenv("SMTP_PORT", "587"))
         user = os.getenv("SMTP_USER")
         password = os.getenv("SMTP_PASSWORD")
