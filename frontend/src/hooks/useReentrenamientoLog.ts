@@ -3,7 +3,11 @@ import { getReentrenamientoLog, postReentrenamientoLog } from '../api/reentrenam
 
 export function useReentrenamientoLog() {
   const queryClient = useQueryClient()
-  const query = useQuery({ queryKey: ['reentrenamiento-log'], queryFn: getReentrenamientoLog })
+  const query = useQuery({
+    queryKey: ['reentrenamiento-log'],
+    queryFn: getReentrenamientoLog,
+    retry: (failureCount) => failureCount < 2,
+  })
   const create = useMutation({
     mutationFn: postReentrenamientoLog,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['reentrenamiento-log'] }),
