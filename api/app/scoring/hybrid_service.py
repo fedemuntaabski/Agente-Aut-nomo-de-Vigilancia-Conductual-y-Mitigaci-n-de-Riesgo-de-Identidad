@@ -67,6 +67,14 @@ ACCION_USUARIO_NUEVO = "alertar"
 # "Configuracion: fija vs runtime"), no un valor calibrado.
 W_PERSONAL_MAX = 0.7
 
+# 5.A (ver docs/general/diagnostico_decisiones_hybrid_service_20260826.md
+# seccion 1): mismo valor que el piso de "alto" en umbrales
+# (config_score_hibrido.json, regla_piso.nivel_minimo="alto"). Cuando la
+# regla de piso dispara en el camino COBERTURA_COMPLETA, el blend crudo
+# persistido como ancla podia quedar por debajo de "alto" y diluirse en el
+# decaimiento del dia siguiente -- ver uso mas abajo.
+ANCLA_PISO_MINIMO = 70.0
+
 
 def _peso_personal(total_events: int) -> float:
     return min(total_events / UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS, 1.0) * W_PERSONAL_MAX
@@ -237,6 +245,17 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         # regla_piso (assign_nivel_con_piso mas abajo) sigue viendo
         # exclusivamente esos dos booleans, sin dependencia del blend.
         w_personal = _peso_personal(state.total_events)
+        # 5.B (ver docs/general/diagnostico_decisiones_hybrid_service_20260826.md
+        # seccion 2): n real del Welford personal, expuesto en la respuesta para
+        # que el analista audite cuanta evidencia respalda w_personal (que pondera
+        # por total_events, no por este n -- formula sin cambios). Tomado ANTES
+        # de que update_personal_baseline mute el estado mas abajo, para reflejar
+        # el n efectivamente usado en personal_risk_percentile de esta linea.
+        # Las 8 features de un mismo lado comparten n siempre (mismo gate de
+        # congelamiento atomico en update_personal_baseline) -- leer la feature
+        # [0] de cada lado equivale a leer el n del lado completo.
+        personal_baseline_n_iso = state.personal_baseline.iso[ISOFOREST_FEATURE_COLS[0]].n
+        personal_baseline_n_lstm = state.personal_baseline.lstm[LSTM_SEQUENCE_FEATURES[0]].n
         personal_risk_iso = personal_risk_percentile(state.personal_baseline.iso, ISOFOREST_FEATURE_COLS, feature_dict)
         risk_score_iso_ajustado = blend_con_personal(iso_result.risk_score_iso, personal_risk_iso, w_personal)
         personal_risk_lstm = None
@@ -272,7 +291,17 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             risk_score_hibrido_dia = risk_score_iso_ajustado
             is_anomaly_lstm_user = False
 
-        state.last_day_score = float(risk_score_hibrido_dia)
+        # 5.A (ver docs/general/diagnostico_decisiones_hybrid_service_20260826.md
+        # seccion 1): en el camino COBERTURA_COMPLETA, si el piso disparo (por
+        # cualquiera de los dos modelos), el valor persistido como ancla no
+        # puede quedar por debajo de "alto" -- de lo contrario la anomalia
+        # puntual se diluye en el decaimiento del dia siguiente. COBERTURA_
+        # PARCIAL no necesita esta logica (confirmado 0.00% de divergencia en
+        # 61.283 filas reales) y queda sin cambios.
+        if (iso_result.is_anomaly or is_anomaly_lstm_user) and coverage == COBERTURA_COMPLETA:
+            state.last_day_score = max(float(risk_score_hibrido_dia), ANCLA_PISO_MINIMO)
+        else:
+            state.last_day_score = float(risk_score_hibrido_dia)
 
         provisional_anchor = _fold_in_closed_day(
             state.hybrid_anchor, event_date, state.last_day_score, artifacts.config["vida_media_dias"]
@@ -312,6 +341,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             ),
             "total_events": state.total_events,
             "umbral_aprendizaje": UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
+            "personal_baseline_n_iso": personal_baseline_n_iso,
+            "personal_baseline_n_lstm": personal_baseline_n_lstm,
         })
         return state
 

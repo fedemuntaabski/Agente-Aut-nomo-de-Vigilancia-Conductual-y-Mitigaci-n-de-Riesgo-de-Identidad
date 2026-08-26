@@ -19,6 +19,8 @@ export const EventoScoreOutSchema = z.object({
   en_aprendizaje: z.boolean(),
   total_events: z.number(),
   umbral_aprendizaje: z.number(),
+  personal_baseline_n_iso: z.number(),
+  personal_baseline_n_lstm: z.number(),
 })
 
 export const UsuarioResumenSchema = z.object({
@@ -31,6 +33,8 @@ export const UsuarioResumenSchema = z.object({
   en_aprendizaje: z.boolean(),
   total_events: z.number(),
   umbral_aprendizaje: z.number(),
+  personal_baseline_n_iso: z.number(),
+  personal_baseline_n_lstm: z.number(),
 })
 
 export const UsuariosListOutSchema = z.object({

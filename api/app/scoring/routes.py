@@ -29,6 +29,7 @@ from app.scoring.config_store import (
 )
 from app.scoring.coverage import COBERTURA_SIN_SCORE
 from app.scoring.explainability import explicar_features
+from app.scoring.features import ISOFOREST_FEATURE_COLS, LSTM_SEQUENCE_FEATURES
 from app.scoring.history_store import (
     delete_historial,
     get_historial,
@@ -142,6 +143,8 @@ def get_score(uid: str) -> EventoScoreOut:
         ),
         total_events=state.total_events,
         umbral_aprendizaje=UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
+        personal_baseline_n_iso=state.personal_baseline.iso[ISOFOREST_FEATURE_COLS[0]].n,
+        personal_baseline_n_lstm=state.personal_baseline.lstm[LSTM_SEQUENCE_FEATURES[0]].n,
     )
 
 
@@ -257,6 +260,8 @@ def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
                 ),
                 total_events=state.total_events,
                 umbral_aprendizaje=UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
+                personal_baseline_n_iso=state.personal_baseline.iso[ISOFOREST_FEATURE_COLS[0]].n,
+                personal_baseline_n_lstm=state.personal_baseline.lstm[LSTM_SEQUENCE_FEATURES[0]].n,
             )
         )
     return UsuariosListOut(items=items, total=len(all_uids), limit=limit, offset=offset)

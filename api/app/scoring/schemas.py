@@ -75,6 +75,11 @@ class EventoScoreOut(BaseModel):
     en_aprendizaje: bool
     total_events: int
     umbral_aprendizaje: int
+    # 5.B: n real del Welford de personal_baseline por lado (ver hybrid_service.
+    # personal_baseline_n_iso/_lstm) -- auditoria de cuanta evidencia respalda
+    # w_personal, que sigue ponderando por total_events, no por este n.
+    personal_baseline_n_iso: int
+    personal_baseline_n_lstm: int
 
 
 class UsuarioResumen(BaseModel):
@@ -87,6 +92,8 @@ class UsuarioResumen(BaseModel):
     en_aprendizaje: bool
     total_events: int
     umbral_aprendizaje: int
+    personal_baseline_n_iso: int
+    personal_baseline_n_lstm: int
 
 
 class UsuariosListOut(BaseModel):
