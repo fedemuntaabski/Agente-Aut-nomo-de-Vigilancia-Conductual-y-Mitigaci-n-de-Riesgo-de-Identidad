@@ -22,7 +22,7 @@ CU-04) dentro del documento de requerimientos funcionales de arriba.
 |---|---|---|---|
 | CU-01 | Detección de desviación conductual + aislamiento automático del proceso | Dentro del hito 50%, implementación completa | **Implementado y demoable end-to-end** |
 | CU-02 | Ajuste de umbrales y políticas desde el dashboard | Dentro del hito 50%, implementación completa | **Implementado, con 1 gap documentado** (alta de reglas nuevas). Login ya conectado y verificado (gate de UX/routing; la autorización real sigue siendo `X-API-Key`, sin cambios) |
-| CU-03 | Reentrenamiento periódico del modelo | Fuera de alcance del 50%, solo diseño documentado | **No implementado** — solo una preferencia de periodicidad persistida, sin pipeline |
+| CU-03 | Reentrenamiento periódico del modelo | Fuera de alcance del 50%, solo diseño documentado | **Implementado** — RF-18 a RF-22 implementados y validados en sesiones posteriores al hito del 50% (ver `docs/general/diagnostico_estado_real_20260825.md` y `docs/general/rf20_rf21_corrida_automatica_real_20260825.md`); promoción real de un modelo genuinamente mejor aún sin ejercitarse |
 | CU-04 | Alta de usuario nuevo / cold-start | Fuera de alcance del 50%, solo diseño documentado | **Parcial, implementación inicial** (cold-start + excepción recurso sensible; RF-24/25 no runtime-configurable) |
 
 Ningún documento del repo sobre-declara el estado de estos 4 CU: la propia
@@ -91,7 +91,7 @@ hashing fuerte. Es un gate de UX/routing vía `sessionStorage`
 
 ---
 
-## CU-03 — Reentrenamiento periódico del modelo — alcance mínimo agregado 2026-08-20 (RF-18 + RF-22)
+## CU-03 — Reentrenamiento periódico del modelo — RF-18 a RF-22 implementados (alcance mínimo agregado 2026-08-20, ciclo automático completo validado 2026-08-25)
 
 **Flujo (RF-18):** admin edita periodicidad y ventana horaria en el dashboard →
 `PUT /config/reentrenamiento` valida ambos campos → `config_store.py` persiste los dos en la
@@ -132,29 +132,41 @@ automáticamente sin refresh (invalidación de React Query).
   ("configurar... una ventana horaria de bajo impacto"), no con un scheduler que la respete —
   eso no fue pedido por el RF ni por RNF-10. Probado manualmente en la UI (caso válido y caso
   inválido de `ventana_horaria`).
-- RF-19, RF-20, RF-21: **Fuera de alcance — decisión consciente, no hallazgo pendiente.**
-  HU-09 requiere construir infraestructura de entrenamiento productivo (extracción de eventos,
-  aislamiento de proceso, versionado de modelos) que el proyecto deliberadamente no adoptó por
-  su filosofía de simplicidad, y que además violaría invariantes de diseño ya vigentes (Redis
-  sin eventos crudos, `artifacts.py` de carga única); se prioriza demostrar el mecanismo
-  completo (RF-18/22) sobre construir el pipeline pesado sin la robustez productiva que
-  requeriría. Ver diagnóstico completo con evidencia file:línea en
-  `docs/general/relevamiento_cu03_reentrenamiento.md` y justificación en `CLAUDE.md`.
-- RF-22: **Implementado (versión manual).** Cumple el criterio de aceptación de HU-10 ("veo el
-  registro correspondiente con sus métricas") sin depender de que RF-19/20/21 existan — el admin
-  carga el log a mano después de correr los notebooks, como ya hacía antes de esta entrega.
-  El formulario captura los 4 campos de la tabla (fecha, cantidad de eventos, variación de
-  métrica, actor), con `actor` opcional — puede quedar NULL si no se completa, mismo criterio
-  best-effort que el resto de los campos no obligatorios del sistema. Probado manualmente en la
-  UI: alta de una entrada completa y actualización automática de la lista sin refresh.
+- RF-19, RF-20, RF-21: **Implementado.** La decisión original de no construir esta
+  infraestructura fue revertida por trabajo posterior (2026-08-20 a 2026-08-24): captura de
+  eventos crudos (RF-19, tabla `eventos_crudos` + adapter `export_clue_combinado.py`), scheduler
+  real con proceso de SO aislado (RF-20, `reentrenamiento_scheduler.py`), y comparación de
+  métricas + hot-swap de artefactos en la API viva (RF-21, `metricas_service.py`). El 2026-08-25
+  se ejercitó el ciclo completo de punta a punta, sin ninguna intervención manual: el scheduler
+  disparó solo (`loop_reentrenamiento_periodico` → `_tick()`), corrió Fase1-6 sobre
+  `clue_combinado.json` (~1h50min reales) y `comparar_y_promover()` actualizó la fila resultante
+  — `historial_reentrenamientos.id=15` (`cantidad_eventos=30`, real, de
+  `COUNT(*) FROM eventos_crudos`; `actor='scheduler-automatico'`). Ver diagnóstico completo en
+  `docs/general/relevamiento_cu03_reentrenamiento.md` (decisión original) y evidencia de la
+  reversión en `docs/general/diagnostico_estado_real_20260825.md` y
+  `docs/general/rf20_rf21_corrida_automatica_real_20260825.md`.
+  **Lo que sigue sin ejercitarse**: esa corrida del 2026-08-25 dio `promovio=False` (iso empata,
+  lstm empeora levemente respecto al baseline) — la promoción real con un modelo genuinamente
+  mejor (hot-swap efectivo) todavía no ocurrió. No marcar esto como demostrado.
+- RF-22: **Implementado (manual + automático).** Cumple el criterio de aceptación de HU-10 ("veo
+  el registro correspondiente con sus métricas") tanto por la vía manual (el admin carga el log a
+  mano después de correr los notebooks) como por la vía automática, ahora confirmada con datos
+  reales: la fila `id=15` (2026-08-25) fue insertada y completada por el propio scheduler, sin
+  transcripción manual. El formulario manual captura los 4 campos de la tabla (fecha, cantidad de
+  eventos, variación de métrica, actor), con `actor` opcional — puede quedar NULL si no se
+  completa, mismo criterio best-effort que el resto de los campos no obligatorios del sistema.
+  Probado manualmente en la UI: alta de una entrada completa y actualización automática de la
+  lista sin refresh.
 
-**Veredicto:** CU-03 deja de ser "cero código" — RF-18 y RF-22 están implementados end-to-end
-(config/persistencia/UI y tabla/endpoints/UI respectivamente). RF-19/20/21 (HU-09, la parte de
-mayor prioridad formal) siguen sin implementar, mismo criterio de alcance consciente que
-RF-24/25 en CU-04: no es un vacío, es una decisión documentada con la razón puesta por escrito.
-No hay script de demo dedicado — la prueba es manual contra la API/dashboard reales (ver
-`docs/general/relevamiento_cu03_reentrenamiento.md` sección (b) para el razonamiento de alcance
-mínimo detrás de esta entrega).
+**Veredicto:** CU-03 está implementado end-to-end — los 5 RF (RF-18 a RF-22) tienen evidencia en
+código y fueron ejercitados con datos reales, incluyendo una corrida 100% automática de punta a
+punta el 2026-08-25 (`historial_reentrenamientos.id=15`, sin intervención manual). Lo único que
+sigue pendiente no es el mecanismo sino su resultado: la promoción real con un modelo
+genuinamente mejor (hot-swap efectivo) todavía no se ejercitó — la única corrida completa dio
+`promovio=False`. No hay script de demo dedicado — la prueba es manual contra la API/dashboard
+reales (ver `docs/general/relevamiento_cu03_reentrenamiento.md` para el razonamiento de alcance
+original, y `docs/general/rf20_rf21_corrida_automatica_real_20260825.md` para la corrida que
+validó el ciclo completo).
 
 ---
 
@@ -225,9 +237,10 @@ segunda mitad del PFI.
   login incluido. Cualquier pedido de "demo" o "mostrar
   el sistema funcionando" debe apoyarse en `scripts/ensayo_demo_pep.py` (seguro, in-process) o
   `scripts/demo_exfil.py` (real, toca `DEMO_ROOT`).
-- CU-03 ya tiene alcance mínimo implementado (RF-18 completo, RF-22 versión manual) — lo que
-  falta ahí es el pipeline de entrenamiento productivo real (RF-19/20/21, HU-09), fuera de
-  alcance por decisión consciente (ver `CLAUDE.md` y `docs/general/relevamiento_cu03_reentrenamiento.md`).
+- CU-03 está completo: RF-18 a RF-22 implementados, con el ciclo automático de punta a punta
+  validado con datos reales el 2026-08-25 (ver `docs/general/rf20_rf21_corrida_automatica_real_20260825.md`).
+  Lo único que falta ahí no es mecanismo sino resultado: una promoción real con un modelo
+  genuinamente mejor (hot-swap efectivo) todavía sin ejercitarse (ver `CLAUDE.md`).
   CU-04 ya tiene una primera implementación (cold-start + excepción de recurso sensible,
   RF-23/26/27 Implementado, RF-24/25 Parcial) — lo que falta ahí es el mecanismo de baseline
   personal por usuario, no todo el CU desde cero. Ampliar cualquiera de los dos sigue
