@@ -4,7 +4,11 @@ import { recordAuditEntry } from '../lib/auditLog'
 
 export function useAcciones() {
   const queryClient = useQueryClient()
-  const query = useQuery({ queryKey: ['acciones'], queryFn: getAcciones })
+  const query = useQuery({
+    queryKey: ['acciones'],
+    queryFn: getAcciones,
+    retry: (failureCount) => failureCount < 2,
+  })
   const save = useMutation({
     mutationFn: putAcciones,
     onSuccess: (data) => {

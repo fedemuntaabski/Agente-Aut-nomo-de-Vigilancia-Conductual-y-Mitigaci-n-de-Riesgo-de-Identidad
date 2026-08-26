@@ -15,6 +15,7 @@ export const EventoScoreOutSchema = z.object({
   nivel_sugerido: NivelSchema,
   cobertura: CoberturaSchema,
   accion_sugerida: z.string(),
+  accion_id: z.string().nullable(),
   explicacion: z.array(FeatureContribucionSchema).nullable().optional(),
   en_aprendizaje: z.boolean(),
   total_events: z.number(),

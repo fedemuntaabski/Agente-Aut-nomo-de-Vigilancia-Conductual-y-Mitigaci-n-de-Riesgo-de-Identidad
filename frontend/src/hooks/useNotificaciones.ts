@@ -4,7 +4,11 @@ import { recordAuditEntry } from '../lib/auditLog'
 
 export function useNotificaciones() {
   const queryClient = useQueryClient()
-  const query = useQuery({ queryKey: ['notificaciones'], queryFn: getNotificaciones })
+  const query = useQuery({
+    queryKey: ['notificaciones'],
+    queryFn: getNotificaciones,
+    retry: (failureCount) => failureCount < 2,
+  })
   const save = useMutation({
     mutationFn: putNotificaciones,
     onSuccess: (data) => {

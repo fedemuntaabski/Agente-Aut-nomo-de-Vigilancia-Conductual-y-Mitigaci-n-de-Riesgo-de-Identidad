@@ -4,7 +4,11 @@ import { recordAuditEntry } from '../lib/auditLog'
 
 export function useUmbrales() {
   const queryClient = useQueryClient()
-  const query = useQuery({ queryKey: ['umbrales'], queryFn: getUmbrales })
+  const query = useQuery({
+    queryKey: ['umbrales'],
+    queryFn: getUmbrales,
+    retry: (failureCount) => failureCount < 2,
+  })
   const save = useMutation({
     mutationFn: putUmbrales,
     onSuccess: (data) => {
