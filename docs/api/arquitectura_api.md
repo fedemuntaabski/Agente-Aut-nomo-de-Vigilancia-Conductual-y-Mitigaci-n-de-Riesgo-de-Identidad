@@ -201,15 +201,16 @@ Fuera de `_mutate` (`hybrid_service.py:182-195`), en orden:
     el último snapshot) — no lo reemplaza. Dos llamadas Redis sueltas, no transaccionales:
     `LPUSH` ya es atómico y no hay lectura-antes-de-escribir que proteger.
 16. Si `closed_day` quedó poblado, `write_closed_day(**closed_day)`.
-17. Si `response["accion_id"] == "notificar_admin"`, `notificar_admin_si_corresponde(uid,
-    nivel_sugerido, risk_score_hibrido, explicacion=response["explicacion"],
-    timestamp=event_time.isoformat())` (`notifications.py`) — `explicacion` y `timestamp`
-    ya vienen calculados por `_mutate` (pasos 8 y 1 respectivamente), sin recomputar XAI ni
-    releer Redis. Lee `emails_admin` de Redis (`config_store.get_emails_admin()`, lista) y
-    `SMTP_HOST` de entorno; si la lista está vacía o falta `SMTP_HOST`, loguea y no intenta
-    enviar (no es un error). Antes de intentar el envío, chequea
-    `redis_state.notif_cooldown_activo(uid)` — si hay un cooldown activo (mail ya mandado
-    para ese uid en los últimos `NOTIF_COOLDOWN_SEC`, default 600s), loguea y sale sin
+17. Si `get_notif_niveles().get(nivel_sugerido, False)` — gate por nivel, independiente de
+    `accion_id`, configurable vía `PUT /config/notificaciones` (ver `NotificacionesConfig` en
+    §3.6) —, `notificar_admin_si_corresponde(uid, nivel_sugerido, risk_score_hibrido,
+    explicacion=response["explicacion"], timestamp=event_time.isoformat())`
+    (`notifications.py`) — `explicacion` y `timestamp` ya vienen calculados por `_mutate`
+    (pasos 8 y 1 respectivamente), sin recomputar XAI ni releer Redis. Lee `emails_admin` de
+    Redis (`config_store.get_emails_admin()`, lista) y `SMTP_HOST` de entorno; si la lista está
+    vacía o falta `SMTP_HOST`, loguea y no intenta enviar (no es un error). Antes de intentar el
+    envío, chequea `redis_state.notif_cooldown_activo(uid)` — si hay un cooldown activo (mail ya
+    mandado para ese uid en los últimos `NOTIF_COOLDOWN_SEC`, default 600s), loguea y sale sin
     reintentar. El cooldown se marca (`marcar_notif_cooldown`) recién después de un
     `sendmail` exitoso, así una falla de SMTP no deja al uid bloqueado sin haber mandado
     nada. Falla de SMTP capturada y tragada (`except Exception`, `notifications.py`) —
@@ -218,13 +219,6 @@ Fuera de `_mutate` (`hybrid_service.py:182-195`), en orden:
     `To` como lista separada por comas, un solo `send_message()` para todos los destinos.
     El cuerpo (narrativa Gemini o fallback mecánico + sección fija "Qué hacer ahora" +
     apéndice de eventos, `sesiones_16.md`) no cambia según cuántos destinatarios haya.
-
-**Corrección (auditoría pre-50%, 2026-08-13):** la condición de disparo de
-arriba (`accion_id == "notificar_admin"`) describe un mecanismo anterior.
-El gate real hoy es `get_notif_niveles().get(nivel_sugerido, False)` —
-independiente de `accion_id`, configurable por nivel vía
-`PUT /config/notificaciones` (ver `NotificacionesConfig` en §3.6, que
-también describía el mecanismo viejo — corregido ahí también).
 
 `_sin_score_response()` (`hybrid_service.py:76-83`, el camino del corte temprano del paso 2)
 **no** incluye la clave `explicacion`; el default de `schemas.py:33` la deja en `None`. Ese
@@ -378,15 +372,12 @@ hace merge incremental) — `set_emails_admin(config.emails_admin)` (`config_sto
 cada dirección con `_validate_emails_admin()` y mapea `ValueError` a 400. Lista vacía es un valor
 válido (equivale al `None` de antes: "nadie configurado", `notificar_admin` pasa a loguear-solo),
 así que no hace falta una vía de reset separada como la que tenía `email_admin=null`. Persiste en
-`SET scoring:config:emails_admin` (`config_store.py`). Consumido por
-`notificar_admin_si_corresponde()` (`notifications.py`, §3.1 paso 17): no dispara nada por sí
-mismo, solo persiste los destinatarios que la siguiente evaluación de score va a leer.
-
-**Corrección (auditoría pre-50%, 2026-08-13):** el mismo PUT también setea `notif_niveles`
-(`set_notif_niveles(config.notif_niveles)`, `config_store.py`) — el flag por nivel que hoy es
-el gate real de disparo (`get_notif_niveles().get(nivel_sugerido, False)`), no la condición
-`accion_id == "notificar_admin"` que este párrafo describía antes. Ver la corrección
-equivalente en §3.1 paso 17.
+`SET scoring:config:emails_admin` (`config_store.py`). El mismo PUT también setea `notif_niveles`
+(`set_notif_niveles(config.notif_niveles)`, `config_store.py`) — el flag por nivel que es el gate
+real de disparo (`get_notif_niveles().get(nivel_sugerido, False)`), independiente de `accion_id`.
+Ambos son consumidos por `notificar_admin_si_corresponde()` (`notifications.py`, §3.1 paso 17):
+el PUT no dispara nada por sí mismo, solo persiste lo que la siguiente evaluación de score va a
+leer.
 
 ---
 
