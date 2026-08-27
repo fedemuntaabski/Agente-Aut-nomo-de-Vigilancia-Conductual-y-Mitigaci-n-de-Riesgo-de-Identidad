@@ -1,6 +1,9 @@
 # ========== Environments ==========
 venv/
 .venv/
+# Artefacto generado por scripts/install_agent_task.ps1 (wrapper .cmd con
+# rutas absolutas de la maquina donde se corrio) -- nunca committear.
+scripts/run_agent_task.cmd
 env/
 ENV/
 *.venv
@@ -95,7 +98,8 @@ coverage.xml
 *.py.cover
 
 # ========== IDE & OS ==========
-.vscode/
+.vscode/*
+!.vscode/settings.json
 .idea/
 *.swp
 *.swo

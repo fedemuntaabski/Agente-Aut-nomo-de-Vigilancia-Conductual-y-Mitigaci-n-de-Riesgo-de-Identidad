@@ -11,9 +11,9 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$pythonw = (Get-Command pythonw.exe -ErrorAction SilentlyContinue).Source
-if (-not $pythonw) {
-    throw "pythonw.exe no encontrado en PATH. Activar el venv del proyecto primero."
+$pythonw = Join-Path $repoRoot ".venv\Scripts\pythonw.exe"
+if (-not (Test-Path $pythonw)) {
+    throw "pythonw.exe no encontrado en $pythonw. Crear/reparar el venv del proyecto primero."
 }
 
 # Un wrapper .cmd evita el infierno de quoting anidado de `schtasks /tr` con
