@@ -36,6 +36,16 @@
   --risk-critical-text: #f87171;
   --risk-critical-border: rgba(239, 68, 68, 0.45);
 
+  /* RF-13: posicion 5 y 6 de la lista ordenada de niveles (hasta 6 soportados).
+     Colores PROPUESTOS, pendientes de aprobacion visual del autor. */
+  --risk-fifth-bg: rgba(190, 18, 60, 0.16);
+  --risk-fifth-text: #fb7185;
+  --risk-fifth-border: rgba(190, 18, 60, 0.45);
+
+  --risk-sixth-bg: rgba(147, 51, 234, 0.18);
+  --risk-sixth-text: #c084fc;
+  --risk-sixth-border: rgba(147, 51, 234, 0.5);
+
   --coverage-full-bg: rgba(59, 130, 246, 0.12);
   --coverage-full-text: #60a5fa;
   --coverage-full-border: rgba(59, 130, 246, 0.35);
@@ -88,6 +98,14 @@
   --risk-critical-text: #991b1b;
   --risk-critical-border: #fecaca;
 
+  --risk-fifth-bg: #ffe4e6;
+  --risk-fifth-text: #9f1239;
+  --risk-fifth-border: #fecdd3;
+
+  --risk-sixth-bg: #f3e8ff;
+  --risk-sixth-text: #6b21a8;
+  --risk-sixth-border: #e9d5ff;
+
   --coverage-full-bg: #dbeafe;
   --coverage-full-text: #1e40af;
   --coverage-full-border: #bfdbfe;
@@ -137,6 +155,12 @@
   --color-risk-critical-bg: var(--risk-critical-bg);
   --color-risk-critical-text: var(--risk-critical-text);
   --color-risk-critical-border: var(--risk-critical-border);
+  --color-risk-fifth-bg: var(--risk-fifth-bg);
+  --color-risk-fifth-text: var(--risk-fifth-text);
+  --color-risk-fifth-border: var(--risk-fifth-border);
+  --color-risk-sixth-bg: var(--risk-sixth-bg);
+  --color-risk-sixth-text: var(--risk-sixth-text);
+  --color-risk-sixth-border: var(--risk-sixth-border);
 
   --color-coverage-full-bg: var(--coverage-full-bg);
   --color-coverage-full-text: var(--coverage-full-text);

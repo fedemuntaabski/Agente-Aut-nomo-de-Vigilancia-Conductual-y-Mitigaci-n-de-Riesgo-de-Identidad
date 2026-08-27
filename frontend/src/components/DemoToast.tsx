@@ -1,30 +1,19 @@
-import { AlertOctagon, AlertTriangle, ShieldAlert, ShieldCheck, Siren } from 'lucide-react'
-import type { ComponentType } from 'react'
+import { Siren } from 'lucide-react'
 import { cuerpoEvento, tituloEvento } from '../lib/riskDiff'
 import type { DemoEvent } from '../lib/riskDiff'
+import { useNivelOrden } from '../hooks/useNivelOrden'
+import { nivelStyle } from '../lib/nivelDisplay'
 
 // Sonner se estiliza a mano (el proyecto no usa shadcn/ui): las clases apuntan a
 // los tokens de index.css, así que el toast sigue el tema dark/light solo.
-const ESTILOS: Record<string, string> = {
-  bajo: 'bg-risk-low-bg text-risk-low-text border-risk-low-border',
-  medio: 'bg-risk-medium-bg text-risk-medium-text border-risk-medium-border',
-  alto: 'bg-risk-high-bg text-risk-high-text border-risk-high-border',
-  critico: 'bg-risk-critical-bg text-risk-critical-text border-risk-critical-border',
-}
-
-const ICONOS: Record<string, ComponentType<{ className?: string }>> = {
-  bajo: ShieldCheck,
-  medio: ShieldAlert,
-  alto: AlertTriangle,
-  critico: AlertOctagon,
-}
 
 function DemoToast({ evento }: { evento: DemoEvent }) {
-  const nivel = evento.nivel ?? 'bajo'
+  const nivelOrden = useNivelOrden()
+  const { className: estiloNivel, Icon: IconoNivel } = nivelStyle(evento.nivel, nivelOrden)
   const estilo = evento.enforcement
     ? 'bg-risk-critical-bg text-risk-critical-text border-risk-critical-border ring-1 ring-risk-critical-border'
-    : (ESTILOS[nivel] ?? 'bg-surface text-text border-border')
-  const Icono = evento.enforcement ? Siren : (ICONOS[nivel] ?? ShieldAlert)
+    : estiloNivel
+  const Icono = evento.enforcement ? Siren : (IconoNivel ?? Siren)
 
   return (
     <div

@@ -3,6 +3,7 @@
 // avisar. Toda la política de "qué es un evento" vive acá.
 
 import { ACCIONES_FUERTES, SCORE_DELTA_MIN } from './demoNotifications'
+import { nivelIndex, nivelLabel, nivelPeso } from './nivelDisplay'
 import type { Nivel, UsuarioResumen } from '../types'
 
 export type MotivoEvento = 'nuevo' | 'nivel' | 'score'
@@ -27,14 +28,12 @@ export type EstadoUsuario = {
 
 export type Snapshot = Map<string, EstadoUsuario>
 
-/** Niveles que ameritan aviso: `bajo` y `null` son ruido para la demo. */
-const NIVELES_RUIDOSOS: Nivel[] = ['medio', 'alto', 'critico']
-
-/** Peso para ordenar por severidad (menor = más severo). */
-const NIVEL_PESO: Record<string, number> = { critico: 0, alto: 1, medio: 2, bajo: 3 }
-
-export function pesoNivel(nivel: Nivel): number {
-  return nivel ? (NIVEL_PESO[nivel] ?? 4) : 4
+/** Niveles que ameritan aviso: el primero de la lista ordenada (`bajo` por
+ * default) y `null` son ruido para la demo. RF-13: se decide por posicion
+ * ordinal (no primero), asi que un nivel 5to/6to custom queda cubierto
+ * automaticamente sin agregar su nombre a una lista fija. */
+function esRelevante(nivel: Nivel, nivelOrden: readonly string[]): boolean {
+  return nivelIndex(nivel, nivelOrden) > 0
 }
 
 export function esAccionFuerte(accion: string | null): boolean {
@@ -58,15 +57,17 @@ export function snapshotDe(items: UsuarioResumen[]): Snapshot {
  * ordenados por severidad.
  *
  * Reglas:
- *  - uid que no estaba en `prev`  → evento si su nivel es medio/alto/critico.
+ *  - uid que no estaba en `prev`  → evento si su nivel no es el mas bajo.
  *  - cambio de `nivel_sugerido`   → evento siempre (incluida la baja de nivel).
  *  - mismo nivel, |Δ score| >= SCORE_DELTA_MIN → evento solo si el nivel actual
- *    es medio/alto/critico (evita ruido de usuarios en `bajo`).
+ *    no es el mas bajo (evita ruido de usuarios en el primer nivel).
  *
  * Con `prev` vacío devuelve [] — el primer payload solo siembra la baseline y
- * nunca toastea la carga inicial de la página.
+ * nunca toastea la carga inicial de la página. `nivelOrden` (RF-13) es la
+ * lista de niveles ordenada por limite inferior, la misma que usa el resto
+ * del dashboard — ver hooks/useNivelOrden.ts.
  */
-export function diffUsuarios(prev: Snapshot, items: UsuarioResumen[]): DemoEvent[] {
+export function diffUsuarios(prev: Snapshot, items: UsuarioResumen[], nivelOrden: readonly string[]): DemoEvent[] {
   if (prev.size === 0) return []
 
   const ts = Date.now()
@@ -76,7 +77,7 @@ export function diffUsuarios(prev: Snapshot, items: UsuarioResumen[]): DemoEvent
     const antes = prev.get(u.uid)
     const nivel = u.nivel_sugerido
     const score = u.risk_score_hibrido
-    const relevante = NIVELES_RUIDOSOS.includes(nivel)
+    const relevante = esRelevante(nivel, nivelOrden)
 
     let motivo: MotivoEvento | null = null
 
@@ -110,7 +111,7 @@ export function diffUsuarios(prev: Snapshot, items: UsuarioResumen[]): DemoEvent
   // Más severo primero: si hay ráfaga y se recorta, sobrevive lo importante.
   return eventos.sort((a, b) => {
     if (a.enforcement !== b.enforcement) return a.enforcement ? -1 : 1
-    return pesoNivel(a.nivel) - pesoNivel(b.nivel)
+    return nivelPeso(a.nivel, nivelOrden) - nivelPeso(b.nivel, nivelOrden)
   })
 }
 
@@ -118,15 +119,8 @@ export function diffUsuarios(prev: Snapshot, items: UsuarioResumen[]): DemoEvent
 // Compartido por el toast de sonner y la notificación de escritorio para que
 // digan exactamente lo mismo.
 
-export const NIVEL_LABEL: Record<string, string> = {
-  bajo: 'Bajo',
-  medio: 'Medio',
-  alto: 'Alto',
-  critico: 'Crítico',
-}
-
 export function labelNivel(nivel: Nivel): string {
-  return nivel ? (NIVEL_LABEL[nivel] ?? nivel) : 'Sin datos'
+  return nivelLabel(nivel)
 }
 
 export function textoScore(score: number | null): string {

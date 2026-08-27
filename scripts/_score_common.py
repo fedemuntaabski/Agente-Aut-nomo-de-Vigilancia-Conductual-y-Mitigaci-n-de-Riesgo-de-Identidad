@@ -96,6 +96,11 @@ def assign_nivel_con_piso(
     nivel_base = assign_nivel(score, thresholds)
     if not (is_anomaly_iso or is_anomaly_lstm_user):
         return nivel_base
-    if NIVEL_ORDEN.index(nivel_base) < NIVEL_ORDEN.index(nivel_piso):
+    if nivel_piso not in thresholds:
+        raise ValueError(
+            f"nivel_piso {nivel_piso!r} no esta entre los niveles configurados {list(thresholds)}"
+        )
+    nivel_orden = [nivel for nivel, _ in sorted(thresholds.items(), key=lambda kv: kv[1][0])]
+    if nivel_orden.index(nivel_base) < nivel_orden.index(nivel_piso):
         return nivel_piso
     return nivel_base

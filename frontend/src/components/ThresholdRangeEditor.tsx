@@ -1,17 +1,13 @@
+import { useNivelOrden } from '../hooks/useNivelOrden'
+import { nivelAccentClassName } from '../lib/nivelDisplay'
+
 type ThresholdRangeEditorProps = {
-  nivel: 'bajo' | 'medio' | 'alto' | 'critico'
+  nivel: string
   low: number
   high: number
   onChange: (low: number, high: number) => void
   lowDisabled?: boolean
   disabled?: boolean
-}
-
-const NIVEL_ACCENT: Record<string, string> = {
-  bajo: 'border-l-2 border-l-risk-low-text',
-  medio: 'border-l-2 border-l-risk-medium-text',
-  alto: 'border-l-2 border-l-risk-high-text',
-  critico: 'border-l-2 border-l-risk-critical-text',
 }
 
 const inputClass =
@@ -25,8 +21,9 @@ function ThresholdRangeEditor({
   lowDisabled,
   disabled,
 }: ThresholdRangeEditorProps) {
+  const nivelOrden = useNivelOrden()
   return (
-    <div className={`flex flex-wrap items-center gap-3 rounded-md bg-bg p-3 ${NIVEL_ACCENT[nivel]}`}>
+    <div className={`flex flex-wrap items-center gap-3 rounded-md bg-bg p-3 ${nivelAccentClassName(nivel, nivelOrden)}`}>
       <span className="w-20 shrink-0 text-sm font-medium capitalize text-text">{nivel}</span>
       <label className="flex items-center gap-1 text-sm text-text-secondary">
         desde

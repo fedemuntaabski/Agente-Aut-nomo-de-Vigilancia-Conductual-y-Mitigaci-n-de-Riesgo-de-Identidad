@@ -1,22 +1,9 @@
-import { AlertOctagon, AlertTriangle, ShieldAlert, ShieldCheck, Siren } from 'lucide-react'
-import type { ComponentType } from 'react'
+import { Siren } from 'lucide-react'
 import { useDemoEvents } from '../hooks/useDemoEvents'
+import { useNivelOrden } from '../hooks/useNivelOrden'
+import { nivelStyle, nivelTextClassName } from '../lib/nivelDisplay'
 import { DEMO_ACTIVITY_PANEL_ENABLED } from '../lib/demoNotifications'
 import { cuerpoEvento } from '../lib/riskDiff'
-
-const ICONOS: Record<string, ComponentType<{ className?: string }>> = {
-  bajo: ShieldCheck,
-  medio: ShieldAlert,
-  alto: AlertTriangle,
-  critico: AlertOctagon,
-}
-
-const COLOR: Record<string, string> = {
-  bajo: 'text-risk-low-text',
-  medio: 'text-risk-medium-text',
-  alto: 'text-risk-high-text',
-  critico: 'text-risk-critical-text',
-}
 
 function hora(ts: number): string {
   return new Date(ts).toLocaleTimeString('es-AR', { hour12: false })
@@ -32,6 +19,7 @@ function hora(ts: number): string {
  */
 function RecentActivityPanel() {
   const { recentEvents } = useDemoEvents()
+  const nivelOrden = useNivelOrden()
 
   if (!DEMO_ACTIVITY_PANEL_ENABLED) return null
   if (recentEvents.length === 0) return null
@@ -44,9 +32,9 @@ function RecentActivityPanel() {
       </h2>
       <ul className="divide-y divide-border">
         {recentEvents.map((e, i) => {
-          const nivel = e.nivel ?? 'bajo'
-          const Icono = e.enforcement ? Siren : (ICONOS[nivel] ?? ShieldAlert)
-          const color = e.enforcement ? 'text-risk-critical-text' : (COLOR[nivel] ?? 'text-text-muted')
+          const { Icon: IconoNivel } = nivelStyle(e.nivel, nivelOrden)
+          const Icono = e.enforcement ? Siren : (IconoNivel ?? Siren)
+          const color = e.enforcement ? 'text-risk-critical-text' : nivelTextClassName(e.nivel, nivelOrden)
           return (
             <li
               key={`${e.ts}-${e.uid}-${i}`}

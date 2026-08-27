@@ -43,7 +43,6 @@ from app.scoring.redis_state import get_redis_client
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 UMBRALES_REDIS_KEY = "scoring:config:umbrales"
-NIVEL_ORDEN = ["bajo", "medio", "alto", "critico"]
 
 REENTRENAMIENTO_REDIS_KEY = "scoring:config:reentrenamiento"
 PERIODO_REENTRENAMIENTO_DEFAULT_DIAS = 30
@@ -63,16 +62,20 @@ def set_umbrales(umbrales: dict[str, tuple[float, float]]) -> None:
 
 
 def _validate_umbrales(umbrales: dict[str, tuple[float, float]]) -> None:
-    if set(umbrales.keys()) != set(NIVEL_ORDEN):
-        raise ValueError(f"umbrales debe tener exactamente los niveles {NIVEL_ORDEN}")
+    """RF-13: cantidad de niveles configurable (3 a 6). El orden real se
+    deriva ordenando los rangos por su limite inferior, no por una lista de
+    nombres fija — la contigüidad/piso/techo son chequeos por posicion, no
+    por nombre."""
+    if not (3 <= len(umbrales) <= 6):
+        raise ValueError(f"umbrales debe tener entre 3 y 6 niveles (recibido: {len(umbrales)})")
 
     for nivel, (low, high) in umbrales.items():
         if not (math.isfinite(low) and math.isfinite(high)):
             raise ValueError(f"umbral de {nivel!r} no finito: [{low}, {high})")
 
-    ordered = [umbrales[nivel] for nivel in NIVEL_ORDEN]
+    ordered = sorted(umbrales.values(), key=lambda rango: rango[0])
     if ordered[0][0] != 0.0:
-        raise ValueError("el umbral de 'bajo' debe empezar en 0.0")
+        raise ValueError("el umbral del primer nivel (menor limite inferior) debe empezar en 0.0")
     for low, high in ordered:
         if low >= high:
             raise ValueError(f"rango invalido: [{low}, {high})")
@@ -80,7 +83,7 @@ def _validate_umbrales(umbrales: dict[str, tuple[float, float]]) -> None:
         if high != next_low:
             raise ValueError(f"los rangos deben ser contiguos, sin huecos ni solapes ({high} != {next_low})")
     if ordered[-1][1] < 100.0:
-        raise ValueError("el umbral de 'critico' debe cubrir hasta >=100.0")
+        raise ValueError("el umbral del ultimo nivel (mayor limite inferior) debe cubrir hasta >=100.0")
 
 
 ACCIONES_REDIS_KEY = "scoring:config:acciones"
@@ -109,14 +112,19 @@ def get_acciones() -> dict[str, str]:
     return _get_dict_config(ACCIONES_REDIS_KEY, ACCIONES_DEFAULT)
 
 
-def set_acciones(acciones: dict[str, str]) -> None:
-    _validate_acciones(acciones)
+def set_acciones(acciones: dict[str, str], umbrales_actuales: dict[str, tuple[float, float]]) -> None:
+    _validate_acciones(acciones, umbrales_actuales)
     get_redis_client().set(ACCIONES_REDIS_KEY, json.dumps(acciones))
 
 
-def _validate_acciones(acciones: dict[str, str]) -> None:
-    if set(acciones.keys()) != set(NIVEL_ORDEN):
-        raise ValueError(f"acciones debe tener exactamente los niveles {NIVEL_ORDEN}")
+def _validate_acciones(acciones: dict[str, str], umbrales_actuales: dict[str, tuple[float, float]]) -> None:
+    """RF-13: las keys deben coincidir (como conjunto, sin importar orden)
+    con las de `umbrales` vigente al momento del PUT — ya no con una lista
+    fija de 4 nombres."""
+    if set(acciones.keys()) != set(umbrales_actuales.keys()):
+        raise ValueError(
+            f"acciones debe tener exactamente los mismos niveles que umbrales: {sorted(umbrales_actuales.keys())}"
+        )
     for nivel, accion_id in acciones.items():
         if accion_id not in ACCIONES_VALIDAS:
             raise ValueError(
@@ -210,14 +218,17 @@ def get_notif_niveles() -> dict[str, bool]:
     return _get_dict_config(NOTIF_NIVELES_REDIS_KEY, NOTIF_NIVELES_DEFAULT)
 
 
-def set_notif_niveles(niveles: dict[str, bool]) -> None:
-    _validate_notif_niveles(niveles)
+def set_notif_niveles(niveles: dict[str, bool], umbrales_actuales: dict[str, tuple[float, float]]) -> None:
+    _validate_notif_niveles(niveles, umbrales_actuales)
     get_redis_client().set(NOTIF_NIVELES_REDIS_KEY, json.dumps(niveles))
 
 
-def _validate_notif_niveles(niveles: dict[str, bool]) -> None:
-    if set(niveles.keys()) != set(NIVEL_ORDEN):
-        raise ValueError(f"notif_niveles debe tener exactamente los niveles {NIVEL_ORDEN}")
+def _validate_notif_niveles(niveles: dict[str, bool], umbrales_actuales: dict[str, tuple[float, float]]) -> None:
+    """RF-13: mismo cross-check contra `umbrales` vigente que _validate_acciones."""
+    if set(niveles.keys()) != set(umbrales_actuales.keys()):
+        raise ValueError(
+            f"notif_niveles debe tener exactamente los mismos niveles que umbrales: {sorted(umbrales_actuales.keys())}"
+        )
     for nivel, flag in niveles.items():
         if not isinstance(flag, bool):
             raise ValueError(f"notif_niveles[{nivel!r}] debe ser bool (recibido: {flag!r})")

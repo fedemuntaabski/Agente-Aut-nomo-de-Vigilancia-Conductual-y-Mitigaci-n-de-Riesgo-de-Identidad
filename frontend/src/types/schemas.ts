@@ -1,6 +1,9 @@
 import { z } from 'zod'
 
-export const NivelSchema = z.enum(['bajo', 'medio', 'alto', 'critico']).nullable()
+/** RF-13: cantidad de niveles configurable (3-6), nombres arbitrarios definidos
+ * por el admin via PUT /config/umbrales. Sin enum fijo, mismo criterio de
+ * genericidad que el backend (`str | None`, sin Literal). */
+export const NivelSchema = z.string().nullable()
 export const CoberturaSchema = z.enum(['completa', 'parcial', 'sin_score'])
 
 export const FeatureContribucionSchema = z.object({
@@ -80,27 +83,43 @@ export const EventosRecientesOutSchema = z.object({
 
 const RangoSchema = z.tuple([z.number(), z.number()])
 
-export const NIVEL_ORDEN = ['bajo', 'medio', 'alto', 'critico'] as const
+/** RF-13: fallback estatico de 4 niveles, usado solo mientras `useUmbrales()`
+ * esta pending/error (ver hooks/useNivelOrden.ts) — la fuente de verdad real
+ * es la config vigente en el backend, no este array. */
+export const NIVEL_ORDEN_DEFAULT = ['bajo', 'medio', 'alto', 'critico'] as const
 
-export const UmbralesConfigSchema = z.object({
-  bajo: RangoSchema,
-  medio: RangoSchema,
-  alto: RangoSchema,
-  critico: RangoSchema,
-})
+/** Ordena los nombres de nivel de un `UmbralesConfig` por limite inferior
+ * ascendente — mismo criterio que `_validate_umbrales` en
+ * api/app/scoring/config_store.py. Es la unica fuente real de "orden de
+ * niveles" del lado del cliente. */
+export function derivarNivelOrden(umbrales: Record<string, readonly [number, number]>): string[] {
+  return Object.entries(umbrales)
+    .sort(([, [lowA]], [, [lowB]]) => lowA - lowB)
+    .map(([nivel]) => nivel)
+}
+
+export const UmbralesConfigSchema = z.record(z.string(), RangoSchema).refine(
+  (data) => {
+    const n = Object.keys(data).length
+    return n >= 3 && n <= 6
+  },
+  { message: 'umbrales debe tener entre 3 y 6 niveles' },
+)
 
 /** Replica las reglas de `_validate_umbrales` (api/app/scoring/config_store.py)
  * para dar feedback en el cliente antes de golpear la API, que sigue siendo
- * la fuente de verdad de la validación. */
+ * la fuente de verdad de la validación. El orden se deriva ordenando por
+ * limite inferior, no por una lista de nombres fija. */
 export const UmbralesConfigWithRulesSchema = UmbralesConfigSchema.superRefine((data, ctx) => {
-  const ordered = NIVEL_ORDEN.map((nivel) => data[nivel])
+  const nivelOrden = derivarNivelOrden(data)
+  const ordered = nivelOrden.map((nivel) => data[nivel])
 
   if (ordered[0][0] !== 0) {
-    ctx.addIssue({ code: 'custom', message: "el umbral de 'bajo' debe empezar en 0" })
+    ctx.addIssue({ code: 'custom', message: 'el umbral del primer nivel debe empezar en 0' })
   }
   ordered.forEach(([low, high], i) => {
     if (low >= high) {
-      ctx.addIssue({ code: 'custom', message: `rango invalido en ${NIVEL_ORDEN[i]}: [${low}, ${high})` })
+      ctx.addIssue({ code: 'custom', message: `rango invalido en ${nivelOrden[i]}: [${low}, ${high})` })
     }
   })
   for (let i = 0; i < ordered.length - 1; i++) {
@@ -109,13 +128,13 @@ export const UmbralesConfigWithRulesSchema = UmbralesConfigSchema.superRefine((d
     if (high !== nextLow) {
       ctx.addIssue({
         code: 'custom',
-        message: `los rangos deben ser contiguos, sin huecos ni solapes (${NIVEL_ORDEN[i]}=${high} != ${NIVEL_ORDEN[i + 1]}=${nextLow})`,
+        message: `los rangos deben ser contiguos, sin huecos ni solapes (${nivelOrden[i]}=${high} != ${nivelOrden[i + 1]}=${nextLow})`,
       })
     }
   }
   const [, ultimoHigh] = ordered[ordered.length - 1]
   if (ultimoHigh < 100) {
-    ctx.addIssue({ code: 'custom', message: "el umbral de 'critico' debe cubrir hasta >=100" })
+    ctx.addIssue({ code: 'custom', message: 'el umbral del ultimo nivel debe cubrir hasta >=100' })
   }
 })
 
@@ -130,12 +149,13 @@ export const ACCION_ID_VALUES = [
 
 const AccionIdSchema = z.enum(ACCION_ID_VALUES)
 
-export const AccionesConfigSchema = z.object({
-  bajo: AccionIdSchema,
-  medio: AccionIdSchema,
-  alto: AccionIdSchema,
-  critico: AccionIdSchema,
-})
+export const AccionesConfigSchema = z.record(z.string(), AccionIdSchema).refine(
+  (data) => {
+    const n = Object.keys(data).length
+    return n >= 3 && n <= 6
+  },
+  { message: 'acciones debe tener entre 3 y 6 niveles' },
+)
 
 export const ReentrenamientoConfigSchema = z.object({
   periodo_dias: z.number(),
@@ -151,12 +171,7 @@ export const PERIODO_REENTRENAMIENTO_MAX_DIAS = 365
  * Replica `VENTANA_HORARIA_RE` de api/app/scoring/config_store.py. */
 export const VENTANA_HORARIA_RE = /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/
 
-export const NotifNivelesConfigSchema = z.object({
-  bajo: z.boolean(),
-  medio: z.boolean(),
-  alto: z.boolean(),
-  critico: z.boolean(),
-})
+export const NotifNivelesConfigSchema = z.record(z.string(), z.boolean())
 
 export const NotificacionesConfigSchema = z.object({
   emails_admin: z.array(z.string()),

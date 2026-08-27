@@ -265,7 +265,7 @@ def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
 @router.get("/config/umbrales", response_model=UmbralesConfig, dependencies=[Depends(require_api_key)])
 def get_config_umbrales() -> UmbralesConfig:
     umbrales = get_umbrales(get_artifacts())
-    return UmbralesConfig(**umbrales)
+    return UmbralesConfig(umbrales)
 
 
 @router.put("/config/umbrales", response_model=UmbralesConfig, dependencies=[Depends(require_admin_key)])
@@ -279,13 +279,13 @@ def put_config_umbrales(config: UmbralesConfig) -> UmbralesConfig:
 
 @router.get("/config/acciones", response_model=AccionesConfig, dependencies=[Depends(require_api_key)])
 def get_config_acciones() -> AccionesConfig:
-    return AccionesConfig(**get_acciones())
+    return AccionesConfig(get_acciones())
 
 
 @router.put("/config/acciones", response_model=AccionesConfig, dependencies=[Depends(require_admin_key)])
 def put_config_acciones(config: AccionesConfig) -> AccionesConfig:
     try:
-        set_acciones(config.as_dict())
+        set_acciones(config.as_dict(), get_umbrales(get_artifacts()))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return config
@@ -405,7 +405,7 @@ def get_config_notificaciones() -> NotificacionesConfig:
 def put_config_notificaciones(config: NotificacionesConfig) -> NotificacionesConfig:
     try:
         set_emails_admin(config.emails_admin)
-        set_notif_niveles(config.notif_niveles)
+        set_notif_niveles(config.notif_niveles, get_umbrales(get_artifacts()))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return NotificacionesConfig(emails_admin=config.emails_admin, notif_niveles=config.notif_niveles)
