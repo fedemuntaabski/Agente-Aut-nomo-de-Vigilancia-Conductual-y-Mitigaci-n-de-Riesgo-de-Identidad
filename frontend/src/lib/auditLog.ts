@@ -1,7 +1,7 @@
 import { getDashboardKey } from './dashboardAuth'
 import { postAuditoria } from '../api/auditoria'
 
-export type AuditForm = 'umbrales' | 'acciones' | 'reentrenamiento' | 'notificaciones'
+export type AuditForm = 'umbrales' | 'acciones' | 'reentrenamiento' | 'notificaciones' | 'aprendizaje'
 
 // Hash no-criptográfico (FNV-1a) solo para no guardar la key completa en claro
 // junto al log. No es un requisito de seguridad, es para no repetir el secreto
@@ -22,10 +22,10 @@ function actorId(): string {
 
 /**
  * Registro de auditoría (RF-17): persiste vía POST /config/auditoria. Se
- * llama en el onSuccess de los 3 hooks de config (umbrales/acciones/
- * reentrenamiento) ya con before/after disponibles por React Query. Best-effort:
- * si la API no responde, no bloquea ni revierte el cambio de config que ya se
- * aplicó con éxito.
+ * llama en el onSuccess de los hooks de config (umbrales/acciones/
+ * reentrenamiento/aprendizaje) ya con before/after disponibles por React
+ * Query. Best-effort: si la API no responde, no bloquea ni revierte el
+ * cambio de config que ya se aplicó con éxito.
  */
 export function recordAuditEntry(form: AuditForm, before: unknown, after: unknown): void {
   postAuditoria({

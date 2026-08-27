@@ -17,7 +17,7 @@ from dataclasses import asdict
 from datetime import datetime
 
 from app.scoring.artifacts import Artifacts, score_common
-from app.scoring.config_store import get_acciones, get_notif_niveles, get_umbrales
+from app.scoring.config_store import get_acciones, get_notif_niveles, get_umbral_aprendizaje, get_umbrales
 from app.scoring.coverage import COBERTURA_COMPLETA, COBERTURA_SIN_SCORE, determine_coverage
 from app.scoring.explainability import explicar_features
 from app.scoring.features import (
@@ -50,26 +50,32 @@ ACCION_FUERA_DE_ALCANCE = "Fuera de alcance del scoring."
 # Accion 1 (modo "usuario nuevo"): uids con pocos eventos reciben enforcement mas
 # suave para evitar terminar_procesos/terminar_y_denegar en los primeros eventos por
 # regla_piso + anomalia de horario en un uid sin baseline propio (ver sesiones_19.md
-# S5 y docs/general/accion1_modo_usuario_nuevo.md, sesion 2026-08-11). No
-# configurable en runtime todavia (CLAUDE.md, "Configuracion: fija vs runtime") --
-# requiere evidencia empirica adicional antes de exponerse como umbral editable.
-UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS = 20
+# S5 y docs/general/accion1_modo_usuario_nuevo.md, sesion 2026-08-11).
+#
+# RF-24/25: el umbral de eventos que define "usuario en aprendizaje" es
+# runtime-configurable desde esta sesion via PUT/GET /config/aprendizaje
+# (config_store.get_umbral_aprendizaje/set_umbral_aprendizaje, default=20 --
+# justificado con datos reales de poblacion en docs/general/
+# rf24_25_umbral_aprendizaje_configurable.md). Ya no vive como constante en
+# este modulo -- se lee de config_store en cada evento (mismo patron que
+# umbrales/acciones/notif_niveles, ver get_umbrales()/get_acciones() abajo).
 ACCION_USUARIO_NUEVO = "alertar"
 
 # Fase 2a, blend del baseline personal (ver docs/general/diagnostico_
 # baseline_personal_por_usuario.md punto 6, Opcion A, y docs/general/
 # fase2a_blend_personal_por_usuario.md): peso maximo que el riesgo personal
 # puede alcanzar en el blend con el riesgo poblacional, una vez que
-# total_events >= N_MIN. N_MIN reusa UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS (no
-# se crea una constante nueva para eso, pedido explicito del encargo).
+# total_events >= N_MIN. N_MIN reusa el umbral de aprendizaje configurado
+# (get_umbral_aprendizaje(), no una constante propia) -- pedido explicito del
+# encargo original de Fase 2a, vigente tambien tras RF-24/25.
 # W_PERSONAL_MAX=1.0 es un default sin evidencia empirica propia -- mismo
 # criterio de transparencia que w_iso/vida_media_dias/regla_piso (CLAUDE.md,
 # "Configuracion: fija vs runtime"), no un valor calibrado.
 W_PERSONAL_MAX = 0.7
 
 
-def _peso_personal(total_events: int) -> float:
-    return min(total_events / UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS, 1.0) * W_PERSONAL_MAX
+def _peso_personal(total_events: int, umbral_aprendizaje: int) -> float:
+    return min(total_events / umbral_aprendizaje, 1.0) * W_PERSONAL_MAX
 
 # Excepcion a Accion 1 (usuario nuevo): eventos originados en el recurso ya
 # marcado como sensible (FileSystemCollector, agent/collectors.py:54-57,
@@ -120,7 +126,7 @@ def _derivar_detalle(event: dict) -> str | None:
     return None
 
 
-def _sin_score_response(uid: str, total_events: int) -> dict:
+def _sin_score_response(uid: str, total_events: int, umbral_aprendizaje: int) -> dict:
     return {
         "uid": uid,
         "risk_score_hibrido": None,
@@ -132,7 +138,7 @@ def _sin_score_response(uid: str, total_events: int) -> dict:
         # dejar un hueco en EventoScoreOut.
         "en_aprendizaje": False,
         "total_events": total_events,
-        "umbral_aprendizaje": UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
+        "umbral_aprendizaje": umbral_aprendizaje,
     }
 
 
@@ -155,10 +161,11 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         closed_day.clear()
         drift_findings.clear()
         state.total_events += 1
+        umbral_aprendizaje = get_umbral_aprendizaje()
 
         if uid_type == "ipaddress" or state.total_events > SERVICE_ACCOUNT_VOLUME_THRESHOLD:
             response.clear()
-            response.update(_sin_score_response(uid, state.total_events))
+            response.update(_sin_score_response(uid, state.total_events, umbral_aprendizaje))
             return state
 
         # 1.1: un evento backdated (timestamp anterior al dia que iso_day.date
@@ -236,7 +243,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         # quedaron resueltos arriba, contra el modelo poblacional puro) --
         # regla_piso (assign_nivel_con_piso mas abajo) sigue viendo
         # exclusivamente esos dos booleans, sin dependencia del blend.
-        w_personal = _peso_personal(state.total_events)
+        w_personal = _peso_personal(state.total_events, umbral_aprendizaje)
         personal_risk_iso = personal_risk_percentile(state.personal_baseline.iso, ISOFOREST_FEATURE_COLS, feature_dict)
         risk_score_iso_ajustado = blend_con_personal(iso_result.risk_score_iso, personal_risk_iso, w_personal)
         personal_risk_lstm = None
@@ -287,7 +294,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         accion_sugerida = ACCION_SUGERIDA.get(nivel_sugerido, "Sin descripcion configurada para este nivel.")
         if event["type"] in EVENTOS_RECURSO_SENSIBLE:
             accion_id = get_acciones()[nivel_sugerido]
-        elif state.total_events < UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS:
+        elif state.total_events < umbral_aprendizaje:
             accion_id = ACCION_USUARIO_NUEVO
         else:
             accion_id = get_acciones()[nivel_sugerido]
@@ -308,10 +315,10 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             "accion_id": accion_id,
             "explicacion": [asdict(contribucion) for contribucion in explicacion],
             "en_aprendizaje": state.en_aprendizaje(
-                UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS, event["type"] in EVENTOS_RECURSO_SENSIBLE
+                umbral_aprendizaje, event["type"] in EVENTOS_RECURSO_SENSIBLE
             ),
             "total_events": state.total_events,
-            "umbral_aprendizaje": UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
+            "umbral_aprendizaje": umbral_aprendizaje,
         })
         return state
 

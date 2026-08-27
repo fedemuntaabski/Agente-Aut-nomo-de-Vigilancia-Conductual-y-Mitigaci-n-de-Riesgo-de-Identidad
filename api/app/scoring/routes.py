@@ -16,6 +16,7 @@ from app.scoring.config_store import (
     get_notif_niveles,
     get_periodo_reentrenamiento,
     get_reentrenamiento_automatico,
+    get_umbral_aprendizaje,
     get_umbrales,
     get_ventana_horaria,
     set_acciones,
@@ -24,6 +25,7 @@ from app.scoring.config_store import (
     set_notif_niveles,
     set_periodo_reentrenamiento,
     set_reentrenamiento_automatico,
+    set_umbral_aprendizaje,
     set_umbrales,
     set_ventana_horaria,
 )
@@ -42,7 +44,6 @@ from app.scoring.history_store import (
 )
 from app.scoring.hybrid_service import (
     EVENTOS_RECURSO_SENSIBLE,
-    UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
     process_event,
 )
 from app.scoring.isoforest_service import feature_dict_desde
@@ -59,6 +60,7 @@ from app.scoring.redis_state import (
 )
 from app.scoring.schemas import (
     AccionesConfig,
+    AprendizajeConfig,
     AuditoriaEntryIn,
     AuditoriaEntryOut,
     AuditoriaListOut,
@@ -137,11 +139,11 @@ def get_score(uid: str) -> EventoScoreOut:
         accion_id=state.last_accion_id,
         explicacion=explicacion,
         en_aprendizaje=state.en_aprendizaje(
-            UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
+            get_umbral_aprendizaje(),
             state.continuity.last_type in EVENTOS_RECURSO_SENSIBLE,
         ),
         total_events=state.total_events,
-        umbral_aprendizaje=UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
+        umbral_aprendizaje=get_umbral_aprendizaje(),
     )
 
 
@@ -240,6 +242,7 @@ def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
     offset = max(0, offset)
     all_uids = sorted(list_uids())
     page = all_uids[offset : offset + limit]
+    umbral_aprendizaje = get_umbral_aprendizaje()
     items = []
     for uid in page:
         state = load_state(uid)
@@ -252,11 +255,11 @@ def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
                 accion_sugerida=state.last_accion_sugerida,
                 ultima_actividad=state.continuity.last_time,
                 en_aprendizaje=state.en_aprendizaje(
-                    UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
+                    umbral_aprendizaje,
                     state.continuity.last_type in EVENTOS_RECURSO_SENSIBLE,
                 ),
                 total_events=state.total_events,
-                umbral_aprendizaje=UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS,
+                umbral_aprendizaje=umbral_aprendizaje,
             )
         )
     return UsuariosListOut(items=items, total=len(all_uids), limit=limit, offset=offset)
@@ -394,6 +397,23 @@ def put_config_eventos(config: EventosConfig) -> EventosConfig:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return EventosConfig(limite=config.limite)
+
+
+@router.get("/config/aprendizaje", response_model=AprendizajeConfig, dependencies=[Depends(require_api_key)])
+def get_config_aprendizaje() -> AprendizajeConfig:
+    return AprendizajeConfig(umbral_usuario_nuevo_total_events=get_umbral_aprendizaje())
+
+
+@router.put("/config/aprendizaje", response_model=AprendizajeConfig, dependencies=[Depends(require_admin_key)])
+def put_config_aprendizaje(config: AprendizajeConfig) -> AprendizajeConfig:
+    """RF-24/25: umbral de eventos que define "usuario en aprendizaje"
+    (CU-04). Efecto real desde el proximo evento evaluado (hybrid_service lee
+    este valor por evento, no cachea nada)."""
+    try:
+        set_umbral_aprendizaje(config.umbral_usuario_nuevo_total_events)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return AprendizajeConfig(umbral_usuario_nuevo_total_events=config.umbral_usuario_nuevo_total_events)
 
 
 @router.get("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_api_key)])
