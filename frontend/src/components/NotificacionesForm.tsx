@@ -1,26 +1,10 @@
 import { useState } from 'react'
-import { AlertOctagon, AlertTriangle, ShieldAlert, ShieldCheck } from 'lucide-react'
-import type { ComponentType } from 'react'
 import type { NotificacionesConfig } from '../types'
-import { NIVEL_ORDEN } from '../types/schemas'
+import { useNivelOrden } from '../hooks/useNivelOrden'
+import { nivelStyle } from '../lib/nivelDisplay'
 import FormStatusMessage from './FormStatusMessage'
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-
-const NIVEL_CHIP_ICON: Record<(typeof NIVEL_ORDEN)[number], ComponentType<{ className?: string }>> = {
-  bajo: ShieldCheck,
-  medio: ShieldAlert,
-  alto: AlertTriangle,
-  critico: AlertOctagon,
-}
-
-const NIVEL_CHIP_SELECTED: Record<(typeof NIVEL_ORDEN)[number], string> = {
-  bajo: 'border-risk-low-border bg-risk-low-bg text-risk-low-text',
-  medio: 'border-risk-medium-border bg-risk-medium-bg text-risk-medium-text',
-  alto: 'border-risk-high-border bg-risk-high-bg text-risk-high-text',
-  critico:
-    'border-risk-critical-border bg-risk-critical-bg text-risk-critical-text font-semibold ring-1 ring-risk-critical-border/50',
-}
 
 type NotificacionesFormProps = {
   initial: NotificacionesConfig
@@ -34,6 +18,10 @@ function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormPro
   const [notifNiveles, setNotifNiveles] = useState(initial.notif_niveles)
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle')
+  // Orden de las filas: el de umbrales vigente, filtrado a las keys que
+  // efectivamente tiene `notif_niveles` (mismo conjunto por invariante del backend).
+  const nivelOrdenCompleto = useNivelOrden()
+  const nivelOrden = nivelOrdenCompleto.filter((n) => n in notifNiveles)
 
   function handleAgregar() {
     if (!EMAIL_RE.test(nuevoEmail)) {
@@ -75,9 +63,9 @@ function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormPro
       <div className="space-y-2">
         <span className="text-sm text-text">Notificar por email al llegar a nivel</span>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Niveles a notificar">
-          {NIVEL_ORDEN.map((nivel) => {
+          {nivelOrden.map((nivel) => {
             const selected = notifNiveles[nivel]
-            const Icon = NIVEL_CHIP_ICON[nivel]
+            const { Icon } = nivelStyle(nivel, nivelOrdenCompleto)
             return (
               <button
                 key={nivel}
@@ -91,11 +79,11 @@ function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormPro
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium capitalize transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   selected
-                    ? NIVEL_CHIP_SELECTED[nivel]
+                    ? nivelStyle(nivel, nivelOrdenCompleto).className
                     : 'border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text'
                 }`}
               >
-                {selected && <Icon className="h-3.5 w-3.5" />}
+                {selected && Icon && <Icon className="h-3.5 w-3.5" />}
                 {nivel}
               </button>
             )

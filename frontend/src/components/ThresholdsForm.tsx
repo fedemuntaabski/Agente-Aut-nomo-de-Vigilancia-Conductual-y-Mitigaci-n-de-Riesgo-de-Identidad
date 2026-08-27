@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import ThresholdRangeEditor from './ThresholdRangeEditor'
 import FormStatusMessage from './FormStatusMessage'
-import { NIVEL_ORDEN, UmbralesConfigWithRulesSchema } from '../types/schemas'
+import { derivarNivelOrden, UmbralesConfigWithRulesSchema } from '../types/schemas'
 import type { UmbralesConfig } from '../types'
 
 type ThresholdsFormProps = {
@@ -15,19 +15,24 @@ function ThresholdsForm({ initial, onSave, readOnly }: ThresholdsFormProps) {
   const [errors, setErrors] = useState<string[]>([])
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle')
 
-  function handleRangeChange(nivel: (typeof NIVEL_ORDEN)[number], low: number, high: number) {
+  // RF-13: orden real derivado de los rangos actuales (limite inferior
+  // ascendente) en cada render, no una lista de nombres fija.
+  const nivelOrden = useMemo(() => derivarNivelOrden(umbrales), [umbrales])
+
+  function handleRangeChange(nivel: string, low: number, high: number) {
     setStatus('idle')
     setUmbrales((prev) => {
       const next = { ...prev, [nivel]: [low, high] as [number, number] }
-      const idx = NIVEL_ORDEN.indexOf(nivel)
+      const orden = derivarNivelOrden(prev)
+      const idx = orden.indexOf(nivel)
       // Mantiene la contigüidad: si cambia un límite compartido con el nivel
       // vecino, lo propaga para no forzar al usuario a editar dos campos.
       if (low !== prev[nivel][0] && idx > 0) {
-        const prevNivel = NIVEL_ORDEN[idx - 1]
+        const prevNivel = orden[idx - 1]
         next[prevNivel] = [next[prevNivel][0], low]
       }
-      if (high !== prev[nivel][1] && idx < NIVEL_ORDEN.length - 1) {
-        const nextNivel = NIVEL_ORDEN[idx + 1]
+      if (high !== prev[nivel][1] && idx < orden.length - 1) {
+        const nextNivel = orden[idx + 1]
         next[nextNivel] = [high, next[nextNivel][1]]
       }
       return next
@@ -55,14 +60,14 @@ function ThresholdsForm({ initial, onSave, readOnly }: ThresholdsFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      {NIVEL_ORDEN.map((nivel) => (
+      {nivelOrden.map((nivel, idx) => (
         <ThresholdRangeEditor
           key={nivel}
           nivel={nivel}
           low={umbrales[nivel][0]}
           high={umbrales[nivel][1]}
           onChange={(low, high) => handleRangeChange(nivel, low, high)}
-          lowDisabled={nivel === 'bajo'}
+          lowDisabled={idx === 0}
           disabled={readOnly}
         />
       ))}

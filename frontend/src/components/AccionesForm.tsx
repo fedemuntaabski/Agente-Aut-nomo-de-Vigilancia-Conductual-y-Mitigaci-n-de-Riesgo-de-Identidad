@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { ACCION_ID_VALUES, AccionesConfigSchema, NIVEL_ORDEN } from '../types/schemas'
+import { ACCION_ID_VALUES, AccionesConfigSchema } from '../types/schemas'
 import FormStatusMessage from './FormStatusMessage'
+import { useNivelOrden } from '../hooks/useNivelOrden'
 import type { AccionesConfig } from '../types'
 
 type AccionesFormProps = {
@@ -22,8 +23,12 @@ function AccionesForm({ initial, onSave, readOnly }: AccionesFormProps) {
   const [acciones, setAcciones] = useState(initial)
   const [errors, setErrors] = useState<string[]>([])
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle')
+  // Orden de las filas: el de umbrales vigente, filtrado a las keys que
+  // efectivamente tiene `acciones` (mismo conjunto por invariante del backend).
+  const nivelOrdenCompleto = useNivelOrden()
+  const nivelOrden = nivelOrdenCompleto.filter((n) => n in acciones)
 
-  function handleChange(nivel: (typeof NIVEL_ORDEN)[number], accionId: (typeof ACCION_ID_VALUES)[number]) {
+  function handleChange(nivel: string, accionId: (typeof ACCION_ID_VALUES)[number]) {
     setStatus('idle')
     setAcciones((prev) => ({ ...prev, [nivel]: accionId }))
   }
@@ -49,7 +54,7 @@ function AccionesForm({ initial, onSave, readOnly }: AccionesFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {NIVEL_ORDEN.map((nivel) => (
+      {nivelOrden.map((nivel) => (
         <label key={nivel} className="flex items-center gap-2 text-sm text-text">
           <span className="w-24 capitalize">{nivel}</span>
           <select

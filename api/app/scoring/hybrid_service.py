@@ -284,7 +284,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             risk_score_hibrido, iso_result.is_anomaly, is_anomaly_lstm_user,
             thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
         )
-        accion_sugerida = ACCION_SUGERIDA[nivel_sugerido]
+        accion_sugerida = ACCION_SUGERIDA.get(nivel_sugerido, "Sin descripcion configurada para este nivel.")
         if event["type"] in EVENTOS_RECURSO_SENSIBLE:
             accion_id = get_acciones()[nivel_sugerido]
         elif state.total_events < UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS:

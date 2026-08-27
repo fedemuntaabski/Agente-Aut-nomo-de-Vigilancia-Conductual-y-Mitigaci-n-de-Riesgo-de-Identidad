@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, RootModel, field_validator
 
 
 RESERVED_UID_PREFIXES = ("config:",)
@@ -140,24 +140,37 @@ class EventosRecientesOut(BaseModel):
     items: list[EventoRecienteItem]
 
 
-class UmbralesConfig(BaseModel):
-    bajo: tuple[float, float]
-    medio: tuple[float, float]
-    alto: tuple[float, float]
-    critico: tuple[float, float]
+class UmbralesConfig(RootModel[dict[str, tuple[float, float]]]):
+    """RF-13: cantidad de niveles configurable (3 a 6), mismo patron ordenado
+    bajo->critico. El modelo raiz preserva el wire format plano (JSON object
+    nivel->[low,high], sin wrapper key). Las keys son el nombre de cada
+    nivel; el orden real se deriva ordenando los rangos por su limite
+    inferior (ver config_store.py), no por el orden de insercion del dict."""
+
+    @field_validator("root")
+    @classmethod
+    def _validate_cantidad(cls, value: dict[str, tuple[float, float]]) -> dict[str, tuple[float, float]]:
+        if not (3 <= len(value) <= 6):
+            raise ValueError(f"umbrales debe tener entre 3 y 6 niveles (recibido: {len(value)})")
+        return value
 
     def as_dict(self) -> dict[str, tuple[float, float]]:
-        return {"bajo": self.bajo, "medio": self.medio, "alto": self.alto, "critico": self.critico}
+        return dict(self.root)
 
 
-class AccionesConfig(BaseModel):
-    bajo: str
-    medio: str
-    alto: str
-    critico: str
+class AccionesConfig(RootModel[dict[str, str]]):
+    """RF-13: una entrada por nivel, mismas keys que UmbralesConfig vigente
+    (cross-check real en config_store._validate_acciones, no aca)."""
+
+    @field_validator("root")
+    @classmethod
+    def _validate_cantidad(cls, value: dict[str, str]) -> dict[str, str]:
+        if not (3 <= len(value) <= 6):
+            raise ValueError(f"acciones debe tener entre 3 y 6 niveles (recibido: {len(value)})")
+        return value
 
     def as_dict(self) -> dict[str, str]:
-        return {"bajo": self.bajo, "medio": self.medio, "alto": self.alto, "critico": self.critico}
+        return dict(self.root)
 
 
 class ReentrenamientoConfig(BaseModel):

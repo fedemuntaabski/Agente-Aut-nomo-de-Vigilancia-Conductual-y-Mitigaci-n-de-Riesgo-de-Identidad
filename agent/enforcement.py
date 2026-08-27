@@ -14,7 +14,12 @@ espejo de `ACCION_ID` en `api/app/scoring/hybrid_service.py`):
 
 Si la respuesta no trae `accion_id` (API vieja o degradada), se cae a un fallback
 por `nivel_sugerido` que replica el mapeo de arriba (alto->terminar_procesos,
-critico->terminar_y_denegar) usando `NIVEL_ORDEN` local.
+critico->terminar_y_denegar) usando `NIVEL_ORDEN` local. Desde RF-13 la API
+soporta 3 a 6 niveles configurables con nombres arbitrarios (ver
+`api/app/scoring/config_store.py`) — este fallback sigue asumiendo los 4
+nombres fijos historicos, path de degradacion de baja prioridad que no se
+generalizo: si `nivel_sugerido` no es uno de esos 4 nombres, `_alcanza`
+devuelve `False` y no aplica ninguna accion (fail-safe), en vez de romper.
 
 RESTRICCIONES DE SEGURIDAD (son parte del diseño, no recomendaciones):
 

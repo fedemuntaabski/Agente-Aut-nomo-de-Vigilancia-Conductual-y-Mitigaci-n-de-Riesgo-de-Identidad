@@ -24,7 +24,9 @@ import type {
   ReentrenamientoLogListOutSchema,
 } from './schemas'
 
-export type Nivel = 'bajo' | 'medio' | 'alto' | 'critico' | null
+/** RF-13: nombre de nivel arbitrario definido por el admin (3-6 niveles),
+ * ver types/schemas.ts NivelSchema. */
+export type Nivel = string | null
 export type Cobertura = 'completa' | 'parcial' | 'sin_score'
 
 export type FeatureContribucion = z.infer<typeof FeatureContribucionSchema>

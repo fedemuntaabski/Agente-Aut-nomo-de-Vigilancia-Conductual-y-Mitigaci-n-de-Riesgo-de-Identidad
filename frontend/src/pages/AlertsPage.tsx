@@ -9,11 +9,14 @@ import RecentActivityPanel from '../components/RecentActivityPanel'
 import TableShell from '../components/TableShell'
 import EmptyRow from '../components/EmptyRow'
 import { useRowPulse } from '../hooks/useDemoEvents'
+import { useNivelOrden } from '../hooks/useNivelOrden'
+import { nivelLabel, nivelPeso } from '../lib/nivelDisplay'
 import { acknowledge, isAcknowledged } from '../lib/alertAck'
-import type { Nivel } from '../types'
 
-const ALERT_NIVELES: Nivel[] = ['alto', 'critico']
-const NIVEL_PESO: Record<string, number> = { critico: 0, alto: 1 }
+// RF-13: "alerta" son los 2 niveles mas severos (ultimas 2 posiciones de la
+// lista ordenada), no una lista fija de 2 nombres — default razonable,
+// marcado para confirmacion del autor en el .md de cierre de esta sesion.
+const CANTIDAD_NIVELES_ALERTA = 2
 
 function AlertsPage() {
   const { data, isPending, isError, error, refetch } = useUsersList({ limit: 100, offset: 0 })
@@ -21,14 +24,15 @@ function AlertsPage() {
   // dispara re-render de React).
   const [, forceUpdate] = useState(0)
   const rowPulse = useRowPulse()
+  const nivelOrden = useNivelOrden()
+  const alertNiveles = useMemo(() => nivelOrden.slice(-CANTIDAD_NIVELES_ALERTA), [nivelOrden])
 
   const alertas = useMemo(() => {
     if (!data) return []
     return [...data.items]
-      .filter((u) => ALERT_NIVELES.includes(u.nivel_sugerido))
-      .sort((a, b) => NIVEL_PESO[a.nivel_sugerido ?? ''] - NIVEL_PESO[b.nivel_sugerido ?? ''])
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data])
+      .filter((u) => u.nivel_sugerido !== null && alertNiveles.includes(u.nivel_sugerido))
+      .sort((a, b) => nivelPeso(a.nivel_sugerido, nivelOrden) - nivelPeso(b.nivel_sugerido, nivelOrden))
+  }, [data, alertNiveles, nivelOrden])
 
   if (isPending) return <LoadingState label="Cargando alertas..." />
   if (isError) return <ErrorState message={(error as Error).message} onRetry={refetch} />
@@ -39,10 +43,10 @@ function AlertsPage() {
         Alertas <span className="font-mono text-text-secondary">({alertas.length})</span>
       </h1>
       <p className="mb-4 text-xs text-text-muted">
-        Alertas derivadas de los usuarios en nivel <span className="font-mono">alto</span> o{' '}
-        <span className="font-mono">critico</span> del listado operacional. No hay historial
-        persistente ni notificaciones push: "reconocer" solo oculta el resaltado de "nueva" en
-        esta pestaña, mientras dure la sesión del navegador.
+        Alertas derivadas de los usuarios en los {CANTIDAD_NIVELES_ALERTA} niveles de riesgo más
+        severos ({alertNiveles.map((n) => nivelLabel(n)).join(' o ')}) del listado operacional. No
+        hay historial persistente ni notificaciones push: "reconocer" solo oculta el resaltado de
+        "nueva" en esta pestaña, mientras dure la sesión del navegador.
       </p>
 
       <RecentActivityPanel />

@@ -16,6 +16,7 @@ import {
 import { notificar } from '../lib/desktopNotify'
 import { cuerpoEvento, diffUsuarios, snapshotDe, tituloEvento } from '../lib/riskDiff'
 import type { DemoEvent, Snapshot } from '../lib/riskDiff'
+import { useNivelOrden } from '../hooks/useNivelOrden'
 import type { UsuariosListOut } from '../types'
 
 /**
@@ -38,6 +39,12 @@ function DemoNotificationsProvider({ children }: { children: ReactNode }) {
   // de ['usuarios'], cada una se compara contra su propia foto.
   const snapshotsRef = useRef<Map<string, Snapshot>>(new Map())
   const timeoutsRef = useRef<Map<string, number>>(new Map())
+  // RF-13: la suscripcion al QueryCache corre en un closure de useEffect que no
+  // se re-crea por cada render — se lee el orden vigente via ref, mismo patron
+  // que snapshotsRef/timeoutsRef.
+  const nivelOrden = useNivelOrden()
+  const nivelOrdenRef = useRef(nivelOrden)
+  nivelOrdenRef.current = nivelOrden
 
   const [recentlyChanged, setRecentlyChanged] = useState<Set<string>>(() => new Set())
   const [recentEvents, setRecentEvents] = useState<DemoEvent[]>([])
@@ -80,7 +87,7 @@ function DemoNotificationsProvider({ children }: { children: ReactNode }) {
 
         const hash = event.query.queryHash
         const previo = snapshotsRef.current.get(hash) ?? new Map()
-        const eventos = diffUsuarios(previo, data.items)
+        const eventos = diffUsuarios(previo, data.items, nivelOrdenRef.current)
         // La foto se actualiza siempre, incluso sin eventos: el primer payload
         // solo siembra la baseline (diffUsuarios devuelve [] con prev vacío), así
         // que la carga inicial de la página nunca toastea.

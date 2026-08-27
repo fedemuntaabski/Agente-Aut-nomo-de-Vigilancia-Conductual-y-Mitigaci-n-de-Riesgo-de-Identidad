@@ -2,6 +2,8 @@ import RiskBadge from './RiskBadge'
 import CoverageBadge from './CoverageBadge'
 import LearningProgressBadge from './LearningProgressBadge'
 import Card from './Card'
+import { useNivelOrden } from '../hooks/useNivelOrden'
+import { nivelTextClassName } from '../lib/nivelDisplay'
 import type { EventoScoreOut, FeatureContribucion } from '../types'
 
 type UserScoreCardProps = {
@@ -25,13 +27,6 @@ function describirContribucion({ feature, z_score, direccion }: FeatureContribuc
   return `${feature} ${DIRECCION_TEXTO[direccion]} de lo habitual (z=${z_score})`
 }
 
-const SCORE_COLOR: Record<string, string> = {
-  bajo: 'text-risk-low-text',
-  medio: 'text-risk-medium-text',
-  alto: 'text-risk-high-text',
-  critico: 'text-risk-critical-text',
-}
-
 function UserScoreCard({
   uid,
   riskScore,
@@ -43,7 +38,8 @@ function UserScoreCard({
   totalEvents,
   umbralAprendizaje,
 }: UserScoreCardProps) {
-  const scoreColor = nivel ? SCORE_COLOR[nivel] : 'text-text'
+  const nivelOrden = useNivelOrden()
+  const scoreColor = nivelTextClassName(nivel, nivelOrden)
 
   return (
     <Card>
