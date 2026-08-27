@@ -76,7 +76,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 # En Windows, si pandas/numpy cargan primero, su DLL de MKL/OpenMP pisa la
 # que tensorflow necesita y su init falla (0x45A) - hay que importar
 # tensorflow (indirectamente, acá) antes que pandas.
-from app.scoring.hybrid_service import UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS  # noqa: E402
+from app.scoring.config_store import get_umbral_aprendizaje  # noqa: E402
 from app.scoring.main import app  # noqa: E402
 from app.scoring.redis_state import reset_state  # noqa: E402
 
@@ -169,7 +169,7 @@ def compare_documented_dates(uid: str, actual: pd.DataFrame, expected: pd.DataFr
         # nunca corre el blend) por diseno, no por bug -- mismo criterio que
         # el WARMUP ya existente para 'completa' temprana. Ver docstring del
         # modulo, punto 1.
-        blend_personal_activo = match.iloc[0]["total_events"] >= UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS
+        blend_personal_activo = match.iloc[0]["total_events"] >= get_umbral_aprendizaje()
 
         if is_match:
             status = "OK"

@@ -77,6 +77,38 @@ W_PERSONAL_MAX = 0.7
 def _peso_personal(total_events: int, umbral_aprendizaje: int) -> float:
     return min(total_events / umbral_aprendizaje, 1.0) * W_PERSONAL_MAX
 
+
+# XAI: 4 campos de solo lectura agregados a EventoScoreOut (ver docs/general/
+# xai_diagnostico_campos_explicabilidad.md). Funciones puras para que
+# routes.py:get_score() pueda derivar los mismos 4 campos sin duplicar la
+# logica -- ese endpoint es el que realmente alimenta el dashboard (poll cada
+# POLL_INTERVAL_MS), _mutate() de aca abajo solo corre en POST /eventos.
+def w_iso_efectivo(coverage: str, artifacts: Artifacts) -> float:
+    return artifacts.config["w_iso"] if coverage == COBERTURA_COMPLETA else 1.0
+
+
+def regla_piso_aplicada(risk_score_hibrido: float, nivel_sugerido: str, umbrales: dict) -> bool:
+    nivel_base = score_common.assign_nivel(risk_score_hibrido, umbrales)
+    return nivel_base != nivel_sugerido
+
+
+def personal_baseline_n(personal_baseline) -> int | None:
+    n = personal_baseline.iso[ISOFOREST_FEATURE_COLS[0]].n
+    return n if n > 0 else None
+
+
+def construir_motivo(regla_piso_aplicada: bool, w_iso_efectivo: float, en_aprendizaje: bool) -> str:
+    partes = []
+    if regla_piso_aplicada:
+        partes.append("Piso aplicado")
+    if w_iso_efectivo == 1.0:
+        partes.append("Score ajustado 100% a ISO por cobertura parcial")
+    else:
+        partes.append("Score combinado ISO/LSTM")
+    if en_aprendizaje:
+        partes.append("Usuario en período de aprendizaje (acción ablandada)")
+    return ". ".join(partes) + "."
+
 # Excepcion a Accion 1 (usuario nuevo): eventos originados en el recurso ya
 # marcado como sensible (FileSystemCollector, agent/collectors.py:54-57,
 # vigila EXCLUSIVAMENTE DEMO_ROOT/confidencial por agent/config.py:19-21 y
@@ -299,6 +331,17 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         else:
             accion_id = get_acciones()[nivel_sugerido]
 
+        # XAI: campos adicionales de solo lectura (ver docs/general/
+        # xai_diagnostico_campos_explicabilidad.md), sin efecto en el calculo
+        # de nivel_sugerido/accion_id de arriba.
+        w_iso_ef = w_iso_efectivo(coverage, artifacts)
+        piso_aplicado = regla_piso_aplicada(risk_score_hibrido, nivel_sugerido, umbrales)
+        n_personal = personal_baseline_n(state.personal_baseline)
+        en_aprendizaje = state.en_aprendizaje(
+            umbral_aprendizaje, event["type"] in EVENTOS_RECURSO_SENSIBLE
+        )
+        motivo = construir_motivo(piso_aplicado, w_iso_ef, en_aprendizaje)
+
         state.last_risk_score_hibrido = risk_score_hibrido
         state.last_nivel_sugerido = nivel_sugerido
         state.last_cobertura = coverage
@@ -314,11 +357,13 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             "accion_sugerida": accion_sugerida,
             "accion_id": accion_id,
             "explicacion": [asdict(contribucion) for contribucion in explicacion],
-            "en_aprendizaje": state.en_aprendizaje(
-                umbral_aprendizaje, event["type"] in EVENTOS_RECURSO_SENSIBLE
-            ),
+            "en_aprendizaje": en_aprendizaje,
             "total_events": state.total_events,
             "umbral_aprendizaje": umbral_aprendizaje,
+            "w_iso_efectivo": w_iso_ef,
+            "regla_piso_aplicada": piso_aplicado,
+            "personal_baseline_n": n_personal,
+            "motivo": motivo,
         })
         return state
 

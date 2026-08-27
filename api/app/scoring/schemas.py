@@ -76,6 +76,15 @@ class EventoScoreOut(BaseModel):
     en_aprendizaje: bool
     total_events: int
     umbral_aprendizaje: int
+    # XAI: 4 campos de solo lectura adicionales (ver docs/general/
+    # xai_diagnostico_campos_explicabilidad.md). Opcionales/con default,
+    # mismo patron aditivo que en_aprendizaje/total_events/umbral_aprendizaje
+    # (CU-04) -- None cuando la cobertura es 'sin_score' (uidType
+    # ipaddress/cuenta de servicio).
+    w_iso_efectivo: float | None = None
+    regla_piso_aplicada: bool | None = None
+    personal_baseline_n: int | None = None
+    motivo: str | None = None
 
 
 class UsuarioResumen(BaseModel):

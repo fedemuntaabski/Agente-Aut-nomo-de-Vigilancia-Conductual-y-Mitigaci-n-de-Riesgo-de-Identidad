@@ -23,6 +23,10 @@ export const EventoScoreOutSchema = z.object({
   en_aprendizaje: z.boolean(),
   total_events: z.number(),
   umbral_aprendizaje: z.number(),
+  w_iso_efectivo: z.number().nullable().optional(),
+  regla_piso_aplicada: z.boolean().nullable().optional(),
+  personal_baseline_n: z.number().nullable().optional(),
+  motivo: z.string().nullable().optional(),
 })
 
 export const UsuarioResumenSchema = z.object({

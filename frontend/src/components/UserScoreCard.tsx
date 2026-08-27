@@ -16,6 +16,7 @@ type UserScoreCardProps = {
   enAprendizaje: EventoScoreOut['en_aprendizaje']
   totalEvents: EventoScoreOut['total_events']
   umbralAprendizaje: EventoScoreOut['umbral_aprendizaje']
+  motivo?: EventoScoreOut['motivo']
 }
 
 const DIRECCION_TEXTO: Record<FeatureContribucion['direccion'], string> = {
@@ -37,6 +38,7 @@ function UserScoreCard({
   enAprendizaje,
   totalEvents,
   umbralAprendizaje,
+  motivo,
 }: UserScoreCardProps) {
   const nivelOrden = useNivelOrden()
   const scoreColor = nivelTextClassName(nivel, nivelOrden)
@@ -58,9 +60,15 @@ function UserScoreCard({
         {riskScore !== null ? riskScore.toFixed(2) : '—'}
       </p>
       <p className="mt-2 text-sm text-text-secondary">{accionSugerida}</p>
-      {explicacion && explicacion.length > 0 && (
+      {(motivo || (explicacion && explicacion.length > 0)) && (
         <p className="mt-2 text-xs text-text-muted">
-          Por qué: {explicacion.map(describirContribucion).join('; ')}
+          Por qué:{' '}
+          {[
+            motivo,
+            explicacion && explicacion.length > 0 ? explicacion.map(describirContribucion).join('; ') : null,
+          ]
+            .filter(Boolean)
+            .join(' ')}
         </p>
       )}
     </Card>

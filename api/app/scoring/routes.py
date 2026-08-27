@@ -7,7 +7,7 @@ import redis
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts
+from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts, score_common
 from app.scoring.auth import authenticate, require_admin_key, require_api_key
 from app.scoring.config_store import (
     get_acciones,
@@ -44,7 +44,11 @@ from app.scoring.history_store import (
 )
 from app.scoring.hybrid_service import (
     EVENTOS_RECURSO_SENSIBLE,
+    construir_motivo,
+    personal_baseline_n,
     process_event,
+    regla_piso_aplicada,
+    w_iso_efectivo,
 )
 from app.scoring.isoforest_service import feature_dict_desde
 from app.scoring.redis_state import (
@@ -130,6 +134,30 @@ def get_score(uid: str) -> EventoScoreOut:
         contribuciones = explicar_features(feature_dict_desde(state.iso_day), get_artifacts())
         explicacion = [asdict(contribucion) for contribucion in contribuciones]
 
+    umbral_aprendizaje = get_umbral_aprendizaje()
+    en_aprendizaje = state.en_aprendizaje(
+        umbral_aprendizaje,
+        state.continuity.last_type in EVENTOS_RECURSO_SENSIBLE,
+    )
+
+    # XAI: mismos 4 campos derivados que _mutate() en hybrid_service.py --
+    # este endpoint (no POST /eventos) es el que alimenta el dashboard via
+    # poll, asi que necesita la misma derivacion (ver docs/general/
+    # xai_diagnostico_campos_explicabilidad.md). None cuando la cobertura es
+    # 'sin_score' (no hay risk_score_hibrido/nivel_sugerido contra que
+    # derivar nada).
+    w_iso_ef = None
+    piso_aplicado = None
+    motivo = None
+    if state.last_risk_score_hibrido is not None and state.last_nivel_sugerido is not None:
+        artifacts = get_artifacts()
+        w_iso_ef = w_iso_efectivo(state.last_cobertura, artifacts)
+        piso_aplicado = regla_piso_aplicada(
+            state.last_risk_score_hibrido, state.last_nivel_sugerido, get_umbrales(artifacts)
+        )
+        motivo = construir_motivo(piso_aplicado, w_iso_ef, en_aprendizaje)
+    n_personal = personal_baseline_n(state.personal_baseline)
+
     return EventoScoreOut(
         uid=uid,
         risk_score_hibrido=state.last_risk_score_hibrido,
@@ -138,12 +166,13 @@ def get_score(uid: str) -> EventoScoreOut:
         accion_sugerida=state.last_accion_sugerida,
         accion_id=state.last_accion_id,
         explicacion=explicacion,
-        en_aprendizaje=state.en_aprendizaje(
-            get_umbral_aprendizaje(),
-            state.continuity.last_type in EVENTOS_RECURSO_SENSIBLE,
-        ),
+        en_aprendizaje=en_aprendizaje,
         total_events=state.total_events,
-        umbral_aprendizaje=get_umbral_aprendizaje(),
+        umbral_aprendizaje=umbral_aprendizaje,
+        w_iso_efectivo=w_iso_ef,
+        regla_piso_aplicada=piso_aplicado,
+        personal_baseline_n=n_personal,
+        motivo=motivo,
     )
 
 
