@@ -30,6 +30,17 @@ Limite de eventos recientes (PUT /config/eventos): cuantos eventos como maximo
 guarda `scoring:{uid}:eventos` (LPUSH+LTRIM, ver `redis_state.push_recent_event`).
 Cambiar este valor solo afecta el proximo LTRIM — no trunca ni extiende
 retroactivamente lo ya persistido para un uid.
+
+Umbral de aprendizaje (PUT /config/aprendizaje, RF-24/25): cantidad de eventos
+por debajo de la cual un uid se considera "en aprendizaje" (CU-04) — ablanda
+accion_id a Accion 1, salvo evento sobre recurso sensible. Hasta esta sesion era
+`UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS`, hardcodeada en hybrid_service.py; el default
+=20 se mantiene (ver docs/general/rf24_25_umbral_aprendizaje_configurable.md,
+Parte 0: sobre poblacion real de usuarios "clean_valid" en data/processed/, la
+mediana tarda ~68h/~11 eventos en su primer dia calendario para llegar a 20
+eventos — orden de magnitud razonable, no se agota trivialmente con ruido de
+fondo en el caso tipico). `hybrid_service.py` ya no tiene esta constante — lee
+siempre `get_umbral_aprendizaje()`.
 """
 from __future__ import annotations
 
@@ -257,4 +268,30 @@ def _validate_eventos_recientes_limite(limite: int) -> None:
         raise ValueError(
             f"limite debe estar entre {EVENTOS_RECIENTES_LIMITE_MIN} y "
             f"{EVENTOS_RECIENTES_LIMITE_MAX} (recibido: {limite})"
+        )
+
+
+UMBRAL_APRENDIZAJE_REDIS_KEY = "scoring:config:umbral_aprendizaje"
+UMBRAL_APRENDIZAJE_DEFAULT = 20
+UMBRAL_APRENDIZAJE_MIN = 1
+UMBRAL_APRENDIZAJE_MAX = 1000
+
+
+def get_umbral_aprendizaje() -> int:
+    raw = get_redis_client().get(UMBRAL_APRENDIZAJE_REDIS_KEY)
+    if raw is None:
+        return UMBRAL_APRENDIZAJE_DEFAULT
+    return int(json.loads(raw)["umbral"])
+
+
+def set_umbral_aprendizaje(umbral: int) -> None:
+    _validate_umbral_aprendizaje(umbral)
+    get_redis_client().set(UMBRAL_APRENDIZAJE_REDIS_KEY, json.dumps({"umbral": umbral}))
+
+
+def _validate_umbral_aprendizaje(umbral: int) -> None:
+    if not UMBRAL_APRENDIZAJE_MIN <= umbral <= UMBRAL_APRENDIZAJE_MAX:
+        raise ValueError(
+            f"umbral_usuario_nuevo_total_events debe estar entre {UMBRAL_APRENDIZAJE_MIN} y "
+            f"{UMBRAL_APRENDIZAJE_MAX} (recibido: {umbral})"
         )

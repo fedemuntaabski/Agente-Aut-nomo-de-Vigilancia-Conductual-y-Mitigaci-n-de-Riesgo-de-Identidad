@@ -171,6 +171,13 @@ export const PERIODO_REENTRENAMIENTO_MAX_DIAS = 365
  * Replica `VENTANA_HORARIA_RE` de api/app/scoring/config_store.py. */
 export const VENTANA_HORARIA_RE = /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/
 
+export const AprendizajeConfigSchema = z.object({
+  umbral_usuario_nuevo_total_events: z.number(),
+})
+
+export const UMBRAL_APRENDIZAJE_MIN = 1
+export const UMBRAL_APRENDIZAJE_MAX = 1000
+
 export const NotifNivelesConfigSchema = z.record(z.string(), z.boolean())
 
 export const NotificacionesConfigSchema = z.object({

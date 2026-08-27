@@ -70,8 +70,9 @@ class EventoScoreOut(BaseModel):
     accion_id: str | None = None
     explicacion: list[FeatureContribucion] | None = None
     # CU-04 / RF-24-26: estado de linea base insuficiente, derivado de
-    # total_events < umbral_aprendizaje (constante fija, ver hybrid_service.
-    # UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS). Solo lectura, sin PUT de config.
+    # total_events < umbral_aprendizaje. Runtime-configurable desde RF-24/25
+    # via PUT /config/aprendizaje (ver AprendizajeConfig, config_store.
+    # get_umbral_aprendizaje).
     en_aprendizaje: bool
     total_events: int
     umbral_aprendizaje: int
@@ -199,6 +200,15 @@ class EventosConfig(BaseModel):
     limite: int
 
 
+class AprendizajeConfig(BaseModel):
+    """PUT /config/aprendizaje (RF-24/25): umbral de eventos que define
+    "usuario en aprendizaje" (CU-04) -- ablanda accion_id a Accion 1 mientras
+    total_events este por debajo, salvo evento sobre recurso sensible.
+    Default 20 (config_store.UMBRAL_APRENDIZAJE_DEFAULT), justificado con
+    datos reales en docs/general/rf24_25_umbral_aprendizaje_configurable.md."""
+    umbral_usuario_nuevo_total_events: int
+
+
 class NotificacionesConfig(BaseModel):
     """Notificacion por email, editable en caliente via PUT /config/notificaciones.
     `emails_admin`: destinatarios. Lista vacia si todavia no se configuro
@@ -218,7 +228,7 @@ class AuditoriaEntryIn(BaseModel):
     exitoso, con los mismos before/after que ya tiene disponibles via React
     Query. `actor` es una etiqueta no verificada: la API no tiene identidad
     real de usuario (solo X-API-Key de dos niveles)."""
-    form: str  # 'umbrales' | 'acciones' | 'reentrenamiento'
+    form: str  # 'umbrales' | 'acciones' | 'reentrenamiento' | 'aprendizaje'
     before: dict | None = None
     after: dict
     actor: str | None = None

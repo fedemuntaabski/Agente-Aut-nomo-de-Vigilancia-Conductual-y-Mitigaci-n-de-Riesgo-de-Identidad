@@ -1,15 +1,17 @@
-import { Bell, ClipboardList, RotateCcw, SlidersHorizontal, Workflow } from 'lucide-react'
+import { Bell, ClipboardList, GraduationCap, RotateCcw, SlidersHorizontal, Workflow } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { useUmbrales } from '../hooks/useUmbrales'
 import { useAcciones } from '../hooks/useAcciones'
 import { useReentrenamiento } from '../hooks/useReentrenamiento'
 import { useReentrenamientoLog } from '../hooks/useReentrenamientoLog'
 import { useNotificaciones } from '../hooks/useNotificaciones'
+import { useAprendizaje } from '../hooks/useAprendizaje'
 import ThresholdsForm from '../components/ThresholdsForm'
 import AccionesForm from '../components/AccionesForm'
 import RetrainingPeriodForm from '../components/RetrainingPeriodForm'
 import RetrainingLogForm from '../components/RetrainingLogForm'
 import NotificacionesForm from '../components/NotificacionesForm'
+import AprendizajeThresholdForm from '../components/AprendizajeThresholdForm'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import Card from '../components/Card'
@@ -43,6 +45,7 @@ function ThresholdsConfigPage() {
   const reentrenamiento = useReentrenamiento()
   const reentrenamientoLog = useReentrenamientoLog()
   const notificaciones = useNotificaciones()
+  const aprendizaje = useAprendizaje()
 
   const role = getDashboardRole()
   const isOperador = role === 'operador'
@@ -150,6 +153,27 @@ function ThresholdsConfigPage() {
                   {reentrenamiento.isError
                     ? (reentrenamiento.error as Error).message
                     : 'Cargando periodicidad...'}
+                </p>
+              )}
+            </Card>
+          </section>
+
+          <section className="flex flex-col">
+            <SectionHeader
+              icon={GraduationCap}
+              title="Umbral de aprendizaje"
+              description="Cantidad de eventos por debajo de la cual un usuario se considera en aprendizaje (CU-04)."
+            />
+            <Card className="flex flex-1 flex-col justify-center">
+              {aprendizaje.data ? (
+                <AprendizajeThresholdForm
+                  initial={aprendizaje.data.umbral_usuario_nuevo_total_events}
+                  onSave={(umbral) => guardedSave(() => aprendizaje.save.mutateAsync(umbral))}
+                  readOnly={isOperador}
+                />
+              ) : (
+                <p className="text-sm text-text-muted">
+                  {aprendizaje.isError ? (aprendizaje.error as Error).message : 'Cargando umbral...'}
                 </p>
               )}
             </Card>
