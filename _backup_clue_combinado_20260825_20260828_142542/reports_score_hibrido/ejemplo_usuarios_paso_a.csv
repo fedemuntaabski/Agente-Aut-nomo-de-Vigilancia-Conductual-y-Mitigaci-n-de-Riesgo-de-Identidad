@@ -1,0 +1,12 @@
+uid,date,n_events,n_distinct_types,n_distinct_countries,n_file_events,n_login_events,avg_hour,off_hours_ratio,type_entropy,decision_function_raw,is_anomaly,risk_score,lstm_risk_user,is_anomaly_lstm_user,combinado_promedio,combinado_maximo,combinado_ruidoor
+accurate-tan-mandrill-qualityengineer,2017-07-24,137.0,5.0,1.0,117.0,12.0,8.9,0.4,1.1,0.2,False,60.6,23.3,False,41.9,60.6,69.8
+acute-blush-iguana-interiordesigner,2019-12-16,4.0,4.0,1.0,2.0,2.0,10.0,0.0,2.0,0.2,False,13.2,95.1,True,54.2,95.1,95.7
+acute-green-leech-roadsweeper,2020-12-22,1.0,1.0,1.0,0.0,1.0,13.0,0.0,0.0,0.2,False,52.4,84.0,False,68.2,84.0,92.4
+advisory-green-porpoise-plantattendant,2017-07-11,2.0,2.0,1.0,0.0,2.0,6.0,1.0,1.0,0.2,False,56.3,55.2,False,55.7,56.3,80.4
+big-maroon-lynx-radiocontroller,2017-07-07,32.0,4.0,1.0,8.0,16.0,16.0,0.2,2.0,0.2,False,49.0,24.5,False,36.8,49.0,61.5
+communist-indigo-possum-forester,2017-07-10,968.0,3.0,1.0,962.0,6.0,6.0,1.0,0.1,-0.0,True,98.7,62.6,False,80.6,98.7,99.5
+greek-orange-blackbird-qualitymanager,2017-07-11,931.0,3.0,1.0,925.0,6.0,10.0,0.0,0.1,0.0,False,95.1,82.2,False,88.7,95.1,99.1
+labour-crimson-donkey-golfcaddy,2017-07-07,643.0,5.0,1.0,631.0,8.0,15.8,0.1,0.2,0.1,False,92.5,3.1,False,47.8,92.5,92.7
+little-amber-minnow-reporter,2017-07-07,963.0,5.0,1.0,951.0,8.0,14.7,0.1,0.2,0.0,False,95.6,60.1,False,77.9,95.6,98.3
+meaningful-blue-viper-tankerdriver,2017-07-07,16.0,3.0,1.0,2.0,14.0,10.9,0.0,1.4,0.2,False,0.0,21.5,False,10.8,21.5,21.5
+painful-red-porcupine-sub-postmaster,2017-07-10,875.0,6.0,1.0,8.0,865.0,12.1,0.0,1.1,-0.1,True,99.1,27.0,False,63.1,99.1,99.4

@@ -22,6 +22,6 @@
   },
   "regla_piso": {
     "nivel_minimo": "alto",
-    "condicion": "is_anomaly_iso (IsoForest, por día) OR is_anomaly_lstm_user (lstm_risk_user > percentil 95, solo cobertura completa)"
+    "condicion": "is_anomaly_iso (IsoForest, por dia) OR is_anomaly_lstm_user (LSTM, por usuario)"
   }
 }

@@ -1,0 +1,17 @@
+cobertura,etapa,nivel_sugerido,n_filas,pct_dentro_cobertura
+completa,sin_piso,alto,2620,4.365066142414449
+completa,sin_piso,bajo,28013,46.6712205524641
+completa,sin_piso,critico,123,0.20492486088434242
+completa,sin_piso,medio,29266,48.75878844423711
+parcial,sin_piso,alto,134,10.626486915146709
+parcial,sin_piso,bajo,409,32.434575733544804
+parcial,sin_piso,critico,163,12.926249008723238
+parcial,sin_piso,medio,555,44.01268834258525
+completa,con_piso,alto,3594,5.987804471693712
+completa,con_piso,bajo,27852,46.402985571956954
+completa,con_piso,critico,123,0.20492486088434242
+completa,con_piso,medio,28453,47.404285095465
+parcial,con_piso,alto,134,10.626486915146709
+parcial,con_piso,bajo,409,32.434575733544804
+parcial,con_piso,critico,163,12.926249008723238
+parcial,con_piso,medio,555,44.01268834258525

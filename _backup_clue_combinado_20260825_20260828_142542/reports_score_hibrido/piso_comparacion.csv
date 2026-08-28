@@ -1,0 +1,8 @@
+nivel_sugerido_sin_piso,nivel_sugerido,regla_disparadora,n_filas
+medio,medio,sin_cambio,29008
+bajo,bajo,sin_cambio,28261
+alto,alto,sin_cambio,2754
+medio,alto,solo_iso,696
+critico,critico,sin_cambio,286
+bajo,alto,solo_iso,161
+medio,alto,solo_lstm,117
