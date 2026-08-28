@@ -98,6 +98,21 @@ class _InMemoryPipeline:
 
 _redis_client: redis.Redis | _InMemoryRedis | None = None
 
+_errores_redis_total = 0
+
+
+def contar_error_redis() -> None:
+    """RF 2.5: acumulador in-memory de errores Redis, incrementado en el
+    punto de captura de excepcion que ya existe (health(), routes.py). Se
+    resetea en cada reinicio del proceso -- mismo criterio que
+    `history_store.contar_error_postgres`."""
+    global _errores_redis_total
+    _errores_redis_total += 1
+
+
+def get_errores_redis_total() -> int:
+    return _errores_redis_total
+
 
 def fake_redis_activo() -> bool:
     """¿El stand-in en memoria reemplaza a Redis? Expuesto para que el arranque

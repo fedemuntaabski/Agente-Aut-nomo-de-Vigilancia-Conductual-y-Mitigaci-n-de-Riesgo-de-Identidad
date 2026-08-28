@@ -33,7 +33,10 @@ from app.scoring.coverage import COBERTURA_SIN_SCORE
 from app.scoring.dedup_service import compute_event_hash, get_cached_response, store_response
 from app.scoring.explainability import explicar_features
 from app.scoring.history_store import (
+    contar_error_postgres,
+    contar_eventos_crudos,
     delete_historial,
+    get_errores_postgres_total,
     get_historial,
     list_audit_entries,
     list_drift_alerts,
@@ -46,6 +49,7 @@ from app.scoring.history_store import (
 from app.scoring.hybrid_service import (
     EVENTOS_RECURSO_SENSIBLE,
     construir_motivo,
+    obtener_metricas_latencia_scoring,
     personal_baseline_n,
     process_event,
     regla_piso_aplicada,
@@ -53,9 +57,11 @@ from app.scoring.hybrid_service import (
 )
 from app.scoring.isoforest_service import feature_dict_desde
 from app.scoring.redis_state import (
+    contar_error_redis,
     delete_notif_cooldown,
     delete_recent_events,
     fake_redis_activo,
+    get_errores_redis_total,
     get_redis_client,
     list_recent_events,
     list_uids,
@@ -78,6 +84,7 @@ from app.scoring.schemas import (
     EventoScoreOut,
     EventosConfig,
     EventosRecientesOut,
+    HealthMetrics,
     HealthStatus,
     HistorialScoreItem,
     HistorialScoresOut,
@@ -107,6 +114,7 @@ def _con_fallback_postgres(fn, *args, default, **kwargs):
     try:
         return fn(*args, **kwargs), True
     except (SQLAlchemyError, RuntimeError):
+        contar_error_postgres()
         return default, False
 
 
@@ -525,10 +533,12 @@ def health() -> HealthStatus:
         redis_ok = True
     except redis.exceptions.RedisError:
         redis_ok = False
+        contar_error_redis()
     redis_modo = "fake" if fake_redis_activo() else "real"
 
     postgres_configurado_flag = postgres_configurado()
     _, postgres_ok = _con_fallback_postgres(list_historial_uids, limit=1, default=None)
+    total_eventos_crudos, _ = _con_fallback_postgres(contar_eventos_crudos, default=None)
 
     status = "healthy" if (artefactos_cargados and redis_ok) else "degraded"
     return HealthStatus(
@@ -539,7 +549,21 @@ def health() -> HealthStatus:
         postgres_configurado=postgres_configurado_flag,
         postgres_ok=postgres_ok,
         detalle=detalle,
+        total_eventos_crudos=total_eventos_crudos,
+        errores_redis_total=get_errores_redis_total(),
+        errores_postgres_total=get_errores_postgres_total(),
     )
+
+
+@router.get("/health/metrics", response_model=HealthMetrics, dependencies=[Depends(require_api_key)])
+def health_metrics() -> HealthMetrics:
+    """RF 2.5: latencia de process_event(), no poleado por el dashboard (ver
+    HealthMetrics/relevamiento_observabilidad_health.md) -- mismo tier de
+    auth (require_api_key) que el resto de endpoints GET de solo lectura/
+    diagnostico del proyecto (/config/auditoria, /config/drift-alerts,
+    /usuarios, etc.); /health es la unica excepcion sin auth hoy, no el
+    patron a replicar para un endpoint nuevo."""
+    return HealthMetrics(**obtener_metricas_latencia_scoring())
 
 
 # --- Login del dashboard (obtiene la key de un tier a partir de user/pass) ---
