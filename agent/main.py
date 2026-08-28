@@ -39,7 +39,7 @@ import psutil
 import requests
 
 from agent import collectors
-from agent.api_client import ScoringClient
+from agent.api_client import ScoringClient, es_error_auth
 from agent.collectors import (
     AppAccessCollector,
     Debouncer,
@@ -104,6 +104,12 @@ def build_parser() -> argparse.ArgumentParser:
                    help=f"tope global de eventos/minuto del debouncer (default: {defaults.max_events_per_minute})")
     p.add_argument("--poll-interval", type=float, default=defaults.poll_interval_sec,
                    help="segundos entre sondeos de procesos")
+    p.add_argument("--breaker-threshold", type=int, default=defaults.breaker_threshold,
+                   help="401/403 consecutivos para abrir el circuit breaker "
+                        f"(default: {defaults.breaker_threshold})")
+    p.add_argument("--breaker-poll-interval", type=float, default=defaults.breaker_poll_interval_sec,
+                   help="segundos entre sondeos de flush_pending con el breaker abierto "
+                        f"(default: {defaults.breaker_poll_interval_sec})")
     p.add_argument("--hora-simulada", type=int, default=defaults.hora_simulada,
                    help="hora local argentina con la que se sellan los eventos "
                         "(default: hora real de la maquina)")
@@ -132,6 +138,8 @@ def config_from_args(args: argparse.Namespace) -> AgentConfig:
         network_scope=args.network_scope,
         max_events_per_minute=args.max_events_per_minute,
         poll_interval_sec=args.poll_interval,
+        breaker_threshold=args.breaker_threshold,
+        breaker_poll_interval_sec=args.breaker_poll_interval,
         dry_run_enforcement=args.dry_run_enforcement,
         hora_simulada=args.hora_simulada,
     )
@@ -162,7 +170,14 @@ def _confirmar_accion(client: ScoringClient, uid: str, accion_id: str, actions: 
     try:
         client.confirmar_accion(uid, accion_id, estado, actions, timestamp)
     except requests.RequestException as exc:
-        logger.error("No se pudo confirmar accion_id=%s a la API: %s", accion_id, exc)
+        if es_error_auth(exc):
+            logger.error(
+                "No se pudo confirmar accion_id=%s: credencial revocada o invalida "
+                "(breaker_open=%s), no un problema de red: %s",
+                accion_id, client.breaker_open, exc,
+            )
+        else:
+            logger.error("No se pudo confirmar accion_id=%s a la API: %s", accion_id, exc)
 
 
 def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
@@ -174,7 +189,14 @@ def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
     try:
         verdict = client.post_event(event)
     except requests.RequestException as exc:
-        logger.error("No se pudo enviar el evento %s: %s", signal.event_type, exc)
+        if es_error_auth(exc):
+            logger.error(
+                "No se pudo enviar el evento %s: credencial revocada o invalida "
+                "(breaker_open=%s), no un problema de red: %s",
+                signal.event_type, client.breaker_open, exc,
+            )
+        else:
+            logger.error("No se pudo enviar el evento %s: %s", signal.event_type, exc)
         append_event(cfg.event_buffer_path, event, cfg.buffer_max_events)
         return
 
@@ -225,13 +247,22 @@ def run(cfg: AgentConfig) -> int:
         logger.warning("Timestamps SIMULADOS: los eventos se sellan a las %02d:00 hora "
                        "argentina, no con la hora real de la maquina", cfg.hora_simulada)
 
-    with ScoringClient(cfg.api_url, cfg.api_key) as client:
+    with ScoringClient(cfg.api_url, cfg.api_key, breaker_threshold=cfg.breaker_threshold) as client:
+        last_flush_attempt = 0.0
         try:
             flush_pending(cfg.event_buffer_path, client, cfg.buffer_ttl_hours)
             handle_signal(Signal(collectors.SESSION_STARTED, {}, "session:start"),
                           factory, client, enforcer, cfg)
             while True:
-                flush_pending(cfg.event_buffer_path, client, cfg.buffer_ttl_hours)
+                # RF 2.3 iteracion 2, prerequisito 2: con el breaker abierto
+                # (key revocada), flush_pending deja de correr cada ciclo
+                # (~1s) y pasa a sondeo de baja frecuencia - reintentar cada
+                # segundo contra una key muerta no tiene sentido. El buffer
+                # sigue intacto con su TTL de siempre, sin descartarse.
+                now = time.time()
+                if not client.breaker_open or (now - last_flush_attempt) >= cfg.breaker_poll_interval_sec:
+                    flush_pending(cfg.event_buffer_path, client, cfg.buffer_ttl_hours)
+                    last_flush_attempt = now
                 for source in fs_sources:
                     for signal in source.poll():
                         if debouncer.allow(signal):
