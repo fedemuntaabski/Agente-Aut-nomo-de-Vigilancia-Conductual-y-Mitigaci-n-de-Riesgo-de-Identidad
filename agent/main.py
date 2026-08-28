@@ -79,6 +79,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Agente PEP local del PFI.")
     p.add_argument("--uid", default=defaults.uid,
                    help="identidad vigilada (clave de estado del motor)")
+    p.add_argument("--agent-id", default=defaults.agent_id,
+                   help="identidad del proceso agente (separada de --uid)")
     p.add_argument("--country", default=defaults.country,
                    help="codigo de pais declarado por el agente")
     p.add_argument("--api-url", default=defaults.api_url, help="base URL de la API de scoring")
@@ -119,6 +121,7 @@ def config_from_args(args: argparse.Namespace) -> AgentConfig:
     defaults = AgentConfig()
     return AgentConfig(
         uid=args.uid,
+        agent_id=args.agent_id,
         country=args.country,
         api_url=args.api_url,
         api_key=args.api_key,
@@ -210,14 +213,14 @@ def run(cfg: AgentConfig) -> int:
         NetworkCollector(cfg.process_markers, procesos_iniciales, scope=cfg.network_scope),
     )
     debouncer = Debouncer(cfg.debounce_sec, cfg.max_events_per_minute)
-    factory = EventFactory(cfg.uid,
+    factory = EventFactory(cfg.uid, cfg.agent_id,
                            collectors.country_provider(cfg.country, cfg.country_override_file),
                            collectors.time_provider(cfg.hora_simulada),
                            collectors.is_local_ip_provider(cfg.is_local_ip_override_file))
     enforcer = build_enforcer(cfg)
 
-    logger.info("Agente PEP activo. uid=%s api=%s vigilando=%s dry_run=%s",
-                cfg.uid, cfg.api_url, cfg.watch_dirs, cfg.dry_run_enforcement)
+    logger.info("Agente PEP activo. uid=%s agent_id=%s api=%s vigilando=%s dry_run=%s",
+                cfg.uid, cfg.agent_id, cfg.api_url, cfg.watch_dirs, cfg.dry_run_enforcement)
     if cfg.hora_simulada is not None:
         logger.warning("Timestamps SIMULADOS: los eventos se sellan a las %02d:00 hora "
                        "argentina, no con la hora real de la maquina", cfg.hora_simulada)
