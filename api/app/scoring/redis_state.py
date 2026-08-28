@@ -258,6 +258,14 @@ EVENTOS_KEY_SUFFIX = ":eventos"
 # fantasma y load_state() revienta con WRONGTYPE.
 NOTIF_COOLDOWN_KEY_SUFFIX = ":notif_cooldown"
 
+# scoring:dedup:{hash} (STRING, ver app.scoring.dedup_service) vive bajo el
+# mismo prefijo scoring: -- misma razon que los de arriba: sin excluirlo,
+# list_uids() lo trata como uid fantasma y load_state() revienta con
+# WRONGTYPE. Definido aca (no en dedup_service.py) para que dedup_service
+# pueda importarlo sin generar un import circular (dedup_service ya importa
+# get_redis_client de este modulo).
+DEDUP_KEY_PREFIX = "dedup:"
+
 
 def list_uids() -> list[str]:
     """Uids con estado conocido, via SCAN (nunca KEYS) sobre scoring:*."""
@@ -270,6 +278,8 @@ def list_uids() -> list[str]:
         if suffix.endswith(EVENTOS_KEY_SUFFIX):
             continue
         if suffix.endswith(NOTIF_COOLDOWN_KEY_SUFFIX):
+            continue
+        if suffix.startswith(DEDUP_KEY_PREFIX):
             continue
         uids.append(suffix)
     return uids

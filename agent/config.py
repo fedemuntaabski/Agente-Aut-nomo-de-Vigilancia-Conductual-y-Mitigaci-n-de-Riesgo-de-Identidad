@@ -44,6 +44,7 @@ DEFAULT_WATCH_DIR = DEMO_ROOT / "confidencial"
 DEFAULT_PROTECTED_PATH = DEMO_ROOT / "confidencial"
 DEFAULT_ACL_BACKUP = DEMO_ROOT / "acl_backup.txt"
 DEFAULT_SUSPENDED_STATE = DEMO_ROOT / "suspended_procesos.json"
+DEFAULT_EVENT_BUFFER_PATH = DEMO_ROOT / "event_buffer.jsonl"
 
 DEFAULT_API_URL = "http://localhost:8001"
 DEFAULT_COUNTRY = "AR"
@@ -95,6 +96,17 @@ DEFAULT_DEBOUNCE_SEC = 2.0
 # ensayos (demo_exfil.py se mantuvo <300/min, 0 descartes con tope en 300).
 DEFAULT_MAX_EVENTS_PER_MINUTE = 180
 
+# 3h: suficiente para cubrir una desconexion larga de demo sin, en la mayoria
+# de los casos, cruzar una medianoche calendario y disparar los huecos de
+# is_backdated conocidos en la API (ver docs/general/diagnostico_idempotencia_api.md,
+# seccion 5-6).
+DEFAULT_BUFFER_TTL_HOURS = 3.0
+# Orden de magnitud "decenas de miles" que el diagnostico de resiliencia
+# estimo para una desconexion de horas al tope duro de DEFAULT_MAX_EVENTS_PER_MINUTE;
+# cota superior para que una desconexion excepcionalmente larga no deje crecer
+# el archivo de buffer sin limite.
+DEFAULT_BUFFER_MAX_EVENTS = 20000
+
 # "marked": NetworkCollector solo mira conexiones de process_markers (default,
 # comportamiento de siempre). "all": mira conexiones de cualquier proceso del
 # usuario actual, sensor de red independiente de la señal de proceso.
@@ -130,6 +142,7 @@ class AgentConfig:
     protected_path: Path = DEFAULT_PROTECTED_PATH
     acl_backup_path: Path = DEFAULT_ACL_BACKUP
     suspended_state_path: Path = DEFAULT_SUSPENDED_STATE
+    event_buffer_path: Path = DEFAULT_EVENT_BUFFER_PATH
     process_markers: tuple[str, ...] = DEFAULT_PROCESS_MARKERS
     app_markers: tuple[str, ...] = DEFAULT_APP_MARKERS
     process_noise_denylist: tuple[str, ...] = DEFAULT_PROCESS_NOISE_DENYLIST
@@ -139,6 +152,8 @@ class AgentConfig:
     poll_interval_sec: float = DEFAULT_POLL_INTERVAL_SEC
     debounce_sec: float = DEFAULT_DEBOUNCE_SEC
     max_events_per_minute: int = DEFAULT_MAX_EVENTS_PER_MINUTE
+    buffer_ttl_hours: float = DEFAULT_BUFFER_TTL_HOURS
+    buffer_max_events: int = DEFAULT_BUFFER_MAX_EVENTS
     network_scope: str = DEFAULT_NETWORK_SCOPE
     dry_run_enforcement: bool = False
     # Hora local argentina con la que se sellan los eventos. None = hora real.

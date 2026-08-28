@@ -30,6 +30,7 @@ from app.scoring.config_store import (
     set_ventana_horaria,
 )
 from app.scoring.coverage import COBERTURA_SIN_SCORE
+from app.scoring.dedup_service import compute_event_hash, get_cached_response, store_response
 from app.scoring.explainability import explicar_features
 from app.scoring.history_store import (
     delete_historial,
@@ -115,11 +116,22 @@ def _fecha_str(valor) -> str:
 
 @router.post("/eventos", response_model=EventoScoreOut, dependencies=[Depends(require_admin_key)])
 def post_evento(evento: EventoIn) -> EventoScoreOut:
+    """Deduplica por hash de los campos del evento antes de procesar (ver
+    app.scoring.dedup_service): un reintento agente-side con el mismo body
+    no debe mutar Redis/Postgres ni contar dos veces, solo re-devolver la
+    respuesta ya calculada la primera vez."""
+    event_dict = evento.model_dump()
+    hash_hex = compute_event_hash(event_dict)
+    cached = get_cached_response(hash_hex)
+    if cached is not None:
+        return EventoScoreOut(**cached)
+
     artifacts = get_artifacts()
     try:
-        result = process_event(evento.uid, evento.model_dump(), artifacts)
+        result = process_event(evento.uid, event_dict, artifacts)
     except (ValueError, KeyError) as exc:
         raise HTTPException(status_code=400, detail=f"Evento invalido: {exc}") from exc
+    store_response(hash_hex, result)
     return EventoScoreOut(**result)
 
 
