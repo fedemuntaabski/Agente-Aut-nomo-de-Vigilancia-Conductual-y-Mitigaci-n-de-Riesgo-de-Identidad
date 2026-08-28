@@ -16,7 +16,7 @@ from pathlib import Path
 
 import requests
 
-from agent.api_client import ScoringClient
+from agent.api_client import ScoringClient, es_error_auth
 
 logger = logging.getLogger("agent.event_buffer")
 
@@ -95,7 +95,14 @@ def flush_pending(path: Path, client: ScoringClient, ttl_hours: float) -> None:
         try:
             client.post_event(record["event"])
         except requests.RequestException as exc:
-            logger.warning("Reenvio de evento bufferizado sigue fallando, se corta el flush: %s", exc)
+            if es_error_auth(exc):
+                logger.error(
+                    "Reenvio de evento bufferizado corta el flush: credencial revocada o "
+                    "invalida (breaker_open=%s), no un problema de red: %s",
+                    client.breaker_open, exc,
+                )
+            else:
+                logger.warning("Reenvio de evento bufferizado sigue fallando, se corta el flush: %s", exc)
             pending.append(record)
             stop_sending = True
             continue

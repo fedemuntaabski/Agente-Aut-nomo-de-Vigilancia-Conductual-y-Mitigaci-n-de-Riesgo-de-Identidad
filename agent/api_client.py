@@ -15,6 +15,19 @@ import requests
 
 logger = logging.getLogger("agent.api_client")
 
+# RF 2.3, iteracion 2, prerequisito 2: 401/403 (key revocada) es una senal
+# permanente, no transitoria como un 5xx/timeout. Distinguirla es lo que le
+# permite al circuit breaker de ScoringClient abrir sin confundirla con una
+# caida de servidor.
+AUTH_STATUS_CODES = frozenset({401, 403})
+
+
+def es_error_auth(exc: requests.RequestException) -> bool:
+    """True si `exc` vino de un 401/403 (requests.HTTPError con `.response`
+    seteado), no de un 5xx/timeout/connection error."""
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return status in AUTH_STATUS_CODES
+
 
 @dataclass
 class ScoringClient:
@@ -25,6 +38,12 @@ class ScoringClient:
     timeout_sec: float = 30.0
     connect_retry_attempts: int = 2
     connect_retry_backoff_sec: float = 0.25
+    # RF 2.3 iteracion 2, prerequisito 2: circuit breaker compartido entre
+    # post_event/confirmar_accion/reset_uid (una sola key por proceso, un
+    # 401/403 en cualquiera de los 3 es la misma senal de credencial muerta).
+    breaker_threshold: int = 3
+    _consecutive_auth_failures: int = field(default=0, init=False, repr=False)
+    breaker_open: bool = field(default=False, init=False)
     _session: requests.Session = field(default_factory=requests.Session, init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -58,6 +77,7 @@ class ScoringClient:
             if resp.status_code >= 500 and attempt < attempts:
                 self._esperar_reintento(method, path, attempt, attempts, f"HTTP {resp.status_code}")
                 continue
+            self._actualizar_breaker(method, path, resp.status_code)
             return resp
 
     def _esperar_reintento(self, method: str, path: str, attempt: int, attempts: int, motivo) -> None:
@@ -74,6 +94,29 @@ class ScoringClient:
             motivo,
         )
         time.sleep(sleep_sec)
+
+    def _actualizar_breaker(self, method: str, path: str, status_code: int) -> None:
+        """Unico punto de paso de las 3 llamadas publicas (post_event,
+        confirmar_accion, reset_uid pasan todas por _request antes de su
+        propio raise_for_status). Cierra al primer 2xx; abre a los
+        `breaker_threshold` 401/403 consecutivos."""
+        if 200 <= status_code < 300:
+            if self.breaker_open or self._consecutive_auth_failures:
+                logger.info(
+                    "Circuit breaker cerrado (%s %s respondio 2xx): credencial valida de nuevo",
+                    method, path,
+                )
+            self._consecutive_auth_failures = 0
+            self.breaker_open = False
+        elif status_code in AUTH_STATUS_CODES:
+            self._consecutive_auth_failures += 1
+            if not self.breaker_open and self._consecutive_auth_failures >= self.breaker_threshold:
+                self.breaker_open = True
+                logger.error(
+                    "Circuit breaker ABIERTO: %d respuestas %d consecutivas (%s %s) - "
+                    "credencial revocada o invalida, no una caida transitoria de servidor",
+                    self._consecutive_auth_failures, status_code, method, path,
+                )
 
     def post_event(self, event: dict) -> dict:
         """Envía un evento y devuelve el veredicto del PDP (EventoScoreOut)."""

@@ -107,6 +107,19 @@ DEFAULT_BUFFER_TTL_HOURS = 3.0
 # el archivo de buffer sin limite.
 DEFAULT_BUFFER_MAX_EVENTS = 20000
 
+# RF 2.3, iteracion 2, prerequisito 2 (circuit breaker 401/403 vs 5xx):
+# 3 consecutivos, mismo orden de magnitud que connect_retry_attempts=2 de
+# ScoringClient. Cada 401/403 ya se resuelve en un solo intento (sin backoff
+# intra-request como el 5xx), asi que 3 son 3 eventos/ciclos reales distintos
+# - no abre por un unico fallo posiblemente transitorio (ej. carrera durante
+# rotacion de key) sin tardar demasiado en reaccionar.
+DEFAULT_BREAKER_THRESHOLD = 3
+# 300s (5 min): con el TTL de 3h (10800s) del buffer, caben ~36 sondeos antes
+# de que el evento mas viejo expire - margen real para detectar recuperacion
+# dentro de esa ventana, cortando el trafico inutil de ~10800 intentos/3h
+# (cadencia normal de 1s) a ~36 mientras la key siga revocada.
+DEFAULT_BREAKER_POLL_INTERVAL_SEC = 300.0
+
 # "marked": NetworkCollector solo mira conexiones de process_markers (default,
 # comportamiento de siempre). "all": mira conexiones de cualquier proceso del
 # usuario actual, sensor de red independiente de la señal de proceso.
@@ -162,6 +175,8 @@ class AgentConfig:
     max_events_per_minute: int = DEFAULT_MAX_EVENTS_PER_MINUTE
     buffer_ttl_hours: float = DEFAULT_BUFFER_TTL_HOURS
     buffer_max_events: int = DEFAULT_BUFFER_MAX_EVENTS
+    breaker_threshold: int = DEFAULT_BREAKER_THRESHOLD
+    breaker_poll_interval_sec: float = DEFAULT_BREAKER_POLL_INTERVAL_SEC
     network_scope: str = DEFAULT_NETWORK_SCOPE
     dry_run_enforcement: bool = False
     # Hora local argentina con la que se sellan los eventos. None = hora real.
