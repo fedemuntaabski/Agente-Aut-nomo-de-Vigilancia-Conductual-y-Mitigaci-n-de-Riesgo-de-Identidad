@@ -323,6 +323,26 @@ class HealthStatus(BaseModel):
     postgres_configurado: bool
     postgres_ok: bool
     detalle: dict[str, bool]
+    # RF 2.5: total_eventos_crudos en None si Postgres no respondio en el
+    # momento de la consulta (degradacion, no error del endpoint) -- nunca
+    # tumba /health. errores_redis_total/errores_postgres_total son
+    # acumuladores in-memory que se resetean en cada reinicio del proceso
+    # (no persisten en Redis ni Postgres).
+    total_eventos_crudos: int | None
+    errores_redis_total: int
+    errores_postgres_total: int
+
+
+class HealthMetrics(BaseModel):
+    """RF 2.5: latencia de process_event() (ms), ultimas N=100 muestras en
+    memoria de proceso -- se resetea en cada reinicio. Endpoint separado de
+    /health (no poleado por el dashboard) porque calcular p95 en cada
+    refresco de 2s no tiene sentido si nadie lo esta mirando en tiempo
+    real. promedio_ms/p95_ms en None si muestras < 2 ("datos
+    insuficientes")."""
+    muestras: int
+    promedio_ms: float | None
+    p95_ms: float | None
 
 
 class ResetOut(BaseModel):

@@ -21,6 +21,22 @@ SUPABASE_DB_URL = os.getenv("SUPABASE_DB_URL")
 
 _engine: Engine | None = None
 
+_errores_postgres_total = 0
+
+
+def contar_error_postgres() -> None:
+    """RF 2.5: acumulador in-memory de errores Postgres, incrementado en cada
+    punto de captura de excepcion que ya existe en este modulo (no agrega
+    try/except nuevos). Se resetea en cada reinicio del proceso -- proceso
+    unico sin --workers, sin necesidad de lock (ver relevamiento en
+    docs/general/relevamiento_observabilidad_health.md)."""
+    global _errores_postgres_total
+    _errores_postgres_total += 1
+
+
+def get_errores_postgres_total() -> int:
+    return _errores_postgres_total
+
 
 def postgres_configurado() -> bool:
     """¿Hay una URL de conexión seteada? No implica que sea alcanzable."""
@@ -78,6 +94,7 @@ def write_closed_day(
             )
     except Exception:
         logger.exception("No se pudo persistir historial_scores uid=%r fecha=%r", uid, fecha)
+        contar_error_postgres()
 
 
 def list_historial_uids(limit: int = 500) -> list[str]:
@@ -142,6 +159,7 @@ def get_historial(
             return [dict(row) for row in conn.execute(query, params).mappings().all()]
     except Exception:
         logger.exception("No se pudo leer historial_scores uid=%r", uid)
+        contar_error_postgres()
         return []
 
 
@@ -174,6 +192,7 @@ def write_audit_entry(
             )
     except Exception:
         logger.exception("No se pudo persistir historial_politicas form=%r", form)
+        contar_error_postgres()
 
 
 def list_audit_entries(limit: int = 50) -> list[dict]:
@@ -240,6 +259,7 @@ def write_reentrenamiento_log(
             return result.scalar_one()
     except Exception:
         logger.exception("No se pudo persistir historial_reentrenamientos fecha=%r", fecha)
+        contar_error_postgres()
         return None
 
 
@@ -263,6 +283,7 @@ def update_variacion_metrica(reentrenamiento_id: int, variacion_metrica: str) ->
             "No se pudo actualizar variacion_metrica de historial_reentrenamientos id=%r",
             reentrenamiento_id,
         )
+        contar_error_postgres()
 
 
 def write_drift_alerts(uid: str, fecha: str, findings: list[DriftFinding]) -> None:
@@ -299,6 +320,7 @@ def write_drift_alerts(uid: str, fecha: str, findings: list[DriftFinding]) -> No
                 )
     except Exception:
         logger.exception("No se pudo persistir drift_alerts uid=%r fecha=%r", uid, fecha)
+        contar_error_postgres()
 
 
 def list_drift_alerts(limit: int = 50) -> list[dict]:
@@ -389,6 +411,7 @@ def write_evento_crudo(uid: str, ts: datetime, tipo_evento: str, payload: dict) 
             )
     except Exception:
         logger.exception("No se pudo persistir eventos_crudos uid=%r tipo_evento=%r", uid, tipo_evento)
+        contar_error_postgres()
 
 
 def write_metrica_modelo(
@@ -422,6 +445,7 @@ def write_metrica_modelo(
             )
     except Exception:
         logger.exception("No se pudo persistir metricas_modelo modelo=%r", modelo)
+        contar_error_postgres()
 
 
 def marcar_metrica_no_vigente(modelo: str) -> None:
@@ -439,6 +463,7 @@ def marcar_metrica_no_vigente(modelo: str) -> None:
             )
     except Exception:
         logger.exception("No se pudo desmarcar metrica vigente modelo=%r", modelo)
+        contar_error_postgres()
 
 
 def get_metrica_vigente(modelo: str) -> dict | None:

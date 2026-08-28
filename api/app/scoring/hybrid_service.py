@@ -13,6 +13,8 @@ sin romper la recursión del decaimiento.
 from __future__ import annotations
 
 import logging
+import time
+from collections import deque
 from dataclasses import asdict
 from datetime import datetime
 
@@ -38,6 +40,37 @@ from app.scoring.redis_state import ContinuityState, HybridAnchorState, UserScor
 logger = logging.getLogger(__name__)
 
 SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000
+
+# RF 2.5: ultimas N=100 muestras de latencia de process_event() (ms), en
+# memoria de proceso -- se resetea en cada reinicio, sin lock (proceso unico
+# sin --workers). Se mide process_event() completo, no solo `_mutate`,
+# porque `_mutate` puede correr mas de una vez por reintento WATCH/MULTI/EXEC
+# de `update_state` y no seria "una muestra por evento"; process_event() en
+# cambio tiene un unico entry/return y representa la demora end-to-end
+# (calculo + I/O Redis + escrituras Postgres + notificacion) que el agente
+# efectivamente espera en POST /eventos -- la lectura mas fiel de RNF-01.
+_LATENCIA_SCORING_MS: deque[float] = deque(maxlen=100)
+
+
+def _registrar_latencia_scoring(ms: float) -> None:
+    _LATENCIA_SCORING_MS.append(ms)
+
+
+def obtener_metricas_latencia_scoring() -> dict:
+    """RF 2.5: promedio y p95 on-the-fly sobre las muestras acumuladas.
+    Con menos de 2 muestras no hay percentil que tenga sentido -- se
+    devuelve None explicito en vez de un numero enganoso."""
+    n = len(_LATENCIA_SCORING_MS)
+    if n < 2:
+        return {"muestras": n, "promedio_ms": None, "p95_ms": None}
+    muestras = sorted(_LATENCIA_SCORING_MS)
+    promedio = sum(muestras) / n
+    idx_p95 = min(n - 1, -(-95 * n // 100) - 1)  # ceil(0.95 * n) - 1
+    return {
+        "muestras": n,
+        "promedio_ms": round(promedio, 2),
+        "p95_ms": round(muestras[idx_p95], 2),
+    }
 
 ACCION_SUGERIDA = {
     "bajo": "Sin accion. Comportamiento dentro de lo esperado.",
@@ -180,6 +213,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
     del mismo uid en paralelo no se pisen: `_mutate` recalcula desde cero en
     cada reintento, así que debe ser puro respecto a I/O externo (no hace
     falta más que leer `artifacts`/`event`, ya inmutables acá)."""
+    _inicio = time.perf_counter()
     event_time = parse_event_time(event)
     event_date = event_time.date().isoformat()
     uid_type = event["uidType"]
@@ -392,4 +426,5 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             explicacion=response.get("explicacion"),
             timestamp=event_time.isoformat(),
         )
+    _registrar_latencia_scoring((time.perf_counter() - _inicio) * 1000)
     return response
