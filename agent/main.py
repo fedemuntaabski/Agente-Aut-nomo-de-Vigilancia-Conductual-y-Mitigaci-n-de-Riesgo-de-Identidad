@@ -58,6 +58,7 @@ from agent.enforcement import (
     Enforcer,
     EnforcementPolicy,
 )
+from agent.event_buffer import append_event, flush_pending
 
 # RF-11: acciones que implican ejecución concreta sobre el host y por lo
 # tanto ameritan confirmación a la API. 'alertar' y 'notificar_admin' no
@@ -162,13 +163,16 @@ def _confirmar_accion(client: ScoringClient, uid: str, accion_id: str, actions: 
 
 
 def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
-                  enforcer: Enforcer) -> None:
-    """Envía una señal al PDP y aplica el veredicto localmente."""
+                  enforcer: Enforcer, cfg: AgentConfig) -> None:
+    """Envía una señal al PDP y aplica el veredicto localmente. Si el envío
+    agota los reintentos de transporte, el evento se bufferiza en disco en
+    vez de descartarse (ver agent/event_buffer.py)."""
     event = factory.build(signal)
     try:
         verdict = client.post_event(event)
     except requests.RequestException as exc:
         logger.error("No se pudo enviar el evento %s: %s", signal.event_type, exc)
+        append_event(cfg.event_buffer_path, event, cfg.buffer_max_events)
         return
 
     nivel = verdict.get("nivel_sugerido")
@@ -220,23 +224,25 @@ def run(cfg: AgentConfig) -> int:
 
     with ScoringClient(cfg.api_url, cfg.api_key) as client:
         try:
+            flush_pending(cfg.event_buffer_path, client, cfg.buffer_ttl_hours)
             handle_signal(Signal(collectors.SESSION_STARTED, {}, "session:start"),
-                          factory, client, enforcer)
+                          factory, client, enforcer, cfg)
             while True:
+                flush_pending(cfg.event_buffer_path, client, cfg.buffer_ttl_hours)
                 for source in fs_sources:
                     for signal in source.poll():
                         if debouncer.allow(signal):
-                            handle_signal(signal, factory, client, enforcer)
+                            handle_signal(signal, factory, client, enforcer, cfg)
                 procesos = list(psutil.process_iter())
                 for collector in proc_collectors:
                     for signal in collector.poll(procesos):
                         if debouncer.allow(signal):
-                            handle_signal(signal, factory, client, enforcer)
+                            handle_signal(signal, factory, client, enforcer, cfg)
                 time.sleep(cfg.poll_interval_sec)
         except KeyboardInterrupt:
             logger.info("Detencion solicitada")
             handle_signal(Signal(collectors.SESSION_ENDED, {}, "session:end"),
-                          factory, client, enforcer)
+                          factory, client, enforcer, cfg)
     return 0
 
 

@@ -1,0 +1,106 @@
+"""Buffer en disco (JSONL) para eventos cuyo POST agoto los reintentos de
+`ScoringClient`. Prioriza no perder eventos ante un crash/reconexion, con TTL
+corto y tope de tamano para no reintentar indefinidamente ni crecer sin cota.
+
+El timestamp de bufferizado (`buffered_at`) es siempre el reloj real
+(`time.time()`), nunca `event["time"]`: `AgentConfig.hora_simulada` puede
+sellar los eventos con una hora simulada para la demo, y usar ese valor para
+decidir el TTL rompería el TTL bajo esa simulacion.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import time
+from pathlib import Path
+
+import requests
+
+from agent.api_client import ScoringClient
+
+logger = logging.getLogger("agent.event_buffer")
+
+
+def append_event(path: Path, event: dict, max_events: int) -> None:
+    """Persiste `event` en el buffer JSONL. Si ya alcanzo `max_events`
+    lineas, descarta el evento nuevo con un log explicito en vez de crecer
+    sin limite."""
+    if path.exists():
+        with path.open("r", encoding="utf-8") as fh:
+            count = sum(1 for _ in fh)
+        if count >= max_events:
+            logger.warning(
+                "Buffer lleno (%d/%d eventos), se descarta evento %s sin bufferizar",
+                count, max_events, event.get("type"),
+            )
+            return
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    record = {"buffered_at": time.time(), "event": event}
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record) + "\n")
+
+
+def _read_pending(path: Path) -> list[dict]:
+    records = []
+    with path.open("r", encoding="utf-8") as fh:
+        for line_num, line in enumerate(fh, start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                records.append(json.loads(line))
+            except ValueError as exc:
+                logger.error("Linea %d de %s corrupta, se descarta: %s", line_num, path, exc)
+    records.sort(key=lambda r: r.get("buffered_at", 0.0))
+    return records
+
+
+def _write_pending(path: Path, records: list[dict]) -> None:
+    with path.open("w", encoding="utf-8") as fh:
+        for record in records:
+            fh.write(json.dumps(record) + "\n")
+
+
+def flush_pending(path: Path, client: ScoringClient, ttl_hours: float) -> None:
+    """Reintenta lo bufferizado, oldest-first, antes de que el llamador
+    procese senales nuevas. Corta al primer envio fallido (se asume que la
+    API sigue caida; reintentar el resto en el mismo ciclo no tiene sentido)."""
+    if not path.exists():
+        return
+
+    records = _read_pending(path)
+    if not records:
+        return
+
+    pending: list[dict] = []
+    changed = False
+    now = time.time()
+    stop_sending = False
+
+    for record in records:
+        if stop_sending:
+            pending.append(record)
+            continue
+
+        age_hours = (now - record.get("buffered_at", now)) / 3600.0
+        if age_hours > ttl_hours:
+            logger.warning(
+                "Evento bufferizado descartado por TTL vencido (%.1fh > %.1fh): %s",
+                age_hours, ttl_hours, record.get("event", {}).get("type"),
+            )
+            changed = True
+            continue
+
+        try:
+            client.post_event(record["event"])
+        except requests.RequestException as exc:
+            logger.warning("Reenvio de evento bufferizado sigue fallando, se corta el flush: %s", exc)
+            pending.append(record)
+            stop_sending = True
+            continue
+
+        changed = True
+
+    if changed:
+        _write_pending(path, pending)

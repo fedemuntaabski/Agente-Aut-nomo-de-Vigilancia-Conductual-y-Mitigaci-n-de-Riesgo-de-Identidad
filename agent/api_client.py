@@ -42,27 +42,38 @@ class ScoringClient:
         self._session.close()
 
     def _request(self, method: str, path: str, **kwargs) -> requests.Response:
+        """Reintenta ConnectionError/Timeout (fallas de transporte) y 5xx
+        (falla transitoria del servidor) con el mismo backoff. 4xx nunca
+        reintenta: es un error de cliente, reintentar no cambia el resultado."""
         url = f"{self.api_url}{path}"
         attempts = max(1, self.connect_retry_attempts + 1)
         for attempt in range(1, attempts + 1):
             try:
-                return self._session.request(method, url, timeout=self.timeout_sec, **kwargs)
-            except requests.ConnectionError as exc:
+                resp = self._session.request(method, url, timeout=self.timeout_sec, **kwargs)
+            except (requests.ConnectionError, requests.Timeout) as exc:
                 if attempt >= attempts:
                     raise
-                backoff = self.connect_retry_backoff_sec * (2 ** (attempt - 1))
-                jitter = random.uniform(0.0, 0.05)
-                sleep_sec = backoff + jitter
-                logger.warning(
-                    "Fallo de conexion (%s %s), reintento %d/%d en %.2fs: %s",
-                    method,
-                    path,
-                    attempt,
-                    attempts - 1,
-                    sleep_sec,
-                    exc,
-                )
-                time.sleep(sleep_sec)
+                self._esperar_reintento(method, path, attempt, attempts, exc)
+                continue
+            if resp.status_code >= 500 and attempt < attempts:
+                self._esperar_reintento(method, path, attempt, attempts, f"HTTP {resp.status_code}")
+                continue
+            return resp
+
+    def _esperar_reintento(self, method: str, path: str, attempt: int, attempts: int, motivo) -> None:
+        backoff = self.connect_retry_backoff_sec * (2 ** (attempt - 1))
+        jitter = random.uniform(0.0, 0.05)
+        sleep_sec = backoff + jitter
+        logger.warning(
+            "Fallo transitorio (%s %s), reintento %d/%d en %.2fs: %s",
+            method,
+            path,
+            attempt,
+            attempts - 1,
+            sleep_sec,
+            motivo,
+        )
+        time.sleep(sleep_sec)
 
     def post_event(self, event: dict) -> dict:
         """Envía un evento y devuelve el veredicto del PDP (EventoScoreOut)."""

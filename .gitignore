@@ -130,6 +130,10 @@ temp/
 tmp/
 .cache/
 
+# ========== Agente PEP: estado local (fuera de DEMO_ROOT por defecto) ==========
+suspended_procesos.json
+event_buffer.jsonl
+
 # ========== Jupyter ==========
 .ipynb_checkpoints
 *.checkpoint_*.ipynb

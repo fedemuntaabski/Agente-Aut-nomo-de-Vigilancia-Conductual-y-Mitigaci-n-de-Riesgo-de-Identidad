@@ -7,7 +7,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field, RootModel, field_validator
 
 
-RESERVED_UID_PREFIXES = ("config:",)
+RESERVED_UID_PREFIXES = ("config:", "dedup:")
 RESERVED_UID_SUFFIXES = (":eventos", ":notif_cooldown")
 
 
