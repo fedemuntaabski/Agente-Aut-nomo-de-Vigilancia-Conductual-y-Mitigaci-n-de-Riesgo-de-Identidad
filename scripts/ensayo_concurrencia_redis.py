@@ -15,13 +15,16 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import os
+import sys
 import time
 from datetime import datetime, timezone
 
 import requests
 
 API_URL = os.getenv("SCORING_API_URL", "http://localhost:8001")
-ADMIN_KEY = os.getenv("SCORING_ADMIN_KEY", "ASD")
+ADMIN_KEY = os.getenv("SCORING_ADMIN_KEY")
+if not ADMIN_KEY:
+    sys.exit("SCORING_ADMIN_KEY no esta seteada — este script necesita la key de admin real, no hay fallback.")
 
 
 def disparar_evento(uid: str, idx: int) -> tuple[int, int | str]:

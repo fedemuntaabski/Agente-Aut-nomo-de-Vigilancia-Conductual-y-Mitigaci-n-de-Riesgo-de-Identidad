@@ -37,7 +37,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from app.scoring.artifacts import load_artifacts
-from app.scoring.auth import admin_key_configurada, keys_configuradas
+from app.scoring.auth import admin_key_configurada, agent_key_configurada, keys_configuradas
 from app.scoring.metricas_service import bootstrap_metricas_vigentes
 from app.scoring.redis_state import fake_redis_activo
 from app.scoring.reentrenamiento_scheduler import loop_reentrenamiento_periodico
@@ -59,8 +59,11 @@ def _avisar_modos_degradados() -> None:
         logger.warning("Sin SCORING_API_KEY ni SCORING_ADMIN_KEY: la API corre SIN "
                        "autenticacion, todos los endpoints quedan abiertos")
     elif not admin_key_configurada():
-        logger.warning("Sin SCORING_ADMIN_KEY: POST /eventos, POST /usuarios/{uid}/reset y "
+        logger.warning("Sin SCORING_ADMIN_KEY: POST /usuarios/{uid}/reset y "
                        "DELETE /usuarios/{uid} quedan sin autenticacion")
+        if not agent_key_configurada():
+            logger.warning("Sin SCORING_AGENT_KEY ni SCORING_ADMIN_KEY: POST /eventos "
+                           "queda sin autenticacion")
 
 
 @asynccontextmanager
