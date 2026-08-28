@@ -398,10 +398,11 @@ class EventFactory:
     resto de los campos se completan para respetar el contrato de `EventoIn`.
     """
 
-    def __init__(self, uid: str, country_provider: Callable[[], str],
+    def __init__(self, uid: str, agent_id: str, country_provider: Callable[[], str],
                  time_provider: Callable[[], datetime] | None = None,
                  is_local_ip_provider: Callable[[], bool] | None = None) -> None:
         self._uid = uid
+        self._agent_id = agent_id
         self._country_provider = country_provider
         self._time_provider = time_provider or _reloj_real
         self._is_local_ip_provider = is_local_ip_provider or detect_real_is_local_ip
@@ -414,7 +415,10 @@ class EventFactory:
             "uid": self._uid,
             "uidType": "name",  # 'ipaddress' haria que el motor descarte el evento
             "type": signal.event_type,
-            "params": signal.params,
+            # agent_id (identidad del proceso agente, distinta de uid) viaja
+            # dentro de params: EventoIn.params ya acepta cualquier key sin
+            # schema interno, asi que no requiere tocar EventoIn ni migrar SQL.
+            "params": {**signal.params, "agent_id": self._agent_id},
             "location": {"countryCode": self._country_provider()},
             "role": None,
             "isLocalIP": self._is_local_ip_provider(),

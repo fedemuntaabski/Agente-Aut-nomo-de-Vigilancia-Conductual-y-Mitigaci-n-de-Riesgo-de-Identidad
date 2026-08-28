@@ -119,6 +119,13 @@ def default_uid() -> str:
     return f"{platform.node()}-{getpass.getuser()}"
 
 
+def default_agent_id() -> str:
+    """Identidad del proceso agente, separada de `uid` (usuario vigilado).
+    Misma convencion que `default_uid()` por ahora; funcion propia para que
+    `--uid`/`--agent-id` puedan divergir sin acoplar ambos campos."""
+    return f"{platform.node()}-{getpass.getuser()}"
+
+
 def default_watch_dirs() -> tuple[Path, ...]:
     """Carpetas vigiladas. `AGENT_WATCH_DIRS` (separadas por `os.pathsep`) permite
     sumar mas de una sin flags repetidos; sin la env var, el default sigue siendo
@@ -132,6 +139,7 @@ def default_watch_dirs() -> tuple[Path, ...]:
 @dataclass(frozen=True)
 class AgentConfig:
     uid: str = field(default_factory=default_uid)
+    agent_id: str = field(default_factory=default_agent_id)
     country: str = DEFAULT_COUNTRY
     api_url: str = DEFAULT_API_URL
     api_key: str | None = field(
