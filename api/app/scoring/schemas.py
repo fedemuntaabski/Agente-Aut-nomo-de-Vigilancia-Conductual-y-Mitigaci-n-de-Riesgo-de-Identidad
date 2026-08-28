@@ -2,7 +2,8 @@
 de CLUE-LDS (id, time, uid, uidType, type, params, location opcional)."""
 from __future__ import annotations
 
-from datetime import datetime
+import os
+from datetime import datetime, timedelta, timezone
 
 from pydantic import BaseModel, Field, RootModel, field_validator
 
@@ -10,9 +11,14 @@ from pydantic import BaseModel, Field, RootModel, field_validator
 RESERVED_UID_PREFIXES = ("config:", "dedup:")
 RESERVED_UID_SUFFIXES = (":eventos", ":notif_cooldown")
 
+# RF-validacion-esquema: rango razonable de `time` respecto al reloj del
+# servidor (ver docs/general/relevamiento_validacion_esquema.md).
+TIME_MAX_FUTURE = timedelta(minutes=5)
+TIME_MAX_PAST = timedelta(days=90)
+
 
 class EventoIn(BaseModel):
-    id: int
+    id: int = Field(ge=0)
     time: str  # ISO8601, ej. '2017-07-07T08:57:57Z'
     uid: str = Field(min_length=1)
     uidType: str = Field(min_length=1)
@@ -27,9 +33,17 @@ class EventoIn(BaseModel):
     def _validate_time_iso8601(cls, value: str) -> str:
         parsed = value.strip()
         try:
-            datetime.fromisoformat(parsed.replace("Z", "+00:00"))
+            dt = datetime.fromisoformat(parsed.replace("Z", "+00:00"))
         except ValueError as exc:
             raise ValueError("time debe tener formato ISO8601") from exc
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        if os.getenv("SCORING_DISABLE_TIME_WINDOW") != "1":
+            now = datetime.now(timezone.utc)
+            if dt > now + TIME_MAX_FUTURE:
+                raise ValueError("time no puede estar mas de 5 minutos en el futuro")
+            if dt < now - TIME_MAX_PAST:
+                raise ValueError("time no puede tener mas de 90 dias de antiguedad")
         return parsed
 
     @field_validator("uid")

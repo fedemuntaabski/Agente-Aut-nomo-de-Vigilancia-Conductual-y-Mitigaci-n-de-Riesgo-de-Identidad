@@ -65,6 +65,7 @@ import time
 from pathlib import Path
 
 os.environ.setdefault("SCORING_FAKE_REDIS", "1")
+os.environ.setdefault("SCORING_DISABLE_TIME_WINDOW", "1")
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 API_DIR = REPO_DIR / "api"

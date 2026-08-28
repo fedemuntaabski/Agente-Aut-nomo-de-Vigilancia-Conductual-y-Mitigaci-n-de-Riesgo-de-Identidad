@@ -33,6 +33,8 @@ for _key, _value in dotenv_values(_API_ENV).items():
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 from app.scoring.artifacts import load_artifacts
 from app.scoring.auth import admin_key_configurada, keys_configuradas
@@ -92,6 +94,11 @@ async def lifespan(app: FastAPI):
             await task
 
 
+# RF-validacion-esquema: limite de tamano de body, acotado a POST /eventos
+# (ver docs/general/relevamiento_validacion_esquema.md, seccion 4).
+MAX_EVENTO_BODY_BYTES = 262144  # 256 KB
+
+
 def create_scoring_app() -> FastAPI:
     app = FastAPI(
         title="Scoring UEBA - Fase 7",
@@ -106,6 +113,18 @@ def create_scoring_app() -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def limitar_tamano_body_eventos(request: Request, call_next):
+        if request.method == "POST" and request.url.path == "/eventos":
+            content_length = request.headers.get("content-length")
+            if content_length is not None and int(content_length) > MAX_EVENTO_BODY_BYTES:
+                return JSONResponse(
+                    status_code=413,
+                    content={"detail": "Body excede el limite de 256 KB para POST /eventos"},
+                )
+        return await call_next(request)
+
     app.include_router(router)
     return app
 
