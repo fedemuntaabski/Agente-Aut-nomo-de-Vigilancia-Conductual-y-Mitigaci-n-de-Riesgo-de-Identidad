@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts, score_common
-from app.scoring.auth import authenticate, require_admin_key, require_api_key
+from app.scoring.auth import authenticate, require_admin_key, require_agent_key, require_api_key
 from app.scoring.config_store import (
     get_acciones,
     get_emails_admin,
@@ -122,7 +122,7 @@ def _fecha_str(valor) -> str:
     return valor.isoformat() if hasattr(valor, "isoformat") else valor
 
 
-@router.post("/eventos", response_model=EventoScoreOut, dependencies=[Depends(require_admin_key)])
+@router.post("/eventos", response_model=EventoScoreOut, dependencies=[Depends(require_agent_key)])
 def post_evento(evento: EventoIn) -> EventoScoreOut:
     """Deduplica por hash de los campos del evento antes de procesar (ver
     app.scoring.dedup_service): un reintento agente-side con el mismo body
