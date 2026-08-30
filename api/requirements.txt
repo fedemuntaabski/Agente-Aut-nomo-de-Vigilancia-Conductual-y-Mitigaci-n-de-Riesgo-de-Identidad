@@ -23,4 +23,9 @@ scipy
 requests
 
 # Testing (api/tests/) -- unico test framework usado, standalone, sin CI.
+# httpx pineado explicito: sin pin, resuelve transitivo y una instalacion
+# nueva puede traer 0.28.x, que rompe TestClient(app=...) contra
+# starlette==0.27.0 (kwarg 'app' removido en httpx 0.28). Mismo valor ya
+# usado y probado en scripts/requirements.txt.
+httpx==0.25.1
 pytest

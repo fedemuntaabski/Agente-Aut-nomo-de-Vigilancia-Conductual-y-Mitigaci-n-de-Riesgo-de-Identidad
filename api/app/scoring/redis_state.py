@@ -56,7 +56,7 @@ class _InMemoryRedis:
         lst = self._lists.get(key, [])
         return lst[start:] if end == -1 else lst[start : end + 1]
 
-    def scan_iter(self, match: str | None = None):
+    def scan_iter(self, match: str | None = None, count: int | None = None):
         prefix = match[:-1] if match and match.endswith("*") else match
         for key in list(self._store.keys()):
             if prefix is None or key.startswith(prefix):
