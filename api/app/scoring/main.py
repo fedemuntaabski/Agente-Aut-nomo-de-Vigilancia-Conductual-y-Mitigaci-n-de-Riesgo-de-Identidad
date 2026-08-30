@@ -62,8 +62,8 @@ def _avisar_modos_degradados() -> None:
         logger.warning("Sin SCORING_ADMIN_KEY: POST /usuarios/{uid}/reset y "
                        "DELETE /usuarios/{uid} quedan sin autenticacion")
         if not agent_key_configurada():
-            logger.warning("Sin SCORING_AGENT_KEY ni SCORING_ADMIN_KEY: POST /eventos "
-                           "queda sin autenticacion")
+            logger.warning("Sin agent keys provisionadas (scripts/manage_agent_key.py) "
+                           "ni SCORING_ADMIN_KEY: POST /eventos queda sin autenticacion")
 
 
 @asynccontextmanager

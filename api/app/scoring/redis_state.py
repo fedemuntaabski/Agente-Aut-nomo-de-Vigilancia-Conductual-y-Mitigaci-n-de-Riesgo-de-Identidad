@@ -281,6 +281,15 @@ NOTIF_COOLDOWN_KEY_SUFFIX = ":notif_cooldown"
 # get_redis_client de este modulo).
 DEDUP_KEY_PREFIX = "dedup:"
 
+# scoring:agent_key:{sha256_hex(key)} (STRING JSON, ver app.scoring.auth,
+# RF 2.3 Iteracion 2 Prerequisito 3) vive bajo el mismo prefijo scoring: --
+# misma razon que los de arriba: sin excluirlo, list_uids() lo trata como uid
+# fantasma y load_state() revienta con WRONGTYPE. Definido aca (no en
+# auth.py) para que auth.py pueda importarlo sin generar un import circular
+# (auth.py ya importa get_redis_client de este modulo), mismo criterio que
+# DEDUP_KEY_PREFIX/dedup_service arriba.
+AGENT_KEY_PREFIX = "agent_key:"
+
 
 def list_uids() -> list[str]:
     """Uids con estado conocido, via SCAN (nunca KEYS) sobre scoring:*."""
@@ -295,6 +304,8 @@ def list_uids() -> list[str]:
         if suffix.endswith(NOTIF_COOLDOWN_KEY_SUFFIX):
             continue
         if suffix.startswith(DEDUP_KEY_PREFIX):
+            continue
+        if suffix.startswith(AGENT_KEY_PREFIX):
             continue
         uids.append(suffix)
     return uids

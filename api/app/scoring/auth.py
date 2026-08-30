@@ -3,16 +3,24 @@
 Tres tiers vía header `X-API-Key`, sin acoplar a Supabase ni a `app.config`:
 
 - `SCORING_API_KEY`  -> tier dashboard: lecturas + PUT /config/umbrales.
-- `SCORING_AGENT_KEY` -> tier agente: POST /eventos (RF 2.3, iteración 1). Key
-  global todavía, no por-agente — eso queda para una iteración 2 aparte.
+- Tier agente -> POST /eventos. Desde RF 2.3 Iteración 2 Prerequisito 3, ya
+  no es una key global fija: cada agente tiene su propia key, provisionada
+  vía `scripts/manage_agent_key.py` y resuelta en caliente contra Redis
+  (`scoring:agent_key:{sha256_hex(key)}` -> JSON `{agent_id, enabled,
+  created_at, label}`, nunca la key en claro). Revocación es explícita
+  (`enabled=false`), sin TTL. Ver `require_agent_key` más abajo.
 - `SCORING_ADMIN_KEY` -> tier admin/ops: POST /reset, DELETE /usuarios, resto
-  de `PUT /config/*`. Superset de los otros dos tiers.
+  de `PUT /config/*`. Superset de los otros dos tiers, y para el tier agente
+  sigue siendo un bypass directo por env var — decisión explícita, no
+  migrado a Redis junto con las agent keys individuales.
 
-La auth se "enciende" sola cuando las env vars están seteadas. Si NINGUNA key
-del tier correspondiente está configurada, `require_api_key`, `require_agent_key`
-y `require_admin_key` pasan sin validar (dev local y `run_regression_test.py`
-in-process quedan sin fricción). Ese fail-open es deliberado pero no silencioso:
-`app.scoring.main` lo anuncia con un WARNING al arrancar.
+La auth se "enciende" sola cuando hay algo configurado. Si NINGUNA key del
+tier correspondiente está configurada (dashboard: env vars vacías; agente:
+sin `SCORING_ADMIN_KEY` y sin ninguna agent key provisionada en Redis),
+`require_api_key`, `require_agent_key` y `require_admin_key` pasan sin
+validar (dev local y `run_regression_test.py` in-process quedan sin
+fricción). Ese fail-open es deliberado pero no silencioso: `app.scoring.main`
+lo anuncia con un WARNING al arrancar.
 
 `authenticate()` respalda `POST /auth/login`: tabla de usuarios hardcodeada
 en memoria para que el dashboard obtenga una de estas dos keys sin que el
@@ -20,10 +28,14 @@ operador tenga que pegarla a mano.
 """
 from __future__ import annotations
 
+import hashlib
 import hmac
+import json
 import os
 
 from fastapi import Header, HTTPException
+
+from app.scoring.redis_state import AGENT_KEY_PREFIX, get_redis_client
 
 
 def _configured(name: str) -> str | None:
@@ -47,7 +59,24 @@ def admin_key_configurada() -> bool:
 
 
 def agent_key_configurada() -> bool:
-    return _configured("SCORING_AGENT_KEY") is not None
+    """¿Hay al menos una agent key provisionada en Redis? (RF 2.3 Iteracion 2
+    Prerequisito 3 -- ya no lee SCORING_AGENT_KEY, esa env var no participa
+    mas de la resolucion del lado API). SCAN con early-exit en el primer hit:
+    volumen real de 2 hosts, costo despreciable. Expuesta para que el
+    arranque de la API (`_avisar_modos_degradados`) anuncie el fail-open sin
+    duplicar la condicion que usa `require_agent_key` mas abajo."""
+    for _ in get_redis_client().scan_iter(match=f"scoring:{AGENT_KEY_PREFIX}*", count=10):
+        return True
+    return False
+
+
+def _agent_key_lookup(raw_key: str) -> dict | None:
+    """Resuelve una key de agente contra Redis: scoring:agent_key:{hash} ->
+    {"agent_id", "enabled", "created_at", "label"}. La key en claro nunca se
+    guarda, solo su hash -- ver scripts/manage_agent_key.py."""
+    key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+    raw = get_redis_client().get(f"scoring:{AGENT_KEY_PREFIX}{key_hash}")
+    return json.loads(raw) if raw else None
 
 
 def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
@@ -69,20 +98,30 @@ def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
 
 
 def require_agent_key(x_api_key: str | None = Header(default=None)) -> None:
-    """Tier agente: acepta la key de agente o la de admin (superset), mismo
-    criterio que `require_api_key` ya usa con la key de dashboard."""
-    valid = [key for key in (_configured("SCORING_AGENT_KEY"), _configured("SCORING_ADMIN_KEY")) if key]
-    if not valid:
+    """Tier agente (RF 2.3 Iteracion 2 Prerequisito 3): ya no compara contra
+    una key global fija -- resuelve hash(x_api_key) contra las entradas
+    provisionadas en Redis (scoring:agent_key:{hash}). SCORING_ADMIN_KEY se
+    conserva como bypass directo por env var (superset, sin pasar por Redis),
+    igual que antes. Sin fallback a SCORING_AGENT_KEY: esa env var no se lee
+    aca (volumen real de 2 hosts de prueba no justifica dos caminos de auth
+    conviviendo -- decision explicita, no un descuido)."""
+    admin = _configured("SCORING_ADMIN_KEY")
+    if admin and x_api_key and hmac.compare_digest(x_api_key, admin):
+        return
+    if x_api_key:
+        entry = _agent_key_lookup(x_api_key)
+        if entry and entry.get("enabled"):
+            return
+    if admin is None and not agent_key_configurada():
         if strict_auth_enabled():
             raise HTTPException(
                 status_code=503,
                 detail=(
-                    "Autenticacion estricta activa: definir SCORING_AGENT_KEY "
-                    "o SCORING_ADMIN_KEY"
+                    "Autenticacion estricta activa: aprovisionar al menos una "
+                    "agent key (scripts/manage_agent_key.py) o definir "
+                    "SCORING_ADMIN_KEY"
                 ),
             )
-        return
-    if x_api_key and any(hmac.compare_digest(x_api_key, key) for key in valid):
         return
     raise HTTPException(status_code=401, detail="API key de agente inválida o ausente")
 
