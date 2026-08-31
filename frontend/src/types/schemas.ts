@@ -27,6 +27,8 @@ export const EventoScoreOutSchema = z.object({
   regla_piso_aplicada: z.boolean().nullable().optional(),
   personal_baseline_n: z.number().nullable().optional(),
   motivo: z.string().nullable().optional(),
+  role: z.string().nullable().optional(),
+  department: z.string().nullable().optional(),
 })
 
 export const UsuarioResumenSchema = z.object({

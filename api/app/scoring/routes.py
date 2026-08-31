@@ -193,6 +193,8 @@ def get_score(uid: str) -> EventoScoreOut:
         regla_piso_aplicada=piso_aplicado,
         personal_baseline_n=n_personal,
         motivo=motivo,
+        role=state.last_role,
+        department=state.last_department,
     )
 
 

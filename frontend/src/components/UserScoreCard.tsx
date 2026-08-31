@@ -17,6 +17,8 @@ type UserScoreCardProps = {
   totalEvents: EventoScoreOut['total_events']
   umbralAprendizaje: EventoScoreOut['umbral_aprendizaje']
   motivo?: EventoScoreOut['motivo']
+  role?: EventoScoreOut['role']
+  department?: EventoScoreOut['department']
 }
 
 const DIRECCION_TEXTO: Record<FeatureContribucion['direccion'], string> = {
@@ -39,6 +41,8 @@ function UserScoreCard({
   totalEvents,
   umbralAprendizaje,
   motivo,
+  role,
+  department,
 }: UserScoreCardProps) {
   const nivelOrden = useNivelOrden()
   const scoreColor = nivelTextClassName(nivel, nivelOrden)
@@ -46,7 +50,14 @@ function UserScoreCard({
   return (
     <Card>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-mono text-sm text-text">{uid}</h2>
+        <div>
+          <h2 className="font-mono text-sm text-text">{uid}</h2>
+          {(role || department) && (
+            <p className="text-xs text-text-muted">
+              {[role, department].filter(Boolean).join(' · ')}
+            </p>
+          )}
+        </div>
         <div className="flex flex-wrap gap-2">
           <RiskBadge nivel={nivel} />
           <CoverageBadge cobertura={cobertura} />

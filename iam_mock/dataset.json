@@ -1,0 +1,14 @@
+{
+    "digital-harlequin-possum-procuratorfiscal": {
+        "role": "Analista de Datos",
+        "department": "Finanzas"
+    },
+    "obedient-vermilion-lemur-clerk": {
+        "role": "Desarrollador",
+        "department": "Ingenieria"
+    },
+    "test-uid": {
+        "role": "Operador SOC",
+        "department": "Seguridad"
+    }
+}

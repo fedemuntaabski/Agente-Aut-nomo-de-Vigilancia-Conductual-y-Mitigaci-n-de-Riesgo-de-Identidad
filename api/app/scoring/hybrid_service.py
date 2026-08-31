@@ -31,6 +31,7 @@ from app.scoring.features import (
 )
 from app.scoring.drift_service import check_and_rotate_anchor
 from app.scoring.history_store import write_closed_day, write_drift_alerts, write_evento_crudo
+from app.scoring.iam_service import resolver_rol_departamento
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import compute_lstm_user_risk, update_lstm_buffer
 from app.scoring.notifications import notificar_admin_si_corresponde
@@ -430,5 +431,25 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             explicacion=response.get("explicacion"),
             timestamp=event_time.isoformat(),
         )
+
+    # Eje 3 (b): enriquecimiento de contexto via mock IAM -- nunca dentro de
+    # _mutate (llamada HTTP, no puede vivir en el closure de reintento
+    # WATCH/MULTI/EXEC). Se ejecuta siempre, exito o fallo, para no dejar
+    # state.last_role/last_department con un valor viejo indefinidamente.
+    role, department = None, None
+    try:
+        role, department = resolver_rol_departamento(uid)
+    except Exception:
+        logger.exception("No se pudo resolver rol/departamento IAM uid=%r", uid)
+
+    def _mutate_iam(state: UserScoringState) -> UserScoringState:
+        state.last_role = role
+        state.last_department = department
+        return state
+
+    update_state(uid, _mutate_iam)
+    response["role"] = role
+    response["department"] = department
+
     _registrar_latencia_scoring((time.perf_counter() - _inicio) * 1000)
     return response

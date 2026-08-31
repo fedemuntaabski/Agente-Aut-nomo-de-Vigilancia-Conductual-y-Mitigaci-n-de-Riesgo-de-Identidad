@@ -241,6 +241,14 @@ class UserScoringState:
     # hot-swap).
     last_explicacion: list[dict] | None = None
     last_motivo: str | None = None
+    # Eje 3 (b): rol/departamento resueltos via mock IAM (app.scoring.
+    # iam_service), guardados aca para que GET /usuarios/{uid}/score no
+    # tenga que pegarle al IAM en cada lectura -- se actualizan en un
+    # update_state() propio, separado de _mutate (ver hybrid_service.
+    # process_event), porque la llamada HTTP no puede vivir dentro del
+    # closure que reintenta con WATCH/MULTI/EXEC.
+    last_role: str | None = None
+    last_department: str | None = None
     # RF-11: última confirmación de ejecución que el agente reportó (no la
     # decisión de la API, sino el resultado real de aplicarla en el host).
     last_confirmacion_accion_id: str | None = None
@@ -301,6 +309,13 @@ DEDUP_KEY_PREFIX = "dedup:"
 # DEDUP_KEY_PREFIX/dedup_service arriba.
 AGENT_KEY_PREFIX = "agent_key:"
 
+# scoring:iam_cache:{uid} (STRING JSON, ver app.scoring.iam_service) vive bajo
+# el mismo prefijo scoring: -- misma razon que los de arriba: sin excluirlo,
+# list_uids() lo trata como uid fantasma y load_state() revienta con
+# WRONGTYPE. Definido aca (no en iam_service.py) por el mismo motivo que
+# DEDUP_KEY_PREFIX/AGENT_KEY_PREFIX: evitar import circular.
+IAM_CACHE_KEY_PREFIX = "iam_cache:"
+
 
 def list_uids() -> list[str]:
     """Uids con estado conocido, via SCAN (nunca KEYS) sobre scoring:*."""
@@ -317,6 +332,8 @@ def list_uids() -> list[str]:
         if suffix.startswith(DEDUP_KEY_PREFIX):
             continue
         if suffix.startswith(AGENT_KEY_PREFIX):
+            continue
+        if suffix.startswith(IAM_CACHE_KEY_PREFIX):
             continue
         uids.append(suffix)
     return uids
@@ -364,6 +381,8 @@ def _deserialize(raw: str | None) -> UserScoringState:
         last_accion_id=data.get("last_accion_id"),
         last_explicacion=data.get("last_explicacion"),
         last_motivo=data.get("last_motivo"),
+        last_role=data.get("last_role"),
+        last_department=data.get("last_department"),
         last_confirmacion_accion_id=data.get("last_confirmacion_accion_id"),
         last_confirmacion_estado=data.get("last_confirmacion_estado"),
         last_confirmacion_timestamp=data.get("last_confirmacion_timestamp"),
