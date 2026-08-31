@@ -271,6 +271,8 @@ def get_historial_usuario(
             nivel_sugerido=row["nivel_sugerido"],
             cobertura=row["cobertura"],
             accion_sugerida=row["accion_sugerida"],
+            explicacion=row["explicacion"],
+            motivo=row["motivo"],
         )
         for row in rows
     ]

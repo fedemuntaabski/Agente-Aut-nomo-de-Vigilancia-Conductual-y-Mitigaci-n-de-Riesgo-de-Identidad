@@ -264,6 +264,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
                 "nivel_sugerido": state.last_nivel_sugerido,
                 "cobertura": state.last_cobertura,
                 "accion_sugerida": state.last_accion_sugerida,
+                "explicacion": state.last_explicacion,
+                "motivo": state.last_motivo,
             })
 
         last_time = None if state.continuity.last_time is None else datetime.fromisoformat(state.continuity.last_time)
@@ -381,6 +383,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         state.last_cobertura = coverage
         state.last_accion_sugerida = accion_sugerida
         state.last_accion_id = accion_id
+        state.last_explicacion = [asdict(contribucion) for contribucion in explicacion]
+        state.last_motivo = motivo
 
         response.clear()
         response.update({

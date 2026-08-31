@@ -234,6 +234,13 @@ class UserScoringState:
     last_cobertura: str | None = None
     last_accion_sugerida: str | None = None
     last_accion_id: str | None = None
+    # HU-15: explicacion/motivo del ultimo evento procesado, capturados aca
+    # para que closed_day (hybrid_service.process_event) pueda persistir en
+    # historial_scores la explicacion TAL COMO ERA al cierre del dia, sin
+    # recalcularla despues contra un modelo que pudo haber cambiado (RF-21
+    # hot-swap).
+    last_explicacion: list[dict] | None = None
+    last_motivo: str | None = None
     # RF-11: última confirmación de ejecución que el agente reportó (no la
     # decisión de la API, sino el resultado real de aplicarla en el host).
     last_confirmacion_accion_id: str | None = None
@@ -355,6 +362,8 @@ def _deserialize(raw: str | None) -> UserScoringState:
         last_cobertura=data.get("last_cobertura"),
         last_accion_sugerida=data.get("last_accion_sugerida"),
         last_accion_id=data.get("last_accion_id"),
+        last_explicacion=data.get("last_explicacion"),
+        last_motivo=data.get("last_motivo"),
         last_confirmacion_accion_id=data.get("last_confirmacion_accion_id"),
         last_confirmacion_estado=data.get("last_confirmacion_estado"),
         last_confirmacion_timestamp=data.get("last_confirmacion_timestamp"),

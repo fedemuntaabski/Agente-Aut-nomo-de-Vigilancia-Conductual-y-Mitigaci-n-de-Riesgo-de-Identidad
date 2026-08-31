@@ -65,6 +65,8 @@ def write_closed_day(
     nivel_sugerido: str | None,
     cobertura: str,
     accion_sugerida: str,
+    explicacion: list[dict] | None = None,
+    motivo: str | None = None,
 ) -> None:
     try:
         engine = get_engine()
@@ -73,14 +75,16 @@ def write_closed_day(
                 text(
                     """
                     INSERT INTO historial_scores
-                        (uid, fecha, risk_score_hibrido, nivel_sugerido, cobertura, accion_sugerida)
+                        (uid, fecha, risk_score_hibrido, nivel_sugerido, cobertura, accion_sugerida, explicacion, motivo)
                     VALUES
-                        (:uid, :fecha, :risk_score_hibrido, :nivel_sugerido, :cobertura, :accion_sugerida)
+                        (:uid, :fecha, :risk_score_hibrido, :nivel_sugerido, :cobertura, :accion_sugerida, :explicacion, :motivo)
                     ON CONFLICT (uid, fecha) DO UPDATE SET
                         risk_score_hibrido = EXCLUDED.risk_score_hibrido,
                         nivel_sugerido = EXCLUDED.nivel_sugerido,
                         cobertura = EXCLUDED.cobertura,
-                        accion_sugerida = EXCLUDED.accion_sugerida
+                        accion_sugerida = EXCLUDED.accion_sugerida,
+                        explicacion = EXCLUDED.explicacion,
+                        motivo = EXCLUDED.motivo
                     """
                 ),
                 {
@@ -90,6 +94,13 @@ def write_closed_day(
                     "nivel_sugerido": nivel_sugerido,
                     "cobertura": cobertura,
                     "accion_sugerida": accion_sugerida,
+                    # json.dumps(None) daria el string "null" (JSON), no un
+                    # NULL de SQL -- guard explicito porque dias sin_score
+                    # (uidType ipaddress / cuenta de servicio) cierran dia sin
+                    # haber pasado nunca por el bloque que setea
+                    # state.last_explicacion.
+                    "explicacion": json.dumps(explicacion) if explicacion is not None else None,
+                    "motivo": motivo,
                 },
             )
     except Exception:
@@ -148,7 +159,7 @@ def get_historial(
 
         query = text(
             f"""
-            SELECT fecha, risk_score_hibrido, nivel_sugerido, cobertura, accion_sugerida
+            SELECT fecha, risk_score_hibrido, nivel_sugerido, cobertura, accion_sugerida, explicacion, motivo
             FROM historial_scores
             WHERE {' AND '.join(clauses)}
             ORDER BY fecha DESC
