@@ -86,6 +86,8 @@ function UserDetailPage() {
         totalEvents={data.total_events}
         umbralAprendizaje={data.umbral_aprendizaje}
         motivo={data.motivo}
+        role={data.role}
+        department={data.department}
       />
 
       <Card className="mt-6">

@@ -99,6 +99,11 @@ class EventoScoreOut(BaseModel):
     regla_piso_aplicada: bool | None = None
     personal_baseline_n: int | None = None
     motivo: str | None = None
+    # Eje 3 (b): rol/departamento resueltos via mock IAM (app.scoring.
+    # iam_service), enriquecimiento de contexto puro -- no es feature de
+    # ningun modelo, no afecta nivel_sugerido/accion_id/regla_piso.
+    role: str | None = None
+    department: str | None = None
 
 
 class UsuarioResumen(BaseModel):
