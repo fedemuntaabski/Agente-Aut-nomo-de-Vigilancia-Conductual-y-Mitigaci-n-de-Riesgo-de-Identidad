@@ -136,6 +136,11 @@ class HistorialScoreItem(BaseModel):
     nivel_sugerido: str | None
     cobertura: str
     accion_sugerida: str
+    # HU-15: explicacion/motivo tal como eran al cierre de este dia (ver
+    # history_store.write_closed_day) -- no se recalculan contra el modelo
+    # vigente actual.
+    explicacion: list[FeatureContribucion] | None = None
+    motivo: str | None = None
 
 
 class HistorialScoresOut(BaseModel):
