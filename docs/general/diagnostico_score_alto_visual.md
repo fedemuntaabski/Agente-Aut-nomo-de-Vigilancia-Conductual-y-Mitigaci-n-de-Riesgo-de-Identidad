@@ -120,10 +120,15 @@ vs. `GET /config/umbrales`:
 
 **Umbrales**: idénticos al default, sin desvío. **Acciones**: `alto` está mapeado a
 `"alertar"` en vez del default `ACCIONES_DEFAULT["alto"]="terminar_procesos"`
-(`config_store.py:83-88`). Esto confirma, sin ambigüedad, que en algún momento se ejecutó
+(`config_store.py:109-114`). Esto confirma, sin ambigüedad, que en algún momento se ejecutó
 `PUT /config/acciones` (`routes.py:248-254`) escribiendo `alto->alertar` en la key Redis
 `scoring:config:acciones`, y **esa sobreescritura sigue activa hoy** — no es un estado
 pasado ya revertido.
+
+Actualización (sesión post-50%, 2026-09-01): este override dejó de ser un hallazgo de
+diagnóstico sin explicar — el autor confirmó que es una decisión deliberada, no un leftover
+de prueba a revertir (ver `CLAUDE.md`, sección "Restricciones y limitaciones conocidas", y
+entrada de glosario `accion_id`). `ACCIONES_DEFAULT` sigue sin tocarse a propósito.
 
 Esto explica exactamente el patrón observado: cada evento de las filas reportadas, al
 procesarse, calculó `accion_id = get_acciones()["alto"]` = `"alertar"` (el valor vigente en
