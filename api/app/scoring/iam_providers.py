@@ -155,6 +155,26 @@ class KeycloakIAMProvider:
         return role, department
 
 
+class AzureADIAMProvider:
+    """Stub -- evidencia de extensibilidad del patron adapter para la
+    defensa del PFI, NO funcional. No se implemento de verdad ni se probo
+    contra un tenant real.
+
+    Una implementacion real necesitaria: AZURE_TENANT_ID, AZURE_CLIENT_ID,
+    AZURE_CLIENT_SECRET (client-credentials grant app-only, sin usuario
+    interactivo -- mismo TIPO de flujo que KeycloakIAMProvider pero contra
+    login.microsoftonline.com en vez del token endpoint de Keycloak), luego
+    GET https://graph.microsoft.com/v1.0/users/{uid} con el token en el
+    header Authorization. A diferencia de Keycloak, Microsoft Graph expone
+    role/department como CAMPOS NATIVOS del perfil (`jobTitle`, `department`)
+    -- no hace falta modelar atributos custom ni desenvolver listas."""
+
+    def resolve(self, uid: str) -> tuple[str | None, str | None]:
+        raise NotImplementedError(
+            "AzureADIAMProvider es un stub de extensibilidad -- ver docstring de la clase."
+        )
+
+
 # --- Seleccion de provider ---
 
 IAM_PROVIDER = os.getenv("IAM_PROVIDER", "mock")
@@ -169,6 +189,8 @@ def get_iam_provider() -> IAMProvider:
             _iam_provider = MockIAMProvider()
         elif IAM_PROVIDER == "keycloak":
             _iam_provider = KeycloakIAMProvider()
+        elif IAM_PROVIDER == "azure_ad":
+            _iam_provider = AzureADIAMProvider()
         else:
             raise ValueError(f"IAM_PROVIDER desconocido: {IAM_PROVIDER!r}")
     return _iam_provider
