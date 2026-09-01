@@ -241,9 +241,21 @@ class NotificacionesConfig(BaseModel):
     depende de que accion_id == 'notificar_admin'; esa accion sigue
     existiendo en el catalogo de enforcement pero no tiene efecto especial
     aca). Default preserva el comportamiento previo a este cambio: medio
-    dispara el mail, el resto no."""
+    dispara el mail, el resto no. `extremo` (5to nivel, RF-13) se agrego con
+    default True: es el nivel mas severo por encima de critico, decision
+    propia sin evidencia empirica -- mismo criterio de transparencia que el
+    resto de constantes de config sin sweep/CV."""
     emails_admin: list[str] = []
-    notif_niveles: dict[str, bool] = {"bajo": False, "medio": True, "alto": False, "critico": False}
+    notif_niveles: dict[str, bool] = {
+        "bajo": False, "medio": True, "alto": False, "critico": False, "extremo": True,
+    }
+
+    @field_validator("notif_niveles")
+    @classmethod
+    def _validate_cantidad(cls, value: dict[str, bool]) -> dict[str, bool]:
+        if not (3 <= len(value) <= 6):
+            raise ValueError(f"notif_niveles debe tener entre 3 y 6 niveles (recibido: {len(value)})")
+        return value
 
 
 class AuditoriaEntryIn(BaseModel):

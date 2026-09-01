@@ -104,7 +104,6 @@ ACCIONES_VALIDAS = (
     "denegar_carpeta",
     "terminar_y_denegar",
     "suspender_proceso",
-    "notificar_admin",
 )
 ACCIONES_DEFAULT = {
     "bajo": "alertar",
@@ -222,7 +221,7 @@ def _validate_emails_admin(emails: list[str]) -> None:
 
 
 NOTIF_NIVELES_REDIS_KEY = "scoring:config:notif_niveles"
-NOTIF_NIVELES_DEFAULT = {"bajo": False, "medio": True, "alto": False, "critico": False}
+NOTIF_NIVELES_DEFAULT = {"bajo": False, "medio": True, "alto": False, "critico": False, "extremo": True}
 
 
 def get_notif_niveles() -> dict[str, bool]:
