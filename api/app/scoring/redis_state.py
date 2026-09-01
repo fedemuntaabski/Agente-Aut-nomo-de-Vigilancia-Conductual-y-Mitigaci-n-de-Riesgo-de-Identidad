@@ -316,6 +316,16 @@ AGENT_KEY_PREFIX = "agent_key:"
 # DEDUP_KEY_PREFIX/AGENT_KEY_PREFIX: evitar import circular.
 IAM_CACHE_KEY_PREFIX = "iam_cache:"
 
+# scoring:iam_keycloak_token:{client_id} (STRING JSON, ver
+# app.scoring.iam_providers.KeycloakIAMProvider) vive bajo el mismo prefijo
+# scoring: -- cache separado del rol/departamento (TTL derivado del
+# expires_in real del token, no el TTL fijo de IAM_CACHE_TTL_SECONDS). Misma
+# razon que los de arriba: sin excluirlo, list_uids() lo trata como uid
+# fantasma y load_state() revienta con WRONGTYPE. Definido aca (no en
+# iam_providers.py) por el mismo motivo que IAM_CACHE_KEY_PREFIX: evitar
+# import circular.
+IAM_KEYCLOAK_TOKEN_KEY_PREFIX = "iam_keycloak_token:"
+
 
 def list_uids() -> list[str]:
     """Uids con estado conocido, via SCAN (nunca KEYS) sobre scoring:*."""
@@ -334,6 +344,8 @@ def list_uids() -> list[str]:
         if suffix.startswith(AGENT_KEY_PREFIX):
             continue
         if suffix.startswith(IAM_CACHE_KEY_PREFIX):
+            continue
+        if suffix.startswith(IAM_KEYCLOAK_TOKEN_KEY_PREFIX):
             continue
         uids.append(suffix)
     return uids
