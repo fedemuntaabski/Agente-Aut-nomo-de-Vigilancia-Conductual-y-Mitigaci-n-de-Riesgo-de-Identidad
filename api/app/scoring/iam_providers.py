@@ -12,11 +12,15 @@ reiniciar el proceso, mismo limite que `SCORING_FAKE_REDIS`/`get_redis_client`.
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
+import time
 from typing import Protocol
 
 import requests
+
+from app.scoring.redis_state import IAM_KEYCLOAK_TOKEN_KEY_PREFIX, get_redis_client
 
 logger = logging.getLogger("app.scoring.iam_providers")
 
@@ -53,6 +57,104 @@ class MockIAMProvider:
         return data.get("role"), data.get("department")
 
 
+# --- Keycloak provider: proveedor real, no mock. Auth via client-credentials
+# grant contra un client confidencial, consulta a la Admin REST API. Ver
+# docs/general/setup_keycloak_local_iam.md para levantar un Keycloak
+# standalone local (sin Docker) desde cero.
+
+KEYCLOAK_BASE_URL = os.getenv("KEYCLOAK_BASE_URL", "http://localhost:8080")
+KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM", "")
+KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID", "")
+KEYCLOAK_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET", "")
+# Mismo criterio de transparencia que IAM_TIMEOUT_SEC -- sin evidencia
+# empirica propia, punto de partida razonado.
+KEYCLOAK_TIMEOUT_SEC = 1.5
+# Margen para renovar el token ANTES de que venza realmente -- evita arrancar
+# una llamada a la Admin API con un token que expira en el viaje de red.
+# Sin evidencia empirica propia, mismo criterio de transparencia de arriba.
+KEYCLOAK_TOKEN_REFRESH_MARGIN_SEC = 30
+
+
+def _keycloak_token_cache_key() -> str:
+    return f"scoring:{IAM_KEYCLOAK_TOKEN_KEY_PREFIX}{KEYCLOAK_CLIENT_ID}"
+
+
+def _get_cached_token() -> str | None:
+    raw = get_redis_client().get(_keycloak_token_cache_key())
+    if raw is None:
+        return None
+    data = json.loads(raw)
+    if time.time() >= data["expires_at"]:
+        return None
+    return data["access_token"]
+
+
+def _store_cached_token(access_token: str, expires_in: float) -> None:
+    expires_at = time.time() + max(expires_in - KEYCLOAK_TOKEN_REFRESH_MARGIN_SEC, 0)
+    payload = json.dumps({"expires_at": expires_at, "access_token": access_token})
+    get_redis_client().set(_keycloak_token_cache_key(), payload)
+
+
+def _fetch_service_token() -> tuple[str, float]:
+    resp = requests.post(
+        f"{KEYCLOAK_BASE_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token",
+        data={
+            "grant_type": "client_credentials",
+            "client_id": KEYCLOAK_CLIENT_ID,
+            "client_secret": KEYCLOAK_CLIENT_SECRET,
+        },
+        timeout=KEYCLOAK_TIMEOUT_SEC,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    return data["access_token"], float(data["expires_in"])
+
+
+def _get_service_token() -> str:
+    """Cache del token de servicio, SEPARADO del cache de rol/departamento
+    de iam_service.py -- TTL derivado del expires_in real del token, no un
+    TTL fijo arbitrario. Vive aca (no en iam_service.py) porque es
+    especifico de auth de este provider."""
+    cached = _get_cached_token()
+    if cached is not None:
+        return cached
+    access_token, expires_in = _fetch_service_token()
+    _store_cached_token(access_token, expires_in)
+    return access_token
+
+
+class KeycloakIAMProvider:
+    """role/department vienen de ATRIBUTOS CUSTOM del usuario en Keycloak
+    (`attributes.role` / `attributes.department`), NO del concepto nativo
+    "roles" de Keycloak (realm roles / client roles) -- son conceptos de
+    autorizacion distintos de cargo/puesto, no confundir. Ver
+    docs/general/setup_keycloak_local_iam.md para como se cargan en un
+    realm local de prueba."""
+
+    def resolve(self, uid: str) -> tuple[str | None, str | None]:
+        token = _get_service_token()
+        resp = requests.get(
+            f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users",
+            params={"username": uid, "exact": "true"},
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=KEYCLOAK_TIMEOUT_SEC,
+        )
+        resp.raise_for_status()
+        users = resp.json()
+        if not users:
+            return None, None
+
+        # Keycloak admin API devuelve cada atributo custom como LISTA
+        # (multivalor), aunque el realm este configurado single-value --
+        # desenvolver. role/department se leen independientemente: un
+        # usuario con solo uno de los dos atributos devuelve ese valor y
+        # None en el otro (a diferencia del mock, que es todo-o-nada).
+        attributes = users[0].get("attributes") or {}
+        role = (attributes.get("role") or [None])[0]
+        department = (attributes.get("department") or [None])[0]
+        return role, department
+
+
 # --- Seleccion de provider ---
 
 IAM_PROVIDER = os.getenv("IAM_PROVIDER", "mock")
@@ -65,6 +167,8 @@ def get_iam_provider() -> IAMProvider:
     if _iam_provider is None:
         if IAM_PROVIDER == "mock":
             _iam_provider = MockIAMProvider()
+        elif IAM_PROVIDER == "keycloak":
+            _iam_provider = KeycloakIAMProvider()
         else:
             raise ValueError(f"IAM_PROVIDER desconocido: {IAM_PROVIDER!r}")
     return _iam_provider
