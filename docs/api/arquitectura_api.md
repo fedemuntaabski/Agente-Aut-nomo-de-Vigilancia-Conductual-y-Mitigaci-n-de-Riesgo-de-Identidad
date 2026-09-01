@@ -249,7 +249,7 @@ normalmente, es independiente del score), y el chequeo de `notificar_admin` da f
   total de uids, no la de la página.
 - `GET /config/umbrales` (`routes.py:219-222`): override de Redis, o el JSON de artefactos.
 - `GET /config/acciones` (`routes.py:234-236`): `get_acciones()` lee Redis con fallback a
-  `ACCIONES_DEFAULT` (`config_store.py:78-83`) — mismo patrón que `get_umbrales`.
+  `ACCIONES_DEFAULT` (`config_store.py:109-114`) — mismo patrón que `get_umbrales`.
 - `GET /config/reentrenamiento` (`routes.py:248-250`): `get_periodo_reentrenamiento()`
   lee Redis con fallback al default de 30 días (`config_store.py:106-110`).
 - `GET /config/notificaciones` (`routes.py:264-266`): `get_emails_admin()`
@@ -284,15 +284,18 @@ de validación se traduce a **400**. `get_acciones()` se llama dentro de `_mutat
 evento (`hybrid_service.py:162`), el cambio tiene efecto en el evento siguiente, sin
 reinicio ni redeploy (ver [arquitectura_agent.md](../agente/arquitectura_agent.md) §8).
 
-**Mapeo vigente para la demo del 18/08** (actualizado en [sesiones_10.md](../general/sesiones_10.md),
-2026-08-08): `bajo→alertar`, `medio→notificar_admin`, `alto→terminar_procesos`,
-`critico→terminar_y_denegar` — override runtime en Redis vía `PUT /config/acciones`, **no**
-coincide con `ACCIONES_DEFAULT` (`config_store.py:78-83`, que sigue siendo `medio→alertar` como
-default de código: cambiar el mapeo demo-específico no tocó el default). Antes de esta sesión el
-mapeo vigente (`sesiones_8.md`, 2026-08-07) tenía `medio→alertar` igual que el default; el cambio
-de esta sesión es puntual a `medio`, para que `notificar_admin` se dispare orgánicamente durante
-la demo en vez de requerir un paso manual aparte. `alto` y `critico` siguen sin cambios y
-disparan enforcement diferenciado del PEP sin cambios.
+**Mapeo vigente hoy** (post-50%, sesión 2026-09-01, ver `CLAUDE.md` y entrada de glosario
+`accion_id`): `bajo→alertar`, `medio→alertar`, `alto→alertar`, `critico→terminar_y_denegar` —
+override runtime en Redis vía `PUT /config/acciones`. Arrancó como prueba (`alto` dejó de disparar
+`terminar_procesos`), se decidió mantener deliberadamente — no es leftover a revertir. **No**
+coincide con `ACCIONES_DEFAULT` (`config_store.py:109-114`, que sigue siendo `alto→terminar_procesos`
+como default de código: cambiar el override runtime no tocó el default). Riesgo conocido y
+aceptado: un reset de Redis revertiría silenciosamente al mapeo viejo del default, sin corrección
+en esta entrega — ver CLAUDE.md, sección "Restricciones y limitaciones conocidas".
+
+Histórico: el mapeo de la demo del 18/08 (`sesiones_10.md`, 2026-08-08) tenía
+`medio→notificar_admin`, `alto→terminar_procesos`, distinto tanto del default de código como del
+mapeo vigente actual — cambió después, en la sesión post-50% de arriba.
 
 ### 3.4 Flujo de reset — `POST /usuarios/{uid}/reset`
 
@@ -528,12 +531,12 @@ Son **cuatro**, no una:
    validación (`config_store.py:43-57`): exactamente los 4 niveles, `bajo.low == 0.0`,
    `low < high` en cada rango, contigüidad sin huecos ni solapes, y `critico.high >= 100.0`.
 2. **Mapeo nivel→acción.** `PUT /config/acciones` persiste en Redis y `get_acciones()`
-   (`config_store.py:86-88`) lo lee en cada evento con fallback a `ACCIONES_DEFAULT`
-   (`config_store.py:78-83`) — mismo patrón exacto que `umbrales`. Reglas de validación
+   (`config_store.py:122-123`) lo lee en cada evento con fallback a `ACCIONES_DEFAULT`
+   (`config_store.py:109-114`) — mismo patrón exacto que `umbrales`. Reglas de validación
    (`config_store.py:96-103`): exactamente los 4 niveles, cada `accion_id` uno de los 6
-   valores de `ACCIONES_VALIDAS` (`config_store.py:70-77`: `alertar`, `terminar_procesos`,
+   valores de `ACCIONES_VALIDAS` (`config_store.py:101-108`: `alertar`, `terminar_procesos`,
    `denegar_carpeta`, `terminar_y_denegar`, `suspender_proceso`, `notificar_admin`). Mapeo
-   vigente para la demo: ver §3.3b.
+   vigente hoy (post-50%): ver §3.3b.
 3. **Periodicidad de reentrenamiento.** `PUT /config/reentrenamiento` persiste
    `periodo_dias` en Redis con default 30 y rango válido 1..365; `get_periodo_reentrenamiento()`
    (`config_store.py:106-110`) puede lanzar `KeyError`/`ValueError` sin capturar si la clave

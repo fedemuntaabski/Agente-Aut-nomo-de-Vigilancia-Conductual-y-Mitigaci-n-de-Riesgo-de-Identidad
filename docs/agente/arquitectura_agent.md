@@ -324,9 +324,11 @@ UI) se ignora — el agente ejecuta acciones a partir de `accion_id`, no del tex
 `NIVEL_ORDEN` en `enforcement.py:56` sigue existiendo solo para el fallback local. El
 mapeo nivel→acción primario ya NO está duplicado en el agente: vive únicamente del lado
 de la API, configurable vía `PUT /config/acciones` (`config_store.get_acciones`/
-`set_acciones`, default `ACCIONES_DEFAULT`, seis valores posibles —
-`api/app/scoring/config_store.py:70-77` — de los cuales el default solo usa `alertar`/
-`terminar_procesos`/`terminar_y_denegar`). `ACCION_ALERTAR`/`ACCION_TERMINAR_PROCESOS`/
+`set_acciones`, default `ACCIONES_DEFAULT` en `api/app/scoring/config_store.py:109-114`,
+seis valores posibles en `ACCIONES_VALIDAS` — `api/app/scoring/config_store.py:101-108` —
+de los cuales el default solo usa `alertar`/`terminar_procesos`/`terminar_y_denegar`;
+el mapeo **vigente hoy** en Redis, override post-50%, es distinto — `alto` pasó a
+`alertar`, ver `CLAUDE.md`). `ACCION_ALERTAR`/`ACCION_TERMINAR_PROCESOS`/
 `ACCION_DENEGAR_CARPETA`/`ACCION_TERMINAR_Y_DENEGAR`/`ACCION_SUSPENDER_PROCESO`/
 `ACCION_NOTIFICAR_ADMIN` (`enforcement.py:63-68`) son las 6 etiquetas válidas de
 despacho (`Enforcer._apply_accion`), no una copia del mapeo. Lo que sigue siendo una
@@ -706,10 +708,14 @@ Sin corregir. Ubicación exacta en cada punto.
     **sí** sigue siendo una copia local es `_apply_nivel` (`enforcement.py:123-129`), el
     fallback para cuando la API no manda `accion_id`: reconstruye **sólo la parte del**
     mapeo *default* que existía antes de `suspender_proceso`/`notificar_admin`
-    (`ACCIONES_DEFAULT` en `config_store.py:78-83`), no el mapeo configurado en caliente
+    (`ACCIONES_DEFAULT` en `config_store.py:109-114`), no el mapeo configurado en caliente
     y no las dos acciones nuevas. Si un administrador cambia `PUT /config/acciones` y la
     API luego degrada (deja de mandar `accion_id`), el agente cae al mapeo default de
-    2 acciones, no al último configurado ni a `suspender_proceso`/`notificar_admin`.
+    2 acciones, no al último configurado ni a `suspender_proceso`/`notificar_admin`. Esto
+    incluye el mapeo vigente hoy en Redis (post-50%, `alto→alertar`): el fallback local
+    (`NIVEL_TERMINAR_PROCESO = "alto"`, `enforcement.py:64`) sigue apuntando al `alto→
+    terminar_procesos` viejo, no al override actual — riesgo conocido, aceptado, no
+    corregido en esta entrega (ver `CLAUDE.md`).
 
 14. **`accion_id` es editable desde el dashboard** — `GET`/`PUT /config/acciones` (mismo
     patrón y tier de auth que `PUT /config/umbrales`, ver `arquitectura_api.md`),
