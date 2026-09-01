@@ -41,7 +41,7 @@ IAM_MOCK_URL = os.getenv("IAM_MOCK_URL", "http://localhost:8002")
 # Corto porque vive en el camino de scoring en caliente (no en notificaciones,
 # donde SMTP_TIMEOUT_SEC/GEMINI_TIMEOUT_SEC pueden ser mas generosos) -- pero
 # sigue siendo un mock local, no un tercero real.
-IAM_TIMEOUT_SEC = 1.5
+IAM_TIMEOUT_SEC = 1.0
 
 
 class MockIAMProvider:
@@ -68,7 +68,7 @@ KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID", "")
 KEYCLOAK_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET", "")
 # Mismo criterio de transparencia que IAM_TIMEOUT_SEC -- sin evidencia
 # empirica propia, punto de partida razonado.
-KEYCLOAK_TIMEOUT_SEC = 1.5
+KEYCLOAK_TIMEOUT_SEC = 1.0
 # Margen para renovar el token ANTES de que venza realmente -- evita arrancar
 # una llamada a la Admin API con un token que expira en el viaje de red.
 # Sin evidencia empirica propia, mismo criterio de transparencia de arriba.

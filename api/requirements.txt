@@ -24,3 +24,4 @@ requests
 
 # Testing (api/tests/) -- unico test framework usado, standalone, sin CI.
 pytest
+httpx<0.28
