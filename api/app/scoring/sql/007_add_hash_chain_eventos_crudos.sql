@@ -115,6 +115,8 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS trg_eventos_crudos_hash_chain ON eventos_crudos;
+
 CREATE TRIGGER trg_eventos_crudos_hash_chain
     BEFORE INSERT ON eventos_crudos
     FOR EACH ROW
