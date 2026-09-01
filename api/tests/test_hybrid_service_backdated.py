@@ -10,6 +10,7 @@ sin que python-dotenv pise el valor con una key real del .env de la raiz (TestCl
 nunca manda header X-API-Key)."""
 import os
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -41,20 +42,24 @@ def test_evento_backdated_no_corrompe_iso_day_ni_hybrid_anchor_y_sigue_scoreando
     reset_state(UID)
     caplog.set_level("WARNING", logger="app.scoring.hybrid_service")
 
+    now = datetime.now(timezone.utc)
+    day_d = (now - timedelta(days=2)).date().isoformat()
+    day_d1 = (now - timedelta(days=1)).date().isoformat()
+
     with TestClient(app) as client:
-        resp1 = client.post("/eventos", json=_event(1, "2026-01-10T09:00:00Z"))
+        resp1 = client.post("/eventos", json=_event(1, f"{day_d}T09:00:00Z"))
         assert resp1.status_code == 200
 
         # dia D+1: fuerza el cierre normal de D (caso NO backdated, sin cambios de comportamiento)
-        resp2 = client.post("/eventos", json=_event(2, "2026-01-11T09:00:00Z"))
+        resp2 = client.post("/eventos", json=_event(2, f"{day_d1}T09:00:00Z"))
         assert resp2.status_code == 200
 
         state_after_close = load_state(UID)
-        assert state_after_close.iso_day.date == "2026-01-11"
+        assert state_after_close.iso_day.date == day_d1
         anchor_before = state_after_close.hybrid_anchor
 
         # evento backdated, fechado D otra vez -- no debe reabrir ni corromper nada
-        resp3 = client.post("/eventos", json=_event(3, "2026-01-10T15:00:00Z"))
+        resp3 = client.post("/eventos", json=_event(3, f"{day_d}T15:00:00Z"))
         assert resp3.status_code == 200
         data3 = resp3.json()
 
@@ -65,7 +70,7 @@ def test_evento_backdated_no_corrompe_iso_day_ni_hybrid_anchor_y_sigue_scoreando
 
     # (b) iso_day/hybrid_anchor no se corrompen: siguen apuntando al dia D+1 en curso
     state_after_backdated = load_state(UID)
-    assert state_after_backdated.iso_day.date == "2026-01-11"
+    assert state_after_backdated.iso_day.date == day_d1
     assert state_after_backdated.hybrid_anchor.date == anchor_before.date
     assert state_after_backdated.hybrid_anchor.score == anchor_before.score
 
