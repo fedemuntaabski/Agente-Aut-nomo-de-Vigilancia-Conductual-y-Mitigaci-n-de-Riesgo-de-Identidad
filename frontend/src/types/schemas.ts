@@ -150,7 +150,6 @@ export const ACCION_ID_VALUES = [
   'denegar_carpeta',
   'terminar_y_denegar',
   'suspender_proceso',
-  'notificar_admin',
 ] as const
 
 const AccionIdSchema = z.enum(ACCION_ID_VALUES)

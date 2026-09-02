@@ -1,4 +1,4 @@
-# Estado de los casos de uso — snapshot 2026-08-12
+# Estado de los casos de uso — snapshot 2026-08-30
 
 > Documento nuevo, generado para dar contexto rápido y actualizado (ej. a Claude Code Web u
 > otro colaborador sin memoria de sesiones previas). No reemplaza las fuentes primarias, las
@@ -97,7 +97,9 @@ hashing fuerte. Es un gate de UX/routing vía `sessionStorage`
 `PUT /config/reentrenamiento` valida ambos campos → `config_store.py` persiste los dos en la
 misma key Redis (`scoring:config:reentrenamiento`, lectura-modificación-escritura para que
 ninguno pise al otro) → `GET /config/reentrenamiento` los devuelve → dashboard los muestra.
-Ninguno de los dos dispara nada real: son preferencia informativa, no hay scheduler.
+Desde RF-20, ambos tienen efecto real: un scheduler periódico
+(`reentrenamiento_scheduler.loop_reentrenamiento_periodico()`) los usa para decidir cuándo
+disparar el pipeline de reentrenamiento.
 
 **Flujo (RF-22):** admin corre a mano los notebooks `Fase4`–`Fase6` → carga en el dashboard
 fecha / cantidad de eventos usados / variación de métrica / actor responsable de la carga
@@ -127,11 +129,12 @@ automáticamente sin refresh (invalidación de React Query).
 - Validación: `npx tsc --noEmit` sin errores.
 
 **Estado por RF:**
-- RF-18: **Implementado** — periodicidad (ya existía) + ventana horaria (agregada), ambas
-  informativas: se persisten, no disparan ningún scheduler real. Coherente con la letra del RF
-  ("configurar... una ventana horaria de bajo impacto"), no con un scheduler que la respete —
-  eso no fue pedido por el RF ni por RNF-10. Probado manualmente en la UI (caso válido y caso
-  inválido de `ventana_horaria`).
+- RF-18: **Implementado** — periodicidad (ya existía) + ventana horaria (agregada), ambas con
+  efecto real desde RF-20: `reentrenamiento_scheduler.loop_reentrenamiento_periodico()` chequea
+  cada 5 min (`INTERVALO_CHEQUEO_SEGUNDOS`) si la ventana horaria vigente y el período
+  configurado ameritan disparar el pipeline. Probado manualmente en la UI (caso válido y caso
+  inválido de `ventana_horaria`) y ejercitado end-to-end el 2026-08-25 (ver estado de
+  RF-19/20/21 más abajo).
 - RF-19, RF-20, RF-21: **Implementado.** La decisión original de no construir esta
   infraestructura fue revertida por trabajo posterior (2026-08-20 a 2026-08-24): captura de
   eventos crudos (RF-19, tabla `eventos_crudos` + adapter `export_clue_combinado.py`), scheduler
@@ -197,13 +200,14 @@ frontend muestra `LearningProgressBadge` leyendo ese flag tal cual (no lo recalc
 **Estado por RF** (mismo criterio que RF-02/RF-13 arriba — decisión de alcance documentada, no
 hallazgo nuevo):
 - RF-23: **Implementado**.
-- RF-24: **Parcial** — el estado "en período de aprendizaje" existe y se expone por API
-  (`schemas.py:75,77`), pero el umbral es la constante fija
-  `UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS=20` (`hybrid_service.py:45`), no configurable desde el
-  dashboard como pide la letra del RF — decisión de alcance consciente, requiere evidencia
-  empírica antes de exponerse como editable (ver `CLAUDE.md`).
-- RF-25: **Parcial**, misma razón — la política permisiva durante aprendizaje
-  (`hybrid_service.py:189-191`) aplica, pero tampoco es runtime-configurable.
+- RF-24: **Implementado** — el estado "en período de aprendizaje" existe y se expone por API
+  (`schemas.py:75,77`), y desde 2026-08-27 el umbral es runtime-configurable vía
+  `PUT/GET /config/aprendizaje` (`config_store.get_umbral_aprendizaje()`/
+  `set_umbral_aprendizaje()`, persistido en Redis, default=20 con justificación de orden de
+  magnitud documentada en `docs/general/rf24_25_umbral_aprendizaje_configurable.md`) — ya no la
+  constante fija `UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS` (eliminada de `hybrid_service.py`).
+- RF-25: **Implementado**, mismo cambio — la política permisiva durante aprendizaje
+  (`hybrid_service.py`) sigue aplicando, y ahora lee el mismo umbral runtime-configurable.
 - RF-26: **Implementado** — confirmado visualmente en navegador real (no solo verificación
   estática de código).
 - RF-27: **Implementado** — confirmado en vivo contra Redis/Postgres reales con los uids de
@@ -216,18 +220,17 @@ nuevo se sigue comparando contra la población de entrenamiento desde el primer 
 cambia con esta implementación es que la acción y el flag de aprendizaje se ablandan mientras
 tanto, no el score en sí.
 
-**Por qué sigue Parcial y no Implementado:** RF-23/26/27 quedaron cubiertos, pero RF-24/25 (la
-parte "configurable desde el dashboard" de la letra del RF) y el pipeline de reentrenamiento /
-baseline personal (RF-18 a RF-22, HU-08 a HU-13) siguen marcados "FUERA DE ALCANCE DEL 50%" en
-la fuente de requerimientos.
+**Por qué sigue marcado "fuera de alcance del 50%" y no cerrado del todo:** RF-23 a RF-27
+quedaron cubiertos (RF-24/25 pasaron a runtime-configurable el 2026-08-27), pero el pipeline de
+reentrenamiento / baseline personal por usuario (HU-08 a HU-13) sigue marcado "FUERA DE ALCANCE
+DEL 50%" en la fuente de requerimientos.
 
 **Veredicto:** ya no es "cero código" — CU-04 tiene una primera implementación funcional y
-demoable (cold-start + excepción de recurso sensible), con 2 de 5 RF en Parcial por la misma
-razón de alcance que ya aplica en otras partes del sistema (constante de negocio sin evidencia
-empírica todavía para volverla runtime-editable). Sigue sin pipeline de reentrenamiento ni
-baseline personal por usuario — esa es la parte de CU-04 que sigue fuera de alcance y sigue
-siendo, según `analisis_sistema_completo_post50.md`, la brecha más relevante a resolver en la
-segunda mitad del PFI.
+demoable (cold-start + excepción de recurso sensible), con los 5 RF (RF-23 a RF-27) ya
+implementados. Sigue sin pipeline de reentrenamiento ni baseline personal por usuario — esa es
+la parte de CU-04 que sigue fuera de alcance y sigue siendo, según
+`analisis_sistema_completo_post50.md`, la brecha más relevante a resolver en la segunda mitad
+del PFI.
 
 ---
 

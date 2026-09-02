@@ -66,6 +66,14 @@ from pathlib import Path
 
 os.environ.setdefault("SCORING_FAKE_REDIS", "1")
 os.environ.setdefault("SCORING_DISABLE_TIME_WINDOW", "1")
+# Sin esto, app.scoring.main carga el SUPABASE_DB_URL real del .env de raiz
+# al importar (load_dotenv no pisa vars ya seteadas, pero esta nunca se
+# seteaba) y cada evento replayado dispara writes reales a Postgres
+# (eventos_crudos, historial_scores) -- de ahi corridas de horas y
+# contaminacion de esas tablas con datos de test. Los write_* de
+# history_store.py son best-effort (except Exception ya existente), asi
+# que dejarla vacia los vuelve no-op sin romper el flujo.
+os.environ.setdefault("SUPABASE_DB_URL", "")
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 API_DIR = REPO_DIR / "api"

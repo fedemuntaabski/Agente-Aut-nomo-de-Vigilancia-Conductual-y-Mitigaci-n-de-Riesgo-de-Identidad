@@ -16,7 +16,6 @@ const ACCION_LABEL: Record<(typeof ACCION_ID_VALUES)[number], string> = {
   denegar_carpeta: 'Denegar carpeta',
   terminar_y_denegar: 'Terminar y denegar',
   suspender_proceso: 'Suspender proceso',
-  notificar_admin: 'Notificar admin',
 }
 
 function AccionesForm({ initial, onSave, readOnly }: AccionesFormProps) {
