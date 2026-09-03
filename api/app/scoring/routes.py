@@ -1,13 +1,14 @@
 """Endpoints de la API de scoring en tiempo real (Fase 7)."""
 from __future__ import annotations
 
+import logging
 from dataclasses import asdict
 
 import redis
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts, score_common
+from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts, reload_artifacts, score_common
 from app.scoring.auth import authenticate, require_admin_key, require_agent_key, require_api_key
 from app.scoring.config_store import (
     get_acciones,
@@ -95,6 +96,7 @@ from app.scoring.schemas import (
     ReentrenamientoLogEntryIn,
     ReentrenamientoLogEntryOut,
     ReentrenamientoLogListOut,
+    ReloadArtifactsOut,
     ResetOut,
     UmbralesConfig,
     UsuarioHistorialItem,
@@ -104,6 +106,7 @@ from app.scoring.schemas import (
 )
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 def _con_fallback_postgres(fn, *args, default, **kwargs):
@@ -249,6 +252,25 @@ def delete_usuario(uid: str) -> Response:
     if not existed_redis and deleted_rows == 0:
         raise HTTPException(status_code=404, detail=f"uid={uid!r} no tiene estado ni historial")
     return Response(status_code=204)
+
+
+@router.post("/admin/reload-artifacts", response_model=ReloadArtifactsOut, dependencies=[Depends(require_admin_key)])
+def post_reload_artifacts() -> ReloadArtifactsOut:
+    """AWS migration prep: fuerza un reload de los artefactos de modelo desde
+    disco en el proceso de la API que atiende esta request. Pensado para ser
+    llamado por scripts/run_reentrenamiento_task.py -- ese script corre
+    comparar_y_promover() en su PROPIO proceso Python (una task standalone de
+    vida corta), y ese hot-swap in-process nunca llega al proceso real de
+    uvicorn -- solo este POST lo propaga (ver reload_artifacts() en
+    artifacts.py: swap atomico por GIL, si _build_artifacts() levanta,
+    _artifacts global queda intacto, nunca a medio construir)."""
+    try:
+        reload_artifacts()
+    except Exception as exc:
+        logger.error("POST /admin/reload-artifacts: fallo reconstruyendo artefactos (%s)", exc)
+        raise HTTPException(status_code=500, detail=f"reload_artifacts fallo: {exc}") from exc
+    logger.warning("POST /admin/reload-artifacts: artefactos recargados desde disco")
+    return ReloadArtifactsOut(reloaded=True, detalle="artefactos recargados")
 
 
 @router.get("/usuarios/{uid}/eventos-recientes", response_model=EventosRecientesOut, dependencies=[Depends(require_api_key)])

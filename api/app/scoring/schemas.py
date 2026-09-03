@@ -360,6 +360,11 @@ class ResetOut(BaseModel):
     reset: bool
 
 
+class ReloadArtifactsOut(BaseModel):
+    reloaded: bool
+    detalle: str
+
+
 class ConfirmarAccionIn(BaseModel):
     """RF-11: el agente (PEP) confirma a la API la ejecución local de la
     mitigación que la API decidió vía `accion_id`. Solo se espera para
