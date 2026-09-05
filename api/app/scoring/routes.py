@@ -348,8 +348,9 @@ def get_config_umbrales() -> UmbralesConfig:
 
 @router.put("/config/umbrales", response_model=UmbralesConfig, dependencies=[Depends(require_admin_key)])
 def put_config_umbrales(config: UmbralesConfig) -> UmbralesConfig:
+    artifacts = get_artifacts()
     try:
-        set_umbrales(config.as_dict())
+        set_umbrales(config.as_dict(), artifacts.config["regla_piso"]["nivel_minimo"])
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return config

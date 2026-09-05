@@ -67,9 +67,22 @@ def get_umbrales(artifacts: Artifacts) -> dict[str, tuple[float, float]]:
     return {nivel: (float(rango[0]), float(rango[1])) for nivel, rango in data.items()}
 
 
-def set_umbrales(umbrales: dict[str, tuple[float, float]]) -> None:
+def set_umbrales(umbrales: dict[str, tuple[float, float]], nivel_minimo_piso: str) -> None:
     _validate_umbrales(umbrales)
+    _validate_regla_piso(umbrales, nivel_minimo_piso)
     get_redis_client().set(UMBRALES_REDIS_KEY, json.dumps({nivel: list(rango) for nivel, rango in umbrales.items()}))
+
+
+def _validate_regla_piso(umbrales: dict[str, tuple[float, float]], nivel_minimo: str) -> None:
+    """RF-13 (gap): nivel_piso ('regla_piso.nivel_minimo' en config_score_hibrido.json,
+    fijo por proceso) debe seguir existiendo dentro de las keys de `umbrales` que se
+    estan por persistir, o assign_nivel_con_piso explota en el proximo evento que
+    dispare la condicion de piso."""
+    if nivel_minimo not in umbrales:
+        raise ValueError(
+            f"umbrales no puede excluir el nivel de regla_piso ({nivel_minimo!r}): "
+            f"niveles recibidos {sorted(umbrales.keys())}"
+        )
 
 
 def _validate_umbrales(umbrales: dict[str, tuple[float, float]]) -> None:
