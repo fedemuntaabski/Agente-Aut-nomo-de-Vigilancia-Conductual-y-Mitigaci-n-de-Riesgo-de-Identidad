@@ -37,7 +37,10 @@ class IAMProvider(Protocol):
 # original (Eje 3 (b)), sin cambios de comportamiento tras el refactor a
 # adaptador.
 
-IAM_MOCK_URL = os.getenv("IAM_MOCK_URL", "http://localhost:8002")
+# 127.0.0.1, no "localhost": en Windows, resolver "localhost" contra un
+# proceso local cuesta ~1-2s (intenta IPv6 antes de caer a IPv4) -- ver
+# docs/general/ensayo_latencia_componentes_pipeline_20260909.md y CLAUDE.md.
+IAM_MOCK_URL = os.getenv("IAM_MOCK_URL", "http://127.0.0.1:8002")
 # Corto porque vive en el camino de scoring en caliente (no en notificaciones,
 # donde SMTP_TIMEOUT_SEC/GEMINI_TIMEOUT_SEC pueden ser mas generosos) -- pero
 # sigue siendo un mock local, no un tercero real.
@@ -62,7 +65,9 @@ class MockIAMProvider:
 # docs/general/setup_keycloak_local_iam.md para levantar un Keycloak
 # standalone local (sin Docker) desde cero.
 
-KEYCLOAK_BASE_URL = os.getenv("KEYCLOAK_BASE_URL", "http://localhost:8080")
+# 127.0.0.1, no "localhost": mismo motivo que IAM_MOCK_URL arriba (Windows,
+# ver docs/general/ensayo_latencia_componentes_pipeline_20260909.md).
+KEYCLOAK_BASE_URL = os.getenv("KEYCLOAK_BASE_URL", "http://127.0.0.1:8080")
 KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM", "")
 KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID", "")
 KEYCLOAK_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET", "")

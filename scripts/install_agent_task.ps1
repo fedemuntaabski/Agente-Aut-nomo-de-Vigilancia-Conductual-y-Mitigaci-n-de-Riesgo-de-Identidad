@@ -7,7 +7,9 @@ separados ni supervision de caidas — ver README.md para limitaciones.
 param(
     [string]$Uid = "demo-pfi",
     [string]$Country = "AR",
-    [string]$ApiUrl = "http://localhost:8001"
+    # 127.0.0.1, no "localhost": en Windows resolver "localhost" contra un
+    # proceso local cuesta ~1-2s (IPv6 antes de IPv4) -- ver CLAUDE.md.
+    [string]$ApiUrl = "http://127.0.0.1:8001"
 )
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot

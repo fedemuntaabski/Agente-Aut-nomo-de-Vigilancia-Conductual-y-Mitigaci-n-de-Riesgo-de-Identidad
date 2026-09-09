@@ -65,7 +65,8 @@ load_dotenv(REPO_ROOT / ".env")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("run_reentrenamiento_task")
 
-DEFAULT_RELOAD_URL = "http://localhost:8001/admin/reload-artifacts"
+# 127.0.0.1, no "localhost" (Windows resuelve localhost lento, ver CLAUDE.md)
+DEFAULT_RELOAD_URL = "http://127.0.0.1:8001/admin/reload-artifacts"
 
 
 def _llamar_reload_endpoint() -> None:

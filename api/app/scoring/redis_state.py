@@ -20,7 +20,10 @@ import redis
 
 from app.scoring.features import ISOFOREST_FEATURE_COLS, LSTM_SEQUENCE_FEATURES
 
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+# 127.0.0.1, no "localhost": en Windows, resolver "localhost" contra un
+# proceso local cuesta ~1-2s (intenta IPv6 antes de caer a IPv4) -- ver
+# docs/general/ensayo_latencia_componentes_pipeline_20260909.md y CLAUDE.md.
+REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
 
 
 class _InMemoryRedis:

@@ -104,7 +104,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "adicionales del mismo dia se espacian en horas siguientes")
     p.add_argument("--start-id", type=int, default=None,
                    help="id inicial para los eventos (default: derivado de time.time())")
-    p.add_argument("--api-url", default="http://localhost:8001", help="base URL de la API de scoring")
+    p.add_argument("--api-url", default="http://127.0.0.1:8001",
+                   help="base URL de la API de scoring (127.0.0.1, no localhost -- Windows, ver CLAUDE.md)")
     p.add_argument("--api-key", default=os.getenv("SCORING_ADMIN_KEY"),
                    help="key admin para el header X-API-Key (default: env SCORING_ADMIN_KEY)")
     p.add_argument("--dry-run", action="store_true", help="arma y muestra los eventos, sin hacer POST")
