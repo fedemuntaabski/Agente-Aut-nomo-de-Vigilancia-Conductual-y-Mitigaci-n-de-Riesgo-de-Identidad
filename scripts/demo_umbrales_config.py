@@ -30,7 +30,7 @@ No manda eventos, no usa ningún uid, no toca Redis/Postgres directo.
 
 Uso:
     python scripts/demo_umbrales_config.py
-    python scripts/demo_umbrales_config.py --api-url http://localhost:8001
+    python scripts/demo_umbrales_config.py --api-url http://127.0.0.1:8001
 """
 from __future__ import annotations
 

@@ -304,7 +304,7 @@ HU-09 — Reentrenar el modelo sin afectar producción
 
 Como motor de IA, quiero reentrenarme en un proceso aislado del que sirve las predicciones en producción, y validar mis métricas antes de reemplazar el modelo vigente, para incorporar comportamientos nuevos sin degradar la evaluación en curso.
 
-> • Dado que se cumple el disparador de reentrenamiento, cuando comienza el proceso, entonces se recopilan los eventos acumulados desde el último entrenamiento de forma anonimizada.
+> • Dado que se cumple el disparador de reentrenamiento, cuando comienza el proceso, entonces se recopilan los eventos acumulados desde el último entrenamiento.
 >
 > • Dado que el reentrenamiento finaliza, cuando se comparan las métricas del nuevo modelo contra el vigente, entonces solo se promueve a producción si iguala o mejora al modelo anterior.
 

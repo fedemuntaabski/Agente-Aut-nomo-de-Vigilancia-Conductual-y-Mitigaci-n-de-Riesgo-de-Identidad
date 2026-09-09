@@ -1,0 +1,1 @@
+`api/app/scoring/sql/007_add_hash_chain_eventos_crudos.sql` ya es re-ejecutable sin error: `DROP TRIGGER IF EXISTS trg_eventos_crudos_hash_chain ON eventos_crudos;` (línea 118) precede al `CREATE TRIGGER` (línea 120), la función usa `CREATE OR REPLACE FUNCTION` (línea 80), y columnas/índice usan `IF NOT EXISTS` (líneas 72-78) — no se requirió ningún cambio de código.

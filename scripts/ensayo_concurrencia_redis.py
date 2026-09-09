@@ -21,7 +21,8 @@ from datetime import datetime, timezone
 
 import requests
 
-API_URL = os.getenv("SCORING_API_URL", "http://localhost:8001")
+# 127.0.0.1, no "localhost" (Windows resuelve localhost lento, ver CLAUDE.md)
+API_URL = os.getenv("SCORING_API_URL", "http://127.0.0.1:8001")
 ADMIN_KEY = os.getenv("SCORING_ADMIN_KEY")
 if not ADMIN_KEY:
     sys.exit("SCORING_ADMIN_KEY no esta seteada — este script necesita la key de admin real, no hay fallback.")

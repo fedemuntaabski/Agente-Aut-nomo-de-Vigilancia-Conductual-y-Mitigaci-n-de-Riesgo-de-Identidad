@@ -23,7 +23,8 @@ from pathlib import Path
 import requests
 
 TOTAL_ESCENAS = 6
-DASHBOARD_URL_DEFAULT = "http://localhost:5173"
+# 127.0.0.1, no "localhost" (Windows resuelve localhost lento, ver CLAUDE.md)
+DASHBOARD_URL_DEFAULT = "http://127.0.0.1:5173"
 
 
 def banner_escena(n_escena: int, paso: int, texto: str, *, total_escenas: int = TOTAL_ESCENAS) -> None:

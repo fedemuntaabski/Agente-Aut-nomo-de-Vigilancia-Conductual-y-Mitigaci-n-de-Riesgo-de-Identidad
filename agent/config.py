@@ -46,7 +46,10 @@ DEFAULT_ACL_BACKUP = DEMO_ROOT / "acl_backup.txt"
 DEFAULT_SUSPENDED_STATE = DEMO_ROOT / "suspended_procesos.json"
 DEFAULT_EVENT_BUFFER_PATH = DEMO_ROOT / "event_buffer.jsonl"
 
-DEFAULT_API_URL = "http://localhost:8001"
+# 127.0.0.1, no "localhost": en Windows, resolver "localhost" contra un
+# proceso local cuesta ~1-2s (intenta IPv6 antes de caer a IPv4) -- ver
+# docs/general/ensayo_latencia_componentes_pipeline_20260909.md y CLAUDE.md.
+DEFAULT_API_URL = "http://127.0.0.1:8001"
 DEFAULT_COUNTRY = "AR"
 DEFAULT_PROCESS_MARKERS = ("demo_exfil",)
 DEFAULT_API_KEY_ENV = "SCORING_AGENT_KEY"
