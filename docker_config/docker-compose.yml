@@ -14,7 +14,12 @@ services:
     depends_on:
       - redis
     volumes:
-      - ../api:/app
+      # Layout de repo preservado en la imagen (ver Dockerfile.api): el
+      # codigo va en /app/api y los artefactos de modelo se montan aparte.
+      - ../api:/app/api
+      - ../scripts/models:/app/scripts/models:ro
+      - ../data/feature:/app/data/feature:ro
+      - ../models/score_hibrido:/app/models/score_hibrido:ro
 
   # El agente PEP (agent/) no se containeriza: corre en el host porque debe
   # observar procesos y archivos reales del endpoint y aplicar restricciones

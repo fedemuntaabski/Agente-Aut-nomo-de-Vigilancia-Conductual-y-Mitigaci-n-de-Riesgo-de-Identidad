@@ -17,7 +17,8 @@ from typing import Callable
 import joblib
 import numpy as np
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+from app.scoring.paths import REPO_ROOT
+
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))

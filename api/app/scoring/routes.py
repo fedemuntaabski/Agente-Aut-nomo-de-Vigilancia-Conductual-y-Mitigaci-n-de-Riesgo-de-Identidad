@@ -92,6 +92,7 @@ from app.scoring.schemas import (
     LoginIn,
     LoginOut,
     NotificacionesConfig,
+    ReadinessStatus,
     ReentrenamientoConfig,
     ReentrenamientoLogEntryIn,
     ReentrenamientoLogEntryOut,
@@ -533,8 +534,9 @@ def get_config_auditoria(limit: int = 50) -> AuditoriaListOut:
     return AuditoriaListOut(items=items, postgres_ok=postgres_ok)
 
 
-@router.get("/health", response_model=HealthStatus)
-def health() -> HealthStatus:
+def _chequear_artefactos_y_redis() -> tuple[bool, dict[str, bool], bool]:
+    """Chequeos compartidos por /health y /health/ready: artefactos en memoria
+    y en disco, y ping a Redis. Devuelve (artefactos_cargados, detalle, redis_ok)."""
     detalle: dict[str, bool] = {}
     artefactos_cargados = True
     try:
@@ -561,13 +563,26 @@ def health() -> HealthStatus:
     except redis.exceptions.RedisError:
         redis_ok = False
         contar_error_redis()
+    return artefactos_cargados, detalle, redis_ok
+
+
+def _es_sano(artefactos_cargados: bool, redis_ok: bool) -> bool:
+    """Criterio unico de healthy/degraded (/health) y ready/not_ready
+    (/health/ready). Postgres y SCORING_FAKE_REDIS no participan, a
+    proposito: ver pregunta 13 de preguntas_abiertas_migracion_aws_20260905.md."""
+    return artefactos_cargados and redis_ok
+
+
+@router.get("/health", response_model=HealthStatus)
+def health() -> HealthStatus:
+    artefactos_cargados, detalle, redis_ok = _chequear_artefactos_y_redis()
     redis_modo = "fake" if fake_redis_activo() else "real"
 
     postgres_configurado_flag = postgres_configurado()
     _, postgres_ok = _con_fallback_postgres(list_historial_uids, limit=1, default=None)
     total_eventos_crudos, _ = _con_fallback_postgres(contar_eventos_crudos, default=None)
 
-    status = "healthy" if (artefactos_cargados and redis_ok) else "degraded"
+    status = "healthy" if _es_sano(artefactos_cargados, redis_ok) else "degraded"
     return HealthStatus(
         status=status,
         artefactos_cargados=artefactos_cargados,
@@ -579,6 +594,27 @@ def health() -> HealthStatus:
         total_eventos_crudos=total_eventos_crudos,
         errores_redis_total=get_errores_redis_total(),
         errores_postgres_total=get_errores_postgres_total(),
+    )
+
+
+@router.get("/health/ready", response_model=ReadinessStatus)
+def health_ready(response: Response) -> ReadinessStatus:
+    """Readiness probe para orquestadores (ALB/ECS), que deciden por status
+    code: 503 cuando /health diria "degraded". Endpoint separado en vez de
+    cambiar /health porque los 3 callers de /health (dashboard, demo_narracion.py,
+    ensayo_carga_pool_hash_chain.py) tratan un no-2xx como error y perderian
+    justo el detalle del estado degradado (ver
+    docs/general/fix_dockerfile_api_health_ready_20260910.md). Sin auth por el
+    mismo motivo que /health (un health check de ALB no manda headers custom)
+    y sin queries a Postgres para que el probe sea barato."""
+    artefactos_cargados, _, redis_ok = _chequear_artefactos_y_redis()
+    ready = _es_sano(artefactos_cargados, redis_ok)
+    if not ready:
+        response.status_code = 503
+    return ReadinessStatus(
+        status="ready" if ready else "not_ready",
+        artefactos_cargados=artefactos_cargados,
+        redis_ok=redis_ok,
     )
 
 

@@ -596,3 +596,68 @@ listados arriba.
     ~1s de latencia silenciosa (vía el fail-safe de `iam_service.py`, degrada a
     `role`/`department` `None` sin romper `POST /eventos`) al 100% del tráfico de
     `POST /eventos` hasta que alguien lo note.
+12. Dado que `artifacts.py:20` calcula `REPO_ROOT = Path(__file__).resolve().parents[3]` y que
+    `docker_config/Dockerfile.api` hace `COPY api/ .` sobre `WORKDIR /app` — con lo cual dentro de
+    la imagen `parents[3]` resuelve a `/` y `SCRIPTS_DIR`/`FEATURE_DIR`/`SCORE_HIBRIDO_MODEL_DIR`
+    apuntan a `/scripts`, `/data/feature` y `/models/score_hibrido`, que no existen —, ¿la imagen
+    pasa a copiar el repo completo preservando la profundidad de directorios que ese `parents[3]`
+    espera, o se vuelve `REPO_ROOT` configurable por variable de entorno? Sin resolver esto la
+    imagen no arranca en absoluto (falla antes del `lifespan`, en el `import _audit_common` de
+    `artifacts.py:25`), así que bloquea cualquier prueba real en AWS con independencia de la
+    decisión de dónde viven los artifacts (pregunta 10).
+    **Resuelto (2026-09-10, `fix_dockerfile_api_health_ready_20260910.md`)**: ni una ni otra
+    exactamente — `REPO_ROOT` se resuelve contra un ancla estable (`scripts/_score_common.py`,
+    `api/app/scoring/paths.py`) con override opcional `SCORING_REPO_ROOT`, y la imagen preserva el
+    layout del repo copiando solo código; artefactos montados en runtime (pregunta 10 sigue abierta).
+13. `GET /health` devuelve HTTP 200 tanto en `healthy` como en `degraded` (la distinción vive solo
+    en el campo `status` del body, `routes.py`), y Postgres ni siquiera participa de esa expresión
+    — un `SUPABASE_DB_URL` faltante da `{"status": "healthy", "postgres_ok": false}` con 200. Como
+    los health checks de ALB/ECS son por código de estado, ¿se agrega un endpoint estricto separado
+    que devuelva no-2xx cuando algo está degradado (dejando `/health` intacto para el dashboard,
+    que se rompería si cambia), se cambia el código de estado de `/health` y se adapta el frontend,
+    o se acepta que el orquestador nunca saque de rotación una instancia degradada? Y en el caso
+    del endpoint nuevo: ¿Postgres caído y `redis_modo=="fake"` deben degradarlo, aunque hoy no
+    degraden `status`?
+    **Parcialmente resuelto (2026-09-10, `fix_dockerfile_api_health_ready_20260910.md`)**: endpoint
+    separado `GET /health/ready` (200/503), `/health` intacto. Criterio = el mismo de `status`
+    (artefactos + Redis). **Sigue abierto**: si Postgres caído y `redis_modo=="fake"` deben
+    degradarlo — hoy no, a propósito, hasta que se decida.
+14. Dado que `frontend/src/api/client.ts:4` hace
+    `(import.meta.env.VITE_API_URL as string).replace(...)` a nivel de módulo, sin default ni
+    assert, y que `frontend/.env` está gitignoreado (o sea un checkout limpio de CI no lo tiene):
+    un build sin `VITE_API_URL` inyectada **no falla**, produce un artefacto que despliega bien y
+    queda en pantalla en blanco. ¿Se agrega un default/assert en `client.ts`, se valida la variable
+    en el pipeline antes de buildear, o se confía en la disciplina del job? Relacionado: como
+    `import.meta.env` es sustitución en tiempo de build y no hay ningún mecanismo de configuración
+    en runtime (ni `config.json` al boot, ni placeholder reescribible), un mismo artefacto no puede
+    servir dos entornos — ¿se acepta rebuildear para promover de staging a producción, o se opta
+    por servir la API en el mismo origen para que `VITE_API_URL` pueda ser relativa (lo que además
+    vuelve irrelevante el manejo de `SCORING_CORS_ORIGINS`)?
+15. `api/app/scoring/main.py:46` es un `logging.basicConfig` a stdout con formato de texto plano,
+    nivel `INFO` hardcodeado (no hay ninguna env var de log level en `api/`), sin request id ni
+    correlación (grep de `X-Request-ID|request_id|correlation|trace` sobre `api/` da cero hits de
+    aplicación) y con los `logger.exception` emitiendo tracebacks multilínea que CloudWatch parte en
+    eventos separados salvo que se configure un patrón. ¿Alcanza con eso para operar en AWS y se
+    difiere la observabilidad de logs, o conviene invertir antes en un `log_config` unificado (que
+    resolvería de paso que uvicorn y la app escriban dos formatos distintos al mismo stdout) y un
+    middleware de request id? Nota: hoy un `POST /eventos` que devuelve 400 **no loguea nada**, y
+    uno que devuelve 200 puede haber fallado en persistir a Postgres — sin request id, el único
+    correlador es `uid`, que no está en ninguno de esos dos caminos.
+16. Dado que el logging no declara colector, grupo de logs ni retención en ninguna parte del repo
+    (ni `--log-config` en el CMD, ni log driver en el compose), y que la retención de logs tiene
+    costo: ¿qué retención se quiere para el grupo de logs de la API, y se necesita alguna alarma
+    sobre el warning de arranque `"la API corre SIN autenticacion"` (`main.py:50-66`) — que hoy es
+    la única señal de un fail-open y en un grupo de CloudWatch que nadie mira al momento del deploy
+    queda enterrado bajo tráfico INFO?
+17. `reentrenamiento_scheduler.py:151` compara `datetime.now()` (naive, hora local del proceso)
+    contra `ventana_horaria`, y `:164` registra la fila con `date.today()`: en un contenedor Linux
+    (UTC) una ventana `"22:00-02:00"` configurada pensando en hora argentina se corre 3 horas, en
+    silencio. El camino de scoring **no** está afectado (`features.py:38` convierte a UTC
+    explícitamente y `schemas.py:42` usa `datetime.now(timezone.utc)`), así que el cierre de día y
+    `historial_scores` no se desplazan. Dado que el reentrenamiento ya no migra, ¿alcanza con
+    documentarlo como latente, se fija `TZ` en la task definition, o se convierte el scheduler a
+    UTC-aware? Relacionado con la pregunta 9: como `reentrenamiento_automatico` vive en el Redis
+    compartido (no en una env var), cada task de AWS hereda en su primer arranque lo que el autor
+    haya seteado por última vez desde localhost — y con más de una instancia cada una corre su
+    propio scheduler sin lock ni elección de líder, así que N tasks decidirían disparar por
+    separado.

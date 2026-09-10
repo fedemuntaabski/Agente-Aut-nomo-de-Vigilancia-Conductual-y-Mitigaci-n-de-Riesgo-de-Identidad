@@ -11,9 +11,10 @@ import contextlib
 import logging
 import os
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from dotenv import dotenv_values, load_dotenv
+
+from app.scoring.paths import REPO_ROOT
 
 # Cargar .env antes de importar los modulos del motor: redis_state.py lee
 # REDIS_URL y history_store.py lee SUPABASE_DB_URL a nivel de modulo (import-time).
@@ -24,8 +25,10 @@ from dotenv import dotenv_values, load_dotenv
 # pero acotada a SMTP_*/GEMINI_* (lo unico que hoy solo vive ahi): sus otras
 # claves (SCORING_ADMIN_KEY/ADMIN_PASSWORD/SCORING_FAKE_REDIS de ejemplo) son
 # justamente el shadowing que este fix corrige, no algo para heredar.
-_ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"
-_API_ENV = Path(__file__).resolve().parents[2] / ".env"
+# REPO_ROOT viene de paths.py (ancla estable, no parents[N]); SCORING_REPO_ROOT,
+# si se usa, tiene que estar en el entorno del proceso, no en este .env.
+_ROOT_ENV = REPO_ROOT / ".env"
+_API_ENV = REPO_ROOT / "api" / ".env"
 load_dotenv(_ROOT_ENV)
 for _key, _value in dotenv_values(_API_ENV).items():
     if _key.startswith(("SMTP_", "GEMINI_")) and _value and _key not in os.environ:

@@ -18,11 +18,10 @@ import asyncio
 import logging
 import sys
 from datetime import date, datetime, time, timedelta
-from pathlib import Path
+
+from app.scoring.paths import REPO_ROOT as _REPO_ROOT
 
 logger = logging.getLogger(__name__)
-
-_REPO_ROOT = Path(__file__).resolve().parents[3]
 
 INTERVALO_CHEQUEO_SEGUNDOS = 300  # fijo, no runtime-editable (ver CLAUDE.md)
 

@@ -217,11 +217,51 @@ class ProcessCollector:
     umbral de Accion 1 en 1-2 min de background noise (medido en
     docs/general/accion1_excepcion_recurso_y_ruido_fondo.md, Parte B). Mismo
     shape que AppAccessCollector (agent/collectors.py:255-296), invertido:
-    excluir en vez de incluir."""
+    excluir en vez de incluir.
 
-    def __init__(self, denylist: tuple[str, ...], procesos: list[psutil.Process]) -> None:
+    `coalesce_names` (ver agent/config.py:DEFAULT_PROCESS_COALESCE_LIST) es una
+    segunda lista, mas blanda: no mutea, colapsa. Un nombre ahi emite
+    `app_enabled` solo cuando pasa de no correr a correr, y `app_disabled` solo
+    cuando deja de correr del todo; el churn intermedio (decenas de hijos con
+    el mismo nombre en Chromium) no emite nada. Los nombres fuera de la lista
+    conservan exactamente el comportamiento per-PID. La denylist se aplica
+    antes, en `_snapshot`, asi que un nombre en ambas listas queda muteado.
+
+    Limitaciones conocidas de la coalescencia, documentadas a proposito:
+      - si el navegador YA corria cuando arranco el agente, la transicion de
+        arranque ocurrio antes y no hay `app_enabled`; el cierre posterior si
+        emite `app_disabled` (el estado se siembra del snapshot inicial). Lo
+        que se preserva es "abrio el navegador durante la sesion monitoreada",
+        que es la unica version del hecho que el agente puede afirmar.
+      - un navegador con proceso de fondo persistente (msedge.exe con startup
+        boost, Chrome con "seguir ejecutando apps en segundo plano") nunca
+        vuelve a cuenta 0: ese nombre queda mudo, o sea degenera al
+        comportamiento de la denylist para ese caso.
+    """
+
+    # Polls consecutivos con la cuenta en 0 antes de emitir `app_disabled`.
+    # `_snapshot` se traga a proposito psutil.Error/OSError y descarta ese PID
+    # (ver su comentario): sin histeresis, un fallo de lectura sobre el ULTIMO
+    # PID del navegador fabricaria un par app_disabled+app_enabled - un evento
+    # inventado, peor que uno perdido. Absorbe tambien el caso "el navegador se
+    # reinicia entero entre dos polls".
+    COALESCE_ZERO_POLLS = 2
+
+    def __init__(self, denylist: tuple[str, ...], procesos: list[psutil.Process],
+                 *, coalesce_names: tuple[str, ...] = ()) -> None:
         self._denylist = tuple(name.lower() for name in denylist)
+        self._coalesce = frozenset(name.lower() for name in coalesce_names)
         self._known = self._snapshot(procesos)
+        # Sembrado del snapshot inicial: un navegador ya abierto arranca como
+        # activo, asi no genera un `app_enabled` espurio y su cierre si emite.
+        # Clave normalizada a minusculas, valor = nombre tal cual se observo
+        # (es el que viaja en params, y al emitir `app_disabled` el proceso ya
+        # no existe para volver a leerlo).
+        self._coalesce_activo: dict[str, str] = {
+            name.lower(): name for name in self._known.values()
+            if name.lower() in self._coalesce
+        }
+        self._coalesce_zero_polls: dict[str, int] = {}
 
     def _snapshot(self, procesos: list[psutil.Process]) -> dict[int, str]:
         # No se usa attrs=[...] en el snapshot compartido (ver main.py:run()):
@@ -247,13 +287,46 @@ class ProcessCollector:
         current = self._snapshot(procesos)
         signals = [
             Signal(PROCESS_STARTED, {"process": name}, f"start:{pid}")
-            for pid, name in current.items() if pid not in self._known
+            for pid, name in current.items()
+            if pid not in self._known and name.lower() not in self._coalesce
         ]
         signals += [
             Signal(PROCESS_ENDED, {"process": name}, f"end:{pid}")
-            for pid, name in self._known.items() if pid not in current
+            for pid, name in self._known.items()
+            if pid not in current and name.lower() not in self._coalesce
         ]
+        signals += self._poll_coalesced(current)
         self._known = current
+        return signals
+
+    def _poll_coalesced(self, current: dict[int, str]) -> list[Signal]:
+        """Una señal por transicion de nombre, no por PID. Las cuentas se
+        derivan del snapshot en cada poll -- sin contador paralelo que pueda
+        desincronizarse y dejar un nombre mudo para siempre."""
+        presentes: dict[str, str] = {
+            name.lower(): name for name in current.values()
+            if name.lower() in self._coalesce
+        }
+
+        signals: list[Signal] = []
+        for clave, nombre in presentes.items():
+            self._coalesce_zero_polls.pop(clave, None)
+            if clave not in self._coalesce_activo:
+                self._coalesce_activo[clave] = nombre
+                signals.append(Signal(PROCESS_STARTED, {"process": nombre},
+                                      f"proc_group:start:{clave}"))
+
+        for clave in list(self._coalesce_activo):
+            if clave in presentes:
+                continue
+            ausencias = self._coalesce_zero_polls.get(clave, 0) + 1
+            self._coalesce_zero_polls[clave] = ausencias
+            if ausencias < self.COALESCE_ZERO_POLLS:
+                continue
+            nombre = self._coalesce_activo.pop(clave)
+            self._coalesce_zero_polls.pop(clave, None)
+            signals.append(Signal(PROCESS_ENDED, {"process": nombre},
+                                  f"proc_group:end:{clave}"))
         return signals
 
 
