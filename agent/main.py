@@ -230,7 +230,11 @@ def run(cfg: AgentConfig) -> int:
     # tabla completa de procesos por su cuenta - 3x el costo por ciclo).
     procesos_iniciales = list(psutil.process_iter())
     proc_collectors = (
-        ProcessCollector(cfg.process_noise_denylist, procesos_iniciales),
+        # coalesce_names es exclusivo de ProcessCollector: AppAccessCollector
+        # vigila herramientas de exfiltracion (7z/dropbox/filezilla) y ahi la
+        # fidelidad per-PID se preserva entera.
+        ProcessCollector(cfg.process_noise_denylist, procesos_iniciales,
+                         coalesce_names=cfg.process_coalesce_names),
         AppAccessCollector(cfg.app_markers, procesos_iniciales),
         NetworkCollector(cfg.process_markers, procesos_iniciales, scope=cfg.network_scope),
     )

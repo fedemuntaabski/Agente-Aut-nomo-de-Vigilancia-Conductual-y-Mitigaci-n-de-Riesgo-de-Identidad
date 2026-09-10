@@ -343,6 +343,14 @@ class HealthStatus(BaseModel):
     errores_postgres_total: int
 
 
+class ReadinessStatus(BaseModel):
+    """GET /health/ready: mismo criterio que HealthStatus.status, pero
+    expresado en el status code (200/503) para probes de orquestador."""
+    status: str
+    artefactos_cargados: bool
+    redis_ok: bool
+
+
 class HealthMetrics(BaseModel):
     """RF 2.5: latencia de process_event() (ms), ultimas N=100 muestras en
     memoria de proceso -- se resetea en cada reinicio. Endpoint separado de

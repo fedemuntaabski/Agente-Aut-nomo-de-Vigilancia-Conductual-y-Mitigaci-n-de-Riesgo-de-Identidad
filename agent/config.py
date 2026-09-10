@@ -78,6 +78,32 @@ DEFAULT_PROCESS_NOISE_DENYLIST = (
     "sihost.exe", "ctfmon.exe", "textinputhost.exe",
 )
 
+# Lista de COALESCENCIA para ProcessCollector: apps multiproceso que corren
+# decenas de hijos con el mismo nombre (renderer/GPU/utility de Chromium) y
+# los reciclan constantemente. Distinta de la denylist de arriba: no mutea el
+# nombre, lo colapsa a una señal por transicion no-corria->corre y otra por
+# corre->dejo de correr. Asi "el usuario abrio el navegador" se sigue
+# reportando y desaparece solo el churn intermedio, que no es accion del
+# usuario. La denylist se aplica ANTES (en _snapshot): un nombre en ambas
+# listas queda muteado, la denylist gana.
+#
+# Motivo: la denylist cubre ruido de sistema (svchost.exe-clase) pero no
+# procesos de navegador del mismo usuario/sesion - medido el 2026-09-09
+# (docs/general/resumen_sesion_3_tareas_20260909.md, tarea 3): brave.exe
+# aporto 5 de 13 eventos en 90.2s, ~2.3 min para agotar umbral_aprendizaje.
+# Filtrar por dueño de sesion ya se evaluo y rechazo antes
+# (docs/general/sesion_cu04_en_aprendizaje.md): tapaba señal legitima.
+#
+# python.exe NO va aca y no debe agregarse: el agente mismo corre como
+# python.exe, asi que su cuenta nunca baja a 0, y scripts/demo_exfil.py
+# (_lanzar_auxiliar) depende de un python.exe efimero para aportar el par
+# app_enabled/app_disabled sin el cual la demo no llega a nivel 'alto'.
+# Hay un test que fija esto (agent/tests/test_collectors_snapshot.py).
+DEFAULT_PROCESS_COALESCE_LIST = (
+    "chrome.exe", "brave.exe", "firefox.exe", "msedge.exe",
+    "opera.exe", "vivaldi.exe",
+)
+
 # El escenario de riesgo escribe el codigo de pais aca para simular una IP de
 # salida en otro pais (VPN). Es una simulacion declarada: un agente productivo
 # resolveria el pais desde su IP publica.
@@ -170,6 +196,7 @@ class AgentConfig:
     process_markers: tuple[str, ...] = DEFAULT_PROCESS_MARKERS
     app_markers: tuple[str, ...] = DEFAULT_APP_MARKERS
     process_noise_denylist: tuple[str, ...] = DEFAULT_PROCESS_NOISE_DENYLIST
+    process_coalesce_names: tuple[str, ...] = DEFAULT_PROCESS_COALESCE_LIST
     country_override_file: Path = COUNTRY_OVERRIDE_FILE
     is_local_ip_override_file: Path = ISLOCALIP_OVERRIDE_FILE
 

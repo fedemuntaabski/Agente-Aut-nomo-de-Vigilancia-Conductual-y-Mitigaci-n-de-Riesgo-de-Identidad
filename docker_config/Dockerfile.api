@@ -1,10 +1,33 @@
+# Imagen de la API de scoring. Solo codigo: preserva el layout del repo bajo
+# /app (/app/api, /app/scripts) porque artifacts.py importa scripts/_audit_common.py
+# y scripts/_score_common.py, y esos helpers resuelven data/feature y
+# scripts/models relativo a scripts/. La raiz la resuelve app/scoring/paths.py
+# (SCORING_REPO_ROOT o ancla scripts/_score_common.py), no parents[N] -- ver
+# docs/general/fix_dockerfile_api_health_ready_20260910.md.
+#
+# Artefactos de modelo NO van en la imagen (donde viven en AWS sigue abierto,
+# pregunta 10 de docs/general/preguntas_abiertas_migracion_aws_20260905.md).
+# Se montan en runtime, read-only:
+#   /app/scripts/models        (isolation_forest.joblib, lstm_autoencoder.keras, lstm_threshold.pkl, *_test_results.parquet)
+#   /app/data/feature          (scaler_isoforest.pkl, scaler_lstm.pkl, type_encoding.pkl)
+#   /app/models/score_hibrido  (config_score_hibrido.json, *_train_reference.pkl)
+# Sin esos mounts el lifespan corta con el FileNotFoundError explicado de main.py.
+#
+# Build desde la raiz del repo (contexto acotado por Dockerfile.api.dockerignore):
+#   docker build -f docker_config/Dockerfile.api -t ueba-api .
 FROM python:3.11-slim
 
 WORKDIR /app
 
-COPY api/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY api/requirements.txt api/requirements.txt
+RUN pip install --no-cache-dir -r api/requirements.txt
 
-COPY api/ .
+COPY scripts/_audit_common.py scripts/_score_common.py scripts/
+COPY api/ api/
+
+ENV SCORING_REPO_ROOT=/app \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app/api
 
 CMD ["uvicorn", "app.scoring.main:app", "--host", "0.0.0.0", "--port", "8001"]
