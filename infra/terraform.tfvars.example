@@ -1,0 +1,32 @@
+# Copiar a terraform.tfvars y completar. terraform.tfvars esta gitignoreado.
+#
+# NUNCA poner aca un secreto de la aplicacion (passwords, API keys, cadenas de
+# conexion). Esos van a SSM Parameter Store, que Terraform crea vacios y el autor
+# carga por afuera. Ver infra/README.md.
+
+# --- Obligatorias ---------------------------------------------------------
+
+# IP publica desde donde te vas a conectar por SSH, en formato CIDR /32.
+# Obtenerla con: curl -s https://checkip.amazonaws.com
+ssh_allowed_cidr = ["203.0.113.10/32"]
+
+# Contenido de tu clave publica SSH (~/.ssh/id_ed25519.pub).
+# Es publica, pero va aca para no versionarla.
+ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... usuario@host"
+
+# --- Opcionales (descomentar para cambiar el default) ---------------------
+
+# project_name = "pfi-ueba"
+# aws_region   = "us-east-1"
+
+# Si la API muere por OOM al arrancar (TensorFlow contra 1 GiB de RAM),
+# descomentar esta linea. t3.small son 2 GiB y NO entra en Free Tier.
+# instance_type = "t3.small"
+
+# Dejar en false para que el stack se aplique con la instancia apagada.
+# instancia_encendida = true
+
+# Restringir quien llega al puerto de la API directo, sin pasar por CloudFront.
+# El default es 0.0.0.0/0 porque el agente PEP corre fuera de AWS con IP
+# domestica dinamica.
+# api_allowed_cidr = ["203.0.113.10/32"]

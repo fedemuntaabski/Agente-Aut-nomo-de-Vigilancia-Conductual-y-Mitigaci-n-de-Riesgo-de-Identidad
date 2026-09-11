@@ -1,0 +1,200 @@
+#!/bin/bash
+# ---------------------------------------------------------------------------
+# Bootstrap de la instancia de la API (Amazon Linux 2023).
+#
+# Este script prepara el HOST: swap, Docker, el lector de secrets y la unit de
+# systemd. NO despliega la aplicacion: la imagen Docker no existe todavia en el
+# primer boot. El deploy del codigo es un paso aparte, documentado en
+# infra/README.md.
+#
+# Corre como root, una vez por instancia (cloud-init). Todos los pasos son
+# idempotentes para poder reejecutarlo a mano si hace falta.
+# ---------------------------------------------------------------------------
+set -euxo pipefail
+
+exec > >(tee /var/log/bootstrap-scoring.log | logger -t bootstrap-scoring -s 2>/dev/console) 2>&1
+
+# ---------------------------------------------------------------------------
+# 1. Swap
+#
+# La instancia puede tener 1 GiB de RAM y api/requirements.txt incluye
+# TensorFlow, que junto con el autoencoder LSTM cargado en el lifespan de la API
+# supera comodamente ese limite. El swapfile evita que el arranque muera por OOM.
+# Es EBS, asi que es lento: si el arranque tarda minutos, la respuesta correcta
+# es subir instance_type, no agrandar el swap.
+# ---------------------------------------------------------------------------
+if [ ! -f /swapfile ]; then
+  fallocate -l ${swap_gb}G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# ---------------------------------------------------------------------------
+# 2. Paquetes base
+# ---------------------------------------------------------------------------
+dnf update -y
+dnf install -y docker git jq
+
+systemctl enable --now docker
+usermod -aG docker ec2-user
+
+install -d -m 0755 /etc/scoring
+install -d -m 0755 /opt/scoring
+
+# ---------------------------------------------------------------------------
+# 3. Config NO secreta.
+#
+# Se escribe una sola vez: si el archivo ya existe, se respeta lo que el autor
+# haya editado a mano. SCORING_CORS_ORIGINS hay que completarlo con el dominio
+# de CloudFront despues del primer apply (ver README).
+# ---------------------------------------------------------------------------
+if [ ! -f /etc/scoring/config.env ]; then
+  cat > /etc/scoring/config.env <<'EOF'
+# Config no secreta de la API. Editable a mano; un cambio aca requiere
+# `systemctl restart scoring-api`.
+SCORING_REPO_ROOT=/app
+PYTHONUNBUFFERED=1
+
+# Completar con el dominio de CloudFront tras el primer apply, por ejemplo:
+#   SCORING_CORS_ORIGINS=https://d111111abcdef8.cloudfront.net
+# Con el proxy /api/* de CloudFront el dashboard es same-origin y no depende de
+# CORS, pero conviene dejarlo correcto igual.
+SCORING_CORS_ORIGINS=
+
+# Fail-closed: con las API keys cargadas en Parameter Store, un 503 es mejor
+# senal que una API abierta. Poner 0 solo para depurar.
+SCORING_STRICT_AUTH=1
+
+# El mock de IAM (iam_mock/, puerto 8002) no se despliega en AWS. Si se deja
+# IAM_PROVIDER=mock sin el servicio arriba, cada evento paga el timeout de
+# IAM_TIMEOUT_SEC en el cache-miss. El fail-safe de iam_service.py lo tolera
+# (devuelve rol/departamento nulos), pero suma latencia al pedido.
+IAM_PROVIDER=mock
+IAM_MOCK_URL=http://127.0.0.1:8002
+
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+NOTIF_COOLDOWN_SEC=600
+EOF
+  chmod 0644 /etc/scoring/config.env
+fi
+
+# ---------------------------------------------------------------------------
+# 4. Lector de secrets.
+#
+# Traduce cada parametro SecureString de SSM Parameter Store a una linea del
+# env-file que consume `docker run --env-file`. El nombre del parametro es
+# "/<prefijo>/<VARIABLE>", asi que la variable de entorno sale del propio nombre
+# y no hace falta tabla de mapeo.
+#
+# Formato: VAR=valor crudo, SIN comillas. docker --env-file no interpreta
+# comillas ni escapes: unas comillas alrededor del valor terminarian siendo
+# parte del valor. Tampoco admite valores multilinea, asi que se descartan.
+#
+# Los parametros que todavia tienen el placeholder se OMITEN a proposito: dejar
+# SCORING_ADMIN_KEY con un valor conocido y publico seria peor que no tenerla.
+# ---------------------------------------------------------------------------
+cat > /usr/local/bin/fetch-secrets.sh <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+
+PREFIX="__SECRET_PREFIX__"
+REGION="__AWS_REGION__"
+DEST="/etc/scoring/api.env"
+PLACEHOLDER="PLACEHOLDER_CARGAR_MANUALMENTE"
+
+NOMBRES="__SECRET_NAMES__"
+
+TMP="$(mktemp)"
+chmod 0600 "$TMP"
+
+for nombre in $NOMBRES; do
+  # $PREFIX ya trae la barra inicial que SSM exige: "$PREFIX/$nombre" da
+  # /pfi-ueba/SCORING_ADMIN_KEY.
+  valor="$(aws ssm get-parameter \
+    --region "$REGION" \
+    --name "$PREFIX/$nombre" \
+    --with-decryption \
+    --query Parameter.Value \
+    --output text 2>/dev/null || true)"
+
+  if [ -z "$valor" ] || [ "$valor" = "None" ]; then
+    echo "fetch-secrets: $nombre no se pudo leer, se omite" >&2
+    continue
+  fi
+
+  if [ "$valor" = "$PLACEHOLDER" ]; then
+    echo "fetch-secrets: $nombre sigue con el placeholder, se omite" >&2
+    continue
+  fi
+
+  # docker --env-file no soporta valores multilinea: una linea suelta seria
+  # interpretada como otra variable.
+  if [ "$(printf '%s' "$valor" | wc -l)" -ne 0 ]; then
+    echo "fetch-secrets: $nombre contiene saltos de linea, se omite" >&2
+    continue
+  fi
+
+  printf '%s=%s\n' "$nombre" "$valor" >> "$TMP"
+done
+
+install -m 0600 -o root -g root "$TMP" "$DEST"
+rm -f "$TMP"
+echo "fetch-secrets: $DEST actualizado ($(wc -l < "$DEST") variables)"
+SCRIPT
+
+sed -i "s|__SECRET_PREFIX__|${secret_prefix}|" /usr/local/bin/fetch-secrets.sh
+sed -i "s|__AWS_REGION__|${aws_region}|" /usr/local/bin/fetch-secrets.sh
+sed -i "s|__SECRET_NAMES__|${secret_names}|" /usr/local/bin/fetch-secrets.sh
+chmod 0700 /usr/local/bin/fetch-secrets.sh
+
+# Primera corrida: deja /etc/scoring/api.env existiendo (probablemente vacio,
+# porque los parametros todavia tienen el placeholder) para que `docker run` no
+# falle por --env-file inexistente.
+/usr/local/bin/fetch-secrets.sh || touch /etc/scoring/api.env
+chmod 0600 /etc/scoring/api.env
+
+# ---------------------------------------------------------------------------
+# 5. Unit de systemd.
+#
+# ExecStartPre relee los parametros en cada arranque: cargar un valor nuevo en
+# la consola de AWS y hacer `systemctl restart scoring-api` alcanza, sin tocar
+# la instancia.
+#
+# Queda `enabled` pero NO `started`: la imagen scoring-api:latest no existe hasta
+# que se haga el deploy.
+# ---------------------------------------------------------------------------
+cat > /etc/systemd/system/scoring-api.service <<EOF
+[Unit]
+Description=API de scoring UEBA (PDP)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=10
+TimeoutStartSec=300
+
+ExecStartPre=-/usr/bin/docker rm -f scoring-api
+ExecStartPre=/usr/local/bin/fetch-secrets.sh
+
+ExecStart=/usr/bin/docker run --rm --name scoring-api \\
+  --network host \\
+  --env-file /etc/scoring/config.env \\
+  --env-file /etc/scoring/api.env \\
+  scoring-api:latest
+
+ExecStop=/usr/bin/docker stop scoring-api
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable scoring-api.service
+
+echo "bootstrap-scoring: host listo. Falta desplegar la imagen scoring-api:latest (ver infra/README.md)."
