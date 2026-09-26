@@ -201,7 +201,7 @@ export const HealthStatusSchema = z.object({
   detalle: z.record(z.string(), z.boolean()),
 })
 
-export const AuditFormSchema = z.enum(['umbrales', 'acciones', 'reentrenamiento', 'notificaciones'])
+export const AuditFormSchema = z.enum(['umbrales', 'acciones', 'reentrenamiento', 'notificaciones', 'aprendizaje'])
 
 export const AuditoriaEntryInSchema = z.object({
   form: AuditFormSchema,
