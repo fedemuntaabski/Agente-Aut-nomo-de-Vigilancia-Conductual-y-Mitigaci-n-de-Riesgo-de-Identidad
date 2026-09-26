@@ -70,10 +70,8 @@ reports/
 *.bin
 *.key
 .env
-.env.local
-.env.*.local
-.env.prod
-.env.*.prod
+.env.*
+!.env.example
 api/security/keys/*
 secrets/
 config.local.py
@@ -149,3 +147,14 @@ data/build_notebook.py
 
 # ========== Generadores de informes .docx (no aportan valor al sistema) ==========
 scripts/generar_word_*.py
+
+# Terraform (el .terraform.lock.hcl SÍ se commitea)
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+.terraform/
+*.tfplan
+
+# Claves
+*.pem
