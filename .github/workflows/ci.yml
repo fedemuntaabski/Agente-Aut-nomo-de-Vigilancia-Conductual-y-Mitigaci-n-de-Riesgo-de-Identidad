@@ -1,0 +1,87 @@
+# CI del PFI. Verificado localmente en un preflight sobre un clon limpio.
+# No usa secrets.* ni vars.* ni AWS.
+name: CI
+
+# pull_request no se agrega todavia: en ramas del mismo repo duplicaria la
+# ejecucion junto con push. Sumarlo cuando se empiecen a usar PRs.
+# workflow_dispatch solo aparece en la UI si este archivo existe en la rama
+# por defecto del repositorio.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# TODO: pinear las actions por SHA de commit mas adelante (hoy tags mayores).
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24" # verificado localmente con node 24.16.0
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        env:
+          VITE_API_URL: /api
+
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11" # el de docker_config/Dockerfile.api
+          cache: pip
+          cache-dependency-path: api/requirements.txt
+      # tensorflow, numpy y pandas no tienen pin en api/requirements.txt:
+      # la resolucion puede cambiar entre corridas.
+      - run: pip install -r api/requirements.txt
+      # Los 4 archivos ignorados necesitan artefactos de modelo no versionados
+      # (scripts/models y models/score_hibrido/*.pkl): el arranque de la API
+      # falla sin ellos. Hay que ignorarlos: uno de esos tests aborta toda la
+      # sesion de pytest con INTERNALERROR, no solo falla.
+      - run: >
+          python -m pytest api/tests -v --tb=short -p no:cacheprovider
+          --ignore=api/tests/test_health_ready.py
+          --ignore=api/tests/test_historial_scores_explicacion.py
+          --ignore=api/tests/test_hybrid_service_backdated.py
+          --ignore=api/tests/test_reload_artifacts_endpoint.py
+        env:
+          SCORING_FAKE_REDIS: "1"
+
+  infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.16.4" # verificado localmente
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
+# Fuera de alcance a proposito:
+#  - tests del agente (agent/tests): Windows-only
+#  - scripts/, ml_core, iam_mock
+#  - terraform plan y apply, deploy
+#  - los 4 archivos de test ignorados arriba (sin cobertura hasta tener artefactos o mocks)
