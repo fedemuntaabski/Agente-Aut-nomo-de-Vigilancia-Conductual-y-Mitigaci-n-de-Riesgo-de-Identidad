@@ -1,27 +1,27 @@
 fastapi==0.104.1
 uvicorn[standard]==0.24.0
-sqlalchemy
+sqlalchemy==2.0.52
 psycopg2-binary==2.9.9
 redis==5.0.0
 aioredis==2.0.1
-cryptography
-python-jose
+cryptography==50.0.0
+python-jose==3.5.0
 pydantic==2.4.2
 pydantic-settings==2.0.3
 python-dotenv==1.0.0
 
 # Fase 7 - motor de scoring (api/app/scoring): carga de artefactos ya
 # entrenados en Fase 3-6, sin reentrenar nada.
-joblib
+joblib==1.4.2
 scikit-learn==1.4.2
-tensorflow
-pandas
-numpy
-scipy
+tensorflow==2.16.1
+pandas==2.2.2
+numpy==1.26.4
+scipy==1.13.0
 
 # Cliente HTTP del simulador/replayer (scripts/simulator.py).
-requests
+requests==2.34.2
 
 # Testing (api/tests/) -- unico test framework usado, standalone, sin CI.
-pytest
-httpx<0.28
+pytest==9.1.1
+httpx==0.25.1
