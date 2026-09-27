@@ -17,8 +17,8 @@ misma key. Desde RF-20 los tres SÍ tienen efecto real: el loop periódico de
 mano). `reentrenamiento_automatico=True` hace que la propia API dispare el
 pipeline completo (`export_clue_combinado.py` + nbconvert Fase1-6) como
 subprocess separado cuando `periodo_dias` venció y la hora actual cae
-dentro de `ventana_horaria` — nunca recarga los modelos en el proceso vivo
-de la API (eso es RF-21, sin implementar). Su default vive acá y no en
+dentro de `ventana_horaria` — la recarga de los modelos en el proceso vivo
+de la API ocurre via RF-21 (implementado, condicionada a promocion). Su default vive acá y no en
 `config_score_hibrido.json` porque ese JSON no tiene la clave.
 
 Emails de notificacion (PUT /config/notificaciones): lista de destinos de

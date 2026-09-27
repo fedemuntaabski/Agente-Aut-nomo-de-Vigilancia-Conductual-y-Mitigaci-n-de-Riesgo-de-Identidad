@@ -211,8 +211,8 @@ class ReentrenamientoConfig(BaseModel):
     periodo_dias: int
     # RF-20: con efecto real. True hace que el loop periodico de
     # app.scoring.reentrenamiento_scheduler dispare el pipeline (subprocess
-    # separado) cuando corresponda. Nunca recarga modelos en la API viva
-    # (RF-21, sin implementar).
+    # separado) cuando corresponda. La recarga de modelos en la API viva
+    # ocurre via RF-21 (implementado, hot-swap condicionado a promocion).
     reentrenamiento_automatico: bool = False
     # RF-18: ventana horaria de bajo impacto, formato "HH:MM-HH:MM" (24hs),
     # puede cruzar medianoche (ej. "22:00-02:00"). Leida por el mismo loop
