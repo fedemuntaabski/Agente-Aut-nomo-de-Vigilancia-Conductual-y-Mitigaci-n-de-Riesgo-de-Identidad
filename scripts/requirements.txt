@@ -36,5 +36,5 @@ python-dotenv>=1.0
 # Supabase/Postgres para el adapter RF-19; mismas versiones que
 # api/requirements.txt para consistencia, aunque scripts/ y api/ son
 # manifests separados):
-sqlalchemy>=2.0
+sqlalchemy==2.0.52
 psycopg2-binary==2.9.9
