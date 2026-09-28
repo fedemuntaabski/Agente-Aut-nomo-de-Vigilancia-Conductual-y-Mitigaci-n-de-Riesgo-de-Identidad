@@ -4,24 +4,19 @@
 # Decision de alcance: sin VPC custom, sin subnets privadas, sin NAT Gateway. La
 # instancia necesita salida a internet para llegar a Upstash (Redis), Supabase
 # (Postgres) y SSM Parameter Store; la subnet default ya tiene Internet Gateway.
+#
+# vpc_id y subnet_id ya no salen de data sources: un SCP a nivel Organization
+# deniega ec2:DescribeVpcs y ec2:DescribeSubnets al usuario pfi-terraform vía
+# CLI/API (la consola web sí puede leerlos) — ver var.vpc_id/var.subnet_id en
+# variables.tf.
 # ---------------------------------------------------------------------------
 
-data "aws_vpc" "default" {
-  default = true
-}
-
-data "aws_subnets" "default" {
-  filter {
-    name   = "vpc-id"
-    values = [data.aws_vpc.default.id]
-  }
-}
-
-# Amazon Linux 2023, x86_64. Se resuelve por el parametro publico de SSM en vez
-# de filtrar AMIs a mano: siempre da la ultima y no hay que mantener un ID.
-data "aws_ssm_parameter" "al2023" {
-  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
-}
+# Amazon Linux 2023, x86_64. ami_id ya no se resuelve por el parametro publico
+# de SSM: el mismo SCP de arriba deniega ssm:GetParameter al usuario
+# pfi-terraform vía CLI/API — ver var.ami_id en variables.tf. Al ser un ID fijo
+# en vez de "siempre la ultima", el lifecycle.ignore_changes de aws_instance.api
+# de abajo ya no protege contra drift de una release nueva de Amazon; sigue sin
+# hacer daño dejarlo.
 
 # ---------------------------------------------------------------------------
 # Security Group
@@ -33,7 +28,7 @@ data "aws_ssm_parameter" "al2023" {
 resource "aws_security_group" "api" {
   name        = "${var.project_name}-api-sg"
   description = "API de scoring: puerto de la app y SSH de administracion."
-  vpc_id      = data.aws_vpc.default.id
+  vpc_id      = var.vpc_id
 
   tags = {
     Name = "${var.project_name}-api-sg"
@@ -44,8 +39,23 @@ resource "aws_vpc_security_group_ingress_rule" "api_app" {
   for_each = toset(var.api_allowed_cidr)
 
   security_group_id = aws_security_group.api.id
-  description       = "Puerto de la API. Lo usan CloudFront (behavior /api/*) y el agente PEP directo."
+  description       = "Acceso directo del agente PEP (no pasa por CloudFront, ver api_cloudfront)."
   cidr_ipv4         = each.value
+  from_port         = var.api_port
+  to_port           = var.api_port
+  ip_protocol       = "tcp"
+}
+
+# CloudFront (behavior /api/*) llega por su prefix list gestionado, no por
+# 0.0.0.0/0 — ver infra/README.md seccion "Por que CloudFront proxya la API".
+data "aws_ec2_managed_prefix_list" "cloudfront" {
+  name = "com.amazonaws.global.cloudfront.origin-facing"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "api_cloudfront" {
+  security_group_id = aws_security_group.api.id
+  description       = "Puerto de la API para el origin de CloudFront (behavior /api/*)."
+  prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront.id
   from_port         = var.api_port
   to_port           = var.api_port
   ip_protocol       = "tcp"
@@ -79,9 +89,9 @@ resource "aws_key_pair" "api" {
 }
 
 resource "aws_instance" "api" {
-  ami           = data.aws_ssm_parameter.al2023.value
+  ami           = var.ami_id
   instance_type = var.instance_type
-  subnet_id     = data.aws_subnets.default.ids[0]
+  subnet_id     = var.subnet_id
 
   key_name               = aws_key_pair.api.key_name
   vpc_security_group_ids = [aws_security_group.api.id]
