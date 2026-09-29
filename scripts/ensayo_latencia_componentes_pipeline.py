@@ -32,6 +32,9 @@ if "upstash.io" in REDIS_URL:
         "contra Redis, nunca contra el Redis real de produccion. Apuntalo a un "
         "Redis de prueba local (ver plan de la sesion)."
     )
+# Este ensayo mide el mock IAM: desde la auditoria v7 el default de la API es
+# "none" (get_iam_provider() levantaria ValueError en bench_iam).
+os.environ.setdefault("IAM_PROVIDER", "mock")
 
 from app.scoring.artifacts import load_artifacts  # noqa: E402
 from app.scoring.features import compute_lstm_event_features, location_country, parse_event_time  # noqa: E402

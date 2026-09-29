@@ -29,6 +29,24 @@ def es_error_auth(exc: requests.RequestException) -> bool:
     return status in AUTH_STATUS_CODES
 
 
+# 408 (timeout de request) y 429 (rate limit) son 4xx transitorios: reenviar
+# el mismo evento mas tarde puede funcionar, igual que un 5xx.
+TRANSIENT_4XX_STATUS_CODES = frozenset({408, 429})
+
+
+def es_rechazo_definitivo(exc: requests.RequestException) -> bool:
+    """True si la API rechazo el evento con un 4xx que reenviarlo no cambia
+    (400/413/422...). 401/403 quedan afuera a proposito: alimentan el circuit
+    breaker y se bufferizan (ver es_error_auth)."""
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return (
+        status is not None
+        and 400 <= status < 500
+        and status not in AUTH_STATUS_CODES
+        and status not in TRANSIENT_4XX_STATUS_CODES
+    )
+
+
 @dataclass
 class ScoringClient:
     """Sesión HTTP reutilizable. Usar como context manager para cerrarla."""

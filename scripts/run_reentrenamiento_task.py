@@ -104,8 +104,8 @@ async def _run() -> int:
     # (mismo hallazgo documentado en scripts/run_regression_test.py). Ninguna
     # de estas funciones toca FastAPI/uvicorn ni el lifespan -- son las
     # mismas piezas puras/import-light que ya usa reentrenamiento_scheduler.py.
-    from app.scoring import config_store, history_store, metricas_service
-    from app.scoring.reentrenamiento_scheduler import debe_reentrenar, ejecutar_pipeline_reentrenamiento
+    from app.scoring import config_store, history_store, metricas_service  # noqa: F401 (orden de imports TF, ver arriba)
+    from app.scoring.reentrenamiento_scheduler import correr_reentrenamiento, debe_reentrenar
 
     automatico = config_store.get_reentrenamiento_automatico()
     periodo_dias = config_store.get_periodo_reentrenamiento()
@@ -126,24 +126,11 @@ async def _run() -> int:
         return 0
 
     logger.warning("debe_reentrenar()=True -- disparando pipeline completo (export + Fase1-6)")
-    exito, detalle = await ejecutar_pipeline_reentrenamiento()
-    cantidad_eventos = history_store.contar_eventos_crudos()
-    reentrenamiento_id = history_store.write_reentrenamiento_log(
-        fecha=ahora.date().isoformat(),
-        cantidad_eventos=cantidad_eventos,
-        variacion_metrica=(
-            "pipeline en curso -- comparar_y_promover() actualiza este valor "
-            "si el paso de comparacion corre"
-        ),
-        actor="scheduler-standalone-task",
-    )
-    logger.info("Pipeline terminado exito=%s detalle=%s cantidad_eventos=%s", exito, detalle, cantidad_eventos)
+    # Respaldo/restauracion de artefactos en disco incluido (ver correr_reentrenamiento).
+    exito, promovio = await correr_reentrenamiento("scheduler-standalone-task", ahora.date().isoformat())
 
     if not exito:
         return 1
-
-    promovio, detalle_metricas = metricas_service.comparar_y_promover(reentrenamiento_id)
-    logger.info("comparar_y_promover terminado promovio=%s detalle=%s", promovio, detalle_metricas)
 
     if promovio:
         _llamar_reload_endpoint()

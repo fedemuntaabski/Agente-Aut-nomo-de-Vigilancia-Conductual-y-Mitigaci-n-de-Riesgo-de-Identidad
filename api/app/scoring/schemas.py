@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from datetime import datetime, timedelta, timezone
 
-from pydantic import BaseModel, Field, RootModel, field_validator
+from pydantic import BaseModel, Field, RootModel, field_validator, model_validator
 
 
 RESERVED_UID_PREFIXES = ("config:", "dedup:")
@@ -192,6 +192,28 @@ class UmbralesConfig(RootModel[dict[str, tuple[float, float]]]):
         return dict(self.root)
 
 
+# Claves reservadas del body de PUT /config/umbrales: no pueden ser nombre de nivel.
+UMBRALES_PUT_CLAVES_RESERVADAS = ("acciones", "notif_niveles")
+
+
+class UmbralesPutIn(BaseModel):
+    """Body de PUT /config/umbrales. Mismo wire format plano que UmbralesConfig
+    (nivel -> [low, high]), mas dos claves reservadas opcionales, `acciones`
+    y `notif_niveles`, obligatorias cuando cambia el conjunto de niveles (el
+    cross-check real vive en config_store.set_umbrales)."""
+    umbrales: UmbralesConfig
+    acciones: dict[str, str] | None = None
+    notif_niveles: dict[str, bool] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _separar_reservadas(cls, data):
+        if not isinstance(data, dict):
+            return data
+        umbrales = {k: v for k, v in data.items() if k not in UMBRALES_PUT_CLAVES_RESERVADAS}
+        return {"umbrales": umbrales, **{k: data[k] for k in UMBRALES_PUT_CLAVES_RESERVADAS if k in data}}
+
+
 class AccionesConfig(RootModel[dict[str, str]]):
     """RF-13: una entrada por nivel, mismas keys que UmbralesConfig vigente
     (cross-check real en config_store._validate_acciones, no aca)."""
@@ -261,7 +283,7 @@ class AuditoriaEntryIn(BaseModel):
     exitoso, con los mismos before/after que ya tiene disponibles via React
     Query. `actor` es una etiqueta no verificada: la API no tiene identidad
     real de usuario (solo X-API-Key de dos niveles)."""
-    form: str  # 'umbrales' | 'acciones' | 'reentrenamiento' | 'aprendizaje'
+    form: str  # 'umbrales' | 'acciones' | 'reentrenamiento' | 'notificaciones' | 'aprendizaje'
     before: dict | None = None
     after: dict
     actor: str | None = None

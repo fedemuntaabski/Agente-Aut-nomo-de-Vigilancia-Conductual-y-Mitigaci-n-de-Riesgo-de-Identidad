@@ -11,11 +11,19 @@ RF-21: tras un pipeline exitoso, delega en `metricas_service.comparar_y_promover
 la decision de hot-swap — este modulo solo dispara el pipeline, registra el
 intento en `historial_reentrenamientos` y pasa el id de esa fila para que
 `comparar_y_promover()` reemplace el placeholder con el resultado real.
+
+Backup y restauracion (auditoria v7, §1 punto 3a): Fase3-6 pisan los
+artefactos en disco ANTES de que comparar_y_promover decida. Sin esto, un
+modelo rechazado quedaba en disco y el proximo reinicio de la API lo cargaba.
+`correr_reentrenamiento()` respalda ARCHIVOS_RESPALDO antes del pipeline y los
+restaura si no hubo promocion (rechazo, fallo o cancelacion). Lo usan el loop
+de este modulo y scripts/run_reentrenamiento_task.py.
 """
 from __future__ import annotations
 
 import asyncio
 import logging
+import shutil
 import sys
 from datetime import date, datetime, time, timedelta
 
@@ -33,6 +41,104 @@ _NOTEBOOKS_ORDEN = [
     "Fase5_autoencoders.ipynb",
     "Fase6_score_hibrido.ipynb",
 ]
+
+# Rutas relativas a la raiz del repo: lo que lee load_artifacts() (artifacts.py)
+# o comparar_y_promover() (metricas_service.py) Y que Fase3-6 pisan. Los
+# *_train_reference.pkl quedan afuera: los lee load_artifacts pero el pipeline
+# no los escribe (los genera scripts/export_train_references.py).
+ARCHIVOS_RESPALDO = (
+    "scripts/models/isolation_forest.joblib",
+    "scripts/models/isoforest_test_results.parquet",
+    "scripts/models/lstm_autoencoder.keras",
+    "scripts/models/lstm_threshold.pkl",
+    "scripts/models/lstm_test_results.parquet",
+    "data/feature/scaler_isoforest.pkl",
+    "data/feature/scaler_lstm.pkl",
+    "data/feature/type_encoding.pkl",
+    "models/score_hibrido/config_score_hibrido.json",
+)
+
+
+def _dir_respaldos():
+    return _REPO_ROOT / "scripts" / "models_backup"
+
+
+def respaldar_artefactos():
+    """Copia ARCHIVOS_RESPALDO (los que existen) a
+    scripts/models_backup/<timestamp>/<ruta relativa>. Borra antes los
+    respaldos previos: se conserva solo el ultimo, para no llenar el disco."""
+    base = _dir_respaldos()
+    if base.exists():
+        shutil.rmtree(base)
+    destino = base / datetime.now().strftime("%Y%m%dT%H%M%S")
+    for rel in ARCHIVOS_RESPALDO:
+        origen = _REPO_ROOT / rel
+        if origen.exists():
+            (destino / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(origen, destino / rel)
+    destino.mkdir(parents=True, exist_ok=True)
+    logger.info("Artefactos respaldados en %s", destino)
+    return destino
+
+
+def restaurar_artefactos(respaldo) -> None:
+    """Deja ARCHIVOS_RESPALDO como estaban al respaldar: copia de vuelta los
+    respaldados y borra los que no existian (ej. un lstm_test_results.parquet
+    creado por la corrida rechazada)."""
+    for rel in ARCHIVOS_RESPALDO:
+        copia, original = respaldo / rel, _REPO_ROOT / rel
+        if copia.exists():
+            shutil.copy2(copia, original)
+        else:
+            original.unlink(missing_ok=True)
+    logger.warning("Artefactos restaurados desde %s (el modelo nuevo no se promovio)", respaldo)
+
+
+async def correr_reentrenamiento(actor: str, fecha: str) -> tuple[bool, bool]:
+    """Un reentrenamiento completo: respaldo -> pipeline -> log en
+    historial_reentrenamientos -> comparar_y_promover (solo si el pipeline
+    termino bien). Si promovio, borra el respaldo; si no (rechazo, fallo,
+    excepcion o CancelledError), restaura. Devuelve (exito_pipeline, promovio).
+
+    ponytail: un SIGKILL/SIGTERM sin handler saltea el finally y deja el disco
+    a medio pisar; el respaldo queda en scripts/models_backup/ para restaurar a mano."""
+    from app.scoring import history_store
+
+    respaldo = respaldar_artefactos()
+    promovio = False
+    try:
+        exito, detalle = await ejecutar_pipeline_reentrenamiento()
+        cantidad_eventos = history_store.contar_eventos_crudos()
+        reentrenamiento_id = history_store.write_reentrenamiento_log(
+            fecha=fecha,
+            cantidad_eventos=cantidad_eventos,
+            variacion_metrica=(
+                "pipeline en curso — comparar_y_promover() actualiza este valor "
+                "si el paso de comparacion corre"
+            ),
+            actor=actor,
+        )
+        logger.info(
+            "Pipeline de reentrenamiento terminado exito=%s detalle=%s cantidad_eventos=%s",
+            exito,
+            detalle,
+            cantidad_eventos,
+        )
+        if exito:
+            from app.scoring import metricas_service
+
+            promovio, detalle_metricas = metricas_service.comparar_y_promover(reentrenamiento_id)
+            logger.info(
+                "comparar_y_promover terminado promovio=%s detalle=%s",
+                promovio,
+                detalle_metricas,
+            )
+    finally:
+        if promovio:
+            shutil.rmtree(respaldo.parent, ignore_errors=True)
+        else:
+            restaurar_artefactos(respaldo)
+    return exito, promovio
 
 
 def _dentro_de_ventana(ahora: datetime, ventana_horaria: str | None) -> bool:
@@ -157,33 +263,7 @@ async def _tick() -> None:
         return
 
     logger.warning("Disparando pipeline de reentrenamiento automatico (scheduler-automatico)")
-    exito, detalle = await ejecutar_pipeline_reentrenamiento()
-    cantidad_eventos = history_store.contar_eventos_crudos()
-    reentrenamiento_id = history_store.write_reentrenamiento_log(
-        fecha=date.today().isoformat(),
-        cantidad_eventos=cantidad_eventos,
-        variacion_metrica=(
-            "pipeline en curso — comparar_y_promover() actualiza este valor "
-            "si el paso de comparacion corre"
-        ),
-        actor="scheduler-automatico",
-    )
-    logger.info(
-        "Pipeline de reentrenamiento terminado exito=%s detalle=%s cantidad_eventos=%s",
-        exito,
-        detalle,
-        cantidad_eventos,
-    )
-
-    if exito:
-        from app.scoring import metricas_service
-
-        promovio, detalle_metricas = metricas_service.comparar_y_promover(reentrenamiento_id)
-        logger.info(
-            "comparar_y_promover terminado promovio=%s detalle=%s",
-            promovio,
-            detalle_metricas,
-        )
+    await correr_reentrenamiento("scheduler-automatico", date.today().isoformat())
 
 
 async def loop_reentrenamiento_periodico() -> None:

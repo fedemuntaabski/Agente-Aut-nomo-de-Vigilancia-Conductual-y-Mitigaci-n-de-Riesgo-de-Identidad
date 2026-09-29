@@ -16,7 +16,7 @@ from pathlib import Path
 
 import requests
 
-from agent.api_client import ScoringClient, es_error_auth
+from agent.api_client import ScoringClient, es_error_auth, es_rechazo_definitivo
 
 logger = logging.getLogger("agent.event_buffer")
 
@@ -65,7 +65,9 @@ def _write_pending(path: Path, records: list[dict]) -> None:
 def flush_pending(path: Path, client: ScoringClient, ttl_hours: float) -> None:
     """Reintenta lo bufferizado, oldest-first, antes de que el llamador
     procese senales nuevas. Corta al primer envio fallido (se asume que la
-    API sigue caida; reintentar el resto en el mismo ciclo no tiene sentido)."""
+    API sigue caida; reintentar el resto en el mismo ciclo no tiene sentido),
+    salvo un 4xx definitivo (400/413/422...): ese evento se descarta con log
+    y el flush sigue, para que no bloquee la cola hasta vencer su TTL."""
     if not path.exists():
         return
 
@@ -95,6 +97,15 @@ def flush_pending(path: Path, client: ScoringClient, ttl_hours: float) -> None:
         try:
             client.post_event(record["event"])
         except requests.RequestException as exc:
+            if es_rechazo_definitivo(exc):
+                event = record.get("event", {})
+                logger.warning(
+                    "Evento bufferizado descartado, la API lo rechazo de forma definitiva: "
+                    "uid=%s tipo=%s time=%s status=%s: %s",
+                    event.get("uid"), event.get("type"), event.get("time"), exc.response.status_code, exc,
+                )
+                changed = True
+                continue
             if es_error_auth(exc):
                 logger.error(
                     "Reenvio de evento bufferizado corta el flush: credencial revocada o "

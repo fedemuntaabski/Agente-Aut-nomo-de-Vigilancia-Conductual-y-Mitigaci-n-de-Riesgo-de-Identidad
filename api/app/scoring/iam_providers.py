@@ -4,7 +4,11 @@ y devuelve `(role, department)` o levanta -- nunca cachea, nunca se traga una
 excepcion. Cache Redis + fail-safe (nunca levanta, nunca bloquea POST /eventos)
 viven en `iam_service.py`, que envuelve a cualquier provider de este modulo.
 
-Seleccion de provider via `IAM_PROVIDER` (default "mock"), instanciado una
+Seleccion de provider via `IAM_PROVIDER`: "mock" | "keycloak" | "azure_ad" |
+"none". Default "none" (sin definir o vacia) desde la auditoria v7: el IAM
+todavia no esta integrado, y con "mock" sin el servicio arriba cada evento
+pagaba el timeout. Con "none" iam_service.py devuelve (None, None) sin llamar
+a ningun provider (no hay clase para "none"). El provider se instancia una
 sola vez con un singleton liviano (mismo criterio que
 `redis_state.get_redis_client()`: global lazy, sin lifespan wiring -- no la
 complejidad de `artifacts.py`). Cambiar `IAM_PROVIDER` en caliente requiere
@@ -182,7 +186,7 @@ class AzureADIAMProvider:
 
 # --- Seleccion de provider ---
 
-IAM_PROVIDER = os.getenv("IAM_PROVIDER", "mock")
+IAM_PROVIDER = os.getenv("IAM_PROVIDER") or "none"
 
 _iam_provider: IAMProvider | None = None
 
