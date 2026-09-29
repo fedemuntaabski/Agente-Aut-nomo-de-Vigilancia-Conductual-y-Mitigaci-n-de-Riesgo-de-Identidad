@@ -110,9 +110,9 @@ SCORING_STRICT_AUTH=1
 SCORING_DISABLE_SCHEDULER=1
 SCORING_DISABLE_DOCS=1
 
-# Con el proxy /api/* de CloudFront el dashboard es same-origin y no depende de
-# CORS. Se deja vacio.
-SCORING_CORS_ORIGINS=
+# Sin SCORING_CORS_ORIGINS a proposito: con el proxy /api/* de CloudFront el
+# dashboard es same-origin y no depende de CORS, asi que la API usa su default
+# (api/app/scoring/main.py: http://localhost:5173, un origen local inocuo).
 
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587

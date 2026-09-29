@@ -76,6 +76,7 @@ unit de systemd. Sin SSH: la administración es por **SSM Session Manager** y
 | `outputs.tf` | URLs, IDs y comandos de estado/prender/apagar/sesión. |
 | `user_data.sh.tftpl` | Bootstrap del host: swap, Python 3.11, usuario `scoring`, lector de secretos, unit systemd. |
 | `strip_api_prefix.js`, `spa_rewrite.js` | Las CloudFront Functions. |
+| `deploy/*.ps1`, `deploy/instalar_release.sh` | Scripts de deploy y operación (empaquetar/desplegar la API, desplegar el frontend, prender, apagar, estado, verificar bootstrap). |
 | `terraform.tfvars.example` | Plantilla. Copiar a `terraform.tfvars`. |
 
 ---
@@ -141,62 +142,69 @@ responde `503` en vez de quedar abierta.
 La key del agente **no** es un parámetro SSM: se da de alta en Upstash con
 `scripts/manage_agent_key.py alta` (la API resuelve `sha256(key)` contra Redis).
 
-### 4. Prender / apagar
+### 4. Prender / apagar / estado
 
-```bash
-terraform output comando_estado     # solo lectura
-terraform output comando_prender    # aws ec2 start-instances ...
-terraform output comando_apagar     # aws ec2 stop-instances ...
-terraform output comando_sesion     # aws ssm start-session ... (sin SSH)
+Scripts en `infra/deploy/` (PowerShell 5.1/7, perfil `pfi` y región `us-east-2`
+por parámetro, todos con `-DryRun`). **No dependen de `terraform output`**: la
+instancia se encuentra por tag (`Name=pfi-ueba-api`), los buckets con el id de la
+cuenta y CloudFront por su `comment`.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\infra\deploy\prender.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\infra\deploy\apagar.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\infra\deploy\estado.ps1
 ```
 
-La Elastic IP y el DNS público **no cambian** entre ciclos. Si se prende por CLI,
-el próximo `terraform apply` la va a querer apagar (drift esperado).
+`prender.ps1` avisa al final que la instancia quedó prendida y cobra;
+`apagar.ps1` confirma `stopped` releyendo el estado. La Elastic IP y el DNS
+público **no cambian** entre ciclos. También sirven `terraform output
+comando_prender`, `comando_apagar` y `comando_sesion` (Session Manager, sin SSH).
+Si se prende por CLI, el próximo `terraform apply` la va a querer apagar (drift
+esperado).
 
 ### 5. Desplegar la API
 
-Fuera del alcance de este Terraform (lo arma una sesión aparte: scripts de
-deploy por S3 + SSM Run Command). La estructura que espera la unit `scoring-api`
-está documentada al principio de `user_data.sh.tftpl`:
+```powershell
+.\infra\deploy\verificar_bootstrap.ps1          # solo tras el primer apply
+.\infra\deploy\empaquetar_api.ps1                # imprime el id de release
+.\infra\deploy\desplegar_api.ps1 -Release <id>
+```
 
-- `/opt/scoring/venv` — `python3.11 -m venv` + `pip install -r api/requirements.txt`.
-- `/opt/scoring/releases/<ts>/` — `api/`, `scripts/_audit_common.py`,
-  `scripts/_score_common.py` y los 9 artefactos del modelo (~3.2 MB) en
-  `scripts/models/`, `data/feature/` y `models/score_hibrido/`.
-- `/opt/scoring/current` — symlink a la release vigente.
-- Entrypoint: `uvicorn app.scoring.main:app --host 0.0.0.0 --port 8001` desde
-  `current/api` (igual que la API local). Mientras el venv y el código no
-  existan, la unit no arranca (`ConditionPathExists`).
+- `empaquetar_api.ps1`: `git archive` de HEAD (solo `api/` y los dos helpers de
+  `scripts/`; aborta si hay cambios sin commitear) + los 9 artefactos del modelo
+  desde el disco local (~2 MB en total) + `manifest.json` y `SHA256SUMS`; sube
+  `release.tar.gz` a `s3://pfi-ueba-deploy-<cuenta>/releases/<id>/`. Con
+  `-SoloLocal` no toca AWS.
+- `desplegar_api.ps1`: manda `instalar_release.sh` por SSM Run Command. Verifica
+  los sha256, crea/actualiza el venv **solo si cambiaron los requirements**,
+  cambia el symlink `current` de forma atómica, reinicia `scoring-api`, espera
+  `/health/ready` y, si falla, vuelve a la release anterior. Conserva las 2
+  últimas releases.
 
-Verificar: `curl "$(terraform output -raw url_health_ready)"` → 200 sano / 503
-degradado.
+Estructura en la EC2 y entrypoint: comentario al principio de
+`user_data.sh.tftpl` (`/opt/scoring/{venv,releases/<id>,current}`;
+`uvicorn app.scoring.main:app` desde `current/api`, igual que la API local).
+Mientras el venv y el código no existan, la unit no arranca
+(`ConditionPathExists`). Runbook completo: `docs/infra/runbook_demo.md`.
 
 ### 6. Desplegar el frontend
 
-```bash
-cd ../frontend
-# VITE_SCORING_ADMIN_KEY vacía: si está en frontend/.env se hornea en el bundle
-MSYS_NO_PATHCONV=1 VITE_API_URL=/api VITE_SCORING_ADMIN_KEY= npm run build
+```powershell
+.\infra\deploy\desplegar_frontend.ps1
 ```
 
-Dos trampas en Windows, verificadas: en **Git Bash** sin `MSYS_NO_PATHCONV=1`,
-`VITE_API_URL=/api` llega a Vite como `E:/Git/api` (ruta de MSYS) y el bundle
-apunta a un lugar inexistente; en **PowerShell** no se puede exportar una
-variable vacía (`$env:X=''` la borra) y Vite toma entonces la clave de
-`frontend/.env`. Usá el comando de arriba en Git Bash.
-
-**Antes de subir**, comprobar que el valor de la clave de `frontend/.env` no
-aparece en ningún archivo de `dist/` (y que el bundle contiene `` `/api` `` y
-ninguna ruta `E:/Git`). Después:
-
-```bash
-aws s3 sync dist/ "s3://$(terraform output -raw frontend_bucket)/" --delete
-aws cloudfront create-invalidation --distribution-id "$(terraform output -raw cloudfront_distribution_id)" --paths '/*'
-```
-
-`VITE_API_URL=/api` es obligatorio (`frontend/src/api/client.ts` no tiene
-fallback). El dashboard obtiene la key del **login** (`POST /auth/login` devuelve
-la `api_key` del rol) y la guarda en `sessionStorage`.
+Hace `npm run build -- --mode aws`: el modo `aws` lee `frontend/.env.aws`
+(versionado, sin secretos: `VITE_API_URL=/api` y `VITE_SCORING_ADMIN_KEY=`
+vacía) y **pisa** a `frontend/.env`, así que no hace falta ninguna variable de
+entorno ni cuidado con el shell (en Vite 8 los archivos `.env.[mode]` ganan
+sobre `.env`, incluso con valor vacío; se probó desde PowerShell sin variables).
+Antes de subir verifica, sin imprimir valores, que la clave de `frontend/.env`
+no aparece en `dist/`, que sí aparece `/api` y que no queda ninguna ruta de
+disco; después hace `s3 sync --delete` y la invalidación de CloudFront (si la
+distribución todavía no existe, sincroniza y avisa). `frontend/src/api/client.ts`
+no tiene fallback para `VITE_API_URL`: sin `.env.aws` el bundle falla al cargar.
+El dashboard obtiene la key del **login** (`POST /auth/login` devuelve la
+`api_key` del rol) y la guarda en `sessionStorage`.
 
 ---
 
@@ -258,7 +266,7 @@ horas son centavos.
 ## Lo que este código NO hace
 
 - No ejecuta nada por sí solo: no hay `init`, `plan` ni `apply` automáticos.
-- No despliega la aplicación (venv, código, artefactos): ver sección 5.
+- No despliega la aplicación por sí solo: eso lo hacen los scripts de `infra/deploy/` (sección 5).
 - No carga ningún valor real en Parameter Store ni da de alta la agent key.
 - No crea backend remoto, OIDC de GitHub, WAF, ALB, dominio propio ni presupuesto.
 - No modifica nada fuera de `infra/`.

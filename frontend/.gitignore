@@ -12,6 +12,8 @@ dist
 dist-ssr
 *.local
 .env
+# El .gitignore raiz ignora .env.*; este es el modo de build de AWS y no tiene secretos.
+!.env.aws
 
 # Editor directories and files
 .vscode/*
