@@ -100,6 +100,7 @@ from app.scoring.schemas import (
     ReloadArtifactsOut,
     ResetOut,
     UmbralesConfig,
+    UmbralesPutIn,
     UsuarioHistorialItem,
     UsuarioResumen,
     UsuariosHistorialOut,
@@ -348,13 +349,19 @@ def get_config_umbrales() -> UmbralesConfig:
 
 
 @router.put("/config/umbrales", response_model=UmbralesConfig, dependencies=[Depends(require_admin_key)])
-def put_config_umbrales(config: UmbralesConfig) -> UmbralesConfig:
+def put_config_umbrales(config: UmbralesPutIn) -> UmbralesConfig:
     artifacts = get_artifacts()
     try:
-        set_umbrales(config.as_dict(), artifacts.config["regla_piso"]["nivel_minimo"])
+        set_umbrales(
+            config.umbrales.as_dict(),
+            artifacts.config["regla_piso"]["nivel_minimo"],
+            get_umbrales(artifacts),
+            acciones=config.acciones,
+            notif_niveles=config.notif_niveles,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return config
+    return config.umbrales
 
 
 @router.get("/config/acciones", response_model=AccionesConfig, dependencies=[Depends(require_api_key)])

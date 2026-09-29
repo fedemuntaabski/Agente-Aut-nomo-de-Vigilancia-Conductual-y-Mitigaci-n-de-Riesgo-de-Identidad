@@ -15,10 +15,14 @@ Uso:
     python -m agent.main --dry-run-enforcement      # ensayo, no toca la maquina
     python -m agent.main --revert                   # restaura la ACL y sale
 
+Resiliencia (ya implementada): reintentos con backoff (agent/api_client.py),
+buffer persistente JSONL (agent/event_buffer.py), circuit breaker 401/403 y
+key individual por agente (tier agente, scripts/manage_agent_key.py).
+
 FUERA DE ALCANCE (prueba de concepto, extensiones futuras):
-  - persistencia como servicio de Windows / arranque automático
-  - cola persistente, reintentos con backoff, resiliencia a caídas de la API
-  - TLS mutuo, firma de la respuesta del PDP, tier de API key propio del agente
+  - persistencia como servicio de Windows (hay tarea programada via
+    scripts/install_agent_task.ps1, no un servicio)
+  - TLS mutuo, firma de la respuesta del PDP
   - catálogo completo de acciones (step-up auth, aislamiento de red, revocación
     de sesión)
   - hardening anti-tamper: el usuario puede terminar el agente
@@ -39,7 +43,7 @@ import psutil
 import requests
 
 from agent import collectors
-from agent.api_client import ScoringClient, es_error_auth
+from agent.api_client import ScoringClient, es_error_auth, es_rechazo_definitivo
 from agent.collectors import (
     AppAccessCollector,
     Debouncer,
@@ -184,11 +188,19 @@ def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
                   enforcer: Enforcer, cfg: AgentConfig) -> None:
     """Envía una señal al PDP y aplica el veredicto localmente. Si el envío
     agota los reintentos de transporte, el evento se bufferiza en disco en
-    vez de descartarse (ver agent/event_buffer.py)."""
+    vez de descartarse (ver agent/event_buffer.py). Un 4xx definitivo
+    (400/413/422...) se descarta con log: reenviarlo daria el mismo rechazo
+    y bloquearia el flush del buffer."""
     event = factory.build(signal)
     try:
         verdict = client.post_event(event)
     except requests.RequestException as exc:
+        if es_rechazo_definitivo(exc):
+            logger.warning(
+                "Evento descartado, la API lo rechazo de forma definitiva: uid=%s tipo=%s time=%s status=%s: %s",
+                event.get("uid"), event.get("type"), event.get("time"), exc.response.status_code, exc,
+            )
+            return
         if es_error_auth(exc):
             logger.error(
                 "No se pudo enviar el evento %s: credencial revocada o invalida "

@@ -41,6 +41,9 @@ class _InMemoryRedis:
     def set(self, key: str, value: str) -> None:
         self._store[key] = value
 
+    def mset(self, mapping: dict[str, str]) -> None:
+        self._store.update(mapping)
+
     def delete(self, key: str) -> None:
         self._store.pop(key, None)
         self._lists.pop(key, None)

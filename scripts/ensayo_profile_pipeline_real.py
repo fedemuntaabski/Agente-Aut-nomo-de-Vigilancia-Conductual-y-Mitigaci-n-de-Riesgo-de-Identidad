@@ -65,6 +65,9 @@ if "IAM_MOCK_URL" in os.environ:
         "default (localhost) para reproducir la rama lenta tal cual esta hoy. "
         "Desexportala antes de correr este script."
     )
+# Este ensayo mide el mock IAM: desde la auditoria v7 el default de la API es
+# "none" (iam_service no llamaria a ningun provider y la rama IAM no se mediria).
+os.environ.setdefault("IAM_PROVIDER", "mock")
 
 from app.scoring.artifacts import load_artifacts  # noqa: E402
 from app.scoring.routes import post_evento  # noqa: E402

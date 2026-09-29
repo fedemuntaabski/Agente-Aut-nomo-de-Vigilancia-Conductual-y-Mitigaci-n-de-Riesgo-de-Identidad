@@ -94,6 +94,21 @@ ACCION_FUERA_DE_ALCANCE = "Fuera de alcance del scoring."
 # este modulo -- se lee de config_store en cada evento (mismo patron que
 # umbrales/acciones/notif_niveles, ver get_umbrales()/get_acciones() abajo).
 ACCION_USUARIO_NUEVO = "alertar"
+ACCION_SIN_MAPEO = "alertar"
+
+
+def _accion_para_nivel(nivel_sugerido: str) -> str:
+    """Defensa ante un `acciones` desalineado con `umbrales` (no deberia
+    pasar desde la validacion de PUT /config/umbrales, pero un estado viejo
+    en Redis puede tenerlo): antes era KeyError -> HTTP 400 y el evento no
+    se persistia."""
+    accion_id = get_acciones().get(nivel_sugerido)
+    if accion_id is None:
+        logger.warning(
+            "Nivel %r sin accion configurada en acciones, se usa %r", nivel_sugerido, ACCION_SIN_MAPEO
+        )
+        return ACCION_SIN_MAPEO
+    return accion_id
 
 # Fase 2a, blend del baseline personal (ver docs/general/diagnostico_
 # baseline_personal_por_usuario.md punto 6, Opcion A, y docs/general/
@@ -102,7 +117,7 @@ ACCION_USUARIO_NUEVO = "alertar"
 # total_events >= N_MIN. N_MIN reusa el umbral de aprendizaje configurado
 # (get_umbral_aprendizaje(), no una constante propia) -- pedido explicito del
 # encargo original de Fase 2a, vigente tambien tras RF-24/25.
-# W_PERSONAL_MAX=1.0 es un default sin evidencia empirica propia -- mismo
+# W_PERSONAL_MAX=0.7 es un default sin evidencia empirica propia -- mismo
 # criterio de transparencia que w_iso/vida_media_dias/regla_piso (CLAUDE.md,
 # "Configuracion: fija vs runtime"), no un valor calibrado.
 W_PERSONAL_MAX = 0.7
@@ -362,11 +377,11 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         )
         accion_sugerida = ACCION_SUGERIDA.get(nivel_sugerido, "Sin descripcion configurada para este nivel.")
         if event["type"] in EVENTOS_RECURSO_SENSIBLE:
-            accion_id = get_acciones()[nivel_sugerido]
+            accion_id = _accion_para_nivel(nivel_sugerido)
         elif state.total_events < umbral_aprendizaje:
             accion_id = ACCION_USUARIO_NUEVO
         else:
-            accion_id = get_acciones()[nivel_sugerido]
+            accion_id = _accion_para_nivel(nivel_sugerido)
 
         # XAI: campos adicionales de solo lectura (ver docs/general/
         # xai_diagnostico_campos_explicabilidad.md), sin efecto en el calculo

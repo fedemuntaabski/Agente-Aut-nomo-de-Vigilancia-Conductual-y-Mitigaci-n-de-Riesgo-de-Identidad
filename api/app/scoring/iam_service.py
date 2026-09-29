@@ -15,15 +15,21 @@ enriquecimiento de contexto puro.
 
 Cache epoch-en-valor (mismo patron que dedup_service.py: _InMemoryRedis no
 soporta expire/ttl nativo) para no pegarle al IAM en cada evento de un uid
-activo. Solo se cachean respuestas exitosas -- un fallo no se cachea, para
-no enmascarar una recuperacion del provider.
+activo. Las fallas tambien se cachean, como (None, None), pero con un TTL
+corto (IAM_FAIL_CACHE_TTL, default 60 s): con el provider caido, cada evento
+pagaba el timeout; con un TTL corto, una recuperacion se nota en <=60 s.
+
+IAM_PROVIDER=none (default, ver iam_providers.py): devuelve (None, None) sin
+tocar cache ni provider.
 """
 from __future__ import annotations
 
 import json
 import logging
+import os
 import time
 
+from app.scoring import iam_providers
 from app.scoring.iam_providers import get_iam_provider
 from app.scoring.redis_state import IAM_CACHE_KEY_PREFIX, get_redis_client
 
@@ -33,6 +39,7 @@ logger = logging.getLogger("app.scoring.iam_service")
 # uid activo, y sigue siendo corto para que un dataset.json editado a mano
 # durante una demo se refleje sin reiniciar nada del lado API.
 IAM_CACHE_TTL_SECONDS = 1800
+IAM_FAIL_CACHE_TTL_SECONDS = int(os.getenv("IAM_FAIL_CACHE_TTL", "60"))
 
 
 def _cache_key(uid: str) -> str:
@@ -49,12 +56,15 @@ def _get_cached(uid: str) -> tuple[str | None, str | None] | None:
     return data["role"], data["department"]
 
 
-def _store_cached(uid: str, role: str | None, department: str | None) -> None:
-    payload = json.dumps({"expires_at": time.time() + IAM_CACHE_TTL_SECONDS, "role": role, "department": department})
+def _store_cached(uid: str, role: str | None, department: str | None, ttl: float = IAM_CACHE_TTL_SECONDS) -> None:
+    payload = json.dumps({"expires_at": time.time() + ttl, "role": role, "department": department})
     get_redis_client().set(_cache_key(uid), payload)
 
 
 def resolver_rol_departamento(uid: str) -> tuple[str | None, str | None]:
+    if iam_providers.IAM_PROVIDER == "none":
+        return None, None
+
     cached = _get_cached(uid)
     if cached is not None:
         return cached
@@ -63,6 +73,7 @@ def resolver_rol_departamento(uid: str) -> tuple[str | None, str | None]:
         role, department = get_iam_provider().resolve(uid)
     except Exception as exc:
         logger.warning("iam_service: fallo consultando IAM provider uid=%r: %s", uid, exc)
+        _store_cached(uid, None, None, IAM_FAIL_CACHE_TTL_SECONDS)
         return None, None
 
     _store_cached(uid, role, department)

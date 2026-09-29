@@ -12,8 +12,17 @@ os.environ["SCORING_FAKE_REDIS"] = "1"
 os.environ["SCORING_API_KEY"] = ""
 os.environ["SCORING_ADMIN_KEY"] = ""
 
-from app.scoring import iam_service  # noqa: E402
+import pytest  # noqa: E402
+
+from app.scoring import iam_providers, iam_service  # noqa: E402
 from app.scoring.redis_state import get_redis_client  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _provider_activo(monkeypatch):
+    # Desde la auditoria v7 el default es IAM_PROVIDER=none (short-circuit
+    # sin cache ni provider); estos tests ejercitan el camino con provider.
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "mock")
 
 
 class _FakeProvider:
@@ -71,3 +80,42 @@ def test_provider_levanta_excepcion_devuelve_none_none_sin_propagar(monkeypatch,
 
     warnings = [r for r in caplog.records if r.levelname == "WARNING"]
     assert any("iam_service" in r.getMessage() for r in warnings)
+
+
+def test_provider_none_no_llama_al_provider(monkeypatch):
+    uid = "test-iam-service-none"
+    _clear_cache(uid)
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "none")
+
+    def _boom():
+        raise AssertionError("con IAM_PROVIDER=none no deberia llamar al provider")
+
+    monkeypatch.setattr(iam_service, "get_iam_provider", _boom)
+
+    assert iam_service.resolver_rol_departamento(uid) == (None, None)
+    assert get_redis_client().get(iam_service._cache_key(uid)) is None
+
+
+def test_falla_se_cachea_con_ttl_corto_y_reintenta_al_vencer(monkeypatch):
+    uid = "test-iam-service-fail-cache"
+    _clear_cache(uid)
+    fake = _FakeProvider(exc=RuntimeError("IAM caido"))
+    monkeypatch.setattr(iam_service, "get_iam_provider", lambda: fake)
+    ahora = [1_000_000.0]
+    monkeypatch.setattr(iam_service.time, "time", lambda: ahora[0])
+
+    assert iam_service.resolver_rol_departamento(uid) == (None, None)
+    assert fake.calls == 1
+
+    # dentro del TTL de falla: no vuelve a pegarle al provider
+    ahora[0] += iam_service.IAM_FAIL_CACHE_TTL_SECONDS - 1
+    assert iam_service.resolver_rol_departamento(uid) == (None, None)
+    assert fake.calls == 1
+
+    # vencido el TTL de falla: reintenta, y si el provider volvio, cachea el exito
+    ahora[0] += 2
+    fake.exc = None
+    fake.result = ("Analista", "Seguridad")
+    assert iam_service.resolver_rol_departamento(uid) == ("Analista", "Seguridad")
+    assert fake.calls == 2
+    _clear_cache(uid)

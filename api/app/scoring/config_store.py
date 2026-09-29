@@ -67,10 +67,33 @@ def get_umbrales(artifacts: Artifacts) -> dict[str, tuple[float, float]]:
     return {nivel: (float(rango[0]), float(rango[1])) for nivel, rango in data.items()}
 
 
-def set_umbrales(umbrales: dict[str, tuple[float, float]], nivel_minimo_piso: str) -> None:
+def set_umbrales(
+    umbrales: dict[str, tuple[float, float]],
+    nivel_minimo_piso: str,
+    umbrales_vigentes: dict[str, tuple[float, float]],
+    acciones: dict[str, str] | None = None,
+    notif_niveles: dict[str, bool] | None = None,
+) -> None:
+    """RF-13: si cambia el conjunto de niveles, `acciones` y `notif_niveles`
+    tienen que venir en el mismo PUT (si no, el primer evento en un nivel
+    nuevo no tendria accion). Todo se valida contra los umbrales NUEVOS antes
+    de escribir, y se escribe en un solo MSET: o se aplican todas las keys o
+    ninguna."""
     _validate_umbrales(umbrales)
     _validate_regla_piso(umbrales, nivel_minimo_piso)
-    get_redis_client().set(UMBRALES_REDIS_KEY, json.dumps({nivel: list(rango) for nivel, rango in umbrales.items()}))
+    if set(umbrales) != set(umbrales_vigentes) and (acciones is None or notif_niveles is None):
+        raise ValueError(
+            f"cambiar los niveles de umbrales (de {sorted(umbrales_vigentes)} a {sorted(umbrales)}) "
+            "requiere enviar 'acciones' y 'notif_niveles' para los niveles nuevos en el mismo PUT"
+        )
+    escrituras = {UMBRALES_REDIS_KEY: json.dumps({nivel: list(rango) for nivel, rango in umbrales.items()})}
+    if acciones is not None:
+        _validate_acciones(acciones, umbrales)
+        escrituras[ACCIONES_REDIS_KEY] = json.dumps(acciones)
+    if notif_niveles is not None:
+        _validate_notif_niveles(notif_niveles, umbrales)
+        escrituras[NOTIF_NIVELES_REDIS_KEY] = json.dumps(notif_niveles)
+    get_redis_client().mset(escrituras)
 
 
 def _validate_regla_piso(umbrales: dict[str, tuple[float, float]], nivel_minimo: str) -> None:
@@ -184,9 +207,9 @@ def _validate_periodo_reentrenamiento(dias: int) -> None:
 
 
 def get_ventana_horaria() -> str | None:
-    """RF-18: ventana horaria de bajo impacto, informativa (mismo espiritu
-    que reentrenamiento_automatico). Se persiste, no dispara ningun
-    scheduler ni job real."""
+    """RF-18: ventana horaria de bajo impacto. Con efecto real desde RF-20:
+    el scheduler solo dispara dentro de ella (reentrenamiento_scheduler.
+    _dentro_de_ventana, puede cruzar medianoche); None no restringe."""
     return _get_reentrenamiento_dict().get("ventana_horaria")
 
 

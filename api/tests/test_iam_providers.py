@@ -54,7 +54,7 @@ def test_mock_provider_resolve_network_error_propaga(monkeypatch):
         iam_providers.MockIAMProvider().resolve("cualquier-uid")
 
 
-def test_get_iam_provider_default_es_mock(monkeypatch):
+def test_get_iam_provider_dispatch_mock(monkeypatch):
     monkeypatch.setattr(iam_providers, "_iam_provider", None)
     monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "mock")
     assert isinstance(iam_providers.get_iam_provider(), iam_providers.MockIAMProvider)
@@ -178,3 +178,19 @@ def test_get_iam_provider_dispatch_azure_ad(monkeypatch):
 def test_azure_ad_provider_resolve_raises_not_implemented():
     with pytest.raises(NotImplementedError):
         iam_providers.AzureADIAMProvider().resolve("cualquier-uid")
+
+
+@pytest.mark.parametrize("valor", [None, ""])
+def test_default_sin_env_var_es_none(valor):
+    # Subproceso: IAM_PROVIDER se lee al importar el modulo, y un reload aca
+    # reemplazaria clases/singleton para el resto de la sesion de pytest.
+    import subprocess
+
+    env = {k: v for k, v in os.environ.items() if k != "IAM_PROVIDER"}
+    if valor is not None:
+        env["IAM_PROVIDER"] = valor
+    out = subprocess.run(
+        [sys.executable, "-c", "from app.scoring import iam_providers; print(iam_providers.IAM_PROVIDER)"],
+        cwd=str(Path(__file__).resolve().parents[1]), env=env, capture_output=True, text=True, check=True,
+    )
+    assert out.stdout.strip() == "none"
