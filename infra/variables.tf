@@ -1,7 +1,7 @@
 variable "aws_region" {
-  description = "Region de AWS. CloudFront es global, pero el certificado default y el resto del stack viven aca."
+  description = "Region de AWS. La unica que permite el SCP de la Organization es us-east-2 (us-east-1 devuelve explicit deny). CloudFront es global, pero el resto del stack vive aca."
   type        = string
-  default     = "us-east-1"
+  default     = "us-east-2"
 }
 
 variable "project_name" {
@@ -31,17 +31,16 @@ variable "tags_comunes" {
 
 variable "instance_type" {
   description = <<-EOT
-    Tipo de instancia de la API. t3.micro entra en Free Tier pero tiene 1 GiB de
-    RAM, y api/requirements.txt incluye TensorFlow: el user_data crea swap para
-    compensar. Si el arranque muere por OOM igual, subir a "t3.small" (2 GiB).
-    Familia t3 (x86) deliberada, no t4g/Graviton.
+    Tipo de instancia de la API. t3.small (2 GiB de RAM): api/requirements.txt
+    incluye TensorFlow, que en 1 GiB (t3.micro) arranca muy lento y arriesga OOM
+    aun con swap. Familia t3 (x86) deliberada, no t4g/Graviton.
   EOT
   type        = string
-  default     = "t3.micro"
+  default     = "t3.small"
 }
 
 variable "root_volume_gb" {
-  description = "Tamano del disco raiz en GiB. TensorFlow + imagen Docker ocupan varios GB; 30 es el tope del Free Tier de EBS."
+  description = "Tamano del disco raiz en GiB. El venv con TensorFlow ocupa varios GB; 30 es el tope del Free Tier de EBS."
   type        = number
   default     = 30
 }
@@ -64,24 +63,13 @@ variable "instancia_encendida" {
 }
 
 variable "api_port" {
-  description = "Puerto donde escucha uvicorn. Debe coincidir con el CMD de docker_config/Dockerfile.api."
+  description = "Puerto donde escucha uvicorn (unit systemd scoring-api). CloudFront lo alcanza por la prefix list del SG."
   type        = number
   default     = 8001
 }
 
-variable "api_allowed_cidr" {
-  description = <<-EOT
-    CIDR que pueden llegar al puerto de la API directamente (sin pasar por
-    CloudFront). Abierto por default porque el agente PEP corre fuera de AWS, en
-    el host Windows del autor, con IP domestica dinamica. La barrera real es la
-    agent key. Si la IP del host es fija, restringir aca.
-  EOT
-  type        = list(string)
-  default     = ["0.0.0.0/0"]
-}
-
 variable "vpc_id" {
-  description = "ID de la VPC default de la cuenta."
+  description = "ID de la VPC default de la cuenta EN us-east-2."
   type        = string
   # Obtenido manualmente desde la consola AWS — data source bloqueado por SCP,
   # ver docs/general/ para contexto (SCP de Organization deniega ec2:DescribeVpcs
@@ -90,7 +78,7 @@ variable "vpc_id" {
 }
 
 variable "subnet_id" {
-  description = "ID de una subnet default de la VPC, para la instancia de la API."
+  description = "ID de una subnet default de la VPC (us-east-2), para la instancia de la API."
   type        = string
   # Obtenido manualmente desde la consola AWS — data source bloqueado por SCP,
   # ver docs/general/ para contexto (SCP de Organization deniega ec2:DescribeSubnets
@@ -99,24 +87,10 @@ variable "subnet_id" {
 }
 
 variable "ami_id" {
-  description = "AMI Amazon Linux 2023, x86_64, para la instancia de la API."
+  description = "AMI Amazon Linux 2023, x86_64, EN us-east-2, para la instancia de la API. Los IDs de vpc_id/subnet_id/ami_id son de us-east-2: en otra region no sirven."
   type        = string
   # Obtenido manualmente desde la consola AWS — data source bloqueado por SCP,
   # ver docs/general/ para contexto (SCP de Organization deniega ssm:GetParameter
   # al usuario pfi-terraform vía CLI/API; la consola web sí puede leerlo).
   default = "ami-08be4b1b8afa29958"
-}
-
-# ---------------------------------------------------------------------------
-# SSH — ambas obligatorias, sin default a proposito
-# ---------------------------------------------------------------------------
-
-variable "ssh_allowed_cidr" {
-  description = "CIDR permitidos para SSH (puerto 22). Sin default: hay que declararlo en terraform.tfvars, que esta gitignoreado. Usar [\"TU_IP/32\"], nunca 0.0.0.0/0."
-  type        = list(string)
-}
-
-variable "ssh_public_key" {
-  description = "Clave publica SSH en formato OpenSSH (contenido de ~/.ssh/id_ed25519.pub). Es publica, pero igual va en terraform.tfvars para no versionarla."
-  type        = string
 }

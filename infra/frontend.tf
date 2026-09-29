@@ -100,11 +100,27 @@ resource "aws_cloudfront_function" "strip_api_prefix" {
 }
 
 # ---------------------------------------------------------------------------
+# Funcion SPA: reescribe a /index.html las rutas sin extension del dashboard.
+#
+# Reemplaza a los custom_error_response 403/404 -> index.html: esos son globales
+# a la distribucion y tambien pisaban los 403/404 REALES de la API en /api/*
+# (llegaban como 200 + HTML). Asociada solo al behavior por defecto (S3).
+# ---------------------------------------------------------------------------
+
+resource "aws_cloudfront_function" "spa_rewrite" {
+  name    = "${var.project_name}-spa-rewrite"
+  runtime = "cloudfront-js-2.0"
+  comment = "Rutas sin extension del dashboard -> /index.html (solo behavior por defecto)."
+  publish = true
+  code    = file("${path.module}/spa_rewrite.js")
+}
+
+# ---------------------------------------------------------------------------
 # Distribucion.
 #
 # Dos origins bajo un mismo dominio HTTPS:
-#   /*      -> S3 con el build del dashboard
-#   /api/*  -> EC2:8001 por HTTP
+#   /*      -> S3 con el build del dashboard (spa_rewrite en viewer-request)
+#   /api/*  -> EC2:8001 por HTTP (strip_api_prefix en viewer-request)
 #
 # El segundo origin es lo que evita el bloqueo por mixed content: el navegador
 # solo habla HTTPS contra CloudFront, y el salto CloudFront -> EC2 en texto
@@ -148,6 +164,11 @@ resource "aws_cloudfront_distribution" "this" {
     cached_methods         = ["GET", "HEAD"]
     compress               = true
     cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.spa_rewrite.arn
+    }
   }
 
   ordered_cache_behavior {
@@ -170,23 +191,6 @@ resource "aws_cloudfront_distribution" "this" {
       event_type   = "viewer-request"
       function_arn = aws_cloudfront_function.strip_api_prefix.arn
     }
-  }
-
-  # El dashboard usa BrowserRouter: una recarga en /usuarios/abc pide esa clave
-  # a S3, que no existe. Con OAC un objeto ausente devuelve 403, no 404, asi que
-  # hay que mapear los dos a index.html y dejar que React resuelva la ruta.
-  custom_error_response {
-    error_code            = 403
-    response_code         = 200
-    response_page_path    = "/index.html"
-    error_caching_min_ttl = 0
-  }
-
-  custom_error_response {
-    error_code            = 404
-    response_code         = 200
-    response_page_path    = "/index.html"
-    error_caching_min_ttl = 0
   }
 
   restrictions {

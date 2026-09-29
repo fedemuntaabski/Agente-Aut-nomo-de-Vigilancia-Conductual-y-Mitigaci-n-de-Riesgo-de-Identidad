@@ -91,13 +91,22 @@ async def lifespan(app: FastAPI):
         raise SystemExit(1) from exc
     logger.info("Artefactos cargados.")
     bootstrap_metricas_vigentes()
-    task = asyncio.create_task(loop_reentrenamiento_periodico())
+    # SCORING_DISABLE_SCHEDULER=1 (default apagado): despliegues donde el pipeline
+    # de reentrenamiento no existe (la EC2 solo lleva la API y los artefactos) o
+    # donde otro proceso comparte Redis/Supabase y no debe disparar el suyo.
+    task = None
+    if os.getenv("SCORING_DISABLE_SCHEDULER") == "1":
+        logger.warning("SCORING_DISABLE_SCHEDULER=1: el loop de reentrenamiento automatico "
+                       "NO se arranca en este proceso")
+    else:
+        task = asyncio.create_task(loop_reentrenamiento_periodico())
     try:
         yield
     finally:
-        task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await task
+        if task is not None:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
 
 
 # RF-validacion-esquema: limite de tamano de body, acotado a POST /eventos
@@ -106,11 +115,17 @@ MAX_EVENTO_BODY_BYTES = 262144  # 256 KB
 
 
 def create_scoring_app() -> FastAPI:
+    # SCORING_DISABLE_DOCS=1 (default apagado): sin /docs, /redoc ni /openapi.json,
+    # para no publicar el mapa de endpoints en una API expuesta a internet.
+    docs_off = os.getenv("SCORING_DISABLE_DOCS") == "1"
     app = FastAPI(
         title="Scoring UEBA - Fase 7",
         description="API de inferencia en tiempo real: IsolationForest + LSTM Autoencoder + score hibrido",
         version="0.1.0",
         lifespan=lifespan,
+        docs_url=None if docs_off else "/docs",
+        redoc_url=None if docs_off else "/redoc",
+        openapi_url=None if docs_off else "/openapi.json",
     )
     origins = os.getenv("SCORING_CORS_ORIGINS", "http://localhost:5173").split(",")
     app.add_middleware(

@@ -2,7 +2,9 @@
 # Rol de instancia de la API.
 #
 # Permisos minimos: leer exactamente los 11 parametros SSM de secrets.tf y leer
-# el bucket de deploy. Sin AdministratorAccess, sin wildcard de recurso.
+# el bucket de deploy, mas la politica administrada de Session Manager (unica
+# via de administracion: no hay SSH). Sin AdministratorAccess, sin wildcard de
+# recurso en las politicas propias.
 # ---------------------------------------------------------------------------
 
 data "aws_iam_policy_document" "ec2_assume_role" {
@@ -86,6 +88,13 @@ resource "aws_iam_role_policy" "api" {
   name   = "${var.project_name}-api-policy"
   role   = aws_iam_role.api.id
   policy = data.aws_iam_policy_document.api.json
+}
+
+# Session Manager / Run Command: el agente de SSM de AL2023 se registra con esta
+# politica administrada. Reemplaza al SSH.
+resource "aws_iam_role_policy_attachment" "ssm_core" {
+  role       = aws_iam_role.api.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
 resource "aws_iam_instance_profile" "api" {
