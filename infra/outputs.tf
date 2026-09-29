@@ -1,3 +1,8 @@
+output "region" {
+  description = "Region donde vive el stack (todos los comandos de abajo la incluyen)."
+  value       = var.aws_region
+}
+
 output "cloudfront_url" {
   description = "URL publica del dashboard. Es tambien el origen de las llamadas a /api/*."
   value       = "https://${aws_cloudfront_distribution.this.domain_name}"
@@ -6,6 +11,20 @@ output "cloudfront_url" {
 output "cloudfront_distribution_id" {
   description = "ID de la distribucion. Hace falta para invalidar la cache tras cada deploy del frontend."
   value       = aws_cloudfront_distribution.this.id
+}
+
+output "url_api_agente" {
+  description = <<-EOT
+    Valor para el --api-url del agente PEP. Pasa por CloudFront (HTTPS, puerto
+    443): desde la red de la facultad es lo unico que sale. No hay acceso
+    directo a la EC2.
+  EOT
+  value       = "https://${aws_cloudfront_distribution.this.domain_name}/api"
+}
+
+output "url_health_ready" {
+  description = "Probe de readiness por CloudFront: 200 si artefactos y Redis estan bien, 503 si no. Sin autenticacion."
+  value       = "https://${aws_cloudfront_distribution.this.domain_name}/api/health/ready"
 }
 
 output "frontend_bucket" {
@@ -33,7 +52,7 @@ output "api_instance_id" {
 }
 
 output "api_public_ip" {
-  description = "Elastic IP de la API. Fija: sobrevive al ciclo stop/start."
+  description = "Elastic IP de la API. Fija: sobrevive al ciclo stop/start. No es alcanzable directamente (el SG solo admite a CloudFront)."
   value       = aws_eip.api.public_ip
 }
 
@@ -42,23 +61,9 @@ output "api_public_dns" {
   value       = aws_eip.api.public_dns
 }
 
-output "api_url_directa" {
-  description = <<-EOT
-    URL de la API sin pasar por CloudFront. Es la que va en el --api-url del
-    agente PEP: el agente no es un navegador, asi que el HTTP en texto plano no
-    lo bloquea nada. El dashboard NO debe usar esta URL.
-  EOT
-  value       = "http://${aws_eip.api.public_ip}:${var.api_port}"
-}
-
-output "url_health_ready" {
-  description = "Probe de readiness: 200 si artefactos y Redis estan bien, 503 si no. Sin autenticacion."
-  value       = "http://${aws_eip.api.public_ip}:${var.api_port}/health/ready"
-}
-
-output "comando_ssh" {
-  description = "Conexion a la instancia (requiere la clave privada del par declarado en ssh_public_key)."
-  value       = "ssh ec2-user@${aws_eip.api.public_ip}"
+output "comando_estado" {
+  description = "Estado de la instancia (running / stopped). Solo lectura."
+  value       = "aws ec2 describe-instances --region ${var.aws_region} --instance-ids ${aws_instance.api.id} --query \"Reservations[].Instances[].State.Name\" --output text"
 }
 
 output "comando_prender" {
@@ -69,6 +74,11 @@ output "comando_prender" {
 output "comando_apagar" {
   description = "Apaga la instancia sin tocar el state de Terraform."
   value       = "aws ec2 stop-instances --region ${var.aws_region} --instance-ids ${aws_instance.api.id}"
+}
+
+output "comando_sesion" {
+  description = "Abre una shell en la instancia por Session Manager (no hay SSH). Requiere el plugin de Session Manager para el AWS CLI y la instancia encendida."
+  value       = "aws ssm start-session --region ${var.aws_region} --target ${aws_instance.api.id}"
 }
 
 output "nombres_parametros" {

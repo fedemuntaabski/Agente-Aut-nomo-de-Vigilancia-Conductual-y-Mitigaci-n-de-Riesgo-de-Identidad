@@ -1,11 +1,17 @@
 # `infra/` — Terraform del despliegue en AWS
 
-Infraestructura para llevar el dashboard y la API del PFI a AWS (`us-east-1`).
-Redis (Upstash) y Postgres (Supabase) **no migran**: la instancia los sigue
-consumiendo por URL, solo necesita salida a internet.
+Infraestructura para llevar el dashboard y la API del PFI a AWS (**`us-east-2`**,
+la única región que permite el SCP de la Organization; `us-east-1` devuelve
+*explicit deny*). Redis (Upstash) y Postgres (Supabase) **no migran**: la
+instancia los consume por URL, solo necesita salida a internet.
 
-> Este código **no se aplicó nunca**. Nada de lo que describe existe en AWS
-> todavía. Lo que sigue son las instrucciones para aplicarlo cuando quieras.
+> **Estado.** Hubo un `apply` parcial en `us-east-2` (2026-09-27/28): existen la
+> EC2 (apagada, hoy `t3.micro`), la Elastic IP, los dos buckets, el rol IAM y los
+> 11 parámetros SSM. **CloudFront no se creó** (la cuenta necesita que soporte de
+> AWS lo habilite). El código actual reemplaza la EC2 (ver "Próximo apply").
+
+**La infraestructura tiene que estar APAGADA siempre**, salvo en la demo o en
+pruebas puntuales.
 
 ---
 
@@ -14,39 +20,46 @@ consumiendo por URL, solo necesita salida a internet.
 ```
                     ┌─────────────────────────────┐
   navegador ──HTTPS─│      CloudFront             │
-                    │  (certificado *.cloudfront) │
+  agente PEP ─HTTPS─│  (certificado *.cloudfront) │
                     └──────┬───────────────┬──────┘
                            │ /*            │ /api/*
-                           │               │  (CloudFront Function
-                           │               │   saca el prefijo /api)
-                           ▼               ▼ HTTP
+                           │ (Function     │  (Function strip_api_prefix
+                           │  spa_rewrite) │   saca el prefijo /api)
+                           ▼               ▼ HTTP :8001 (solo prefix list de CloudFront)
                     ┌──────────────┐  ┌──────────────────┐
-                    │ S3 privado   │  │ EC2 t3.micro     │
-                    │ (OAC, dist/) │  │ Elastic IP :8001 │
-                    └──────────────┘  └────────┬─────────┘
+                    │ S3 privado   │  │ EC2 t3.small     │
+                    │ (OAC, dist/) │  │ Elastic IP       │
+                    └──────────────┘  │ uvicorn (systemd)│
+                                      └────────┬─────────┘
                                                │
-  agente PEP ──HTTP directo a :8001────────────┘
-  (host Windows)                               │
                                       ┌────────┴─────────┐
                                       ▼                  ▼
                                  Upstash Redis    Supabase Postgres
 ```
 
-### Por qué CloudFront proxya la API
+Sin Docker en la EC2: Python 3.11 + un venv en `/opt/scoring`, con la API como
+unit de systemd. Sin SSH: la administración es por **SSM Session Manager** y
+**Run Command**.
 
-CloudFront sirve el dashboard por HTTPS. Un `fetch("http://<elastic-ip>:8001")`
-desde esa página lo bloquea el navegador por **mixed content**, y el dashboard
-no funcionaría. El behavior `/api/*` resuelve eso: el navegador ve una llamada
-same-origin sobre HTTPS, y el salto en texto plano ocurre dentro de la red de
-AWS. No hace falta dominio propio ni certificado en la instancia.
+### Por qué todo entra por CloudFront
 
-Como las rutas de la API viven en la raíz (`/eventos`, `/usuarios`,
-`/config/*`, ver `api/app/scoring/routes.py`), una CloudFront Function
-(`strip_api_prefix.js`) borra el `/api` antes de que el pedido llegue al origin.
-
-El **agente PEP no pasa por CloudFront**: no es un navegador, así que le habla
-directo a `http://<elastic-ip>:8001`. Por eso el puerto queda abierto en el
-Security Group.
+- **Navegador.** CloudFront sirve el dashboard por HTTPS. Un
+  `fetch("http://<ip>:8001")` desde esa página lo bloquea el navegador por mixed
+  content. El behavior `/api/*` hace que el navegador vea una llamada same-origin
+  sobre HTTPS.
+- **Agente PEP.** Desde la red de la facultad solo sale el puerto 443, y la EC2
+  no admite tráfico directo (el Security Group solo abre `:8001` a la prefix list
+  gestionada de CloudFront). El agente usa
+  `python -m agent.main --api-url https://<dominio>.cloudfront.net/api`
+  (`terraform output url_api_agente`). El tramo agente→CloudFront va con TLS;
+  CloudFront→EC2 va por HTTP plano (RNF-13 queda cubierto solo en parte: ver la
+  revisión en `docs/infra/`).
+- Las rutas de la API viven en la raíz (`/eventos`, `/usuarios`, `/config/*`, ver
+  `api/app/scoring/routes.py`): `strip_api_prefix.js` borra el `/api` antes del
+  origin.
+- El dashboard usa BrowserRouter: `spa_rewrite.js` reescribe a `/index.html` las
+  rutas sin extensión, **solo** en el behavior de S3. No se usa el mapeo global de
+  errores 403/404, porque pisaba los 403/404 reales de la API con un 200 + HTML.
 
 ---
 
@@ -55,35 +68,30 @@ Security Group.
 | Archivo | Qué define |
 |---|---|
 | `versions.tf` | Versión de Terraform y del provider AWS. State local. |
-| `variables.tf` | Todas las variables de entrada. Dos son obligatorias. |
-| `main.tf` | VPC/subnet default, Security Group, AMI, key pair, EC2, Elastic IP, estado de la instancia, bucket de deploy. |
-| `frontend.tf` | Bucket S3 privado, OAC, CloudFront Function y la distribución con sus dos origins. |
-| `secrets.tf` | Los 11 parámetros `SecureString` en SSM Parameter Store, creados con placeholder. |
-| `iam.tf` | Rol de instancia con permisos acotados a esos 11 parámetros y al bucket de deploy. |
-| `outputs.tf` | URLs, IP, y los comandos de prender/apagar ya armados. |
-| `user_data.sh.tftpl` | Bootstrap del host: swap, Docker, lector de secrets, unit de systemd. |
-| `strip_api_prefix.js` | La CloudFront Function. |
-| `terraform.tfvars.example` | Plantilla de variables. Copiar a `terraform.tfvars`. |
+| `variables.tf` | Variables de entrada. Ninguna es obligatoria. |
+| `main.tf` | Security Group, EC2, Elastic IP, estado de la instancia, bucket de deploy. |
+| `frontend.tf` | Bucket S3 privado, OAC, dos CloudFront Functions y la distribución. |
+| `secrets.tf` | Los 11 parámetros `SecureString` en SSM Parameter Store, con placeholder. |
+| `iam.tf` | Rol de instancia: 11 parámetros SSM, bucket de deploy y `AmazonSSMManagedInstanceCore`. |
+| `outputs.tf` | URLs, IDs y comandos de estado/prender/apagar/sesión. |
+| `user_data.sh.tftpl` | Bootstrap del host: swap, Python 3.11, usuario `scoring`, lector de secretos, unit systemd. |
+| `strip_api_prefix.js`, `spa_rewrite.js` | Las CloudFront Functions. |
+| `terraform.tfvars.example` | Plantilla. Copiar a `terraform.tfvars`. |
 
 ---
 
 ## Uso
 
-### 1. Variables de entrada
+### 1. Variables
 
 ```bash
 cd infra
-cp terraform.tfvars.example terraform.tfvars
+cp terraform.tfvars.example terraform.tfvars   # fija aws_region = "us-east-2"
 ```
 
-Completar las dos obligatorias:
-
-```bash
-curl -s https://checkip.amazonaws.com   # tu IP, para ssh_allowed_cidr
-cat ~/.ssh/id_ed25519.pub               # para ssh_public_key
-```
-
-`terraform.tfvars` está gitignoreado. **Ningún secreto de la aplicación va acá.**
+Los IDs de VPC, subnet y AMI de `variables.tf` son de `us-east-2` (un SCP impide
+resolverlos por data source). `terraform.tfvars` está gitignoreado. **Ningún
+secreto de la aplicación va ahí.**
 
 ### 2. Aplicar
 
@@ -93,235 +101,164 @@ terraform plan
 terraform apply
 ```
 
-La primera vez tarda **10-20 minutos**: CloudFront se propaga lento.
+CloudFront tarda **10-20 minutos** en propagarse. Por default la instancia queda
+apagada (`instancia_encendida = false`).
 
-Al terminar, la instancia queda **apagada** (`instancia_encendida = false`).
+**Primer apply de una instancia nueva:** `aws_instance` la crea corriendo y
+`aws_ec2_instance_state` la apaga enseguida, lo que puede cortar el bootstrap a
+mitad. Aplicá esa primera vez con `-var="instancia_encendida=true"`, esperá a que
+exista `/etc/scoring/.bootstrap-ok` (por Session Manager) y recién después
+apagá.
 
-### 3. Cargar los secrets reales
+### 3. Cargar los secretos reales
 
-Los 11 secretos viven en **SSM Parameter Store**, tipo `SecureString`, bajo el
-prefijo `/pfi-ueba/`. Terraform crea cada parámetro con el valor
-`PLACEHOLDER_CARGAR_MANUALMENTE`; los valores reales se cargan por afuera, y
-Terraform **no los pisa nunca** (`ignore_changes = [value]`).
-
-Por CLI:
+Los 11 secretos viven en **SSM Parameter Store**, `SecureString`, bajo
+`/pfi-ueba/`. Terraform los crea con `PLACEHOLDER_CARGAR_MANUALMENTE` y **no los
+pisa nunca** (`ignore_changes = [value]`). Los valores de AWS deben ser **claves
+nuevas, distintas de las locales**, y `SUPABASE_DB_URL` debe usar la cadena del
+**Session Pooler** de Supabase (la conexión directa es IPv6-only).
 
 ```bash
-aws ssm put-parameter \
-  --region us-east-1 \
-  --name /pfi-ueba/SCORING_ADMIN_KEY \
-  --type SecureString \
-  --overwrite \
-  --value 'valor-real-aca'
+aws ssm put-parameter --region us-east-2 --name /pfi-ueba/SCORING_ADMIN_KEY \
+  --type SecureString --overwrite --value 'valor-real-aca'
 ```
 
-`--overwrite` es obligatorio: sin él, `put-parameter` sobre un parámetro que ya
-existe falla con `ParameterAlreadyExists`, y los 11 existen desde el `apply` con
-su placeholder.
-
-O por la consola de AWS: Systems Manager → Parameter Store → el parámetro →
-*Edit*.
-
-Los 11 paths salen del output `nombres_parametros`:
+`--overwrite` es obligatorio (los 11 existen desde el `apply`). Un parámetro que
+siga con el placeholder **se omite** al armar el archivo de entorno de la
+instancia. `config.env` trae `SCORING_STRICT_AUTH=1`: sin las keys cargadas la API
+responde `503` en vez de quedar abierta.
 
 | Parámetro | Para qué |
 |---|---|
-| `/pfi-ueba/SUPABASE_DB_URL` | Postgres. Sin esto el historial queda deshabilitado en silencio. |
-| `/pfi-ueba/REDIS_URL` | Upstash, formato `rediss://`. Sin esto la API no arranca sana. |
-| `/pfi-ueba/SCORING_API_KEY` | Tier dashboard. |
-| `/pfi-ueba/SCORING_ADMIN_KEY` | Tier admin, superset de las demás. |
-| `/pfi-ueba/ADMIN_PASSWORD` | Login del dashboard. |
-| `/pfi-ueba/OPERADOR_PASSWORD` | Login del dashboard. |
-| `/pfi-ueba/SMTP_USER` | Acción `notificar_admin`. |
-| `/pfi-ueba/SMTP_PASSWORD` | App Password de Gmail, no la password de la cuenta. |
-| `/pfi-ueba/GEMINI_API_KEY` | Módulo de notificaciones. |
-| `/pfi-ueba/HMAC_SECRET_KEY` | `api/app/security/hmac_integrity.py` (hoy no integrado). |
-| `/pfi-ueba/ANONYMIZATION_SALT` | `api/app/security/anonymization.py` (hoy no integrado). |
+| `SUPABASE_DB_URL` | Postgres (Session Pooler). Sin esto el historial queda deshabilitado en silencio. |
+| `REDIS_URL` | Upstash, formato `rediss://`. |
+| `SCORING_API_KEY` / `SCORING_ADMIN_KEY` | Tiers dashboard y admin. |
+| `ADMIN_PASSWORD` / `OPERADOR_PASSWORD` | Login del dashboard. |
+| `SMTP_USER` / `SMTP_PASSWORD` | Acción `notificar_admin` (App Password de Gmail). |
+| `GEMINI_API_KEY` | Módulo de notificaciones. |
+| `HMAC_SECRET_KEY` / `ANONYMIZATION_SALT` | Módulos de seguridad hoy **no integrados**. |
 
-El nombre después del último `/` es exactamente el de la variable de entorno que
-lee la API: de ahí sale el env file, sin tabla de mapeo.
+La key del agente **no** es un parámetro SSM: se da de alta en Upstash con
+`scripts/manage_agent_key.py alta` (la API resuelve `sha256(key)` contra Redis).
 
-Un parámetro que siga con el placeholder **se omite** al armar el env file de la
-instancia: dejar `SCORING_ADMIN_KEY` con un valor público y conocido sería peor
-que no tenerla.
-
-> Ojo con la interacción entre esto y el fail-open de la API: `config.env` trae
-> `SCORING_STRICT_AUTH=1`, así que si las keys no están cargadas la API responde
-> `503` en vez de quedar abierta. Es el comportamiento deseado; para depurar,
-> poner `SCORING_STRICT_AUTH=0` en `/etc/scoring/config.env`.
-
-### 4. Prender la instancia
-
-Dos caminos, equivalentes:
+### 4. Prender / apagar
 
 ```bash
-# Declarativo. Deja el state consistente.
-terraform apply -var="instancia_encendida=true"
-
-# Rápido. El próximo `terraform apply` la va a querer apagar de nuevo (drift
-# esperado: el .tf declara "apagada" salvo que se diga lo contrario).
-aws ec2 start-instances --region us-east-1 --instance-ids $(terraform output -raw api_instance_id)
+terraform output comando_estado     # solo lectura
+terraform output comando_prender    # aws ec2 start-instances ...
+terraform output comando_apagar     # aws ec2 stop-instances ...
+terraform output comando_sesion     # aws ssm start-session ... (sin SSH)
 ```
 
-Para apagar, lo mismo con `false` / `stop-instances`. La Elastic IP y el DNS
-público **no cambian** entre ciclos.
+La Elastic IP y el DNS público **no cambian** entre ciclos. Si se prende por CLI,
+el próximo `terraform apply` la va a querer apagar (drift esperado).
 
 ### 5. Desplegar la API
 
-El `user_data` deja el host listo (Docker, swap, lector de secrets, unit de
-systemd) pero **no despliega la aplicación**: en el primer boot la imagen no
-existe.
+Fuera del alcance de este Terraform (lo arma una sesión aparte: scripts de
+deploy por S3 + SSM Run Command). La estructura que espera la unit `scoring-api`
+está documentada al principio de `user_data.sh.tftpl`:
 
-```bash
-# Desde tu máquina, con la instancia encendida:
-IP=$(terraform output -raw api_public_ip)
+- `/opt/scoring/venv` — `python3.11 -m venv` + `pip install -r api/requirements.txt`.
+- `/opt/scoring/releases/<ts>/` — `api/`, `scripts/_audit_common.py`,
+  `scripts/_score_common.py` y los 9 artefactos del modelo (~3.2 MB) en
+  `scripts/models/`, `data/feature/` y `models/score_hibrido/`.
+- `/opt/scoring/current` — symlink a la release vigente.
+- Entrypoint: `uvicorn app.scoring.main:app --host 0.0.0.0 --port 8001` desde
+  `current/api` (igual que la API local). Mientras el venv y el código no
+  existan, la unit no arranca (`ConditionPathExists`).
 
-# a) llevar el repo (o clonarlo desde la instancia)
-rsync -av --exclude data/ --exclude .git/ ../ ec2-user@$IP:/opt/scoring/repo/
-
-# b) construir la imagen en la instancia
-ssh ec2-user@$IP 'cd /opt/scoring/repo && docker build -f docker_config/Dockerfile.api -t scoring-api:latest .'
-
-# c) arrancar
-ssh ec2-user@$IP 'sudo systemctl start scoring-api && sudo systemctl status scoring-api'
-```
-
-**Artefactos del modelo.** `docker_config/Dockerfile.api` no los hornea: los
-espera montados. Son 9 archivos, ~3.2 MB en total (los enumera
-`api/app/scoring/artifacts.py`); de `data/feature` solo se leen tres `.pkl`
-chicos, **no** los 519 MB de `lstm_sequences.npy`. Hay que copiarlos a la
-instancia respetando el layout (`/app/scripts/models`, `/app/data/feature`,
-`/app/models/score_hibrido`) y agregar los `-v ... :ro` correspondientes al
-`ExecStart` de `/etc/systemd/system/scoring-api.service`. El bucket de deploy
-(`terraform output deploy_bucket`) está para eso, y el rol de instancia ya tiene
-permiso de lectura sobre él.
-
-Verificar:
-
-```bash
-curl -s "$(terraform output -raw url_health_ready)"   # 200 sano / 503 degradado
-```
+Verificar: `curl "$(terraform output -raw url_health_ready)"` → 200 sano / 503
+degradado.
 
 ### 6. Desplegar el frontend
 
 ```bash
 cd ../frontend
-VITE_API_URL=/api npm run build
-
-cd ../infra
-aws s3 sync ../frontend/dist/ "s3://$(terraform output -raw frontend_bucket)/" --delete
-
-aws cloudfront create-invalidation \
-  --distribution-id "$(terraform output -raw cloudfront_distribution_id)" \
-  --paths '/*'
+# VITE_SCORING_ADMIN_KEY vacía: si está en frontend/.env se hornea en el bundle
+MSYS_NO_PATHCONV=1 VITE_API_URL=/api VITE_SCORING_ADMIN_KEY= npm run build
 ```
 
-`VITE_API_URL=/api` es obligatorio. `frontend/src/api/client.ts` hace
-`(import.meta.env.VITE_API_URL as string).replace(...)` sin fallback: si la
-variable falta en build time, el bundle tira `TypeError` al cargar y se ve una
-pantalla en blanco.
+Dos trampas en Windows, verificadas: en **Git Bash** sin `MSYS_NO_PATHCONV=1`,
+`VITE_API_URL=/api` llega a Vite como `E:/Git/api` (ruta de MSYS) y el bundle
+apunta a un lugar inexistente; en **PowerShell** no se puede exportar una
+variable vacía (`$env:X=''` la borra) y Vite toma entonces la clave de
+`frontend/.env`. Usá el comando de arriba en Git Bash.
 
-`VITE_SCORING_ADMIN_KEY` **no** se pasa en el build: queda horneada en el bundle
-y visible en las devtools de cualquiera. La key se ingresa en el login del
-dashboard y vive en `sessionStorage`.
-
-### 7. Últimos ajustes
-
-Completar `SCORING_CORS_ORIGINS` en la instancia con el dominio de CloudFront:
+**Antes de subir**, comprobar que el valor de la clave de `frontend/.env` no
+aparece en ningún archivo de `dist/` (y que el bundle contiene `` `/api` `` y
+ninguna ruta `E:/Git`). Después:
 
 ```bash
-ssh ec2-user@$IP 'sudo sed -i "s|^SCORING_CORS_ORIGINS=.*|SCORING_CORS_ORIGINS=https://TU_DOMINIO.cloudfront.net|" /etc/scoring/config.env && sudo systemctl restart scoring-api'
+aws s3 sync dist/ "s3://$(terraform output -raw frontend_bucket)/" --delete
+aws cloudfront create-invalidation --distribution-id "$(terraform output -raw cloudfront_distribution_id)" --paths '/*'
 ```
 
-Con el proxy same-origin el dashboard no depende de CORS, pero conviene dejarlo
-bien igual.
-
-Y apuntar el agente PEP a la API:
-
-```powershell
-python -m agent.main --api-url http://<elastic-ip>:8001
-```
-
-El agente **no** tiene variable de entorno para esto, solo el flag de línea de
-comandos.
+`VITE_API_URL=/api` es obligatorio (`frontend/src/api/client.ts` no tiene
+fallback). El dashboard obtiene la key del **login** (`POST /auth/login` devuelve
+la `api_key` del rol) y la guarda en `sessionStorage`.
 
 ---
 
-## Operación
+## Próximo apply: REEMPLAZA la EC2
 
-| Qué | Cómo |
-|---|---|
-| Prender / apagar | `terraform output comando_prender` / `comando_apagar` |
-| Ver logs de la API | `ssh ec2-user@$IP 'sudo journalctl -u scoring-api -f'` |
-| Ver el bootstrap | `ssh ec2-user@$IP 'sudo cat /var/log/bootstrap-scoring.log'` |
-| Recargar un secret actualizado | `ssh ec2-user@$IP 'sudo systemctl restart scoring-api'` |
-| Readiness | `curl $(terraform output -raw url_health_ready)` |
-| Destruir todo | `terraform destroy` |
+`user_data_replace_on_change = true` y el `user_data` cambió (sin Docker, sin
+SSH, `t3.small`, créditos `unlimited` explícitos). El próximo `apply` **reemplaza
+la instancia** (hoy está vacía, es el momento barato) y recrea la asociación de la
+Elastic IP y el recurso de estado. Además destruye el key pair y las reglas SSH y
+de acceso directo del Security Group, y crea CloudFront y la política del bucket
+del frontend. La Elastic IP, los buckets y los parámetros SSM no se tocan.
 
-`ExecStartPre` vuelve a leer Parameter Store en cada arranque del servicio, así
-que actualizar un parámetro y reiniciar alcanza; no hay que tocar la instancia.
+Cualquier cambio futuro del template `user_data` vuelve a reemplazar la
+instancia (y se pierde lo desplegado en ella).
 
 ---
 
-## Costos aproximados (us-east-1)
+## Costos (us-east-2)
+
+Estimaciones a precio de lista, sin verificar contra la factura.
+
+**Costos fijos con todo apagado** (no dependen de que la EC2 esté encendida):
 
 | Recurso | Costo |
 |---|---|
-| EC2 t3.micro encendida | ~USD 0.0104/h (Free Tier cubre 750 h/mes el primer año) |
-| EC2 apagada | USD 0 de cómputo |
-| EBS gp3 30 GB | ~USD 2.40/mes, se paga esté o no encendida |
-| Elastic IP | ~USD 0.005/h ≈ 3.60/mes, **también con la instancia apagada** |
-| S3 + CloudFront | centavos con tráfico de demo |
-| SSM Parameter Store (Standard) | **USD 0** — hasta 10.000 parámetros de 4 KB |
-| KMS `alias/aws/ssm` | **USD 0** — key administrada por AWS |
+| EBS gp3 30 GB | ~USD 2.40/mes |
+| Elastic IP (IPv4 pública) | ~USD 3.60/mes |
+| S3, CloudFront sin tráfico, SSM Standard, KMS `aws/ssm`, Functions | ~USD 0 |
+| **Total apagado** | **~USD 6/mes** |
 
-El piso mensual con todo apagado ronda los **USD 6**, repartido entre el disco
-EBS (~2.40) y la Elastic IP (~3.60). Nada más tiene costo fijo.
-
-Los secretos estaban originalmente en Secrets Manager, que cobra USD 0.40 por
-secreto por mes (USD 4.40/mes por estos 11). Parameter Store cubre el mismo caso
-de uso gratis. Lo que se dejó en el camino —rotación automática, replicación
-cross-region, políticas de recurso por secreto— no se usaba.
-
-Para bajar más: `root_volume_gb` está en 30 (el tope del Free Tier de EBS) y se
-podría achicar si la imagen de TensorFlow entra más apretada; y liberar la
-Elastic IP mientras el stack no se usa ahorra los USD 3.60, a costa de perder la
-IP fija y tener que rehacer el origin de CloudFront.
+**Encendida:** `t3.small` ~USD 0.0208/h. Los créditos de CPU están en
+`unlimited`: el surplus se cobra a USD 0.05 por vCPU-hora y en una demo de pocas
+horas son centavos.
 
 ---
 
 ## Limitaciones y riesgos conocidos
 
-1. **OOM en `t3.micro`.** 1 GiB de RAM contra TensorFlow (~600 MB instalado) más
-   el autoencoder LSTM cargado en el `lifespan`. El `user_data` crea 2 GB de
-   swap para compensar, pero es EBS y es lento. Si el arranque muere igual:
-   `instance_type = "t3.small"` en `terraform.tfvars`.
-2. **Puerto 8001 abierto al mundo por default.** Hace falta para el agente PEP,
-   que corre fuera de AWS con IP doméstica dinámica. La consecuencia es que la
-   API también es alcanzable sin pasar por CloudFront. La defensa real son las
-   API keys más `SCORING_STRICT_AUTH=1`. Si tu IP es fija, restringí
-   `api_allowed_cidr`.
-3. **CloudFront → EC2 va en HTTP plano.** Dentro de la red de AWS, pero sin
-   cifrar. Cerrar eso pide un ALB con ACM, que quedó fuera del alcance decidido.
-4. **Familia `t3` (x86), no Graviton**, por decisión de diseño. Además
-   `api/requirements.txt` no pinea `tensorflow` ni `numpy`, con lo cual ARM
-   agregaría un riesgo extra de resolución de versiones.
-5. **`IAM_PROVIDER=mock` apunta a `127.0.0.1:8002`,** y `iam_mock/` no se
-   despliega. El fail-safe de `iam_service.py` lo tolera (devuelve rol y
-   departamento nulos), pero cada cache-miss paga el timeout. Si molesta, hay
-   que desplegar el mock o cambiar de provider.
-6. **State local, sin locking.** Un solo operador. Si el archivo `.tfstate` se
-   pierde, hay que importar los recursos a mano.
-7. **Sin backups, sin alarmas, sin monitoreo.** Alcance de demo.
-8. **Un `terraform apply` que toque la distribución tarda 5-15 minutos.**
+1. **State local, en UNA sola PC** (la PC de infra). Contiene secretos en claro
+   una vez cargados los valores de SSM (el provider los lee en cada
+   `plan`/`apply`): tratarlo como secreto y **no copiarlo a lugares compartidos**.
+   Sin locking. Si se pierde, hay que importar los recursos a mano. Está
+   gitignoreado (`*.tfstate`).
+2. **CloudFront→EC2 va en HTTP plano**, dentro de la red de AWS. Cerrarlo pide un
+   ALB con ACM (fuera del alcance decidido).
+3. **Sin SSH**: si SSM falla (rol, agente, SCP), no hay otro camino de
+   administración; se recrea la instancia.
+4. **La API local y la de AWS comparten Redis y Supabase**: correr una sola a la
+   vez. En la EC2 el scheduler de reentrenamiento y `/docs` están apagados
+   (`SCORING_DISABLE_SCHEDULER=1`, `SCORING_DISABLE_DOCS=1` en `config.env`);
+   confirmar además `reentrenamiento_automatico=False` en Redis.
+5. **Familia `t3` (x86)**, no Graviton, por decisión de diseño.
+6. **Sin backups, alarmas ni monitoreo** propios. El presupuesto de costos lo crea
+   el autor a mano en la consola.
+7. Un `apply` que toque la distribución tarda 5-15 minutos.
 
 ---
 
 ## Lo que este código NO hace
 
 - No ejecuta nada por sí solo: no hay `init`, `plan` ni `apply` automáticos.
-- No despliega la aplicación ni construye la imagen Docker.
-- No copia los artefactos del modelo a la instancia.
-- No crea el workflow de GitHub Actions ni carga sus secrets.
-- No carga ningún valor real en Parameter Store.
+- No despliega la aplicación (venv, código, artefactos): ver sección 5.
+- No carga ningún valor real en Parameter Store ni da de alta la agent key.
+- No crea backend remoto, OIDC de GitHub, WAF, ALB, dominio propio ni presupuesto.
 - No modifica nada fuera de `infra/`.

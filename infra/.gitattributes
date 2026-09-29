@@ -1,0 +1,4 @@
+# El template de user_data corre en Linux: con core.autocrlf=true (Windows) un
+# checkout lo dejaria con fin de linea CRLF y bash fallaria en el primer boot.
+*.tftpl text eol=lf
+*.sh text eol=lf
