@@ -56,8 +56,6 @@ El repositorio está organizado como un monorepo con estos subsistemas activos:
 ```text
 agent/                  Agente PEP local y enforcement
 api/app/scoring/        API activa de scoring y persistencia operacional
-api/app/security/       Presente pero no importado por la app activa (ver Nota de seguridad)
-api/security/           Presente pero no importado por la app activa (ver Nota de seguridad)
 frontend/               Dashboard web
 ml_core/                Lógica offline de entrenamiento/preparación
 scripts/                Replays, demo, regresión y exportaciones
@@ -433,4 +431,4 @@ No se encontró un archivo de licencia en la raíz del repositorio. Tampoco hay 
 
 No versionar archivos de secretos, llaves o `.env`. La autenticación del motor se controla por API keys y el agente usa rutas acotadas por `DEMO_ROOT` para evitar impacto fuera del escenario previsto.
 
-`api/app/security/` (anonimización, integridad HMAC) y `api/security/` (criptografía) existen en el árbol pero **no están importados por la app activa** (`api/app/scoring/`) — no protegen nada hoy. No asumir que están integrados hasta que lo estén con tests, ver `CLAUDE.md`.
+El sistema no implementa anonimización, integridad HMAC ni criptografía propia: los módulos que las esbozaban nunca se integraron y se eliminaron (recuperables desde git). Ver `CLAUDE.md`.
