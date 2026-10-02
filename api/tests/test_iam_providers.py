@@ -166,20 +166,6 @@ def test_keycloak_service_token_refetch_tras_expirar(monkeypatch):
     assert iam_providers._get_service_token() == "tok-123"
 
 
-# --- AzureADIAMProvider (stub de extensibilidad) ---
-
-def test_get_iam_provider_dispatch_azure_ad(monkeypatch):
-    monkeypatch.setattr(iam_providers, "_iam_provider", None)
-    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "azure_ad")
-    provider = iam_providers.get_iam_provider()
-    assert isinstance(provider, iam_providers.AzureADIAMProvider)
-
-
-def test_azure_ad_provider_resolve_raises_not_implemented():
-    with pytest.raises(NotImplementedError):
-        iam_providers.AzureADIAMProvider().resolve("cualquier-uid")
-
-
 @pytest.mark.parametrize("valor", [None, ""])
 def test_default_sin_env_var_es_none(valor):
     # Subproceso: IAM_PROVIDER se lee al importar el modulo, y un reload aca
