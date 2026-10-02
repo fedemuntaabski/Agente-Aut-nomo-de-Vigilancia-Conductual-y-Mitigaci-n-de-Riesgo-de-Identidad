@@ -109,10 +109,7 @@ models/                 Config fija de score híbrido + referencias de percentil
 - psycopg2-binary
 - redis
 - aioredis
-- cryptography
-- python-jose
 - pydantic
-- pydantic-settings
 - python-dotenv
 - joblib
 - scikit-learn
@@ -148,7 +145,6 @@ models/                 Config fija de score híbrido + referencias de percentil
 - scikit-learn
 - pyarrow
 - tqdm
-- python-docx
 - scipy
 - joblib
 - duckdb
