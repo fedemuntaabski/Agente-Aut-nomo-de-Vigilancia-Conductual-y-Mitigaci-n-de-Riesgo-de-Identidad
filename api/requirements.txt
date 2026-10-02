@@ -3,10 +3,7 @@ uvicorn[standard]==0.24.0
 sqlalchemy==2.0.52
 psycopg2-binary==2.9.9
 redis==5.0.0
-cryptography==50.0.0
-python-jose==3.5.0
 pydantic==2.4.2
-pydantic-settings==2.0.3
 python-dotenv==1.0.0
 
 # Fase 7 - motor de scoring (api/app/scoring): carga de artefactos ya
