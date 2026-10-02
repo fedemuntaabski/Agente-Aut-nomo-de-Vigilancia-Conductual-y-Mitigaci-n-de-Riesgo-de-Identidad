@@ -24,7 +24,7 @@ hay que leer para entender un subsistema actual. Cada subsistema tiene su propia
 | [data/arquitectura_data.md](data/arquitectura_data.md) | `data/` — datasets crudos/derivados |
 | [models/arquitectura_models.md](models/arquitectura_models.md) | `models/` + `scripts/models/` — artefactos de modelo |
 | [data/diagnostico_pipeline_datos.md](data/diagnostico_pipeline_datos.md) | Diagnóstico cross-cutting de staleness entre `data/`, `scripts/models/` y `models/score_hibrido/` |
-| [../arquitectura_actual.md](../arquitectura_actual.md) | Mapa rápido de la estructura completa del repo (todos los subsistemas), snapshot generado 2026-08-19 |
+| [archivo/arquitectura_actual.md](archivo/arquitectura_actual.md) | Mapa rápido de la estructura completa del repo (todos los subsistemas), snapshot generado 2026-08-19 |
 | [general/requerimientos_funcionales_50porciento.md](general/requerimientos_funcionales_50porciento.md) | Documento fuente de requerimientos: RF-01..27, RNF-01..12, CU-01..04, HU-01..14 |
 
 ## 2. Changelogs históricos — `docs/agente/`
