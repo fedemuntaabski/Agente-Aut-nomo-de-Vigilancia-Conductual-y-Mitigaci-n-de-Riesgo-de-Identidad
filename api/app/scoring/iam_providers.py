@@ -4,7 +4,7 @@ y devuelve `(role, department)` o levanta -- nunca cachea, nunca se traga una
 excepcion. Cache Redis + fail-safe (nunca levanta, nunca bloquea POST /eventos)
 viven en `iam_service.py`, que envuelve a cualquier provider de este modulo.
 
-Seleccion de provider via `IAM_PROVIDER`: "mock" | "keycloak" | "azure_ad" |
+Seleccion de provider via `IAM_PROVIDER`: "mock" | "keycloak" |
 "none". Default "none" (sin definir o vacia) desde la auditoria v7: el IAM
 todavia no esta integrado, y con "mock" sin el servicio arriba cada evento
 pagaba el timeout. Con "none" iam_service.py devuelve (None, None) sin llamar
@@ -13,6 +13,12 @@ sola vez con un singleton liviano (mismo criterio que
 `redis_state.get_redis_client()`: global lazy, sin lifespan wiring -- no la
 complejidad de `artifacts.py`). Cambiar `IAM_PROVIDER` en caliente requiere
 reiniciar el proceso, mismo limite que `SCORING_FAKE_REDIS`/`get_redis_client`.
+
+Azure AD NO esta implementado (no hay clase ni valor de `IAM_PROVIDER`). Un
+provider futuro usaria client-credentials app-only contra
+login.microsoftonline.com y leeria role/department como campos nativos de
+Microsoft Graph (`jobTitle`, `department`), sin atributos custom ni listas
+que desenvolver (a diferencia de Keycloak).
 """
 from __future__ import annotations
 
@@ -164,26 +170,6 @@ class KeycloakIAMProvider:
         return role, department
 
 
-class AzureADIAMProvider:
-    """Stub -- evidencia de extensibilidad del patron adapter para la
-    defensa del PFI, NO funcional. No se implemento de verdad ni se probo
-    contra un tenant real.
-
-    Una implementacion real necesitaria: AZURE_TENANT_ID, AZURE_CLIENT_ID,
-    AZURE_CLIENT_SECRET (client-credentials grant app-only, sin usuario
-    interactivo -- mismo TIPO de flujo que KeycloakIAMProvider pero contra
-    login.microsoftonline.com en vez del token endpoint de Keycloak), luego
-    GET https://graph.microsoft.com/v1.0/users/{uid} con el token en el
-    header Authorization. A diferencia de Keycloak, Microsoft Graph expone
-    role/department como CAMPOS NATIVOS del perfil (`jobTitle`, `department`)
-    -- no hace falta modelar atributos custom ni desenvolver listas."""
-
-    def resolve(self, uid: str) -> tuple[str | None, str | None]:
-        raise NotImplementedError(
-            "AzureADIAMProvider es un stub de extensibilidad -- ver docstring de la clase."
-        )
-
-
 # --- Seleccion de provider ---
 
 IAM_PROVIDER = os.getenv("IAM_PROVIDER") or "none"
@@ -198,8 +184,6 @@ def get_iam_provider() -> IAMProvider:
             _iam_provider = MockIAMProvider()
         elif IAM_PROVIDER == "keycloak":
             _iam_provider = KeycloakIAMProvider()
-        elif IAM_PROVIDER == "azure_ad":
-            _iam_provider = AzureADIAMProvider()
         else:
             raise ValueError(f"IAM_PROVIDER desconocido: {IAM_PROVIDER!r}")
     return _iam_provider
