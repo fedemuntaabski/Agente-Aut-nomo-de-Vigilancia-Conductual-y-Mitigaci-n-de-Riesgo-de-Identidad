@@ -253,8 +253,8 @@ class Enforcer:
                     proc.wait(timeout=3)
                 except psutil.TimeoutExpired:
                     proc.kill()
-                logger.warning("Proceso terminado por politica: %s", label)
-                terminated.append(f"proceso terminado {label}")
+                logger.warning("Proceso terminado por politica (no reversible): %s", label)
+                terminated.append(f"proceso terminado {label} - no reversible")
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, OSError) as exc:
                 logger.warning("Proceso no accesible durante el barrido: %s", exc)
             except psutil.Error as exc:
