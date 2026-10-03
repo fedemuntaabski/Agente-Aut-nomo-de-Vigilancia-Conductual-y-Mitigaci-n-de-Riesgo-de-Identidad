@@ -77,6 +77,7 @@ function UsersListPage() {
               <tr>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">UID</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Nivel</th>
+                <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Score</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Aprendizaje</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Acción</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Cobertura</th>
@@ -97,6 +98,7 @@ function UsersListPage() {
                   <td className="px-4 py-2.5">
                     <RiskBadge nivel={u.nivel_sugerido} />
                   </td>
+                  <td className="px-4 py-2.5 font-mono">{u.risk_score_hibrido != null ? u.risk_score_hibrido.toFixed(2) : '—'}</td>
                   <td className="px-4 py-2.5">
                     <LearningProgressBadge enAprendizaje={u.en_aprendizaje} totalEvents={u.total_events} umbral={u.umbral_aprendizaje} />
                   </td>
