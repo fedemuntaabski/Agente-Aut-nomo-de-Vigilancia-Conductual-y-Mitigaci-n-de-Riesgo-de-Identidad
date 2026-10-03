@@ -168,6 +168,9 @@ class EventoRecienteItem(BaseModel):
     # antes de este campo no tienen esta clave, y EventoRecienteItem(**item)
     # fallaria con "field required" al leerlas sin un default.
     detalle: str | None = None
+    # HU-05 c2: explicacion (top-3 features) del score de este evento. Mismo
+    # motivo de default que `detalle`: entradas viejas en Redis no la traen.
+    explicacion: list[FeatureContribucion] | None = None
 
 
 class EventosRecientesOut(BaseModel):

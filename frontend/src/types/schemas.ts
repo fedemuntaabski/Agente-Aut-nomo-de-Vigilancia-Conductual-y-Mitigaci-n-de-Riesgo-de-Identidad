@@ -80,6 +80,7 @@ export const EventoRecienteItemSchema = z.object({
   nivel_sugerido: NivelSchema,
   accion_id: z.string().nullable(),
   detalle: z.string().nullable().optional(),
+  explicacion: z.array(FeatureContribucionSchema).nullable().optional(),
 })
 
 export const EventosRecientesOutSchema = z.object({
