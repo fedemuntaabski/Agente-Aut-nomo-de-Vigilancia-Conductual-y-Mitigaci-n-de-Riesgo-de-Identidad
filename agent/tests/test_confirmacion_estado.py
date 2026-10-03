@@ -95,6 +95,37 @@ def test_deny_fallido_es_fallido_y_sigue_fallido_tras_desistir(tmp_path, monkeyp
     assert _estado(enf, "denegar_carpeta") == "fallido"  # _deny_abandonado, sigue sin aplicarse
 
 
+def test_deny_abandonado_registra_su_propio_fallo_sin_acumular(tmp_path, monkeypatch):
+    enf = _enforcer(tmp_path, protected_existe=False, monkeypatch=monkeypatch)
+    for i in range(3):
+        assert _estado(enf, "denegar_carpeta") == "fallido"
+        assert len(enf.ultimos_fallos) == 1
+        assert ("(desistido)" in enf.ultimos_fallos[0]) == (i > 0)
+
+
+def test_fallo_en_un_apply_no_contamina_el_siguiente(tmp_path, monkeypatch):
+    procs = [_FakeProc(psutil.AccessDenied())]
+    enf = _enforcer(tmp_path, procs=procs, monkeypatch=monkeypatch)
+    assert _estado(enf, "terminar_procesos") == "fallido"
+
+    procs[:] = [_FakeProc()]
+    actions = enf.apply(None, "terminar_procesos")
+    assert agent_main._estado_confirmacion(actions, enf.ultimos_fallos) == "ejecutado"
+    assert enf.ultimos_fallos == []
+
+    enviados = []
+
+    class _Client:
+        breaker_open = False
+
+        def confirmar_accion(self, uid, accion_id, estado, detalle, timestamp):
+            enviados.append((estado, detalle))
+
+    agent_main._confirmar_accion(_Client(), "u1", "terminar_procesos", actions, enf.ultimos_fallos)
+    assert enviados[0][0] == "ejecutado"
+    assert not any("FALLO" in d for d in enviados[0][1])
+
+
 def test_terminar_y_denegar_con_exito_parcial_es_parcial(tmp_path, monkeypatch):
     enf = _enforcer(tmp_path, procs=[_FakeProc()], protected_existe=False, monkeypatch=monkeypatch)
     assert _estado(enf, "terminar_y_denegar") == "parcial"
