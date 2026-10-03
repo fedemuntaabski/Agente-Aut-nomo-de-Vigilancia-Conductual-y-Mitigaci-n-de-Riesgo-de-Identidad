@@ -317,6 +317,11 @@ def main(argv: list[str] | None = None) -> int:
     cfg = config_from_args(args)
 
     if args.revert:
+        try:
+            cfg.validate()
+        except ValueError as exc:
+            logger.error("Configuracion invalida: %s", exc)
+            return 1
         enforcer = build_enforcer(cfg)
         revert_outcome = enforcer.revert()
         resume_outcome = enforcer.resume_suspended_processes()

@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from agent import config as agent_config  # noqa: E402
 from agent import main as agent_main  # noqa: E402
 from agent.enforcement import Enforcer, EnforcementPolicy, RevertOutcome  # noqa: E402
 
@@ -44,10 +45,15 @@ def test_terminar_procesos_informa_no_reversible_con_nombre_y_pid(tmp_path, monk
     assert "demo_exfil.exe" in actions[0] and "4321" in actions[0]
 
 
-def test_revert_avisa_que_los_procesos_terminados_no_son_reversibles(monkeypatch, caplog):
+def test_revert_avisa_que_los_procesos_terminados_no_son_reversibles(tmp_path, monkeypatch, caplog):
     monkeypatch.setattr(Enforcer, "revert", lambda self: RevertOutcome(actions=[], ok=True))
     monkeypatch.setattr(Enforcer, "resume_suspended_processes",
                         lambda self: RevertOutcome(actions=[], ok=True))
+    # --revert valida la config: DEMO_ROOT en tmp_path y carpeta vigilada existente.
+    monkeypatch.setattr(agent_config, "DEMO_ROOT", tmp_path)
+    watch = tmp_path / "confidencial"
+    watch.mkdir()
     with caplog.at_level(logging.INFO, logger="agent"):
-        assert agent_main.main(["--revert"]) == 0
+        assert agent_main.main(["--revert", "--watch-dir", str(watch),
+                                "--protected-path", str(watch)]) == 0
     assert "no son reversibles" in caplog.text
