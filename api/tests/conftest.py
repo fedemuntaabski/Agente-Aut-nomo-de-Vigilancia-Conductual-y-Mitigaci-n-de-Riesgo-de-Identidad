@@ -5,8 +5,10 @@
 vacio en os.environ no lo pisa ni load_dotenv ni el merge de api/.env, asi que
 se fija aca, antes de que cualquier test importe `app.*`.
 """
+import json
 import os
 import sys
+from pathlib import Path
 
 for _var in ("SUPABASE_DB_URL", "SMTP_HOST", "GEMINI_API_KEY"):
     os.environ[_var] = ""
@@ -52,3 +54,57 @@ def _sin_escrituras_a_postgres_real(monkeypatch):
         monkeypatch.setattr(history_store, "create_engine", _create_engine_prohibido)
     yield
     assert not intentos, f"intentos de conexion a Postgres: {intentos}"
+
+
+class _Prohibido:
+    """Modelo falso: cualquier uso (atributo o llamada) falla. Si un test que
+    usa `artefactos_stub` llega a scoring real, rompe en vez de pasar en falso."""
+
+    def __getattr__(self, nombre):
+        raise AssertionError(f"el stub de artefactos no puede predecir (.{nombre}): el test ejercita scoring real")
+
+    def __call__(self, *a, **k):
+        raise AssertionError("el stub de artefactos no puede predecir: el test ejercita scoring real")
+
+
+def _artefactos_reales() -> bool:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from app.scoring.artifacts import ARTIFACT_PATHS
+
+    return all(p.exists() for p in ARTIFACT_PATHS.values())
+
+
+@pytest.fixture(scope="module")
+def artefactos_stub():
+    """Opt-in (`pytestmark = pytest.mark.usefixtures("artefactos_stub")`): deja
+    arrancar el lifespan sin scripts/models ni *.pkl (CI en arbol limpio).
+    `config` es el config_score_hibrido.json real (versionado); los modelos son
+    `_Prohibido`. Con artefactos reales en disco no hace nada: los tests corren
+    contra los modelos de verdad. Scope module porque algunos tests crean su
+    TestClient en una fixture de modulo."""
+    if _artefactos_reales():
+        yield
+        return
+    from app.scoring import artifacts, main as scoring_main
+
+    with open(artifacts.ARTIFACT_PATHS["config_score_hibrido"], encoding="utf-8") as f:
+        config = json.load(f)
+    falso = _Prohibido()
+    stub = artifacts.Artifacts(
+        isolation_forest=falso, scaler_isoforest=falso, lstm_autoencoder=falso,
+        lstm_get_target=falso, scaler_lstm=falso, type_encoding={}, lstm_threshold=0.0,
+        config=config, iso_train_reference=[], lstm_user_mean_error_train_reference=[],
+    )
+    mp = pytest.MonkeyPatch()
+    mp.setattr(scoring_main, "load_artifacts", lambda: stub)
+    mp.setattr(scoring_main, "bootstrap_metricas_vigentes", lambda: None)
+    mp.setattr(artifacts, "_artifacts", stub)
+    yield
+    mp.undo()
+
+
+@pytest.fixture
+def requiere_artefactos_reales():
+    """Para tests que hacen scoring real (POST /eventos): skip sin artefactos."""
+    if not _artefactos_reales():
+        pytest.skip("ejercita scoring real (POST /eventos): necesita artefactos de modelo")

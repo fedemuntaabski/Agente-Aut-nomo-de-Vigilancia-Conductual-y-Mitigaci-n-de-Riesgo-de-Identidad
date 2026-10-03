@@ -22,6 +22,8 @@ from app.scoring.config_store import ACCIONES_REDIS_KEY, NOTIF_NIVELES_REDIS_KEY
 from app.scoring.main import app  # noqa: E402
 from app.scoring.redis_state import get_redis_client, reset_state  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("artefactos_stub")
+
 ADMIN = "admin-key-test"
 DASHBOARD = "dashboard-key-test"
 
@@ -46,7 +48,7 @@ RUTAS_ADMIN = [
 
 
 @pytest.fixture(scope="module")
-def client():
+def client(artefactos_stub):
     with TestClient(app) as c:
         yield c
 
@@ -165,7 +167,7 @@ def _evento(uid, archivo):
     }
 
 
-def test_politica_de_acciones_nueva_aplica_al_evento_siguiente_sin_reiniciar(client):
+def test_politica_de_acciones_nueva_aplica_al_evento_siguiente_sin_reiniciar(client, requiere_artefactos_reales):
     uid = "test-config-politica-evento-siguiente"
     reset_state(uid)
     try:

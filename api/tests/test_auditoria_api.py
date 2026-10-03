@@ -28,6 +28,8 @@ from app.scoring.config_store import (  # noqa: E402
 from app.scoring.main import app  # noqa: E402
 from app.scoring.redis_state import get_redis_client  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("artefactos_stub")
+
 KEYS = (UMBRALES_REDIS_KEY, ACCIONES_REDIS_KEY, NOTIF_NIVELES_REDIS_KEY, EMAILS_ADMIN_REDIS_KEY,
         REENTRENAMIENTO_REDIS_KEY, UMBRAL_APRENDIZAJE_REDIS_KEY)
 

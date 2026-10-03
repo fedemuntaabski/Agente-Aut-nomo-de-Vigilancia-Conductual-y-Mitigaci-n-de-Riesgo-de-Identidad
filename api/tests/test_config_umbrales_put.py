@@ -28,6 +28,8 @@ from app.scoring.config_store import (  # noqa: E402
 from app.scoring.main import app  # noqa: E402
 from app.scoring.redis_state import get_redis_client, reset_state  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("artefactos_stub")
+
 KEYS = (UMBRALES_REDIS_KEY, ACCIONES_REDIS_KEY, NOTIF_NIVELES_REDIS_KEY)
 
 UMBRALES_4 = {"bajo": [0, 40], "medio": [40, 70], "alto": [70, 90], "critico": [90, 100.0001]}
@@ -107,7 +109,7 @@ def test_body_actual_del_frontend_sigue_valido_con_4_niveles():
     assert resp.json() == UMBRALES_4
 
 
-def test_evento_en_nivel_sin_accion_usa_alertar_y_no_devuelve_400(monkeypatch, caplog):
+def test_evento_en_nivel_sin_accion_usa_alertar_y_no_devuelve_400(monkeypatch, caplog, requiere_artefactos_reales):
     uid = "test-config-umbrales-nivel-sin-accion"
     reset_state(uid)
     monkeypatch.setattr(hybrid_service, "get_acciones", lambda: {})
