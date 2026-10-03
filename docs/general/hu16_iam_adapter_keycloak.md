@@ -1,4 +1,6 @@
-# HU-16: patrón adaptador IAMProvider + KeycloakIAMProvider + stub Azure AD
+# HU-16: patrón adaptador IAMProvider + KeycloakIAMProvider (+ stub Azure AD, eliminado después)
+
+> **Nota 2026-10-03**: este documento es el log de la sesión del 2026-08-31 y se conserva tal cual salvo por esta nota. Dos cosas cambiaron después: (1) el stub `AzureADIAMProvider` (Tarea C) se eliminó en la limpieza ponytail — hoy `IAM_PROVIDER` acepta `mock`, `keycloak` y `none`, y Azure AD solo queda descrito en el docstring de `iam_providers.py`; (2) el default de `IAM_PROVIDER` pasó de `"mock"` a `"none"` y las fallas del provider **sí** se cachean ahora, como `(None, None)` con TTL corto (`IAM_FAIL_CACHE_TTL`, 60 s, `iam_service.py`), separado del TTL de éxitos (1800 s). Ver `CLAUDE.md` (bullets "Extender `IAMProvider`" y "Latencia IAM síncrona").
 
 Fecha: 2026-08-31
 Rama: `feature/iam-adapter-keycloak` (creada desde `feature/hu15-iam-b`)
@@ -50,7 +52,7 @@ La primera línea sube la historia reescrita (sin `Co-Authored-By`) a `origin/fe
 
 - **Validación en vivo contra un Keycloak real no se corrió en esta sesión** — el autor no tenía una instancia levantada. `docs/general/setup_keycloak_local_iam.md` deja los pasos listos; falta correr el matrix de 3 casos (uid encontrado / uid sin atributo o ausente / Keycloak caído) contra una instancia real antes de dar el proveedor por completamente probado end-to-end.
 
-## Tarea C — Stub AzureADIAMProvider (commit `feat(iam): stub AzureADIAMProvider...`)
+## Tarea C — Stub AzureADIAMProvider (commit `feat(iam): stub AzureADIAMProvider...`) — eliminado después, ver la nota del título
 
 ### Hecho
 
