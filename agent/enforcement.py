@@ -132,6 +132,7 @@ class Enforcer:
         """Ejecuta la acción que indica `accion_id`. Sin `accion_id` (API vieja o
         degradada) cae a un fallback por `nivel_sugerido`. Sin ninguno de los dos,
         no hace nada (fail-safe: no hay veredicto que ejecutar)."""
+        self.ultimos_fallos = []
         if accion_id is not None:
             return self._apply_accion(accion_id)
         if nivel is not None:
