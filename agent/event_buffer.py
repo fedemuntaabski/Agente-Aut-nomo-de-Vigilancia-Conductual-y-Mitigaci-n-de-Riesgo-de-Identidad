@@ -25,20 +25,25 @@ def append_event(path: Path, event: dict, max_events: int) -> None:
     """Persiste `event` en el buffer JSONL. Si ya alcanzo `max_events`
     lineas, descarta el evento nuevo con un log explicito en vez de crecer
     sin limite."""
-    if path.exists():
-        with path.open("r", encoding="utf-8") as fh:
-            count = sum(1 for _ in fh)
-        if count >= max_events:
-            logger.warning(
-                "Buffer lleno (%d/%d eventos), se descarta evento %s sin bufferizar",
-                count, max_events, event.get("type"),
-            )
-            return
+    try:
+        if path.exists():
+            with path.open("r", encoding="utf-8") as fh:
+                count = sum(1 for _ in fh)
+            if count >= max_events:
+                logger.warning(
+                    "Buffer lleno (%d/%d eventos), se descarta evento %s sin bufferizar",
+                    count, max_events, event.get("type"),
+                )
+                return
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    record = {"buffered_at": time.time(), "event": event}
-    with path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(record) + "\n")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        record = {"buffered_at": time.time(), "event": event}
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record) + "\n")
+    except OSError as exc:
+        # Disco lleno / permiso denegado: se pierde este evento, pero el loop del agente sigue.
+        logger.error("No se pudo bufferizar el evento %s en %s, se descarta: %s",
+                     event.get("type"), path, exc)
 
 
 def _read_pending(path: Path) -> list[dict]:
@@ -68,10 +73,13 @@ def flush_pending(path: Path, client: ScoringClient, ttl_hours: float) -> None:
     API sigue caida; reintentar el resto en el mismo ciclo no tiene sentido),
     salvo un 4xx definitivo (400/413/422...): ese evento se descarta con log
     y el flush sigue, para que no bloquee la cola hasta vencer su TTL."""
-    if not path.exists():
+    try:
+        if not path.exists():
+            return
+        records = _read_pending(path)
+    except OSError as exc:
+        logger.error("No se pudo leer el buffer %s, se reintenta en el proximo ciclo: %s", path, exc)
         return
-
-    records = _read_pending(path)
     if not records:
         return
 
@@ -121,4 +129,8 @@ def flush_pending(path: Path, client: ScoringClient, ttl_hours: float) -> None:
         changed = True
 
     if changed:
-        _write_pending(path, pending)
+        try:
+            _write_pending(path, pending)
+        except OSError as exc:
+            # Lo ya enviado se reenviaria; el dedup server-side (6h) lo absorbe.
+            logger.error("No se pudo reescribir el buffer %s: %s", path, exc)
