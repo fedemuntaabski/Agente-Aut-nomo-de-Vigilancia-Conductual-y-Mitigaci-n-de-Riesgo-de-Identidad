@@ -192,10 +192,14 @@ def get_periodo_reentrenamiento() -> int:
     return _get_reentrenamiento_dict().get("periodo_dias", PERIODO_REENTRENAMIENTO_DEFAULT_DIAS)
 
 
-def set_periodo_reentrenamiento(dias: int) -> None:
+def set_reentrenamiento(dias: int, automatico: bool, ventana: str | None) -> None:
+    """Valida los tres campos antes de escribir y los persiste en un solo SET:
+    un campo invalido no deja a los otros dos aplicados."""
     _validate_periodo_reentrenamiento(dias)
+    if ventana is not None:
+        _validate_ventana_horaria(ventana)
     data = _get_reentrenamiento_dict()
-    data["periodo_dias"] = dias
+    data.update(periodo_dias=dias, reentrenamiento_automatico=automatico, ventana_horaria=ventana)
     get_redis_client().set(REENTRENAMIENTO_REDIS_KEY, json.dumps(data))
 
 
@@ -214,14 +218,6 @@ def get_ventana_horaria() -> str | None:
     return _get_reentrenamiento_dict().get("ventana_horaria")
 
 
-def set_ventana_horaria(ventana: str | None) -> None:
-    if ventana is not None:
-        _validate_ventana_horaria(ventana)
-    data = _get_reentrenamiento_dict()
-    data["ventana_horaria"] = ventana
-    get_redis_client().set(REENTRENAMIENTO_REDIS_KEY, json.dumps(data))
-
-
 def _validate_ventana_horaria(ventana: str) -> None:
     if not VENTANA_HORARIA_RE.match(ventana):
         raise ValueError(f'ventana_horaria debe tener formato "HH:MM-HH:MM" (recibido: {ventana!r})')
@@ -229,12 +225,6 @@ def _validate_ventana_horaria(ventana: str) -> None:
 
 def get_reentrenamiento_automatico() -> bool:
     return _get_reentrenamiento_dict().get("reentrenamiento_automatico", False)
-
-
-def set_reentrenamiento_automatico(automatico: bool) -> None:
-    data = _get_reentrenamiento_dict()
-    data["reentrenamiento_automatico"] = automatico
-    get_redis_client().set(REENTRENAMIENTO_REDIS_KEY, json.dumps(data))
 
 
 EMAILS_ADMIN_REDIS_KEY = "scoring:config:emails_admin"
@@ -245,11 +235,6 @@ def get_emails_admin() -> list[str]:
     if raw is None:
         return []
     return json.loads(raw)["emails_admin"]
-
-
-def set_emails_admin(emails: list[str]) -> None:
-    _validate_emails_admin(emails)
-    get_redis_client().set(EMAILS_ADMIN_REDIS_KEY, json.dumps({"emails_admin": emails}))
 
 
 def _validate_emails_admin(emails: list[str]) -> None:
@@ -266,9 +251,17 @@ def get_notif_niveles() -> dict[str, bool]:
     return _get_dict_config(NOTIF_NIVELES_REDIS_KEY, NOTIF_NIVELES_DEFAULT)
 
 
-def set_notif_niveles(niveles: dict[str, bool], umbrales_actuales: dict[str, tuple[float, float]]) -> None:
+def set_notificaciones(
+    emails: list[str], niveles: dict[str, bool], umbrales_actuales: dict[str, tuple[float, float]]
+) -> None:
+    """Valida emails y niveles antes de escribir y persiste ambas keys en un
+    solo MSET: un campo invalido no deja al otro aplicado."""
+    _validate_emails_admin(emails)
     _validate_notif_niveles(niveles, umbrales_actuales)
-    get_redis_client().set(NOTIF_NIVELES_REDIS_KEY, json.dumps(niveles))
+    get_redis_client().mset({
+        EMAILS_ADMIN_REDIS_KEY: json.dumps({"emails_admin": emails}),
+        NOTIF_NIVELES_REDIS_KEY: json.dumps(niveles),
+    })
 
 
 def _validate_notif_niveles(niveles: dict[str, bool], umbrales_actuales: dict[str, tuple[float, float]]) -> None:

@@ -21,14 +21,11 @@ from app.scoring.config_store import (
     get_umbrales,
     get_ventana_horaria,
     set_acciones,
-    set_emails_admin,
     set_eventos_recientes_limite,
-    set_notif_niveles,
-    set_periodo_reentrenamiento,
-    set_reentrenamiento_automatico,
+    set_notificaciones,
+    set_reentrenamiento,
     set_umbral_aprendizaje,
     set_umbrales,
-    set_ventana_horaria,
 )
 from app.scoring.coverage import COBERTURA_SIN_SCORE
 from app.scoring.dedup_service import compute_event_hash, get_cached_response, store_response
@@ -395,9 +392,7 @@ def put_config_reentrenamiento(config: ReentrenamientoConfig) -> Reentrenamiento
     periodico de app.scoring.reentrenamiento_scheduler puede disparar el
     pipeline sola: ver el docstring de config_store.py."""
     try:
-        set_periodo_reentrenamiento(config.periodo_dias)
-        set_reentrenamiento_automatico(config.reentrenamiento_automatico)
-        set_ventana_horaria(config.ventana_horaria)
+        set_reentrenamiento(config.periodo_dias, config.reentrenamiento_automatico, config.ventana_horaria)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return ReentrenamientoConfig(
@@ -509,8 +504,7 @@ def get_config_notificaciones() -> NotificacionesConfig:
 @router.put("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_admin_key)])
 def put_config_notificaciones(config: NotificacionesConfig) -> NotificacionesConfig:
     try:
-        set_emails_admin(config.emails_admin)
-        set_notif_niveles(config.notif_niveles, get_umbrales(get_artifacts()))
+        set_notificaciones(config.emails_admin, config.notif_niveles, get_umbrales(get_artifacts()))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return NotificacionesConfig(emails_admin=config.emails_admin, notif_niveles=config.notif_niveles)
