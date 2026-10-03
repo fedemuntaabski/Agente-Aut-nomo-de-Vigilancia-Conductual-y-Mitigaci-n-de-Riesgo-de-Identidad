@@ -141,3 +141,4 @@ Ensayo previo sin tocar la máquina: `python scripts/ensayo_demo_pep.py`. Cierre
 1. `.\infra\deploy\apagar.ps1` → debe decir "Confirmado: la instancia está stopped".
 2. `.\infra\deploy\estado.ps1` → "(stopped)".
 3. Al día siguiente, mirar Billing: con todo apagado solo cobran EBS + Elastic IP (~USD 6/mes).
+4. **Último paso de cada prueba o demo:** `.\infra\deploy\revisar_gastos.ps1` (solo lectura, todas las regiones) → debe terminar en `[VERDE]` (exit 0). Amarillo (1) = recurso suelto de bajo costo; rojo (2) = algo cobra por hora y el script imprime el comando para apagarlo.
