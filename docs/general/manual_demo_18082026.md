@@ -46,7 +46,7 @@ existiendo en `/config/acciones` pero ya no tiene ningún efecto especial sobre 
 - [ ] Levantar el frontend: `cd frontend && npm run dev` (Vite, puerto 5173 por default). Paso
       agregado en esta revisión — no estaba en ninguna versión anterior de este manual, aunque la
       Escena 4 siempre asumió el dashboard visible.
-- [ ] Loguearse en el dashboard (`admin`/`admin`) y confirmar que la sesión queda activa antes de
+- [ ] Loguearse en el dashboard (usuario `admin` con la `ADMIN_PASSWORD` propia de `.env`; sin ella el login se rechaza) y confirmar que la sesión queda activa antes de
       T-0 — evitar hacerlo por primera vez en vivo frente al jurado.
 - [ ] `GET /config/acciones` (con `X-API-Key`) → **reconfirmar en vivo, no asumir el valor de esta
       lista** (no se pudo verificar contra la API real al escribir esta revisión, 2026-08-13, con

@@ -134,7 +134,7 @@ responde `503` en vez de quedar abierta.
 | `SUPABASE_DB_URL` | Postgres (Session Pooler). Sin esto el historial queda deshabilitado en silencio. |
 | `REDIS_URL` | Upstash, formato `rediss://`. |
 | `SCORING_API_KEY` / `SCORING_ADMIN_KEY` | Tiers dashboard y admin. |
-| `ADMIN_PASSWORD` / `OPERADOR_PASSWORD` | Login del dashboard. |
+| `ADMIN_PASSWORD` / `OPERADOR_PASSWORD` | Login del dashboard. Obligatorias: vacías, con `admin`/`operador` o con un placeholder (`TU_PASSWORD_ACA`, `PLACEHOLDER_CARGAR_MANUALMENTE`) el login se rechaza. |
 | `SMTP_USER` / `SMTP_PASSWORD` | Acción `notificar_admin` (App Password de Gmail). |
 | `GEMINI_API_KEY` | Módulo de notificaciones. |
 | `HMAC_SECRET_KEY` / `ANONYMIZATION_SALT` | Módulos de seguridad hoy **no integrados**. |

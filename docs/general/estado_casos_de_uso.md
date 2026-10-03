@@ -74,7 +74,7 @@ obsoleto — el commit `27ed13a` ("login con admin", 2026-08-09) lo cableó *des
 nota. Verificado hoy contra el código actual: ruta `/login` montada
 (`frontend/src/App.tsx:115`), `ProtectedShell()` redirige ahí si no hay rol de sesión
 (`App.tsx:87-90`), `LoginPage.tsx` llama `POST /auth/login` (`api/app/scoring/auth.py:62-80`)
-con credencial fija `admin`/`admin` (override por env `ADMIN_PASSWORD`), sin roles reales ni
+con credencial fija (usuarios `admin`/`operador`; `ADMIN_PASSWORD`/`OPERADOR_PASSWORD` obligatorias, sin default — vacías, `admin`/`operador` o un placeholder conocido rechazan el login), sin roles reales ni
 hashing fuerte. Es un gate de UX/routing vía `sessionStorage`
 (`frontend/src/lib/dashboardAuth.ts`) — no reemplaza ni mejora la autorización de fondo: los
 `PUT /config/*` siguen protegidos exactamente igual por `X-API-Key`

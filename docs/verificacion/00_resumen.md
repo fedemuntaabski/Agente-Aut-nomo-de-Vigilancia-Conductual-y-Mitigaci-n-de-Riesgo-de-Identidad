@@ -63,7 +63,7 @@ RF-18 a RF-22 quedan fuera. "Doc v7.1" = estado que declara el .docx. Notas con 
 |---|---|---|---|---|
 | RNF-01 | No verificable | **No verificable** | c | Sin umbral ni benchmark (§5). |
 | RNF-02 | Parcial — no se midió CPU/memoria | **No verificable** | c | "Parcial" no tiene medición que lo sostenga. |
-| RNF-03 | Parcial — credencial fija | **Parcial** | a | 14 rutas de escritura: 13 con auth (tests parametrizados) + `/auth/login`. Defaults `admin/admin`, fail-open sin keys, key en `sessionStorage`. |
+| RNF-03 | Parcial — credencial fija | **Parcial** | a | 14 rutas de escritura: 13 con auth (tests parametrizados) + `/auth/login`. Passwords por defecto ya rechazadas (M6, `fix/m6-login-defaults`); fail-open sin keys, key en `sessionStorage`. |
 | RNF-04 | Implementado | **Implementado** | b | Salvedad: fallback legacy de 4 niveles en el agente si falta `accion_id`. |
 | RNF-05 | Implementado | **Parcial** ⚠ | a | "No perder eventos" es falso: descarte por TTL 3 h, tope 20 000 (descarta el nuevo) y `Debouncer`. "Modo de sondeo" = solo el flush; los eventos nuevos siguen haciendo POST. |
 | RNF-06 | Parcial | **Parcial** | a | `terminar_procesos` irreversible; el aviso vive en `detalle`/log, no en el dashboard. |
@@ -128,7 +128,7 @@ Prioridad = impacto en la defensa del PFI. Esfuerzo: S ≤ 1 h, M ≤ 1 día, L 
 | M3 | RF-11, RNF-06 | `icacls /remove:d` quita todas las ACE de denegación del usuario sobre el árbol, no solo la agregada por el agente; el docstring dice lo contrario. Puede revertir denegaciones previas del SO. | M | Restaurar desde `acl_backup.txt` (`/restore`) en vez de `/remove:d`, o corregir el docstring. |
 | M4 | RNF-09 | `EventoIn` ignora campos extra (sin `model_config`); 413 solo por `Content-Length`; la cadena de hashes no tiene test pytest, no detecta truncado y ningún trigger/`REVOKE` bloquea `UPDATE`/`DELETE`. | S–M | `extra="forbid"` (revisar contra el contrato frágil del agente y `ensayo_demo_pep.py`) + test de `compute_row_hash`. La inmutabilidad es M. |
 | M5 | RNF-05, CU-01 2b | Con el breaker abierto los eventos nuevos siguen haciendo POST cada ciclo; con el buffer lleno se descarta el evento **nuevo**; un timeout de 30 s × 3 puede bloquear el loop ~90 s. | S | No postear mientras `breaker_open` (excepto el sondeo). |
-| M6 | RNF-03 | Defaults `admin/admin` y `operador/operador`; fail-open sin keys; con `VITE_SCORING_ADMIN_KEY` la key de admin queda en el bundle. Declarado como Parcial. | S | Rechazar contraseñas por defecto también sin `STRICT_AUTH`, o dejarlo declarado. |
+| M6 | RNF-03 | Defaults `admin/admin` y `operador/operador`; fail-open sin keys; con `VITE_SCORING_ADMIN_KEY` la key de admin queda en el bundle. Declarado como Parcial. | S | Rechazar contraseñas por defecto también sin `STRICT_AUTH`, o dejarlo declarado. **Resuelto el rechazo de passwords por defecto** (rama `fix/m6-login-defaults`: `authenticate()` rechaza siempre sin `ADMIN_PASSWORD`/`OPERADOR_PASSWORD` propias); fail-open sin keys y key en bundle siguen abiertos. |
 | M7 | RF-10 | Un fallo al guardar el estado de suspensión se reporta como advertencia y la confirmación sale `ejecutado` (`enforcement.py:331-336`). | S | Sumarlo a `ultimos_fallos`. |
 
 ### Baja
