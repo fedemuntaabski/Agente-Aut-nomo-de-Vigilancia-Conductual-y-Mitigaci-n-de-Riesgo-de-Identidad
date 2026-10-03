@@ -457,14 +457,17 @@ def put_config_reentrenamiento(
     periodico de app.scoring.reentrenamiento_scheduler puede disparar el
     pipeline sola: ver el docstring de config_store.py."""
     before = _snapshot_politica("reentrenamiento")
+    automatico = config.reentrenamiento_automatico
+    if automatico is None:
+        automatico = get_reentrenamiento_automatico()
     try:
-        set_reentrenamiento(config.periodo_dias, config.reentrenamiento_automatico, config.ventana_horaria)
+        set_reentrenamiento(config.periodo_dias, automatico, config.ventana_horaria)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     _auditar("reentrenamiento", before, x_api_key)
     return ReentrenamientoConfig(
         periodo_dias=config.periodo_dias,
-        reentrenamiento_automatico=config.reentrenamiento_automatico,
+        reentrenamiento_automatico=automatico,
         ventana_horaria=config.ventana_horaria,
     )
 

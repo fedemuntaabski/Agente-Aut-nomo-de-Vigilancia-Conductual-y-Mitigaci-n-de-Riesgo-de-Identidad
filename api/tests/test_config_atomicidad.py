@@ -116,3 +116,30 @@ def test_reentrenamiento_valido_persiste_los_tres_campos():
         data = client.get("/config/reentrenamiento").json()
         assert (data["periodo_dias"], data["reentrenamiento_automatico"], data["ventana_horaria"]) == (
             7, True, "01:00-03:00")
+
+
+def test_reentrenamiento_sin_el_flag_preserva_el_valor_vigente():
+    with TestClient(app) as client:
+        client.put("/config/reentrenamiento",
+                   json={"periodo_dias": 7, "reentrenamiento_automatico": True, "ventana_horaria": None})
+        resp = client.put("/config/reentrenamiento", json={"periodo_dias": 14, "ventana_horaria": "01:00-03:00"})
+        assert resp.status_code == 200
+        assert resp.json()["reentrenamiento_automatico"] is True
+        data = client.get("/config/reentrenamiento").json()
+        assert (data["periodo_dias"], data["reentrenamiento_automatico"], data["ventana_horaria"]) == (
+            14, True, "01:00-03:00")
+
+
+def test_reentrenamiento_con_flag_explicito_false_lo_apaga():
+    with TestClient(app) as client:
+        client.put("/config/reentrenamiento", json={"periodo_dias": 7, "reentrenamiento_automatico": True})
+        client.put("/config/reentrenamiento", json={"periodo_dias": 7, "reentrenamiento_automatico": False})
+        assert client.get("/config/reentrenamiento").json()["reentrenamiento_automatico"] is False
+
+
+def test_reentrenamiento_sin_flag_ni_valor_previo_queda_en_false():
+    with TestClient(app) as client:
+        resp = client.put("/config/reentrenamiento", json={"periodo_dias": 7})
+        assert resp.status_code == 200
+        assert resp.json()["reentrenamiento_automatico"] is False
+        assert client.get("/config/reentrenamiento").json()["reentrenamiento_automatico"] is False
