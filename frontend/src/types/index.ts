@@ -17,7 +17,6 @@ import type {
   NotificacionesConfigSchema,
   HealthStatusSchema,
   LoginOutSchema,
-  AuditoriaEntryInSchema,
   AuditoriaEntryOutSchema,
   AuditoriaListOutSchema,
   ReentrenamientoLogEntryInSchema,
@@ -47,7 +46,6 @@ export type AprendizajeConfig = z.infer<typeof AprendizajeConfigSchema>
 export type NotificacionesConfig = z.infer<typeof NotificacionesConfigSchema>
 export type HealthStatus = z.infer<typeof HealthStatusSchema>
 export type LoginOut = z.infer<typeof LoginOutSchema>
-export type AuditoriaEntryIn = z.infer<typeof AuditoriaEntryInSchema>
 export type AuditoriaEntryOut = z.infer<typeof AuditoriaEntryOutSchema>
 export type AuditoriaListOut = z.infer<typeof AuditoriaListOutSchema>
 export type ReentrenamientoLogEntryIn = z.infer<typeof ReentrenamientoLogEntryInSchema>

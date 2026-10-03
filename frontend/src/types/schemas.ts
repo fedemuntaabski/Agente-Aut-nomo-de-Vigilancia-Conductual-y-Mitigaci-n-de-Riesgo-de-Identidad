@@ -203,13 +203,6 @@ export const HealthStatusSchema = z.object({
 
 export const AuditFormSchema = z.enum(['umbrales', 'acciones', 'reentrenamiento', 'notificaciones', 'aprendizaje'])
 
-export const AuditoriaEntryInSchema = z.object({
-  form: AuditFormSchema,
-  before: z.record(z.string(), z.unknown()).nullable().optional(),
-  after: z.record(z.string(), z.unknown()),
-  actor: z.string().nullable().optional(),
-})
-
 export const AuditoriaEntryOutSchema = z.object({
   form: AuditFormSchema,
   actor: z.string().nullable(),
