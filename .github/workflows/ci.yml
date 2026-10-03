@@ -64,6 +64,15 @@ jobs:
           --ignore=api/tests/test_reload_artifacts_endpoint.py
         env:
           SCORING_FAKE_REDIS: "1"
+      # Solo los tests nuevos del agente, escritos sin depender del SO (psutil y
+      # subprocess falseados). El resto de agent/tests no se verifico en Linux.
+      - run: pip install psutil
+      - run: >
+          python -m pytest -v --tb=short -p no:cacheprovider
+          agent/tests/test_no_reversible.py
+          agent/tests/test_confirmacion_estado.py
+          agent/tests/test_event_buffer_oserror.py
+          agent/tests/test_event_factory_contract.py
 
   infra:
     runs-on: ubuntu-latest
@@ -81,7 +90,7 @@ jobs:
       - run: terraform validate
 
 # Fuera de alcance a proposito:
-#  - tests del agente (agent/tests): Windows-only
+#  - tests del agente (agent/tests) salvo los 4 archivos nuevos listados arriba: el resto es Windows-only
 #  - scripts/, ml_core, iam_mock
 #  - terraform plan y apply, deploy
 #  - los 4 archivos de test ignorados arriba (sin cobertura hasta tener artefactos o mocks)
