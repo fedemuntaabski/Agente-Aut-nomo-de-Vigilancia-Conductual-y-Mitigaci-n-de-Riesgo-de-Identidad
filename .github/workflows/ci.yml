@@ -52,9 +52,11 @@ jobs:
       # tensorflow, numpy y pandas ya estan pineados en api/requirements.txt.
       - run: pip install -r api/requirements.txt
       # Los 4 archivos ignorados necesitan artefactos de modelo no versionados
-      # (scripts/models y models/score_hibrido/*.pkl): el arranque de la API
-      # falla sin ellos. Hay que ignorarlos: uno de esos tests aborta toda la
-      # sesion de pytest con INTERNALERROR, no solo falla.
+      # (scripts/models y models/score_hibrido/*.pkl): el lifespan hace
+      # SystemExit(1) sin ellos y cada test falla (medido en arbol limpio sin
+      # ignorarlos: 9 failed; no se reprodujo INTERNALERROR, solo failed).
+      # Los tests de config corren sin artefactos con la fixture artefactos_stub
+      # (api/tests/conftest.py); los que hacen scoring real se saltean.
       - run: >
           python -m pytest api/tests -v --tb=short -p no:cacheprovider
           --ignore=api/tests/test_health_ready.py
@@ -92,4 +94,4 @@ jobs:
 #  - tests del agente (agent/tests) salvo los 4 archivos nuevos listados arriba: el resto es Windows-only
 #  - scripts/, ml_core, iam_mock
 #  - terraform plan y apply, deploy
-#  - los 4 archivos de test ignorados arriba (sin cobertura hasta tener artefactos o mocks)
+#  - los 4 archivos de test ignorados arriba y los tests que hacen POST /eventos (sin cobertura hasta tener artefactos)

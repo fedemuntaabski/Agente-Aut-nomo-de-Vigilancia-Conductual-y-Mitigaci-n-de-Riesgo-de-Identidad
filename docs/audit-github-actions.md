@@ -1,3 +1,5 @@
+> Snapshot histórico, desactualizado. Ver docs/propuesta-ci-minimo.md.
+
 # Auditoría read-only para GitHub Actions y migración AWS/Terraform
 
 Fecha: 2026-09-26. Rama: `analysis/preguntas-migracion-aws`. Alcance: solo lectura del repo. No se instaló nada, no se ejecutó ningún deploy y no se modificó ningún archivo salvo este reporte.
