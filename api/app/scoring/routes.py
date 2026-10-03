@@ -206,12 +206,13 @@ def get_score(uid: str) -> EventoScoreOut:
 @router.post(
     "/usuarios/{uid}/confirmar-accion",
     response_model=ConfirmarAccionOut,
-    dependencies=[Depends(require_admin_key)],
+    dependencies=[Depends(require_agent_key)],
 )
 def confirmar_accion(uid: str, confirmacion: ConfirmarAccionIn) -> ConfirmarAccionOut:
     """RF-11: recibe del agente (PEP) la confirmación de que una mitigación
     decidida por la API se ejecutó (o falló) realmente en el host. Solo
-    registra el reporte; no valida contra el `accion_id` que la API sugirió
+    registra el reporte (tier agente: lo llama el agente con su propia key,
+    igual que POST /eventos); no valida contra el `accion_id` que la API sugirió
     en su momento (el agente puede reportar con latencia frente al último
     veredicto)."""
     def _mutate(state):

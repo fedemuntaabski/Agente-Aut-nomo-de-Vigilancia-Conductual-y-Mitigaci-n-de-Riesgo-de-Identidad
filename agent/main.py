@@ -159,20 +159,24 @@ def build_enforcer(cfg: AgentConfig) -> Enforcer:
     return Enforcer(policy, dry_run=cfg.dry_run_enforcement)
 
 
-def _estado_confirmacion(actions: list[str]) -> str:
-    """RF-11: sin forma de distinguir 'ya estaba aplicado' (idempotencia) de un
-    fallo real desde el resultado de `Enforcer.apply`, se aproxima con la señal
-    disponible: si no se registró ninguna acción concreta, se reporta 'fallido'."""
-    return "ejecutado" if actions else "fallido"
+def _estado_confirmacion(actions: list[str], fallos: list[str]) -> str:
+    """RF-10: 'ejecutado' (hubo acciones, sin fallos), 'sin_cambios' (nada que
+    hacer, ej. denegacion ya vigente), 'fallido' (error real, nada se aplico) o
+    'parcial' (algo se aplico y algo fallo, ej. terminar_y_denegar)."""
+    if fallos:
+        return "parcial" if actions else "fallido"
+    return "ejecutado" if actions else "sin_cambios"
 
 
-def _confirmar_accion(client: ScoringClient, uid: str, accion_id: str, actions: list[str]) -> None:
+def _confirmar_accion(client: ScoringClient, uid: str, accion_id: str,
+                      actions: list[str], fallos: list[str]) -> None:
     """RF-11: confirma a la API la ejecución real de `accion_id`. Nunca se
     llama en dry-run (ahí no hubo ejecución real que confirmar)."""
-    estado = _estado_confirmacion(actions)
+    estado = _estado_confirmacion(actions, fallos)
+    detalle = actions + [f"FALLO: {f}" for f in fallos]
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
-        client.confirmar_accion(uid, accion_id, estado, actions, timestamp)
+        client.confirmar_accion(uid, accion_id, estado, detalle, timestamp)
     except requests.RequestException as exc:
         if es_error_auth(exc):
             logger.error(
@@ -231,7 +235,7 @@ def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
         logger.warning("ENFORCEMENT (%s): %s", accion_id or nivel, action)
 
     if not enforcer.dry_run and accion_id in ACCIONES_CONFIRMABLES:
-        _confirmar_accion(client, event["uid"], accion_id, actions)
+        _confirmar_accion(client, event["uid"], accion_id, actions, enforcer.ultimos_fallos)
 
 
 def run(cfg: AgentConfig) -> int:

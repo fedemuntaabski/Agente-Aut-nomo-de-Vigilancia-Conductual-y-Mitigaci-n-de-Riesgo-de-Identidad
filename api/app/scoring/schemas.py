@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from pydantic import BaseModel, Field, RootModel, field_validator, model_validator
 
@@ -402,7 +403,9 @@ class ConfirmarAccionIn(BaseModel):
     `alertar` no tiene ejecución que confirmar. En dry-run el agente no llama
     a este endpoint (ver agent/main.py)."""
     accion_id: str
-    estado: str  # 'ejecutado' | 'fallido'
+    # sin_cambios: nada que hacer (ej. denegacion ya vigente); parcial: terminar_y_denegar
+    # con una parte ejecutada y otra fallida.
+    estado: Literal["ejecutado", "sin_cambios", "fallido", "parcial"]
     detalle: list[str] = Field(default_factory=list)
     timestamp: str  # ISO8601, reloj del agente
 

@@ -120,6 +120,9 @@ class Enforcer:
         self._dry_run = dry_run
         self._path_denied = False
         self._deny_abandonado = False
+        # Fallos reales de la ultima `apply` (no incluye "ya estaba aplicado"):
+        # lo usa agent/main.py para distinguir sin_cambios / fallido / parcial.
+        self.ultimos_fallos: list[str] = []
 
     @property
     def dry_run(self) -> bool:
@@ -167,10 +170,14 @@ class Enforcer:
         return self._suspend_marked_processes()
 
     def _do_deny(self) -> list[str]:
-        if self._deny_vigente() or self._deny_abandonado:
+        if self._deny_vigente():
+            return []
+        if self._deny_abandonado:
+            self.ultimos_fallos.append(f"no se pudo denegar {self._policy.protected_path} (desistido)")
             return []
         if self._deny_path():
             return [f"acceso denegado a {self._policy.protected_path}"]
+        self.ultimos_fallos.append(f"no se pudo denegar {self._policy.protected_path}")
         # Un fallo de icacls se repetiria identico en cada evento: se reporta
         # una vez y se deja de intentar.
         self._deny_abandonado = True
@@ -225,6 +232,14 @@ class Enforcer:
         self._path_denied = False
         return False
 
+    def _registrar_fallo_proceso(self, label: str | None, exc: Exception) -> None:
+        """Un proceso que ya matcheo el filtro y no pudo tratarse es un fallo
+        real. Sin `label` el error fue al leer/filtrar un proceso ajeno (no
+        sabemos si era objetivo); `NoSuchProcess` = ya no existe, objetivo
+        cumplido."""
+        if label is not None and not isinstance(exc, psutil.NoSuchProcess):
+            self.ultimos_fallos.append(f"{label}: {exc}")
+
     def _terminate_marked_processes(self) -> list[str]:
         own_pid = os.getpid()
         own_user = _normalized_account_name(getpass.getuser())
@@ -238,6 +253,7 @@ class Enforcer:
         # propio "for", no en el cuerpo del loop. Se itera sin attrs y se
         # leen los atributos a mano, ya protegidos.
         for proc in psutil.process_iter():
+            label = None
             try:
                 if not matches_process_filter(proc, own_pid, own_user, self._policy.process_markers):
                     continue
@@ -257,8 +273,10 @@ class Enforcer:
                 terminated.append(f"proceso terminado {label} - no reversible")
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, OSError) as exc:
                 logger.warning("Proceso no accesible durante el barrido: %s", exc)
+                self._registrar_fallo_proceso(label, exc)
             except psutil.Error as exc:
                 logger.error("Fallo al terminar un proceso marcado: %s", exc)
+                self._registrar_fallo_proceso(label, exc)
 
         return terminated
 
@@ -274,6 +292,7 @@ class Enforcer:
         nuevas_entradas: list[dict] = []
 
         for proc in psutil.process_iter():
+            label = None
             try:
                 if not matches_process_filter(proc, own_pid, own_user, self._policy.process_markers):
                     continue
@@ -301,8 +320,10 @@ class Enforcer:
                 })
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, OSError) as exc:
                 logger.warning("Proceso no accesible durante el barrido: %s", exc)
+                self._registrar_fallo_proceso(label, exc)
             except psutil.Error as exc:
                 logger.error("Fallo al suspender un proceso marcado: %s", exc)
+                self._registrar_fallo_proceso(label, exc)
 
         if nuevas_entradas:
             estado = self._load_suspended_state()
