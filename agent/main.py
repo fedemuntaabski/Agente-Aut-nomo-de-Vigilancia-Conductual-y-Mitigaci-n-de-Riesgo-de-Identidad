@@ -317,6 +317,10 @@ def main(argv: list[str] | None = None) -> int:
         revert_outcome = enforcer.revert()
         resume_outcome = enforcer.resume_suspended_processes()
         actions = revert_outcome.actions + resume_outcome.actions
+        # HU-04 c3: --revert corre en otro proceso y el agente no persiste que
+        # proceso termino, asi que el aviso es generico (sin nombre/pid).
+        actions.append("aviso: los procesos terminados por 'terminar_procesos' no son "
+                       "reversibles; relanzarlos a mano si hace falta")
         ok = revert_outcome.ok and resume_outcome.ok
         try:
             cfg.country_override_file.unlink(missing_ok=True)
