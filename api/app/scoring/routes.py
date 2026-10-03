@@ -107,6 +107,8 @@ from app.scoring.schemas import (
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
+DETALLE_CONFIRMACION_MAX = 200  # D25: el detalle de la confirmacion lleva rutas locales
+
 
 def _con_fallback_postgres(fn, *args, default, **kwargs):
     # Unicas fallas esperadas del acceso a Postgres: la jerarquia de SQLAlchemy
@@ -247,6 +249,11 @@ def get_score(uid: str) -> EventoScoreOut:
         motivo=motivo,
         role=state.last_role,
         department=state.last_department,
+        last_confirmacion_accion_id=state.last_confirmacion_accion_id,
+        last_confirmacion_estado=state.last_confirmacion_estado,
+        last_confirmacion_timestamp=state.last_confirmacion_timestamp,
+        # El detalle lleva rutas locales del host: se acota al exponerlo.
+        last_confirmacion_detalle=[l[:DETALLE_CONFIRMACION_MAX] for l in state.last_confirmacion_detalle] or None,
     )
 
 

@@ -105,6 +105,12 @@ class EventoScoreOut(BaseModel):
     # ningun modelo, no afecta nivel_sugerido/accion_id/regla_piso.
     role: str | None = None
     department: str | None = None
+    # RF-10: ultima confirmacion de accion reportada por el agente (solo GET
+    # /score; se pisa en cada confirmacion). None si nunca confirmo nada.
+    last_confirmacion_accion_id: str | None = None
+    last_confirmacion_estado: str | None = None
+    last_confirmacion_timestamp: str | None = None
+    last_confirmacion_detalle: list[str] | None = None
 
 
 class UsuarioResumen(BaseModel):

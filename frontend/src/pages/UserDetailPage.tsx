@@ -88,6 +88,12 @@ function UserDetailPage() {
         motivo={data.motivo}
         role={data.role}
         department={data.department}
+        confirmacion={{
+          accionId: data.last_confirmacion_accion_id,
+          estado: data.last_confirmacion_estado,
+          timestamp: data.last_confirmacion_timestamp,
+          detalle: data.last_confirmacion_detalle,
+        }}
       />
 
       <Card className="mt-6">

@@ -19,6 +19,12 @@ type UserScoreCardProps = {
   motivo?: EventoScoreOut['motivo']
   role?: EventoScoreOut['role']
   department?: EventoScoreOut['department']
+  confirmacion?: {
+    accionId?: EventoScoreOut['last_confirmacion_accion_id']
+    estado?: EventoScoreOut['last_confirmacion_estado']
+    timestamp?: EventoScoreOut['last_confirmacion_timestamp']
+    detalle?: EventoScoreOut['last_confirmacion_detalle']
+  }
 }
 
 const DIRECCION_TEXTO: Record<FeatureContribucion['direccion'], string> = {
@@ -43,6 +49,7 @@ function UserScoreCard({
   motivo,
   role,
   department,
+  confirmacion,
 }: UserScoreCardProps) {
   const nivelOrden = useNivelOrden()
   const scoreColor = nivelTextClassName(nivel, nivelOrden)
@@ -82,6 +89,19 @@ function UserScoreCard({
             .join(' ')}
         </p>
       )}
+      <p className="mt-2 text-xs text-text-muted">
+        Última acción confirmada:{' '}
+        {confirmacion?.accionId
+          ? `${confirmacion.accionId} — ${confirmacion.estado ?? '—'}${
+              confirmacion.timestamp ? ` (${new Date(confirmacion.timestamp).toLocaleString()})` : ''
+            }`
+          : '—'}
+      </p>
+      {confirmacion?.detalle?.map((linea, i) => (
+        <p key={i} className="break-all font-mono text-xs text-text-muted">
+          {linea}
+        </p>
+      ))}
     </Card>
   )
 }
