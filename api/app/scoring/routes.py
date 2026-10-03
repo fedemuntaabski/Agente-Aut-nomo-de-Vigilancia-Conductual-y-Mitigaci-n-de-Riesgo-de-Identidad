@@ -401,6 +401,10 @@ def get_config_umbrales() -> UmbralesConfig:
 def put_config_umbrales(config: UmbralesPutIn, x_api_key: str | None = Header(default=None)) -> UmbralesConfig:
     artifacts = get_artifacts()
     before = _snapshot_politica("umbrales")
+    # acciones/notif_niveles viajan en el mismo body y se escriben junto con
+    # los umbrales (MSET): cada uno se audita bajo su propio form.
+    before_acciones = _snapshot_politica("acciones") if config.acciones is not None else None
+    before_notif = _snapshot_politica("notificaciones") if config.notif_niveles is not None else None
     try:
         set_umbrales(
             config.umbrales.as_dict(),
@@ -412,6 +416,10 @@ def put_config_umbrales(config: UmbralesPutIn, x_api_key: str | None = Header(de
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     _auditar("umbrales", before, x_api_key)
+    if config.acciones is not None:
+        _auditar("acciones", before_acciones, x_api_key)
+    if config.notif_niveles is not None:
+        _auditar("notificaciones", before_notif, x_api_key)
     return config.umbrales
 
 
