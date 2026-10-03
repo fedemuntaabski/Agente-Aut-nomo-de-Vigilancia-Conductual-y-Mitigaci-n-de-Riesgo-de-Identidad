@@ -45,7 +45,7 @@ from app.scoring.history_store import (
     write_reentrenamiento_log,
 )
 from app.scoring.hybrid_service import (
-    EVENTOS_RECURSO_SENSIBLE,
+    accion_atenuada,
     construir_motivo,
     obtener_metricas_latencia_scoring,
     personal_baseline_n,
@@ -208,10 +208,7 @@ def get_score(uid: str) -> EventoScoreOut:
         explicacion = [asdict(contribucion) for contribucion in contribuciones]
 
     umbral_aprendizaje = get_umbral_aprendizaje()
-    en_aprendizaje = state.en_aprendizaje(
-        umbral_aprendizaje,
-        state.continuity.last_type in EVENTOS_RECURSO_SENSIBLE,
-    )
+    en_aprendizaje = state.en_aprendizaje(umbral_aprendizaje)
 
     # XAI: mismos 4 campos derivados que _mutate() en hybrid_service.py --
     # este endpoint (no POST /eventos) es el que alimenta el dashboard via
@@ -228,7 +225,9 @@ def get_score(uid: str) -> EventoScoreOut:
         piso_aplicado = regla_piso_aplicada(
             state.last_risk_score_hibrido, state.last_nivel_sugerido, get_umbrales(artifacts)
         )
-        motivo = construir_motivo(piso_aplicado, w_iso_ef, en_aprendizaje)
+        motivo = construir_motivo(
+            piso_aplicado, w_iso_ef, accion_atenuada(en_aprendizaje, state.continuity.last_type)
+        )
     n_personal = personal_baseline_n(state.personal_baseline)
 
     return EventoScoreOut(
@@ -380,10 +379,7 @@ def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
                 cobertura=state.last_cobertura or "sin_score",
                 accion_sugerida=state.last_accion_sugerida,
                 ultima_actividad=state.continuity.last_time,
-                en_aprendizaje=state.en_aprendizaje(
-                    umbral_aprendizaje,
-                    state.continuity.last_type in EVENTOS_RECURSO_SENSIBLE,
-                ),
+                en_aprendizaje=state.en_aprendizaje(umbral_aprendizaje),
                 total_events=state.total_events,
                 umbral_aprendizaje=umbral_aprendizaje,
             )

@@ -146,7 +146,7 @@ def personal_baseline_n(personal_baseline) -> int | None:
     return n if n > 0 else None
 
 
-def construir_motivo(regla_piso_aplicada: bool, w_iso_efectivo: float, en_aprendizaje: bool) -> str:
+def construir_motivo(regla_piso_aplicada: bool, w_iso_efectivo: float, accion_atenuada: bool) -> str:
     partes = []
     if regla_piso_aplicada:
         partes.append("Piso aplicado")
@@ -154,7 +154,7 @@ def construir_motivo(regla_piso_aplicada: bool, w_iso_efectivo: float, en_aprend
         partes.append("Score ajustado 100% a ISO por cobertura parcial")
     else:
         partes.append("Score combinado ISO/LSTM")
-    if en_aprendizaje:
+    if accion_atenuada:
         partes.append("Usuario en período de aprendizaje (acción ablandada)")
     return ". ".join(partes) + "."
 
@@ -168,7 +168,16 @@ def construir_motivo(regla_piso_aplicada: bool, w_iso_efectivo: float, en_aprend
 # docs/general/accion1_excepcion_recurso_y_ruido_fondo.md (esta sesion).
 # No hay campo categoria/colector en EventoIn (schemas.py:8-17) para este
 # colector: el tipo de evento es la unica senal de origen disponible.
+# La excepcion afecta SOLO a la atenuacion de accion_id (accion_atenuada), no
+# al estado en_aprendizaje (docs/verificacion/03_cu04_iam.md, seccion 7).
 EVENTOS_RECURSO_SENSIBLE = {"file_created", "file_written", "file_renamed", "file_deleted"}
+
+
+def accion_atenuada(en_aprendizaje: bool, tipo_evento: str | None) -> bool:
+    """True si a este evento se le fuerza la accion suave (Accion 1): el uid
+    esta en aprendizaje (estado) y el evento no es sobre recurso sensible
+    (evento). Es lo unico que depende del tipo de evento; en_aprendizaje no."""
+    return en_aprendizaje and tipo_evento not in EVENTOS_RECURSO_SENSIBLE
 
 # Identificador canonico de la accion, para que el agente (PEP) la ejecute sin
 # parsear el texto libre de ACCION_SUGERIDA (pensado para mostrarse en UI, no
@@ -376,12 +385,9 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
         )
         accion_sugerida = ACCION_SUGERIDA.get(nivel_sugerido, "Sin descripcion configurada para este nivel.")
-        if event["type"] in EVENTOS_RECURSO_SENSIBLE:
-            accion_id = _accion_para_nivel(nivel_sugerido)
-        elif state.total_events < umbral_aprendizaje:
-            accion_id = ACCION_USUARIO_NUEVO
-        else:
-            accion_id = _accion_para_nivel(nivel_sugerido)
+        en_aprendizaje = state.en_aprendizaje(umbral_aprendizaje)
+        atenuada = accion_atenuada(en_aprendizaje, event["type"])
+        accion_id = ACCION_USUARIO_NUEVO if atenuada else _accion_para_nivel(nivel_sugerido)
 
         # XAI: campos adicionales de solo lectura (ver docs/general/
         # xai_diagnostico_campos_explicabilidad.md), sin efecto en el calculo
@@ -389,10 +395,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         w_iso_ef = w_iso_efectivo(coverage, artifacts)
         piso_aplicado = regla_piso_aplicada(risk_score_hibrido, nivel_sugerido, umbrales)
         n_personal = personal_baseline_n(state.personal_baseline)
-        en_aprendizaje = state.en_aprendizaje(
-            umbral_aprendizaje, event["type"] in EVENTOS_RECURSO_SENSIBLE
-        )
-        motivo = construir_motivo(piso_aplicado, w_iso_ef, en_aprendizaje)
+        motivo = construir_motivo(piso_aplicado, w_iso_ef, atenuada)
 
         state.last_risk_score_hibrido = risk_score_hibrido
         state.last_nivel_sugerido = nivel_sugerido
