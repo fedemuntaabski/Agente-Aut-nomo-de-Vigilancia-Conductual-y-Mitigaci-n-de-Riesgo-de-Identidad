@@ -165,6 +165,14 @@ def set_acciones(acciones: dict[str, str], umbrales_actuales: dict[str, tuple[fl
     get_redis_client().set(ACCIONES_REDIS_KEY, json.dumps(acciones))
 
 
+def _sobrantes_y_faltantes(por_nivel: dict, umbrales_actuales: dict) -> str:
+    """Sufijo de mensaje que nombra los niveles de `por_nivel` que no existen
+    en `umbrales_actuales` (sobrantes) y los que faltan."""
+    sobrantes = sorted(set(por_nivel) - set(umbrales_actuales))
+    faltantes = sorted(set(umbrales_actuales) - set(por_nivel))
+    return f" (sobrantes: {sobrantes}; faltantes: {faltantes})"
+
+
 def _validate_acciones(acciones: dict[str, str], umbrales_actuales: dict[str, tuple[float, float]]) -> None:
     """RF-13: las keys deben coincidir (como conjunto, sin importar orden)
     con las de `umbrales` vigente al momento del PUT — ya no con una lista
@@ -172,6 +180,7 @@ def _validate_acciones(acciones: dict[str, str], umbrales_actuales: dict[str, tu
     if set(acciones.keys()) != set(umbrales_actuales.keys()):
         raise ValueError(
             f"acciones debe tener exactamente los mismos niveles que umbrales: {sorted(umbrales_actuales.keys())}"
+            f"{_sobrantes_y_faltantes(acciones, umbrales_actuales)}"
         )
     for nivel, accion_id in acciones.items():
         if accion_id not in ACCIONES_VALIDAS:
@@ -269,6 +278,7 @@ def _validate_notif_niveles(niveles: dict[str, bool], umbrales_actuales: dict[st
     if set(niveles.keys()) != set(umbrales_actuales.keys()):
         raise ValueError(
             f"notif_niveles debe tener exactamente los mismos niveles que umbrales: {sorted(umbrales_actuales.keys())}"
+            f"{_sobrantes_y_faltantes(niveles, umbrales_actuales)}"
         )
     for nivel, flag in niveles.items():
         if not isinstance(flag, bool):
