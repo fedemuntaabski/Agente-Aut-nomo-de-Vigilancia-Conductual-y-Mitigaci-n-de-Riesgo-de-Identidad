@@ -236,7 +236,9 @@ class ReentrenamientoConfig(BaseModel):
     # app.scoring.reentrenamiento_scheduler dispare el pipeline (subprocess
     # separado) cuando corresponda. La recarga de modelos en la API viva
     # ocurre via RF-21 (implementado, hot-swap condicionado a promocion).
-    reentrenamiento_automatico: bool = False
+    # En un PUT, omitido (None) = preservar el valor vigente; las respuestas
+    # siempre traen el bool resuelto.
+    reentrenamiento_automatico: bool | None = None
     # RF-18: ventana horaria de bajo impacto, formato "HH:MM-HH:MM" (24hs),
     # puede cruzar medianoche (ej. "22:00-02:00"). Leida por el mismo loop
     # cuando reentrenamiento_automatico=True; sin configurar (None) no
