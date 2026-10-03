@@ -69,7 +69,8 @@ def apply_temporal_decay(dates: pd.Series, scores: pd.Series, half_life_days: fl
     scores = pd.Series(scores).reset_index(drop=True).astype(float)
     decayed = scores.copy()
     for i in range(1, len(decayed)):
-        delta_days = (dates.iloc[i] - dates.iloc[i - 1]).days
+        # Evento anterior al ancla (delta < 0): w=0, no aporta ni extrapola fuera de [0, 100].
+        delta_days = max((dates.iloc[i] - dates.iloc[i - 1]).days, 0)
         weight = 1 - 0.5 ** (delta_days / half_life_days)
         decayed.iloc[i] = weight * scores.iloc[i] + (1 - weight) * decayed.iloc[i - 1]
     return decayed.to_numpy()

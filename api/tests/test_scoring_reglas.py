@@ -25,3 +25,15 @@ def test_techo_100_exacto_se_rechaza():
 def test_techo_mayor_a_100_se_acepta_y_score_100_cae_en_el_ultimo_nivel():
     _validate_umbrales(sc.DEFAULT_THRESHOLDS)
     assert sc.assign_nivel(100.0, sc.DEFAULT_THRESHOLDS) == "critico"
+
+
+# --- punto 4: decaimiento con delta negativo ---------------------------
+
+def test_decay_delta_negativo_se_trata_como_cero():
+    out = sc.apply_temporal_decay(["2026-01-10", "2026-01-09"], [80.0, 20.0], 3.0)
+    assert out[1] == pytest.approx(80.0)  # el evento tardio no aporta (antes: 95.6)
+
+
+def test_decay_sin_regresion_delta_cero_y_una_vida_media():
+    assert sc.apply_temporal_decay(["2026-01-10", "2026-01-10"], [80.0, 20.0], 3.0)[1] == pytest.approx(80.0)
+    assert sc.apply_temporal_decay(["2026-01-10", "2026-01-13"], [80.0, 20.0], 3.0)[1] == pytest.approx(50.0)
