@@ -5,7 +5,7 @@ import logging
 from dataclasses import asdict
 
 import redis
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts, reload_artifacts, score_common
@@ -122,6 +122,57 @@ def _con_fallback_postgres(fn, *args, default, **kwargs):
 
 def _fecha_str(valor) -> str:
     return valor.isoformat() if hasattr(valor, "isoformat") else valor
+
+
+def _actor_desde_key(x_api_key: str | None) -> str:
+    """FNV-1a de 32 bits sobre la key, hex de 8 chars, o "sin-key": mismo
+    valor que calculaba el frontend (lib/auditLog.ts) cuando era el que
+    registraba la auditoria. Itera code units UTF-16 como `charCodeAt`. No es
+    identidad de persona: distingue el tier de la key, no a quien la usa."""
+    if not x_api_key:
+        return "sin-key"
+    h = 0x811C9DC5
+    raw = x_api_key.encode("utf-16-le")
+    for i in range(0, len(raw), 2):
+        h = ((h ^ int.from_bytes(raw[i : i + 2], "little")) * 0x01000193) & 0xFFFFFFFF
+    return f"{h:08x}"
+
+
+def _snapshot_politica(form: str) -> dict | None:
+    """Valor vigente de la politica `form` leido del store, con la misma forma
+    que el frontend mandaba como before/after. None si no se pudo leer (la
+    auditoria es best-effort y nunca debe romper el PUT)."""
+    try:
+        if form == "umbrales":
+            return {nivel: list(rango) for nivel, rango in get_umbrales(get_artifacts()).items()}
+        if form == "acciones":
+            return get_acciones()
+        if form == "notificaciones":
+            return {"emails_admin": get_emails_admin(), "notif_niveles": get_notif_niveles()}
+        if form == "reentrenamiento":
+            return {
+                "periodo_dias": get_periodo_reentrenamiento(),
+                "reentrenamiento_automatico": get_reentrenamiento_automatico(),
+                "ventana_horaria": get_ventana_horaria(),
+            }
+        if form == "aprendizaje":
+            return {"umbral_usuario_nuevo_total_events": get_umbral_aprendizaje()}
+    except Exception:
+        logger.exception("No se pudo leer la politica %r para auditoria", form)
+    return None
+
+
+def _auditar(form: str, before: dict | None, x_api_key: str | None) -> None:
+    """RF-17: registra un cambio de politica ya aplicado. `before` se leyo
+    antes de escribir; `after` se lee aca, despues. Best-effort: ninguna falla
+    rompe el PUT (write_audit_entry ya traga los errores de Postgres)."""
+    after = _snapshot_politica(form)
+    if after is None:
+        return
+    try:
+        write_audit_entry(form, _actor_desde_key(x_api_key), before, after)
+    except Exception:
+        logger.exception("No se pudo auditar el cambio de politica %r", form)
 
 
 @router.post("/eventos", response_model=EventoScoreOut, dependencies=[Depends(require_agent_key)])
@@ -347,8 +398,9 @@ def get_config_umbrales() -> UmbralesConfig:
 
 
 @router.put("/config/umbrales", response_model=UmbralesConfig, dependencies=[Depends(require_admin_key)])
-def put_config_umbrales(config: UmbralesPutIn) -> UmbralesConfig:
+def put_config_umbrales(config: UmbralesPutIn, x_api_key: str | None = Header(default=None)) -> UmbralesConfig:
     artifacts = get_artifacts()
+    before = _snapshot_politica("umbrales")
     try:
         set_umbrales(
             config.umbrales.as_dict(),
@@ -359,6 +411,7 @@ def put_config_umbrales(config: UmbralesPutIn) -> UmbralesConfig:
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    _auditar("umbrales", before, x_api_key)
     return config.umbrales
 
 
@@ -368,11 +421,13 @@ def get_config_acciones() -> AccionesConfig:
 
 
 @router.put("/config/acciones", response_model=AccionesConfig, dependencies=[Depends(require_admin_key)])
-def put_config_acciones(config: AccionesConfig) -> AccionesConfig:
+def put_config_acciones(config: AccionesConfig, x_api_key: str | None = Header(default=None)) -> AccionesConfig:
+    before = _snapshot_politica("acciones")
     try:
         set_acciones(config.as_dict(), get_umbrales(get_artifacts()))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    _auditar("acciones", before, x_api_key)
     return config
 
 
@@ -386,15 +441,19 @@ def get_config_reentrenamiento() -> ReentrenamientoConfig:
 
 
 @router.put("/config/reentrenamiento", response_model=ReentrenamientoConfig, dependencies=[Depends(require_admin_key)])
-def put_config_reentrenamiento(config: ReentrenamientoConfig) -> ReentrenamientoConfig:
+def put_config_reentrenamiento(
+    config: ReentrenamientoConfig, x_api_key: str | None = Header(default=None)
+) -> ReentrenamientoConfig:
     """Persiste periodicidad, ventana horaria (RF-18) y el flag
     reentrenamiento_automatico (RF-20). Con el flag en True, el loop
     periodico de app.scoring.reentrenamiento_scheduler puede disparar el
     pipeline sola: ver el docstring de config_store.py."""
+    before = _snapshot_politica("reentrenamiento")
     try:
         set_reentrenamiento(config.periodo_dias, config.reentrenamiento_automatico, config.ventana_horaria)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    _auditar("reentrenamiento", before, x_api_key)
     return ReentrenamientoConfig(
         periodo_dias=config.periodo_dias,
         reentrenamiento_automatico=config.reentrenamiento_automatico,
@@ -485,14 +544,18 @@ def get_config_aprendizaje() -> AprendizajeConfig:
 
 
 @router.put("/config/aprendizaje", response_model=AprendizajeConfig, dependencies=[Depends(require_admin_key)])
-def put_config_aprendizaje(config: AprendizajeConfig) -> AprendizajeConfig:
+def put_config_aprendizaje(
+    config: AprendizajeConfig, x_api_key: str | None = Header(default=None)
+) -> AprendizajeConfig:
     """RF-24/25: umbral de eventos que define "usuario en aprendizaje"
     (CU-04). Efecto real desde el proximo evento evaluado (hybrid_service lee
     este valor por evento, no cachea nada)."""
+    before = _snapshot_politica("aprendizaje")
     try:
         set_umbral_aprendizaje(config.umbral_usuario_nuevo_total_events)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    _auditar("aprendizaje", before, x_api_key)
     return AprendizajeConfig(umbral_usuario_nuevo_total_events=config.umbral_usuario_nuevo_total_events)
 
 
@@ -502,19 +565,24 @@ def get_config_notificaciones() -> NotificacionesConfig:
 
 
 @router.put("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_admin_key)])
-def put_config_notificaciones(config: NotificacionesConfig) -> NotificacionesConfig:
+def put_config_notificaciones(
+    config: NotificacionesConfig, x_api_key: str | None = Header(default=None)
+) -> NotificacionesConfig:
+    before = _snapshot_politica("notificaciones")
     try:
         set_notificaciones(config.emails_admin, config.notif_niveles, get_umbrales(get_artifacts()))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    _auditar("notificaciones", before, x_api_key)
     return NotificacionesConfig(emails_admin=config.emails_admin, notif_niveles=config.notif_niveles)
 
 
 @router.post("/config/auditoria", response_model=AuditoriaEntryIn, dependencies=[Depends(require_admin_key)])
 def post_config_auditoria(entrada: AuditoriaEntryIn) -> AuditoriaEntryIn:
-    """RF-17: registra un cambio de politica ya aplicado (el frontend llama
-    esto en el onSuccess de un PUT /config/* exitoso). Best-effort: si Postgres
-    no responde, no rompe el flujo (ver `write_audit_entry`)."""
+    """RF-17: registro manual de un cambio de politica. Los PUT /config/* de
+    umbrales, acciones, notificaciones, reentrenamiento y aprendizaje ya
+    auditan solos (`_auditar`); este endpoint no se usa para ellos. Best-effort:
+    si Postgres no responde, no rompe el flujo (ver `write_audit_entry`)."""
     write_audit_entry(entrada.form, entrada.actor, entrada.before, entrada.after)
     return entrada
 

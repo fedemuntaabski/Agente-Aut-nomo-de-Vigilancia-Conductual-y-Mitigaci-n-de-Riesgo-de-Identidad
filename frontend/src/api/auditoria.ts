@@ -1,11 +1,7 @@
-import { get, postWithKey } from './client'
-import { AuditoriaEntryInSchema, AuditoriaListOutSchema } from '../types/schemas'
-import type { AuditoriaEntryIn, AuditoriaListOut } from '../types'
+import { get } from './client'
+import { AuditoriaListOutSchema } from '../types/schemas'
+import type { AuditoriaListOut } from '../types'
 
 export function getAuditoria(): Promise<AuditoriaListOut> {
   return get('/config/auditoria', AuditoriaListOutSchema)
-}
-
-export function postAuditoria(entry: AuditoriaEntryIn): Promise<AuditoriaEntryIn> {
-  return postWithKey('/config/auditoria', AuditoriaEntryInSchema, entry)
 }
