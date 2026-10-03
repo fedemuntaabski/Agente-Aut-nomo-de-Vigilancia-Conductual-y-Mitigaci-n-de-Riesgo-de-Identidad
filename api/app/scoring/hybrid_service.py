@@ -433,6 +433,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             "nivel_sugerido": response.get("nivel_sugerido"),
             "accion_id": response.get("accion_id"),
             "detalle": _derivar_detalle(event),
+            # HU-05 c2: None si es sin_score (no trae la clave) o viene vacia.
+            "explicacion": response.get("explicacion") or None,
         })
     except Exception:
         logger.exception("No se pudo actualizar eventos recientes uid=%r", uid)

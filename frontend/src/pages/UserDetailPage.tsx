@@ -134,6 +134,7 @@ function UserDetailPage() {
                   <th className="border-b border-border px-3 py-2 font-medium">Nivel</th>
                   <th className="border-b border-border px-3 py-2 font-medium">Acción</th>
                   <th className="border-b border-border px-3 py-2 font-medium">Detalle</th>
+                  <th className="border-b border-border px-3 py-2 font-medium">Explicación</th>
                 </tr>
               </thead>
               <tbody>
@@ -154,11 +155,18 @@ function UserDetailPage() {
                     </td>
                     <td className="px-3 py-2 text-text-secondary">{evento.accion_id ?? '—'}</td>
                     <td className="px-3 py-2 text-text-secondary">{evento.detalle ?? '—'}</td>
+                    <td className="px-3 py-2 font-mono text-xs text-text-secondary">
+                      {evento.explicacion && evento.explicacion.length > 0
+                        ? evento.explicacion
+                            .map((c) => `${c.feature} ${c.direccion === 'por_encima' ? '↑' : '↓'} ${c.z_score.toFixed(2)}`)
+                            .join(' · ')
+                        : '—'}
+                    </td>
                   </tr>
                 ))}
                 {(eventosRecientes.data?.items ?? []).length === 0 && (
                   <EmptyRow
-                    colSpan={6}
+                    colSpan={7}
                     icon={Activity}
                     message={eventosRecientes.isPending ? 'Cargando...' : 'Sin eventos registrados.'}
                   />
