@@ -318,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.revert:
         try:
-            cfg.validate()
+            cfg.validate_scope()
         except ValueError as exc:
             logger.error("Configuracion invalida: %s", exc)
             return 1

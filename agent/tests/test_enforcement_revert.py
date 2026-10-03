@@ -122,12 +122,10 @@ def test_suspend_marca_advertencia_si_save_falla(tmp_path, monkeypatch):
 
 
 def _argv_revert(tmp_path, monkeypatch, protected: Path | None = None) -> list[str]:
-    """--revert ahora valida la config: DEMO_ROOT apunta a tmp_path y la carpeta
-    vigilada existe. `protected` permite probar un path fuera de DEMO_ROOT."""
+    """--revert valida solo que protected_path este dentro de DEMO_ROOT, que
+    aca apunta a tmp_path. `protected` permite probar un path fuera de root."""
     monkeypatch.setattr(agent_config, "DEMO_ROOT", tmp_path)
-    watch = tmp_path / "confidencial"
-    watch.mkdir()
-    return ["--revert", "--watch-dir", str(watch), "--protected-path", str(protected or watch)]
+    return ["--revert", "--protected-path", str(protected or tmp_path / "confidencial")]
 
 
 def test_revert_ok_pero_resume_falla_exit_code_1(tmp_path, monkeypatch):
@@ -163,9 +161,21 @@ def test_revert_con_protected_path_fuera_de_demo_root_aborta_con_1(tmp_path, mon
     monkeypatch.setattr(Enforcer, "resume_suspended_processes", lambda self: llamadas.append("resume"))
     monkeypatch.setattr("agent.enforcement.subprocess.run", lambda *a, **k: llamadas.append("icacls"))
     root = tmp_path / "root"
-    root.mkdir()
     fuera = tmp_path / "fuera"
-    fuera.mkdir()
 
     assert agent_main.main(_argv_revert(root, monkeypatch, protected=fuera)) == 1
     assert llamadas == []
+
+
+def test_revert_con_carpeta_vigilada_inexistente_no_aborta_ni_crea_carpetas(tmp_path, monkeypatch):
+    monkeypatch.setenv("AGENT_AUTO_CREATE_DEMO_DIR", "1")
+    monkeypatch.setattr(Enforcer, "revert", lambda self: RevertOutcome(actions=[], ok=True))
+    monkeypatch.setattr(Enforcer, "resume_suspended_processes",
+                        lambda self: RevertOutcome(actions=[], ok=True))
+    vigilada = tmp_path / "no_existe"
+    protegida = tmp_path / "tampoco_existe"
+    monkeypatch.setattr(agent_config, "DEMO_ROOT", tmp_path)
+
+    assert agent_main.main(["--revert", "--watch-dir", str(vigilada),
+                            "--protected-path", str(protegida)]) == 0
+    assert not vigilada.exists() and not protegida.exists()

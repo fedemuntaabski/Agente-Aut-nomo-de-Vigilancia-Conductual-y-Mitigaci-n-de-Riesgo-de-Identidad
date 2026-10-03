@@ -49,11 +49,9 @@ def test_revert_avisa_que_los_procesos_terminados_no_son_reversibles(tmp_path, m
     monkeypatch.setattr(Enforcer, "revert", lambda self: RevertOutcome(actions=[], ok=True))
     monkeypatch.setattr(Enforcer, "resume_suspended_processes",
                         lambda self: RevertOutcome(actions=[], ok=True))
-    # --revert valida la config: DEMO_ROOT en tmp_path y carpeta vigilada existente.
+    # --revert valida que protected_path este dentro de DEMO_ROOT.
     monkeypatch.setattr(agent_config, "DEMO_ROOT", tmp_path)
-    watch = tmp_path / "confidencial"
-    watch.mkdir()
     with caplog.at_level(logging.INFO, logger="agent"):
-        assert agent_main.main(["--revert", "--watch-dir", str(watch),
-                                "--protected-path", str(watch)]) == 0
+        assert agent_main.main(["--revert", "--protected-path",
+                                str(tmp_path / "confidencial")]) == 0
     assert "no son reversibles" in caplog.text

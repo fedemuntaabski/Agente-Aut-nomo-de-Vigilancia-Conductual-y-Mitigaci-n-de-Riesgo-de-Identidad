@@ -29,6 +29,15 @@ def test_watch_dir_fuera_de_demo_root_falla_sin_crear_carpeta(tmp_path):
     assert not outside.exists()
 
 
+def test_validate_scope_solo_chequea_que_protected_path_este_dentro_de_demo_root(tmp_path, monkeypatch):
+    monkeypatch.setattr(agent_config, "DEMO_ROOT", tmp_path)
+
+    AgentConfig(protected_path=tmp_path / "no_existe").validate_scope()  # no exige existencia
+
+    with pytest.raises(ValueError, match="protected_path debe estar dentro"):
+        AgentConfig(protected_path=tmp_path.parent / "fuera").validate_scope()
+
+
 def test_agent_demo_root_relativo_falla_arranque(monkeypatch):
     monkeypatch.setenv("AGENT_DEMO_ROOT", "relativo/sin/raiz")
     try:

@@ -218,6 +218,15 @@ class AgentConfig:
         default_factory=lambda: os.getenv("AGENT_AUTO_CREATE_DEMO_DIR") == "1"
     )
 
+    def validate_scope(self) -> None:
+        """Blast radius: unica validacion que necesita --revert. No chequea
+        existencia ni crea carpetas."""
+        resolved = self.protected_path.resolve()
+        if DEMO_ROOT.resolve() not in (resolved, *resolved.parents):
+            raise ValueError(
+                f"protected_path debe estar dentro de {DEMO_ROOT}, recibido {resolved}"
+            )
+
     def validate(self) -> None:
         if not self.uid:
             raise ValueError("uid vacio: el motor lo usa como clave de estado")
@@ -229,11 +238,7 @@ class AgentConfig:
                 f"(valores validos: {NETWORK_SCOPE_MARKED!r}, {NETWORK_SCOPE_ALL!r})"
             )
 
-        resolved = self.protected_path.resolve()
-        if DEMO_ROOT.resolve() not in (resolved, *resolved.parents):
-            raise ValueError(
-                f"protected_path debe estar dentro de {DEMO_ROOT}, recibido {resolved}"
-            )
+        self.validate_scope()
 
         if not self.watch_dirs:
             raise ValueError("watch_dirs vacio: no hay ninguna carpeta para vigilar")
