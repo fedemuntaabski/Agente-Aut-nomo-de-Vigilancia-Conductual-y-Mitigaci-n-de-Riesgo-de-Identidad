@@ -129,8 +129,9 @@ def _validate_umbrales(umbrales: dict[str, tuple[float, float]]) -> None:
     for (_, high), (next_low, _) in zip(ordered, ordered[1:]):
         if high != next_low:
             raise ValueError(f"los rangos deben ser contiguos, sin huecos ni solapes ({high} != {next_low})")
-    if ordered[-1][1] < 100.0:
-        raise ValueError("el umbral del ultimo nivel (mayor limite inferior) debe cubrir hasta >=100.0")
+    # assign_nivel usa [low, high): con techo == 100.0 el score 100.0 exacto no cae en ningun nivel.
+    if ordered[-1][1] <= 100.0:
+        raise ValueError("el umbral del ultimo nivel (mayor limite inferior) debe ser > 100.0 (ej. 100.0001)")
 
 
 ACCIONES_REDIS_KEY = "scoring:config:acciones"
