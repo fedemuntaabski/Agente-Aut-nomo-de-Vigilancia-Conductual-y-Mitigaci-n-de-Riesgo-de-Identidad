@@ -66,7 +66,7 @@ No existe el concepto de "rol" en ningún punto del sistema — ni en el contrat
 
 1. Levantar la API de scoring (recordar: si se migró a Upstash real para esta entrega, confirmar `GET /health` → `redis_modo=real` antes de arrancar; si hay problema de red, `SCORING_FAKE_REDIS=1` es el plan B instantáneo — ver `docs/api/hallazgos_api_1.md`).
 2. Levantar el frontend (`cd frontend && npm run dev`, puerto 5173 por default — este paso no estaba documentado hasta esta revisión, ver `puntos_criticos_demo.md`).
-3. Loguearse en el dashboard (`admin`/`admin`) antes de arrancar el resto — dejar la sesión activa.
+3. Loguearse en el dashboard (usuario `admin` con la `ADMIN_PASSWORD` propia de `.env`) antes de arrancar el resto — dejar la sesión activa.
 4. Verificar `C:\PFI_DEMO\confidencial` existe y está vacía.
 5. Arrancar el agente con `--dry-run-enforcement` (uid `demo-pfi`, `--hora-simulada 11`).
 6. Ejecutar `python scripts/demo_exfil.py --ciclos 14 --pausa 1.2 --vpn RU --vpn-desde-ciclo 7`.

@@ -81,6 +81,7 @@ models/                 Config fija de score híbrido + referencias de percentil
 - `SCORING_FAKE_REDIS`: si vale `1`, usa un stand-in en memoria para pruebas locales.
 - `SCORING_API_KEY`: key para el tier dashboard.
 - `SCORING_ADMIN_KEY`: key para el tier admin/ops.
+- `ADMIN_PASSWORD` / `OPERADOR_PASSWORD`: passwords del login del dashboard (`POST /auth/login`). Hay que definirlas en `.env`: sin ellas, o con el valor `admin`/`operador`, el login de ese usuario se rechaza siempre.
 - `SCORING_CORS_ORIGINS`: lista separada por comas para CORS. Por defecto `http://localhost:5173`.
 - `SUPABASE_DB_URL`: URL de Postgres/Supabase para persistir historial cerrado.
 
