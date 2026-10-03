@@ -21,7 +21,7 @@ Los informes se escribieron en HEADs distintos y `02_cu02.md` quedó **parcialme
 | 03 flag `en_aprendizaje` apagado por recurso sensible | **Cerrado** | `41937ba` |
 | 03 tests de CU-04 e IAM | **Agregados** (`test_cu04_aprendizaje.py`, `test_config_aprendizaje_put.py`, `test_iam_eventos.py`, `test_iam_service.py`) | `0a8b822`, `73db430` |
 
-**Suite al HEAD final** (`.venv`, env de CI, `-p no:cacheprovider`): API **195 passed** (los informes decían 86 y 179: el número sube porque entraron tests entre medio), agente **86 passed**. `git status` sin cambios tras las corridas. No ejecutado: `scripts/run_regression_test.py`, `verify_hash_chain.py`, `icacls` real, SMTP/Gemini real, Keycloak real.
+**Suite al HEAD final** (`.venv`, env de CI, `-p no:cacheprovider`): API **220 passed** con artefactos (198 passed + 13 skipped en árbol limpio con el comando del CI) (los informes decían 86 y 179: el número sube porque entraron tests entre medio), agente **86 passed**. `git status` sin cambios tras las corridas. No ejecutado: `scripts/run_regression_test.py`, `verify_hash_chain.py`, `icacls` real, SMTP/Gemini real, Keycloak real.
 
 ---
 
@@ -124,7 +124,7 @@ Prioridad = impacto en la defensa del PFI. Esfuerzo: S ≤ 1 h, M ≤ 1 día, L 
 | # | Req | Incumplimiento | Esfuerzo | Nota |
 |---|---|---|---|---|
 | M1 | RF-02 | `agent_id` no se valida contra la key: cualquier agent key postea o confirma por cualquier uid. Pesa en un proyecto "Zero Trust". Está declarado como diferido en CLAUDE.md, pero el doc solo reconoce la falta de TLS. | M | Comparar el `agent_id` resuelto de la key con `params.agent_id`. |
-| M2 | HU-07, RF-17 | `actor` identifica el tier de la key, no a la persona; todos los admins comparten key. | L | Exige sesión por usuario; solo vale la pena si se decide dejar de ser "credencial fija" (RNF-03). Alternativa: corregir el texto de HU-07 (§4 D10). |
+| M2 | HU-07, RF-17 | `actor` identifica el tier de la key, no a la persona; todos los admins comparten key. | L | Exige sesión por usuario; solo vale la pena si se decide dejar de ser "credencial fija" (RNF-03). Alternativa: corregir el texto de HU-07 (§4 D10). **Resuelto por la vía de texto (D10)**: HU-07 dice "con qué nivel de clave" (v7.1, `0a271c9`); no se implementa sesión por persona, se mantiene la credencial fija (RNF-03). |
 | M3 | RF-11, RNF-06 | `icacls /remove:d` quita todas las ACE de denegación del usuario sobre el árbol, no solo la agregada por el agente; el docstring dice lo contrario. Puede revertir denegaciones previas del SO. | M | Restaurar desde `acl_backup.txt` (`/restore`) en vez de `/remove:d`, o corregir el docstring. |
 | M4 | RNF-09 | `EventoIn` ignora campos extra (sin `model_config`); 413 solo por `Content-Length`; la cadena de hashes no tiene test pytest, no detecta truncado y ningún trigger/`REVOKE` bloquea `UPDATE`/`DELETE`. | S–M | `extra="forbid"` (revisar contra el contrato frágil del agente y `ensayo_demo_pep.py`) + test de `compute_row_hash`. La inmutabilidad es M. |
 | M5 | RNF-05, CU-01 2b | Con el breaker abierto los eventos nuevos siguen haciendo POST cada ciclo; con el buffer lleno se descarta el evento **nuevo**; un timeout de 30 s × 3 puede bloquear el loop ~90 s. | S | No postear mientras `breaker_open` (excepto el sondeo). |
@@ -164,7 +164,7 @@ Las citas son literales del .docx. "§" indica la sección del documento.
 | D7 | RF-10, Estado | "Implementado" | "Parcial — la confirmación se guarda (último resultado por usuario, en Redis) pero no se expone en la API ni en el dashboard" (se revierte si se hace A2). |
 | D8 | RF-08 | "notificar_admin (desacoplada del enforcement)" | "notificar_admin (no ejecuta nada en el agente; el correo lo dispara la configuración de niveles que notifican, RF-15)" |
 | D9 | HU-07 c1 | "…como máximo uno por intervalo configurado." | "…como máximo uno por intervalo mínimo por usuario (10 minutos por defecto, variable de entorno `NOTIF_COOLDOWN_SEC`)." |
-| D10 | HU-07 (historia) | "…para enterarme de los casos relevantes y saber quién cambió qué." | "…para enterarme de los casos relevantes y saber cuándo y qué cambió, y con qué nivel de clave." (Solo si no se hace M2.) |
+| D10 | HU-07 (historia) | "…para enterarme de los casos relevantes y saber quién cambió qué." | "…para enterarme de los casos relevantes y saber cuándo y qué cambió, y con qué nivel de clave." **Resuelto**: texto ya aplicado en la v7.1 del documento (`0a271c9`, HU-07); decisión de no hacer M2. |
 | D11 | RF-17 | "Cada cambio de política (umbrales, acciones, notificaciones) debe persistirse con versionado y quedar consultable en una vista de auditoría." | "Cada cambio de política (umbrales, acciones, notificaciones, reentrenamiento y umbral de aprendizaje) debe registrarlo la API en un historial append-only con fecha, valores anteriores y nuevos e identificador del actor (hash de la clave, no de la persona), consultable en una vista de auditoría. No se numeran versiones ni se restauran." |
 | D12 | RNF-05 | "Ante caída de la API o errores de autenticación, el agente no debe perder eventos ni detenerse (buffer local con TTL, reintentos y circuit breaker)." Estado "Implementado". | "Ante caída de la API o errores de autenticación, el agente no debe detenerse: los eventos no enviados se conservan en un buffer local acotado (TTL 3 h, tope 20 000; los descartes se registran) y se reenvían al restablecerse la conexión, con reintentos y circuit breaker." Estado "Parcial — hay descarte por TTL y tope". |
 | D13 | CU-01 2b | "2b. La clave del agente es rechazada: se abre el circuit breaker y el agente pasa a modo de sondeo." | "2b. La clave del agente es rechazada: se abre el circuit breaker y el reenvío del buffer pasa a sondeo cada 5 minutos; el agente sigue vigilando y aplicando acciones localmente." (Ajustar si se hace M5.) |
@@ -212,7 +212,6 @@ No se corrió ningún benchmark. Los umbrales son propuestas sin respaldo empír
 - Métrica: porcentaje de rutas POST/PUT/DELETE con dependencia de auth; objetivo 100 % salvo `/auth/login` (hoy 13 de 14).
 - Medición: test que enumera `router.routes` y falla ante una ruta de escritura nueva sin `require_*_key` fuera de una allowlist. Los tests por ruta ya existen (`test_config_auth_y_validacion.py`); falta la enumeración automática.
 - Para pasar de Parcial a Implementado: arranque sin contraseñas por defecto y sin fail-open fuera de desarrollo, e identidad individual en el `actor` (M2/M6 de §3).
-- Falta además un test de `authenticate` (credenciales válidas/inválidas, `STRICT_AUTH` con contraseñas por defecto).
 
 ---
 
@@ -220,7 +219,7 @@ No se corrió ningún benchmark. Los umbrales son propuestas sin respaldo empír
 
 | # | Textos en conflicto | Propuesta |
 |---|---|---|
-| C1 | **HU-07** promete "saber quién cambió qué", pero su criterio 2 pide solo "fecha y valores", **RF-17** no menciona actor y **RF-22** (CU-03) sí incluye "actor". | Decidir si el actor entra a RF-17 y al criterio 2, o quitar "quién" de HU-07 (D10, D11). |
+| C1 | **HU-07** promete "saber quién cambió qué", pero su criterio 2 pide solo "fecha y valores", **RF-17** no menciona actor y **RF-22** (CU-03) sí incluye "actor". | Decidir si el actor entra a RF-17 y al criterio 2, o quitar "quién" de HU-07 (D10, D11). El "quién" de HU-07 quedó resuelto con D10 (texto: "con qué nivel de clave"); D11 ya cubre RF-17. |
 | C2 | **RF-06** y **HU-02 c3** dicen "ambos modelos"; el código, el glosario y la config usan OR. | D4, D5. |
 | C3 | **HU-05 c2** y **RF-16** piden "la explicación de cada score" por evento; **RF-09**, **RNF-11** y **HU-15** la guardan por día cerrado. | A1 o D6. |
 | C4 | **RF-09** dice "cada evento… historial diario (Postgres)": un evento por fila y un historial diario se excluyen. **HU-15 c1** dice "dado un evento evaluado… se persisten", la v4 la había ajustado a "persistencia histórica". | D6; alinear HU-15 c1: "…al cierre del día, la explicación y el motivo del último evento del día se persisten en el historial". |
@@ -254,7 +253,7 @@ Deduplicado contra los tests existentes en HEAD (195 API, 86 agente). "Criterios
 | 8 | `--revert`: argumentos exactos de `icacls`, éxito de resume | HU-04 c1, HU-04 c2, RF-11 | 3 | Parcial (fallo y no-op) |
 | 9 | Política nueva aplicada al evento siguiente para **umbrales** y **notificaciones** | HU-06 c1, CU-02 paso 6, RNF-07 | 3 | Parcial (solo acciones) |
 | 10 | `POST /eventos` en un nivel que notifica dispara el correo, y `notificar_admin` como `accion_id` no | CU-01 paso 7, RF-08, RF-15 | 3 | Parcial (SMTP simulado a nivel de función) |
-| 11 | `authenticate` y `POST /auth/login`: credenciales válidas e inválidas, `STRICT_AUTH` con contraseñas por defecto | HU-14 c1, RNF-03 | 2 | No existe |
+| 11 | `authenticate` y `POST /auth/login`: credenciales válidas e inválidas, `STRICT_AUTH` con contraseñas por defecto | HU-14 c1, RNF-03 | 2 | Existe: `api/tests/test_auth_login.py` (21 casos) |
 | 12 | `EventoIn`: campo extra, ventana temporal, uid reservado, 413 por `Content-Length` | RNF-09, CU-01 paso 2 | 2 | No existe |
 | 13 | Explicación en los eventos recientes | HU-05 c2, RF-16 | 2 | Condicionado a A1 |
 | 14 | Keycloak real: uid encontrado, uid sin atributos, Keycloak caído, y latencia del primer evento | HU-16 c1, RF-28 | 2 | **manual**, RVV |
