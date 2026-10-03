@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import psutil  # noqa: E402
 import pytest  # noqa: E402
 
+from agent import config as agent_config  # noqa: E402
 from agent import main as agent_main  # noqa: E402
 from agent.enforcement import Enforcer, EnforcementPolicy, RevertOutcome  # noqa: E402
 
@@ -120,28 +121,51 @@ def test_suspend_marca_advertencia_si_save_falla(tmp_path, monkeypatch):
     assert any("SIN registro recuperable" in accion for accion in resultado)
 
 
-def test_revert_ok_pero_resume_falla_exit_code_1(monkeypatch):
+def _argv_revert(tmp_path, monkeypatch, protected: Path | None = None) -> list[str]:
+    """--revert ahora valida la config: DEMO_ROOT apunta a tmp_path y la carpeta
+    vigilada existe. `protected` permite probar un path fuera de DEMO_ROOT."""
+    monkeypatch.setattr(agent_config, "DEMO_ROOT", tmp_path)
+    watch = tmp_path / "confidencial"
+    watch.mkdir()
+    return ["--revert", "--watch-dir", str(watch), "--protected-path", str(protected or watch)]
+
+
+def test_revert_ok_pero_resume_falla_exit_code_1(tmp_path, monkeypatch):
     monkeypatch.setattr(Enforcer, "revert", lambda self: RevertOutcome(actions=["ok"], ok=True))
     monkeypatch.setattr(
         Enforcer, "resume_suspended_processes",
         lambda self: RevertOutcome(actions=[], ok=False),
     )
-    assert agent_main.main(["--revert"]) == 1
+    assert agent_main.main(_argv_revert(tmp_path, monkeypatch)) == 1
 
 
-def test_revert_falla_pero_resume_ok_exit_code_1(monkeypatch):
+def test_revert_falla_pero_resume_ok_exit_code_1(tmp_path, monkeypatch):
     monkeypatch.setattr(Enforcer, "revert", lambda self: RevertOutcome(actions=[], ok=False))
     monkeypatch.setattr(
         Enforcer, "resume_suspended_processes",
         lambda self: RevertOutcome(actions=["ok"], ok=True),
     )
-    assert agent_main.main(["--revert"]) == 1
+    assert agent_main.main(_argv_revert(tmp_path, monkeypatch)) == 1
 
 
-def test_revert_y_resume_ok_exit_code_0(monkeypatch):
+def test_revert_y_resume_ok_exit_code_0(tmp_path, monkeypatch):
     monkeypatch.setattr(Enforcer, "revert", lambda self: RevertOutcome(actions=[], ok=True))
     monkeypatch.setattr(
         Enforcer, "resume_suspended_processes",
         lambda self: RevertOutcome(actions=[], ok=True),
     )
-    assert agent_main.main(["--revert"]) == 0
+    assert agent_main.main(_argv_revert(tmp_path, monkeypatch)) == 0
+
+
+def test_revert_con_protected_path_fuera_de_demo_root_aborta_con_1(tmp_path, monkeypatch):
+    llamadas = []
+    monkeypatch.setattr(Enforcer, "revert", lambda self: llamadas.append("revert"))
+    monkeypatch.setattr(Enforcer, "resume_suspended_processes", lambda self: llamadas.append("resume"))
+    monkeypatch.setattr("agent.enforcement.subprocess.run", lambda *a, **k: llamadas.append("icacls"))
+    root = tmp_path / "root"
+    root.mkdir()
+    fuera = tmp_path / "fuera"
+    fuera.mkdir()
+
+    assert agent_main.main(_argv_revert(root, monkeypatch, protected=fuera)) == 1
+    assert llamadas == []
