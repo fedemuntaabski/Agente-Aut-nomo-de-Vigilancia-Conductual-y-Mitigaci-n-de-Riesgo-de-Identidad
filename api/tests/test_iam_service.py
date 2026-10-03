@@ -119,3 +119,28 @@ def test_falla_se_cachea_con_ttl_corto_y_reintenta_al_vencer(monkeypatch):
     assert iam_service.resolver_rol_departamento(uid) == ("Analista", "Seguridad")
     assert fake.calls == 2
     _clear_cache(uid)
+
+
+def test_exito_se_cachea_hasta_el_ttl_y_reconsulta_al_vencer(monkeypatch):
+    uid = "test-iam-service-ttl-exito"
+    _clear_cache(uid)
+    fake = _FakeProvider(result=("Analista", "Seguridad"))
+    monkeypatch.setattr(iam_service, "get_iam_provider", lambda: fake)
+    ahora = [1_000_000.0]
+    monkeypatch.setattr(iam_service.time, "time", lambda: ahora[0])
+
+    assert iam_service.resolver_rol_departamento(uid) == ("Analista", "Seguridad")
+    assert fake.calls == 1
+
+    # 1799 s despues (TTL 30 min = 1800 s): sigue cacheado, no consulta
+    ahora[0] += iam_service.IAM_CACHE_TTL_SECONDS - 1
+    assert iam_service.resolver_rol_departamento(uid) == ("Analista", "Seguridad")
+    assert fake.calls == 1
+
+    # 1801 s despues: vencio, reconsulta
+    ahora[0] += 2
+    fake.result = ("Gerente", "Finanzas")
+    assert iam_service.resolver_rol_departamento(uid) == ("Gerente", "Finanzas")
+    assert fake.calls == 2
+    _clear_cache(uid)
+
