@@ -35,7 +35,7 @@ pytestmark = pytest.mark.skipif(
     reason="faltan artefactos de modelo no versionados (scripts/models)",
 )
 
-UIDS = ("test-cu04-archivo", "test-cu04-umbral")
+UIDS = ("test-cu04-archivo", "test-cu04-umbral", "test-cu04-nuevo", "test-cu04-maduro")
 KEYS = (ACCIONES_REDIS_KEY, UMBRAL_APRENDIZAJE_REDIS_KEY)
 # Con todos los niveles mapeados a esta accion, "mapeo normal" y "atenuado"
 # (alertar) quedan distinguibles sin depender del nivel que saque el scoring.
@@ -64,10 +64,10 @@ def client():
         yield c
 
 
-def _evento(uid: str, tipo: str, n: int) -> dict:
+def _evento(uid: str, tipo: str, n: int, hora: str | None = None) -> dict:
     return {
         "id": n,
-        "time": datetime.now(timezone.utc).isoformat(),
+        "time": hora or datetime.now(timezone.utc).isoformat(),
         "uid": uid,
         "uidType": "username",
         "type": tipo,
@@ -107,4 +107,58 @@ def test_al_alcanzar_el_umbral_el_evento_de_archivo_sale_de_aprendizaje(client):
     segundo = client.post("/eventos", json=_evento(uid, "file_created", 2)).json()
     assert segundo["en_aprendizaje"] is False
     assert client.get(f"/usuarios/{uid}/score").json()["en_aprendizaje"] is False
+    assert _en_lista(client, uid)["en_aprendizaje"] is False
+
+
+def _accion(client, uid: str, n: int) -> dict:
+    return client.post("/eventos", json=_evento(uid, "app_enabled", n)).json()
+
+
+def test_uid_nuevo_con_evento_de_proceso_atenua_la_accion_pero_no_el_nivel(client):
+    nuevo, maduro = "test-cu04-nuevo", "test-cu04-maduro"
+    hora = datetime.now(timezone.utc).isoformat()  # mismo instante: mismas features
+    en_aprendizaje = client.post("/eventos", json=_evento(nuevo, "app_enabled", 1, hora)).json()
+    assert en_aprendizaje["en_aprendizaje"] is True
+    assert en_aprendizaje["accion_id"] == "alertar"
+
+    # umbral 1: el primer evento de este uid ya no cuenta como aprendizaje
+    assert client.put("/config/aprendizaje", json={"umbral_usuario_nuevo_total_events": 1}).status_code == 200
+    fuera = client.post("/eventos", json=_evento(maduro, "app_enabled", 1, hora)).json()
+    assert fuera["en_aprendizaje"] is False
+    assert fuera["accion_id"] == ACCION_NORMAL
+
+    # RF-25: se atenua la accion, no el nivel informado
+    assert en_aprendizaje["nivel_sugerido"] == fuera["nivel_sugerido"]
+    assert en_aprendizaje["risk_score_hibrido"] == fuera["risk_score_hibrido"]
+
+
+def test_umbral_n_atenua_los_eventos_1_a_n_menos_1_y_el_n_es_normal(client):
+    uid = "test-cu04-umbral"
+    assert client.put("/config/aprendizaje", json={"umbral_usuario_nuevo_total_events": 3}).status_code == 200
+
+    primero, segundo, tercero = (_accion(client, uid, n) for n in (1, 2, 3))
+    assert [primero["accion_id"], segundo["accion_id"]] == ["alertar", "alertar"]
+    assert [primero["en_aprendizaje"], segundo["en_aprendizaje"]] == [True, True]
+    assert tercero["accion_id"] == ACCION_NORMAL
+    assert tercero["en_aprendizaje"] is False
+
+
+def test_cambio_de_umbral_entre_dos_eventos_subir_reingresa_y_bajar_sale(client):
+    uid = "test-cu04-umbral"
+    assert client.put("/config/aprendizaje", json={"umbral_usuario_nuevo_total_events": 3}).status_code == 200
+    _accion(client, uid, 1)
+    _accion(client, uid, 2)
+
+    # con umbral 3 el evento siguiente ya seria normal; al subir a 10 se atenua
+    assert client.put("/config/aprendizaje", json={"umbral_usuario_nuevo_total_events": 10}).status_code == 200
+    reingresa = _accion(client, uid, 3)
+    assert reingresa["en_aprendizaje"] is True
+    assert reingresa["accion_id"] == "alertar"
+    assert reingresa["umbral_aprendizaje"] == 10
+
+    # al bajar el umbral por debajo de total_events, el evento siguiente es normal
+    assert client.put("/config/aprendizaje", json={"umbral_usuario_nuevo_total_events": 1}).status_code == 200
+    sale = _accion(client, uid, 4)
+    assert sale["en_aprendizaje"] is False
+    assert sale["accion_id"] == ACCION_NORMAL
     assert _en_lista(client, uid)["en_aprendizaje"] is False
