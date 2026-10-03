@@ -78,6 +78,34 @@ def test_put_umbrales_audita_before_real_y_after_con_actor(filas):
     assert filas == [("umbrales", "07678870", UMBRALES_A, UMBRALES_B)]
 
 
+UMBRALES_5 = {"bajo": [0, 40], "medio": [40, 70], "alto": [70, 90], "critico": [90, 95], "extremo": [95, 100.0001]}
+ACCIONES_5 = {**ACCIONES_A, "critico": "terminar_procesos", "extremo": "terminar_y_denegar"}
+NOTIF_5 = {**NOTIF_B, "extremo": True}
+
+
+def test_put_umbrales_con_acciones_y_notif_audita_un_form_por_cada_uno(filas):
+    with TestClient(app) as client:
+        client.put("/config/umbrales", json=UMBRALES_A)
+        client.put("/config/acciones", json=ACCIONES_A)
+        client.put("/config/notificaciones", json={"emails_admin": ["a@x.com"], "notif_niveles": NOTIF_A})
+        filas.clear()
+        resp = client.put("/config/umbrales", json={**UMBRALES_5, "acciones": ACCIONES_5, "notif_niveles": NOTIF_5})
+    assert resp.status_code == 200
+    assert filas == [
+        ("umbrales", "sin-key", UMBRALES_A, UMBRALES_5),
+        ("acciones", "sin-key", ACCIONES_A, ACCIONES_5),
+        ("notificaciones", "sin-key",
+         {"emails_admin": ["a@x.com"], "notif_niveles": NOTIF_A},
+         {"emails_admin": ["a@x.com"], "notif_niveles": NOTIF_5}),
+    ]
+
+
+def test_put_umbrales_con_niveles_nuevos_rechazado_no_audita_nada(filas):
+    with TestClient(app) as client:
+        assert client.put("/config/umbrales", json={**UMBRALES_5, "acciones": ACCIONES_5}).status_code == 400
+    assert filas == []
+
+
 def test_put_acciones_audita_before_real_y_after(filas):
     with TestClient(app) as client:
         client.put("/config/acciones", json=ACCIONES_A)
