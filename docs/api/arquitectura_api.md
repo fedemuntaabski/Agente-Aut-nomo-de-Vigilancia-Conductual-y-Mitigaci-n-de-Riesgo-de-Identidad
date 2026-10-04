@@ -249,7 +249,7 @@ normalmente, es independiente del score), y el chequeo de `notificar_admin` da f
   total de uids, no la de la página.
 - `GET /config/umbrales` (`routes.py:219-222`): override de Redis, o el JSON de artefactos.
 - `GET /config/acciones` (`routes.py:234-236`): `get_acciones()` lee Redis con fallback a
-  `ACCIONES_DEFAULT` (`config_store.py:109-114`) — mismo patrón que `get_umbrales`.
+  `ACCIONES_DEFAULT` (`config_store.py:146-151`) — mismo patrón que `get_umbrales`.
 - `GET /config/reentrenamiento` (`routes.py:248-250`): `get_periodo_reentrenamiento()`
   lee Redis con fallback al default de 30 días (`config_store.py:106-110`).
 - `GET /config/notificaciones` (`routes.py:264-266`): `get_emails_admin()`
@@ -286,12 +286,12 @@ reinicio ni redeploy (ver [arquitectura_agent.md](../agente/arquitectura_agent.m
 
 **Mapeo vigente hoy** (post-50%, sesión 2026-09-01, ver `CLAUDE.md` y entrada de glosario
 `accion_id`): `bajo→alertar`, `medio→alertar`, `alto→alertar`, `critico→terminar_y_denegar` —
-override runtime en Redis vía `PUT /config/acciones`. Arrancó como prueba (`alto` dejó de disparar
-`terminar_procesos`), se decidió mantener deliberadamente — no es leftover a revertir. **No**
-coincide con `ACCIONES_DEFAULT` (`config_store.py:109-114`, que sigue siendo `alto→terminar_procesos`
-como default de código: cambiar el override runtime no tocó el default). Riesgo conocido y
-aceptado: un reset de Redis revertiría silenciosamente al mapeo viejo del default, sin corrección
-en esta entrega — ver CLAUDE.md, sección "Restricciones y limitaciones conocidas".
+política oficial. `ACCIONES_DEFAULT` (`config_store.py:146-151`) coincide con ella (alineado en la
+sesión `alineaciones-pfi75`), así que un reset de Redis ya no revierte al mapeo viejo
+(`alto→terminar_procesos`). El fallback legacy del agente (`agent/enforcement.py:64`,
+`NIVEL_TERMINAR_PROCESO="alto"`) **no** se tocó y sigue con el mapeo viejo, pero solo aplica si la
+API no manda `accion_id`. Nota: el valor leído de Redis en esa sesión era distinto
+(`alto→terminar_procesos` + nivel `extremo`), ver `alineaciones_pfi75.md`.
 
 Histórico: el mapeo de la demo del 18/08 (`sesiones_10.md`, 2026-08-08) tenía
 `medio→notificar_admin`, `alto→terminar_procesos`, distinto tanto del default de código como del
@@ -532,7 +532,7 @@ Son **cuatro**, no una:
    `low < high` en cada rango, contigüidad sin huecos ni solapes, y `critico.high >= 100.0`.
 2. **Mapeo nivel→acción.** `PUT /config/acciones` persiste en Redis y `get_acciones()`
    (`config_store.py:122-123`) lo lee en cada evento con fallback a `ACCIONES_DEFAULT`
-   (`config_store.py:109-114`) — mismo patrón exacto que `umbrales`. Reglas de validación
+   (`config_store.py:146-151`) — mismo patrón exacto que `umbrales`. Reglas de validación
    (`config_store.py:96-103`): exactamente los 4 niveles, cada `accion_id` uno de los 6
    valores de `ACCIONES_VALIDAS` (`config_store.py:101-108`: `alertar`, `terminar_procesos`,
    `denegar_carpeta`, `terminar_y_denegar`, `suspender_proceso`, `notificar_admin`). Mapeo

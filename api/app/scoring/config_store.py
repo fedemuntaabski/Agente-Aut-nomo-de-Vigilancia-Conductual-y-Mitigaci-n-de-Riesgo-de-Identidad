@@ -146,7 +146,7 @@ ACCIONES_VALIDAS = (
 ACCIONES_DEFAULT = {
     "bajo": "alertar",
     "medio": "alertar",
-    "alto": "terminar_procesos",
+    "alto": "alertar",
     "critico": "terminar_y_denegar",
 }
 
