@@ -75,22 +75,34 @@ def pais() -> dict:
             "pct": 100 * malo / n}
 
 
+# etiqueta, marcador, desplazamiento horizontal (solo visual: separa E1 y E3, que se superponen)
+ESC_ESTILO = {
+    "E1_exfiltracion": ("E1: exfiltración", "o", -0.4),
+    "E2_fuera_de_horario": ("E2: fuera de horario", "s", 0.0),
+    "E3_cambio_pais": ("E3: cambio de país", "^", 0.4),
+    "E4_combinado": ("E4: combinado", "D", 0.0),
+}
+
+
 def grafico(c: pd.DataFrame, ruta: Path) -> None:
-    fig, ax = plt.subplots(figsize=(9, 5.5), facecolor="white")
-    for e in ESC:
-        ax.plot(c.umbral, c[f"{e}_atribuible_pct"], marker="o", label=f"{e} (detección atribuible)")
-    b = c.dropna(subset=["base_total_pct"])
-    ax.plot(b.umbral, b.base_total_pct, marker="s", color="black", ls="--" if len(b) > 2 else "none",
-            label="Tasa base: días normales ≥ umbral" + (" (solo puntos disponibles)" if len(b) <= 2 else ""))
-    ax.axvline(T_ALTO, color="gray", ls=":", label="t = 70 (límite inferior de «alto»)")
-    ax.set_xlabel("Umbral t sobre el score híbrido (0–100)")
-    ax.set_ylabel("Porcentaje (%)")
-    ax.set_title("Detección atribuible por escenario vs. tasa base de alertas normales")
-    ax.set_facecolor("white")
-    ax.grid(alpha=0.3)
-    ax.legend(fontsize=8)
-    fig.tight_layout()
-    fig.savefig(ruta, dpi=300, facecolor="white")
+    """Escribe ruta.pdf (vectorial) y ruta.png (300 dpi), 16 x 9 cm, fuente 9 pt, sin título."""
+    with plt.rc_context({"font.size": 9, "axes.labelsize": 9, "legend.fontsize": 9, "pdf.fonttype": 42}):
+        fig, ax = plt.subplots(figsize=(16 / 2.54, 9 / 2.54), facecolor="white")
+        for e in ESC:
+            lab, mk, dx = ESC_ESTILO[e]
+            ax.plot(c.umbral + dx, c[f"{e}_atribuible_pct"], marker=mk, ms=4, lw=1.2, alpha=0.85, label=lab)
+        b = c.dropna(subset=["base_total_pct"])
+        ax.plot(b.umbral, b.base_total_pct, marker="x", ms=5, color="black", ls="--" if len(b) > 2 else "none",
+                label="Días sin inyección ≥ umbral")
+        ax.axvline(T_ALTO, color="gray", ls=":", label="Límite inferior del nivel alto (70)")
+        ax.set_xlabel("Umbral sobre el puntaje híbrido (0–100)")
+        ax.set_ylabel("Usuarios con detección atribuible (%)")
+        ax.grid(alpha=0.3)
+        fig.legend(*ax.get_legend_handles_labels(), loc="lower center", ncol=3, frameon=False)
+        fig.tight_layout(rect=(0, 0.2, 1, 1))
+        for ext in ("pdf", "png"):
+            fig.savefig(ruta.with_suffix(f".{ext}"), dpi=300, facecolor="white")
+        plt.close(fig)
 
 
 def main() -> None:
@@ -99,7 +111,7 @@ def main() -> None:
     curva = detect(res)
     nota = tasa_base(dn, curva)
     curva.round(2).to_csv(OUT / "curva_umbral.csv", index=False)
-    grafico(curva, OUT / "curva_umbral.png")
+    grafico(pd.read_csv(OUT / "curva_umbral.csv"), OUT / "curva_umbral")  # valores exactos del CSV
     p = pais()
     print(curva.round(1).to_string(index=False))
     print("tasa base:", "; ".join(nota))
