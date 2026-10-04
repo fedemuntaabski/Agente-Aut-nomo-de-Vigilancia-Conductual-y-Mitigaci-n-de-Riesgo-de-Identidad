@@ -61,8 +61,14 @@ iteración anterior del proyecto, no forman parte del pipeline `Fase1`–`Fase6`
 
 ### 2.2 CLUE-LDS — activo, fuente real del pipeline vigente
 
-`data/clue.json` (~14GB, JSON Lines, un evento crudo por línea) es un dataset **sintético**
-con usuarios generados proceduralmente (ej. `yellow-chocolate-carp-busdriver`). Es la fuente
+`data/clue.json` (~14GB, JSON Lines, un evento crudo por línea) es el dataset **CLUE-LDS**
+(Cloud-based User Entity Behavior Analytics Log Data Set): datos **reales** de usuarios de la
+plataforma de almacenamiento en la nube hBOX de Huemer Group (Viena), del 2017-07-07 al
+2022-09-29, ~50 M de eventos, con identificadores seudonimizados con nombres descriptivos
+(ej. `old-pink-crane-sharedealer`). Licencia CC BY 4.0. Cita: Landauer, M.; Skopik, F.; Höld, G.;
+Wurzenberger, M. (2022). *Cloud-based User Entity Behavior Analytics Log Data Set*. Zenodo.
+DOI 10.5281/zenodo.7119953. Paper asociado: IEEE BigData 2022,
+DOI 10.1109/BigData55660.2022.10020672. Es la fuente
 que consumen `scripts/Fase1_analisis.ipynb`, `Fase2_limpieza.ipynb` y
 `scripts/extract_user_events.py`. Esquema por línea: `type`, `time`, `uid`, `id`, `uidType`,
 `params` — el mismo vocabulario de 44 tipos de evento que produce `agent/collectors.py` en

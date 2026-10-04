@@ -37,6 +37,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 os.environ.setdefault("SCORING_FAKE_REDIS", "1")
+# Los eventos llevan la hora simulada (+45 s por evento), que cae fuera de la ventana
+# -90 d / +5 min de EventoIn; igual que run_regression_test.py, solo dentro de este script.
+os.environ.setdefault("SCORING_DISABLE_TIME_WINDOW", "1")
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_DIR / "api"))
