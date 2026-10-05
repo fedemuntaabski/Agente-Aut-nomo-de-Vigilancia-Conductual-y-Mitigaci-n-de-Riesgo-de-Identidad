@@ -1,5 +1,5 @@
 import { useNivelOrden } from '../hooks/useNivelOrden'
-import { nivelAccentClassName } from '../lib/nivelDisplay'
+import { nivelAccentClassName, nivelLabel } from '../lib/nivelDisplay'
 
 type ThresholdRangeEditorProps = {
   nivel: string
@@ -24,7 +24,7 @@ function ThresholdRangeEditor({
   const nivelOrden = useNivelOrden()
   return (
     <div className={`flex flex-wrap items-center gap-3 rounded-md bg-bg p-3 ${nivelAccentClassName(nivel, nivelOrden)}`}>
-      <span className="w-20 shrink-0 text-sm font-medium capitalize text-text">{nivel}</span>
+      <span className="w-20 shrink-0 text-sm font-medium text-text">{nivelLabel(nivel)}</span>
       <label className="flex items-center gap-1 text-sm text-text-secondary">
         desde
         <input

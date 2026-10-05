@@ -12,6 +12,7 @@ import { useRowPulse } from '../hooks/useDemoEvents'
 import { useNivelOrden } from '../hooks/useNivelOrden'
 import { nivelLabel, nivelPeso } from '../lib/nivelDisplay'
 import { acknowledge, isAcknowledged } from '../lib/alertAck'
+import { formatFechaHora } from '../lib/formatFecha'
 
 // RF-13: "alerta" son los 2 niveles mas severos (ultimas 2 posiciones de la
 // lista ordenada), no una lista fija de 2 nombres — default razonable,
@@ -87,7 +88,7 @@ function AlertsPage() {
                     {u.accion_sugerida ?? '—'}
                   </td>
                   <td className="px-3 py-2 font-mono text-text-secondary">
-                    {u.ultima_actividad ?? '—'}
+                    {formatFechaHora(u.ultima_actividad)}
                   </td>
                   <td className="px-3 py-2">
                     {nueva ? (

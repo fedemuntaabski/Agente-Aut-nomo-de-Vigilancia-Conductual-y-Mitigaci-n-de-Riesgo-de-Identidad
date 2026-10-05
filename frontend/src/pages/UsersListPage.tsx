@@ -13,7 +13,8 @@ import EmptyRow from '../components/EmptyRow'
 import PageHeader from '../components/PageHeader'
 import { useRowPulse } from '../hooks/useDemoEvents'
 import { useNivelOrden } from '../hooks/useNivelOrden'
-import { nivelPeso, nivelRowAccentClassName } from '../lib/nivelDisplay'
+import { nivelLabel, nivelPeso, nivelRowAccentClassName } from '../lib/nivelDisplay'
+import { formatFechaHora } from '../lib/formatFecha'
 import type { Nivel } from '../types'
 
 type FiltroNivel = Nivel | 'todos'
@@ -61,7 +62,7 @@ function UsersListPage() {
             <option value="todos">Todos los niveles</option>
             {nivelOrden.map((nivel) => (
               <option key={nivel} value={nivel}>
-                {nivel}
+                {nivelLabel(nivel)}
               </option>
             ))}
           </select>
@@ -106,7 +107,7 @@ function UsersListPage() {
                   <td className="px-4 py-2.5">
                     <CoverageBadge cobertura={u.cobertura} />
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-text-secondary">{u.ultima_actividad ?? '—'}</td>
+                  <td className="px-4 py-2.5 font-mono text-text-secondary">{formatFechaHora(u.ultima_actividad)}</td>
                 </tr>
               ))}
               {items.length === 0 && (

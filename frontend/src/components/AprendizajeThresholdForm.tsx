@@ -17,7 +17,7 @@ function AprendizajeThresholdForm({ initial, onSave, readOnly }: AprendizajeThre
     e.preventDefault()
     if (umbral < UMBRAL_APRENDIZAJE_MIN || umbral > UMBRAL_APRENDIZAJE_MAX) {
       setError(
-        `umbral_usuario_nuevo_total_events debe estar entre ${UMBRAL_APRENDIZAJE_MIN} y ${UMBRAL_APRENDIZAJE_MAX}`,
+        `El umbral de aprendizaje debe estar entre ${UMBRAL_APRENDIZAJE_MIN} y ${UMBRAL_APRENDIZAJE_MAX} eventos.`,
       )
       setStatus('error')
       return
