@@ -23,13 +23,13 @@ function RetrainingPeriodForm({ initial, initialVentana, onSave, readOnly }: Ret
     e.preventDefault()
     if (periodoDias < PERIODO_REENTRENAMIENTO_MIN_DIAS || periodoDias > PERIODO_REENTRENAMIENTO_MAX_DIAS) {
       setError(
-        `periodo_dias debe estar entre ${PERIODO_REENTRENAMIENTO_MIN_DIAS} y ${PERIODO_REENTRENAMIENTO_MAX_DIAS} dias`,
+        `La periodicidad debe estar entre ${PERIODO_REENTRENAMIENTO_MIN_DIAS} y ${PERIODO_REENTRENAMIENTO_MAX_DIAS} días.`,
       )
       setStatus('error')
       return
     }
     if (ventanaHoraria.trim() !== '' && !VENTANA_HORARIA_RE.test(ventanaHoraria.trim())) {
-      setError('ventana_horaria debe tener formato "HH:MM-HH:MM" (24hs)')
+      setError('La ventana horaria debe tener formato "HH:MM-HH:MM" (24 hs), por ejemplo 22:00-02:00.')
       setStatus('error')
       return
     }

@@ -65,7 +65,7 @@ function ThresholdsConfigPage() {
         throw new Error(
           isOperador
             ? 'Tu rol no tiene permiso para modificar esta configuración.'
-            : 'Falta configurar VITE_SCORING_ADMIN_KEY en frontend/.env, o no coincide con SCORING_ADMIN_KEY del backend.',
+            : 'No se pudo guardar: la clave de administrador del dashboard falta o no es válida. Avisá a quien administra el sistema.',
         )
       }
       throw err
@@ -145,7 +145,8 @@ function ThresholdsConfigPage() {
                     readOnly={isOperador}
                   />
                   <p className="mx-auto mt-3 max-w-xs text-center text-xs text-text-muted">
-                    {reentrenamiento.data.nota}
+                    Con el reentrenamiento automático desactivado, el reentrenamiento sigue siendo
+                    manual; si se activa, el sistema lo dispara solo.
                   </p>
                 </>
               ) : (
@@ -162,7 +163,7 @@ function ThresholdsConfigPage() {
             <SectionHeader
               icon={GraduationCap}
               title="Umbral de aprendizaje"
-              description="Cantidad de eventos por debajo de la cual un usuario se considera en aprendizaje (CU-04)."
+              description="Cantidad de eventos por debajo de la cual un usuario se considera en aprendizaje."
             />
             <Card className="flex flex-1 flex-col justify-center">
               {aprendizaje.data ? (
@@ -207,7 +208,7 @@ function ThresholdsConfigPage() {
           <SectionHeader
             icon={ClipboardList}
             title="Log de reentrenamientos"
-            description="Registro manual de reentrenamientos corridos (Fase4-6): fecha, eventos usados, variación de métrica."
+            description="Registro manual de los reentrenamientos realizados: fecha, eventos usados y variación de la métrica."
           />
           <Card>
             <RetrainingLogForm

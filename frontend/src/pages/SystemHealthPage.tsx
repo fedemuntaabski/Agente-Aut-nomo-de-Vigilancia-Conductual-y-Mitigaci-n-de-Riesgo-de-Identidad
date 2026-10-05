@@ -17,7 +17,7 @@ function SystemHealthPage() {
         <h1 className="page-title text-text">Estado del sistema</h1>
         <StatusPill
           ok={data.status === 'healthy'}
-          label={{ ok: data.status, fail: data.status }}
+          label={{ ok: 'Saludable', fail: 'Degradado' }}
         />
       </div>
 
@@ -27,17 +27,17 @@ function SystemHealthPage() {
           <StatusPill ok={data.artefactos_cargados} label={{ ok: 'Sí', fail: 'No' }} />
         </Card>
         <Card className="p-3">
-          <p className="mb-1.5 text-xs text-text-muted">Redis</p>
+          <p className="mb-1.5 text-xs text-text-muted">Estado en vivo</p>
           <StatusPill
             ok={data.redis_ok}
-            label={{ ok: data.redis_modo === 'fake' ? 'OK (modo fake)' : 'OK', fail: 'Caído' }}
+            label={{ ok: data.redis_modo === 'fake' ? 'OK (modo de prueba)' : 'OK', fail: 'Caído' }}
           />
         </Card>
         <Card className="p-3">
-          <p className="mb-1.5 text-xs text-text-muted">Postgres</p>
+          <p className="mb-1.5 text-xs text-text-muted">Historial</p>
           <StatusPill
             ok={!data.postgres_configurado ? null : (data.postgres_ok ?? null)}
-            label={{ ok: 'OK', fail: 'Caído', neutral: 'No configurado (dev)' }}
+            label={{ ok: 'OK', fail: 'Caído', neutral: 'No configurado' }}
           />
         </Card>
       </div>

@@ -4,6 +4,8 @@ import LearningProgressBadge from './LearningProgressBadge'
 import Card from './Card'
 import { useNivelOrden } from '../hooks/useNivelOrden'
 import { nivelTextClassName } from '../lib/nivelDisplay'
+import { DIRECCION_TEXTO, featureLabel } from '../lib/featureLabels'
+import { formatFechaHora } from '../lib/formatFecha'
 import type { EventoScoreOut, FeatureContribucion } from '../types'
 
 type UserScoreCardProps = {
@@ -27,13 +29,8 @@ type UserScoreCardProps = {
   }
 }
 
-const DIRECCION_TEXTO: Record<FeatureContribucion['direccion'], string> = {
-  por_encima: 'por encima',
-  por_debajo: 'por debajo',
-}
-
-function describirContribucion({ feature, z_score, direccion }: FeatureContribucion) {
-  return `${feature} ${DIRECCION_TEXTO[direccion]} de lo habitual (z=${z_score})`
+function describirContribucion({ feature, direccion }: FeatureContribucion) {
+  return `${featureLabel(feature)} ${DIRECCION_TEXTO[direccion]}`
 }
 
 function UserScoreCard({
@@ -93,7 +90,7 @@ function UserScoreCard({
         Última acción confirmada:{' '}
         {confirmacion?.accionId
           ? `${confirmacion.accionId} — ${confirmacion.estado ?? '—'}${
-              confirmacion.timestamp ? ` (${new Date(confirmacion.timestamp).toLocaleString()})` : ''
+              confirmacion.timestamp ? ` (${formatFechaHora(confirmacion.timestamp)})` : ''
             }`
           : '—'}
       </p>

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { nivelLabel } from '../lib/nivelDisplay'
 
 /** RF-13: cantidad de niveles configurable (3-6), nombres arbitrarios definidos
  * por el admin via PUT /config/umbrales. Sin enum fijo, mismo criterio de
@@ -114,7 +115,7 @@ export const UmbralesConfigSchema = z.record(z.string(), RangoSchema).refine(
     const n = Object.keys(data).length
     return n >= 3 && n <= 6
   },
-  { message: 'umbrales debe tener entre 3 y 6 niveles' },
+  { message: 'Debe haber entre 3 y 6 niveles de riesgo.' },
 )
 
 /** Replica las reglas de `_validate_umbrales` (api/app/scoring/config_store.py)
@@ -126,11 +127,11 @@ export const UmbralesConfigWithRulesSchema = UmbralesConfigSchema.superRefine((d
   const ordered = nivelOrden.map((nivel) => data[nivel])
 
   if (ordered[0][0] !== 0) {
-    ctx.addIssue({ code: 'custom', message: 'el umbral del primer nivel debe empezar en 0' })
+    ctx.addIssue({ code: 'custom', message: 'El primer nivel debe empezar en 0.' })
   }
   ordered.forEach(([low, high], i) => {
     if (low >= high) {
-      ctx.addIssue({ code: 'custom', message: `rango invalido en ${nivelOrden[i]}: [${low}, ${high})` })
+      ctx.addIssue({ code: 'custom', message: `Rango inválido en ${nivelLabel(nivelOrden[i])}: desde ${low} hasta ${high}.` })
     }
   })
   for (let i = 0; i < ordered.length - 1; i++) {
@@ -139,13 +140,13 @@ export const UmbralesConfigWithRulesSchema = UmbralesConfigSchema.superRefine((d
     if (high !== nextLow) {
       ctx.addIssue({
         code: 'custom',
-        message: `los rangos deben ser contiguos, sin huecos ni solapes (${nivelOrden[i]}=${high} != ${nivelOrden[i + 1]}=${nextLow})`,
+        message: `Los rangos deben ser contiguos, sin huecos ni solapes: ${nivelLabel(nivelOrden[i])} termina en ${high} pero ${nivelLabel(nivelOrden[i + 1])} empieza en ${nextLow}.`,
       })
     }
   }
   const [, ultimoHigh] = ordered[ordered.length - 1]
   if (ultimoHigh < 100) {
-    ctx.addIssue({ code: 'custom', message: 'el umbral del ultimo nivel debe cubrir hasta >=100' })
+    ctx.addIssue({ code: 'custom', message: 'El último nivel debe llegar hasta 100 o más.' })
   }
 })
 
@@ -165,7 +166,7 @@ export const AccionesConfigSchema = z.record(z.string(), AccionIdSchema).refine(
     const n = Object.keys(data).length
     return n >= 3 && n <= 6
   },
-  { message: 'acciones debe tener entre 3 y 6 niveles' },
+  { message: 'Debe haber entre 3 y 6 niveles con acción asignada.' },
 )
 
 export const ReentrenamientoConfigSchema = z.object({

@@ -14,7 +14,7 @@ function HistorialUsuariosPage() {
   if (!data.postgres_ok) {
     return (
       <ErrorState
-        message="Postgres no disponible: no se pudo consultar el historial."
+        message="El historial no está disponible en este momento: no se pudo consultar."
         onRetry={refetch}
       />
     )
@@ -29,8 +29,8 @@ function HistorialUsuariosPage() {
       </div>
 
       <p className="mb-4 text-sm text-text-secondary">
-        uids con historial diario cerrado en Postgres. Puede diferir del listado
-        operacional (Redis): un uid reseteado conserva su historial acá.
+        Usuarios con historial diario cerrado. Puede diferir del listado principal: un
+        usuario reiniciado conserva su historial acá.
       </p>
 
       <TableShell>
@@ -54,7 +54,7 @@ function HistorialUsuariosPage() {
               </tr>
             ))}
             {data.items.length === 0 && (
-              <EmptyRow colSpan={1} icon={History} message="No hay usuarios con historial en Postgres." />
+              <EmptyRow colSpan={1} icon={History} message="No hay usuarios con historial." />
             )}
           </tbody>
         </table>

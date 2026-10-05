@@ -12,6 +12,17 @@ export class ApiError extends Error {
   }
 }
 
+// FastAPI devuelve `detail` como string (HTTPException) o como lista de objetos
+// {msg, loc} (422 de validación); una lista pasada a Error se vería "[object Object]".
+function detailToMessage(detail: unknown, fallback: string): string {
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    const msgs = detail.map((d) => (typeof d?.msg === 'string' ? d.msg : null)).filter(Boolean)
+    if (msgs.length > 0) return msgs.join('; ')
+  }
+  return fallback
+}
+
 async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
@@ -22,7 +33,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
   })
   if (!res.ok) {
     const detail = await res.json().catch(() => null)
-    throw new ApiError(res.status, detail?.detail ?? res.statusText)
+    throw new ApiError(res.status, detailToMessage(detail?.detail, res.statusText))
   }
   return schema.parse(await res.json())
 }
@@ -38,7 +49,7 @@ export async function del(path: string): Promise<void> {
   })
   if (!res.ok) {
     const detail = await res.json().catch(() => null)
-    throw new ApiError(res.status, detail?.detail ?? res.statusText)
+    throw new ApiError(res.status, detailToMessage(detail?.detail, res.statusText))
   }
 }
 

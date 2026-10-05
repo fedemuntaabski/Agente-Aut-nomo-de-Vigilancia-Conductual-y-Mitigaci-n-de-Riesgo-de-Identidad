@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ACCION_ID_VALUES, AccionesConfigSchema } from '../types/schemas'
 import FormStatusMessage from './FormStatusMessage'
 import { useNivelOrden } from '../hooks/useNivelOrden'
+import { nivelLabel } from '../lib/nivelDisplay'
 import type { AccionesConfig } from '../types'
 
 type AccionesFormProps = {
@@ -56,7 +57,7 @@ function AccionesForm({ initial, onSave, readOnly }: AccionesFormProps) {
     <form onSubmit={handleSubmit} className="space-y-4">
       {nivelOrden.map((nivel) => (
         <label key={nivel} className="flex items-center gap-2 text-sm text-text">
-          <span className="w-24 capitalize">{nivel}</span>
+          <span className="w-24">{nivelLabel(nivel)}</span>
           <select
             value={acciones[nivel]}
             onChange={(e) => handleChange(nivel, e.target.value as (typeof ACCION_ID_VALUES)[number])}

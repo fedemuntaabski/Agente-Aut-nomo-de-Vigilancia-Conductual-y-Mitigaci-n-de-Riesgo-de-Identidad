@@ -5,6 +5,7 @@ import type { AuditoriaEntryOut } from '../types'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import Card from '../components/Card'
+import { formatFechaHora } from '../lib/formatFecha'
 
 type AuditEntry = AuditoriaEntryOut
 
@@ -37,7 +38,7 @@ function EntryRow({ entry }: { entry: AuditEntry }) {
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="font-medium text-text">{FORM_LABEL[entry.form]}</span>
         <span className="font-mono text-xs text-text-muted">
-          {new Date(entry.timestamp).toLocaleString()} · actor {entry.actor}
+          {formatFechaHora(entry.timestamp)} · actor {entry.actor}
         </span>
       </div>
       {diff.length === 0 ? (
@@ -67,7 +68,7 @@ function AuditoriaPage() {
   if (!data.postgres_ok) {
     return (
       <ErrorState
-        message="Postgres no disponible: no se pudo consultar el historial de auditoría."
+        message="El historial no está disponible en este momento: no se pudo consultar la auditoría."
         onRetry={refetch}
       />
     )
@@ -77,8 +78,8 @@ function AuditoriaPage() {
     <div>
       <h1 className="page-title mb-1 text-text">Auditoría de configuración</h1>
       <p className="mb-4 text-xs text-text-muted">
-        Historial de cambios de umbrales, acciones y periodicidad de reentrenamiento,
-        persistido en Postgres vía <code>POST /config/auditoria</code>.
+        Historial de cambios de configuración: umbrales, acciones, periodicidad de
+        reentrenamiento, notificaciones y umbral de aprendizaje.
       </p>
 
       {data.items.length === 0 ? (

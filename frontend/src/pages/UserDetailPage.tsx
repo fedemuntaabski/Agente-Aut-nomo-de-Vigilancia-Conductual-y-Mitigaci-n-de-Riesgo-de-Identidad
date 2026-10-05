@@ -7,6 +7,8 @@ import { useUserEventosRecientes } from '../hooks/useUserEventosRecientes'
 // import junto con el resto de esta feature antes de producto final.
 import { useDeleteUsuario } from '../hooks/useDeleteUsuario'
 import { getDashboardRole } from '../lib/dashboardAuth'
+import { DIRECCION_TEXTO, featureLabel } from '../lib/featureLabels'
+import { formatFechaHora } from '../lib/formatFecha'
 import UserScoreCard from '../components/UserScoreCard'
 import RiskTimeline from '../components/RiskTimeline'
 import RiskBadge from '../components/RiskBadge'
@@ -29,7 +31,7 @@ function UserDetailPage() {
   const isOperador = getDashboardRole() === 'operador'
 
   function handleDelete() {
-    if (!window.confirm(`Borrar todos los datos de "${uid}" (Redis + historial en Postgres)? No se puede deshacer.`)) {
+    if (!window.confirm(`¿Borrar todos los datos de "${uid}" (estado actual e historial)? No se puede deshacer.`)) {
       return
     }
     deleteUsuario.mutate(undefined, { onSuccess: () => navigate('/') })
@@ -120,9 +122,8 @@ function UserDetailPage() {
           Eventos recientes
         </h2>
         <p className="mb-3 text-xs text-text-muted">
-          Últimos hasta 20 eventos evaluados para este usuario, más reciente primero. Lista
-          acotada por tamaño (RF-09), complementaria al score vivo y al histórico diario de
-          arriba — no reemplaza a ninguno de los dos.
+          Últimos eventos evaluados para este usuario, del más reciente al más antiguo.
+          Complementa al score actual y al histórico diario de arriba.
         </p>
         {eventosRecientes.isError ? (
           <ErrorState
@@ -134,7 +135,7 @@ function UserDetailPage() {
             <table className="w-full min-w-[560px] border-collapse text-left text-sm">
               <thead className="bg-surface-hover text-text-secondary">
                 <tr>
-                  <th className="border-b border-border px-3 py-2 font-medium">Timestamp</th>
+                  <th className="border-b border-border px-3 py-2 font-medium">Fecha y hora</th>
                   <th className="border-b border-border px-3 py-2 font-medium">Tipo</th>
                   <th className="border-b border-border px-3 py-2 font-medium">Score</th>
                   <th className="border-b border-border px-3 py-2 font-medium">Nivel</th>
@@ -150,7 +151,7 @@ function UserDetailPage() {
                     className="border-b border-border bg-surface last:border-b-0 hover:bg-surface-hover"
                   >
                     <td className="px-3 py-2 font-mono text-text-secondary">
-                      {new Date(evento.timestamp).toLocaleString()}
+                      {formatFechaHora(evento.timestamp)}
                     </td>
                     <td className="px-3 py-2 text-text-secondary">{evento.tipo}</td>
                     <td className="px-3 py-2 font-mono text-text-secondary">
@@ -164,7 +165,7 @@ function UserDetailPage() {
                     <td className="px-3 py-2 font-mono text-xs text-text-secondary">
                       {evento.explicacion && evento.explicacion.length > 0
                         ? evento.explicacion
-                            .map((c) => `${c.feature} ${c.direccion === 'por_encima' ? '↑' : '↓'} ${c.z_score.toFixed(2)}`)
+                            .map((c) => `${featureLabel(c.feature)} ${DIRECCION_TEXTO[c.direccion]}`)
                             .join(' · ')
                         : '—'}
                     </td>

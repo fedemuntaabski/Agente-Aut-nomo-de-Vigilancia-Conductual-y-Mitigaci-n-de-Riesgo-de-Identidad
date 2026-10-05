@@ -1,4 +1,5 @@
 import { LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts'
+import { formatFecha } from '../lib/formatFecha'
 
 export type RiskTimelinePoint = { fecha: string; risk_score_hibrido: number }
 
@@ -8,7 +9,12 @@ function RiskTimeline({ data }: { data: RiskTimelinePoint[] }) {
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data}>
           <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
-          <XAxis dataKey="fecha" tick={{ fontSize: 12, fill: 'var(--color-text-secondary)' }} stroke="var(--color-border-strong)" />
+          <XAxis
+            dataKey="fecha"
+            tickFormatter={formatFecha}
+            tick={{ fontSize: 12, fill: 'var(--color-text-secondary)' }}
+            stroke="var(--color-border-strong)"
+          />
           <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: 'var(--color-text-secondary)' }} stroke="var(--color-border-strong)" />
           <Tooltip
             contentStyle={{
@@ -18,6 +24,7 @@ function RiskTimeline({ data }: { data: RiskTimelinePoint[] }) {
               fontSize: 12,
               color: 'var(--color-text)',
             }}
+            labelFormatter={(label) => formatFecha(String(label))}
             labelStyle={{ color: 'var(--color-text-secondary)' }}
           />
           <Line

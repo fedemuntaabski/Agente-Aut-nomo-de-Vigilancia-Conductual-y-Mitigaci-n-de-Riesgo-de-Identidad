@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ReentrenamientoLogEntryIn, ReentrenamientoLogListOut } from '../types'
 import Card from './Card'
 import FormStatusMessage from './FormStatusMessage'
+import { formatFecha, formatFechaHora } from '../lib/formatFecha'
 
 type RetrainingLogFormProps = {
   data: ReentrenamientoLogListOut | undefined
@@ -22,17 +23,17 @@ function RetrainingLogForm({ data, isPending, isError, onCreate, readOnly }: Ret
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!fecha) {
-      setError('fecha es obligatoria')
+      setError('La fecha es obligatoria.')
       setStatus('error')
       return
     }
     if (variacionMetrica.trim() === '') {
-      setError('variacion_metrica es obligatoria')
+      setError('La variación de métrica es obligatoria.')
       setStatus('error')
       return
     }
     if (actor !== '' && actor.trim() === '') {
-      setError('actor no puede ser solo espacios')
+      setError('El actor no puede ser solo espacios.')
       setStatus('error')
       return
     }
@@ -132,7 +133,7 @@ function RetrainingLogForm({ data, isPending, isError, onCreate, readOnly }: Ret
       {isPending && <p className="text-sm text-text-muted">Cargando log...</p>}
       {isError && <p className="text-sm text-text-muted">No se pudo cargar el log de reentrenamientos.</p>}
       {data && !data.postgres_ok && (
-        <p className="text-sm text-text-muted">Postgres no disponible: no se pudo consultar el log.</p>
+        <p className="text-sm text-text-muted">El historial no está disponible en este momento: no se pudo consultar el log.</p>
       )}
       {data && data.postgres_ok && data.items.length === 0 && (
         <p className="text-sm text-text-muted">Sin reentrenamientos registrados.</p>
@@ -142,9 +143,9 @@ function RetrainingLogForm({ data, isPending, isError, onCreate, readOnly }: Ret
           {data.items.map((entry, i) => (
             <Card key={`${entry.timestamp}-${i}`} className="p-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="font-mono text-text">{entry.fecha}</span>
+                <span className="font-mono text-text">{formatFecha(entry.fecha)}</span>
                 <span className="text-xs text-text-muted">
-                  {entry.cantidad_eventos} eventos · {new Date(entry.timestamp).toLocaleString()}
+                  {entry.cantidad_eventos} eventos · {formatFechaHora(entry.timestamp)}
                   {entry.actor ? ` · actor ${entry.actor}` : ''}
                 </span>
               </div>

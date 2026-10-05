@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { NotificacionesConfig } from '../types'
 import { useNivelOrden } from '../hooks/useNivelOrden'
-import { nivelStyle } from '../lib/nivelDisplay'
+import { nivelLabel, nivelStyle } from '../lib/nivelDisplay'
 import FormStatusMessage from './FormStatusMessage'
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -25,12 +25,12 @@ function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormPro
 
   function handleAgregar() {
     if (!EMAIL_RE.test(nuevoEmail)) {
-      setError('el email no tiene formato valido')
+      setError('El email no tiene un formato válido.')
       setStatus('error')
       return
     }
     if (emails.includes(nuevoEmail)) {
-      setError('ese email ya esta en la lista')
+      setError('Ese email ya está en la lista.')
       setStatus('error')
       return
     }
@@ -77,14 +77,14 @@ function NotificacionesForm({ initial, onSave, readOnly }: NotificacionesFormPro
                   setStatus('idle')
                   setNotifNiveles((prev) => ({ ...prev, [nivel]: !prev[nivel] }))
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium capitalize transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   selected
                     ? nivelStyle(nivel, nivelOrdenCompleto).className
                     : 'border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text'
                 }`}
               >
                 {selected && Icon && <Icon className="h-3.5 w-3.5" />}
-                {nivel}
+                {nivelLabel(nivel)}
               </button>
             )
           })}
