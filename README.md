@@ -77,7 +77,11 @@ models/                 Config fija de score híbrido + referencias de percentil
 
 ### API de scoring
 
-- `REDIS_URL`: URL de Redis. Por defecto `redis://localhost:6379/0`.
+Todas estas variables van en el `.env` de la **raíz del repo**. De `api/.env` la API solo
+lee `SMTP_*` y `GEMINI_*` (`api/app/scoring/main.py:32-35`); cualquier otra clave puesta
+ahí se ignora en silencio.
+
+- `REDIS_URL`: URL de Redis. Por defecto `redis://127.0.0.1:6379/0`.
 - `SCORING_FAKE_REDIS`: si vale `1`, usa un stand-in en memoria para pruebas locales.
 - `SCORING_API_KEY`: key para el tier dashboard.
 - `SCORING_ADMIN_KEY`: key para el tier admin/ops.
@@ -211,12 +215,19 @@ npm install
 
 ### Backend
 
-La API activa corre desde la carpeta `api/`:
+La API activa corre desde la carpeta `api/` (si se corre desde la raíz falla con
+`No module named 'app'`, salvo que se agregue `--app-dir api`):
 
-```bash
+```powershell
+.\.venv\Scripts\Activate.ps1      # PowerShell (si bloquea: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned)
 cd api
 uvicorn app.scoring.main:app --reload --port 8001
 ```
+
+Sin activar el venv: `..\.venv\Scripts\python.exe -m uvicorn app.scoring.main:app --reload --port 8001`.
+
+Login del dashboard: usuarios `admin` y `operador`, con las passwords de
+`ADMIN_PASSWORD`/`OPERADOR_PASSWORD` del `.env` raíz (ver arriba).
 
 Si se desea usar Redis y el frontend con Docker, el compose del repo usa el mismo servicio Redis y expone la API por `8001` dentro del contenedor.
 
