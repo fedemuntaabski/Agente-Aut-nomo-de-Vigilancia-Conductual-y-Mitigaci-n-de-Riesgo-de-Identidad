@@ -1,0 +1,28 @@
+# Caddyfile del plan B (sin CloudFront). Lo instala infra/deploy/instalar_caddy.ps1 en
+# /etc/caddy/Caddyfile. PFI_HOST y PFI_EMAIL salen de /etc/caddy/pfi.env (EnvironmentFile
+# de caddy.service); el mail no se versiona: lo usa Let's Encrypt/ZeroSSL para avisos.
+#
+# /api/* llega a uvicorn SIN el prefijo (handle_path), igual que lo hacia CloudFront con
+# infra/strip_api_prefix.js: FastAPI monta las rutas en la raiz.
+{
+	email {$PFI_EMAIL}
+}
+
+{$PFI_HOST} {
+	# Emergencia documentada (solo si Let's Encrypt y ZeroSSL fallan el dia de la demo):
+	# descomentar la linea siguiente. Certificado autofirmado de Caddy: el navegador avisa
+	# y el agente tendria que confiar en la CA de Caddy.
+	# tls internal
+
+	encode gzip
+
+	handle_path /api/* {
+		reverse_proxy 127.0.0.1:8001
+	}
+
+	handle {
+		root * /srv/pfi-frontend
+		try_files {path} /index.html
+		file_server
+	}
+}
