@@ -5,12 +5,12 @@ output "region" {
 
 output "cloudfront_url" {
   description = "URL publica del dashboard. Es tambien el origen de las llamadas a /api/*."
-  value       = "https://${aws_cloudfront_distribution.this.domain_name}"
+  value       = var.cloudfront_habilitado ? "https://${aws_cloudfront_distribution.this[0].domain_name}" : null
 }
 
 output "cloudfront_distribution_id" {
-  description = "ID de la distribucion. Hace falta para invalidar la cache tras cada deploy del frontend."
-  value       = aws_cloudfront_distribution.this.id
+  description = "ID de la distribucion. Hace falta para invalidar la cache tras cada deploy del frontend. null con cloudfront_habilitado=false."
+  value       = var.cloudfront_habilitado ? aws_cloudfront_distribution.this[0].id : null
 }
 
 output "url_api_agente" {
@@ -19,12 +19,22 @@ output "url_api_agente" {
     443): desde la red de la facultad es lo unico que sale. No hay acceso
     directo a la EC2.
   EOT
-  value       = "https://${aws_cloudfront_distribution.this.domain_name}/api"
+  value       = var.cloudfront_habilitado ? "https://${aws_cloudfront_distribution.this[0].domain_name}/api" : null
 }
 
 output "url_health_ready" {
   description = "Probe de readiness por CloudFront: 200 si artefactos y Redis estan bien, 503 si no. Sin autenticacion."
-  value       = "https://${aws_cloudfront_distribution.this.domain_name}/api/health/ready"
+  value       = var.cloudfront_habilitado ? "https://${aws_cloudfront_distribution.this[0].domain_name}/api/health/ready" : null
+}
+
+output "dominio_sslip" {
+  description = "Plan B: nombre sslip.io de la Elastic IP (<ip-con-guiones>.sslip.io). Es el dominio del certificado de Caddy."
+  value       = "${replace(aws_eip.api.public_ip, ".", "-")}.sslip.io"
+}
+
+output "url_api_agente_plan_b" {
+  description = "Plan B: valor para el --api-url del agente PEP (HTTPS 443 contra Caddy, que quita el prefijo /api)."
+  value       = "https://${replace(aws_eip.api.public_ip, ".", "-")}.sslip.io/api"
 }
 
 output "frontend_bucket" {

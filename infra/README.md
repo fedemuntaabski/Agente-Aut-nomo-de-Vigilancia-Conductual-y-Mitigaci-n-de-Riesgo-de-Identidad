@@ -5,10 +5,11 @@ la única región que permite el SCP de la Organization; `us-east-1` devuelve
 *explicit deny*). Redis (Upstash) y Postgres (Supabase) **no migran**: la
 instancia los consume por URL, solo necesita salida a internet.
 
-> **Estado.** Hubo un `apply` parcial en `us-east-2` (2026-09-27/28): existen la
-> EC2 (apagada, hoy `t3.micro`), la Elastic IP, los dos buckets, el rol IAM y los
-> 11 parámetros SSM. **CloudFront no se creó** (la cuenta necesita que soporte de
-> AWS lo habilite). El código actual reemplaza la EC2 (ver "Próximo apply").
+> **Estado.** Existen en `us-east-2` la EC2 (apagada, `t3.small`, creada el
+> 2026-09-29), la Elastic IP, los dos buckets, el rol IAM y los 11 parámetros SSM.
+> **CloudFront no se creó** (la cuenta necesita que soporte de AWS lo habilite):
+> se usa el **plan B** (ver "Plan B (sin CloudFront)"), con
+> `cloudfront_habilitado = false`.
 
 **La infraestructura tiene que estar APAGADA siempre**, salvo en la demo o en
 pruebas puntuales.
@@ -51,7 +52,7 @@ unit de systemd. Sin SSH: la administración es por **SSM Session Manager** y
   no admite tráfico directo (el Security Group solo abre `:8001` a la prefix list
   gestionada de CloudFront). El agente usa
   `python -m agent.main --api-url https://<dominio>.cloudfront.net/api`
-  (`terraform output url_api_agente`). El tramo agente→CloudFront va con TLS;
+  (`terraform output url_api_agente`; en plan B, `url_api_agente_plan_b`). El tramo agente→CloudFront va con TLS;
   CloudFront→EC2 va por HTTP plano (RNF-13 queda cubierto solo en parte: ver la
   revisión en `docs/infra/`).
 - Las rutas de la API viven en la raíz (`/eventos`, `/usuarios`, `/config/*`, ver
@@ -70,7 +71,7 @@ unit de systemd. Sin SSH: la administración es por **SSM Session Manager** y
 | `versions.tf` | Versión de Terraform y del provider AWS. State local. |
 | `variables.tf` | Variables de entrada. Ninguna es obligatoria. |
 | `main.tf` | Security Group, EC2, Elastic IP, estado de la instancia, bucket de deploy. |
-| `frontend.tf` | Bucket S3 privado, OAC, dos CloudFront Functions y la distribución. |
+| `frontend.tf` | Bucket S3 privado, OAC, dos CloudFront Functions y la distribución (solo con `cloudfront_habilitado = true`). |
 | `secrets.tf` | Los 11 parámetros `SecureString` en SSM Parameter Store, con placeholder. |
 | `iam.tf` | Rol de instancia: 11 parámetros SSM, bucket de deploy y `AmazonSSMManagedInstanceCore`. |
 | `outputs.tf` | URLs, IDs y comandos de estado/prender/apagar/sesión. |
@@ -208,17 +209,26 @@ El dashboard obtiene la key del **login** (`POST /auth/login` devuelve la
 
 ---
 
-## Próximo apply: REEMPLAZA la EC2
+## Plan B (sin CloudFront)
 
-`user_data_replace_on_change = true` y el `user_data` cambió (sin Docker, sin
-SSH, `t3.small`, créditos `unlimited` explícitos). El próximo `apply` **reemplaza
-la instancia** (hoy está vacía, es el momento barato) y recrea la asociación de la
-Elastic IP y el recurso de estado. Además destruye el key pair y las reglas SSH y
-de acceso directo del Security Group, y crea CloudFront y la política del bucket
-del frontend. La Elastic IP, los buckets y los parámetros SSM no se tocan.
+Mientras AWS no habilite CloudFront, el dashboard y el proxy `/api/*` los sirve
+**Caddy en la propia EC2** (certificado de Let's Encrypt, con fallback a ZeroSSL).
 
-Cualquier cambio futuro del template `user_data` vuelve a reemplazar la
-instancia (y se pierde lo desplegado en ella).
+- **Variable `cloudfront_habilitado`** (`variables.tf`, default `false`, también en
+  `terraform.tfvars.example`): con `false` un `apply` no crea la distribución ni la
+  política del bucket del frontend, y los outputs de CloudFront valen `null`. Las
+  CloudFront Functions y el OAC ya existen en el state y se dejan.
+- **Host:** `<ip-con-guiones>.sslip.io` (`terraform output dominio_sslip`, hoy
+  `3-147-149-208.sslip.io`). Agente: `--api-url $(terraform output -raw url_api_agente_plan_b)`.
+  Si la Elastic IP cambia, cambia el host y hay que emitir otro certificado.
+- **Security Group:** 80/tcp (challenge ACME y redirección) y 443/tcp abiertos a
+  `0.0.0.0/0`; la regla de `:8001` (prefix list de CloudFront) deja de crearse. La API
+  tiene que quedar detrás de Caddy, en `127.0.0.1:8001`.
+- **`user_data.sh.tftpl` no se toca**: `user_data_replace_on_change = true`, así que
+  cualquier cambio (incluso un comentario) reemplaza la instancia. Caddy, el cambio de
+  bind de uvicorn y la copia del `dist/` se hacen por SSM Run Command.
+- **Prefijo `/api`:** CloudFront lo quitaba; Caddy debe usar `handle_path /api/*`.
+- Detalle y diagnóstico: `docs/infra/plan_b_sesion1.md`.
 
 ---
 
