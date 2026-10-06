@@ -96,3 +96,19 @@ Aplicar el plan guardado garantiza que se ejecuta exactamente lo revisado (`*.tf
 1. ¿Falta copiar `plan_b_caddy_sin_cloudfront.md`? (sección 0).
 2. Sesión 2: ¿el `dist/` va al bucket deploy (`frontend/<id>/`, sin cambios de IAM) o se agrega lectura sobre el bucket frontend?
 3. ¿Se hace el merge de la rama infra en `fix/textos-dashboard-heuristica` antes del apply, como propone la sección 3?
+
+## 9. Contraste con `plan_b_caddy_sin_cloudfront.md`
+
+El documento se escribió antes del diagnóstico de la sesión 1. El diseño es consistente con lo hecho (Caddy en 443, `handle_path /api/*`, 80/443 abiertos, proxy a `127.0.0.1:8001`, sin reemplazo de la EC2, rollback), pero hay supuestos que el estado real contradice. Se recomienda actualizarlo antes de la sesión 2.
+
+1. **La Elastic IP ya existe** (`eipalloc-0dee9d94962f7ae72`, `3.147.149.208`, asociada y en Terraform; caso (a) de la sesión 1). El doc asume que hay que crearla (§6, Prompt 1 B.2, Fase 2, checklist). El apply real solo crea 80/443 y destruye la regla de 8001; el costo de la EIP (~USD 3,6/mes) ya se paga hoy.
+2. **`API_BASE_URL` no existe en el agente** (§3, Fase 4 paso 10, Prompt 1 A.8): la URL va por `--api-url` (`agent/main.py:90`, default `agent/config.py:52`). Corregir el doc o decidir agregar la variable (cambio de agente). `terraform output url_api_agente_plan_b` ya da el valor.
+3. **`/docs` y `VITE_SCORING_ADMIN_KEY` figuran como pendientes** (R3, §9) pero ya están resueltos (`SCORING_DISABLE_DOCS=1`, `main.py:118-128`; `frontend/.env.aws`). Verificar en la instancia que su `config.env` real las tenga (se escribe una sola vez, en el primer boot).
+4. **Scripts:** el doc crea `deploy_frontend.ps1`, pero ya existe `desplegar_frontend.ps1` (build `--mode aws`, sube al bucket `-frontend-`, asume CloudFront); "prender" es `prender.ps1`. Conviene adaptar, no duplicar.
+5. **Bucket del `dist/`:** el rol ya lee el bucket deploy (sección 1) → `s3://pfi-ueba-deploy-<cuenta>/frontend/<id>/` sin apply extra. El bucket `-frontend-` no es legible por la instancia.
+6. **Ramas:** el doc usa "la misma rama" en la sesión 2, pero `feature/infra-plan-b-caddy` no tiene el frontend reciente (50 commits de `fix/textos-dashboard-heuristica`). Mergear antes (merge-tree limpio) o el `dist/` sale viejo.
+7. **Email de Caddy (`TU_EMAIL`):** se registra en Let's Encrypt/ZeroSSL (externo). Pedirlo al autor en la sesión 2; no deducirlo.
+8. **Caddy en AL2023:** usar el binario oficial de GitHub Releases verificando el checksum. El certificado requiere la instancia prendida con 80/443 alcanzables.
+9. **Fechas:** hoy 2026-10-06; el doc activa el plan B el 10/10 si soporte no habilitó CloudFront.
+
+El documento del autor (`plan_b_caddy_sin_cloudfront.md`) sigue sin trackear y no se modificó.
