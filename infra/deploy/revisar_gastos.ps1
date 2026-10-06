@@ -143,17 +143,22 @@ function Revisar-Region([string]$R) {
     foreach ($a in $eip.Datos) {
         $hallado = $true
         if ($null -eq $a.Asoc) {
-            Escribir-Aviso ('Elastic IP ' + $a.Ip + ' (' + $a.Id + ') SIN ASOCIAR - cobra igual')
+            Escribir-Aviso ('Elastic IP ' + $a.Ip + ' (' + $a.Id + ') SIN ASOCIAR - cobra igual (~USD 3,65/mes)')
             Marcar-Amarillo ($R + ': Elastic IP sin asociar ' + $a.Ip)
             continue
         }
         $asociadas++
         $esperada = ($esPrincipal -and $asociadas -eq 1)
-        if ($esperada) { Escribir-Info ('Elastic IP ' + $a.Ip + ' asociada (esperada)') }
+        # USD 0,005/h por IPv4 publica, este o no en uso: ~USD 3,65/mes. Liberar tras la entrega final.
+        if ($esperada) { Escribir-Info ('Elastic IP ' + $a.Ip + ' asociada (esperada, ~USD 3,65/mes)') }
         else {
-            Escribir-Aviso ('Elastic IP ' + $a.Ip + ' asociada (no esperada)')
+            Escribir-Aviso ('Elastic IP ' + $a.Ip + ' asociada (no esperada, ~USD 3,65/mes)')
             Marcar-Amarillo ($R + ': Elastic IP no esperada ' + $a.Ip)
         }
+    }
+
+    if ($eip.Datos.Count -gt 0) {
+        Escribir-Info ('Elastic IPs en la region: ' + $eip.Datos.Count + ' (~USD ' + (3.65 * $eip.Datos.Count).ToString('0.00', [Globalization.CultureInfo]::InvariantCulture) + '/mes en total)')
     }
 
     foreach ($c in $costosPorHora) {

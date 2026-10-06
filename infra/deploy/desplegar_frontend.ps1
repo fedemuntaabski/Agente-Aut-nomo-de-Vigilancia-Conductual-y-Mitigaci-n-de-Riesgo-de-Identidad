@@ -8,8 +8,10 @@
     2. Chequeos sobre dist/ SIN imprimir valores: la clave de frontend/.env no aparece,
        "/api" si aparece y no queda ninguna ruta de disco (C:\, E:/...).
     3. Revisa que no se suba ningun .env* ni *.tfstate.
-    4. aws s3 sync --delete al bucket del frontend e invalidacion de CloudFront. Si la
-       distribucion todavia no existe, sincroniza y avisa.
+    4. Con distribucion de CloudFront: aws s3 sync --delete al bucket del frontend e
+       invalidacion. SIN distribucion (plan B): sube dist/ al bucket de deploy
+       (frontend/<id>/) y por SSM lo baja a /srv/pfi-frontend (symlink atomico, lo sirve
+       Caddy). Requiere la instancia running; no la prende.
 
 .PARAMETER SaltarBuild
     Usa el dist/ existente (los chequeos se hacen igual).
@@ -84,17 +86,64 @@ Escribir-Ok 'Sin .env ni tfstate en dist/.'
 
 # --- 4. Publicacion ---------------------------------------------------------------------------------------
 $cuenta = Get-CuentaId
-$bucket = Get-BucketFrontend $cuenta
-Invoke-Aws -Argumentos @('s3', 'sync', $dist, ('s3://' + $bucket + '/'), '--delete') | Out-Null
-if (-not (Test-DryRun)) { Escribir-Ok ('Sincronizado con s3://' + $bucket + '/') }
-
 $dist_cf = Get-Distribucion
-if ($null -eq $dist_cf) {
-    Escribir-Aviso ('Todavia no existe la distribucion de CloudFront ("' + $Proyecto + ': dashboard + proxy a la API"). Se sincronizo el bucket, pero no hay URL publica ni invalidacion. Cuando CloudFront este habilitado y creado, volve a correr este script.')
-}
-else {
+
+if ($null -ne $dist_cf) {
+    # Con CloudFront: bucket del frontend (origen S3 privado) + invalidacion.
+    $bucket = Get-BucketFrontend $cuenta
+    Invoke-Aws -Argumentos @('s3', 'sync', $dist, ('s3://' + $bucket + '/'), '--delete') | Out-Null
+    if (-not (Test-DryRun)) { Escribir-Ok ('Sincronizado con s3://' + $bucket + '/') }
     Invoke-Aws -Argumentos @('cloudfront', 'create-invalidation', '--distribution-id', $dist_cf.Id, '--paths', '/*') | Out-Null
     if (-not (Test-DryRun)) { Escribir-Ok 'Invalidacion de CloudFront creada.' }
     Write-Host ''
     Write-Host ('Dashboard: https://' + $dist_cf.Dominio)
+    return
 }
+
+# --- Plan B (sin CloudFront): dist/ -> bucket de deploy -> /srv/pfi-frontend por SSM ----------------
+# La instancia ya puede leer todo el bucket de deploy (IAM LeerBucketDeDeploy); el bucket del
+# frontend no es legible por ella. ponytail: no se borran los dist/ viejos del bucket (pesan poco).
+$bucket = Get-BucketDeploy $cuenta
+$id = Get-Date -Format 'yyyyMMdd-HHmmss'
+$instancia = Get-InstanciaId
+if ((Get-EstadoInstancia -InstanciaId $instancia -EnSeco 'running') -ne 'running') {
+    Escribir-Error 'La instancia no esta running. Este script no la prende: corre .\prender.ps1 y vuelve a intentar.'
+    exit 1
+}
+if (-not (Esperar-SsmOnline -InstanciaId $instancia -EsperaSegundos 120)) {
+    Escribir-Error 'La instancia esta running pero no figura Online en SSM (docs/infra/runbook_demo.md).'
+    exit 1
+}
+
+Invoke-Aws -Argumentos @('s3', 'sync', $dist, ('s3://' + $bucket + '/frontend/' + $id + '/'), '--delete', '--only-show-errors') | Out-Null
+if (-not (Test-DryRun)) { Escribir-Ok ('Subido a s3://' + $bucket + '/frontend/' + $id + '/') }
+
+# Bajada, permisos y swap atomico (symlink + mv -T, igual que /opt/scoring/current).
+$comandos = @(
+    'set -euo pipefail',
+    ('R=/srv/pfi-frontend-releases; ID=' + $id),
+    'mkdir -p $R && rm -rf $R/.tmp-$ID',
+    ('aws s3 sync s3://' + $bucket + '/frontend/$ID/ $R/.tmp-$ID --region ' + $Region + ' --only-show-errors'),
+    'test -f $R/.tmp-$ID/index.html',
+    'chown -R caddy:caddy $R/.tmp-$ID && chmod -R u=rX,g=rX,o=rX $R/.tmp-$ID',
+    'rm -rf $R/$ID && mv $R/.tmp-$ID $R/$ID',
+    'if [ -d /srv/pfi-frontend ] && [ ! -L /srv/pfi-frontend ]; then mv /srv/pfi-frontend /srv/pfi-frontend.previo-$ID; fi',
+    'ln -sfn $R/$ID /srv/pfi-frontend.new && mv -T /srv/pfi-frontend.new /srv/pfi-frontend',
+    'ls -1dt $R/[0-9]* | tail -n +3 | xargs -r rm -rf',
+    'echo "frontend activo: $(readlink -f /srv/pfi-frontend)"'
+)
+$r = Invoke-SsmComando -InstanciaId $instancia -Comandos $comandos -Comentario ('pfi-ueba desplegar_frontend ' + $id) -TimeoutEjecucionSeg 300 -EsperaMaximaSeg 400
+if (Test-DryRun) { Escribir-Aviso 'DryRun: no se ejecuto nada en la instancia.'; return }
+
+Write-Host ''
+Write-Host '--- salida de la instancia ---'
+if ($r.Salida.Trim() -ne '') { Write-Host $r.Salida }
+if ($r.Error.Trim() -ne '') { Write-Host $r.Error -ForegroundColor DarkYellow }
+Write-Host '------------------------------'
+if ($r.Estado -ne 'Success') {
+    Escribir-Error ('El deploy del frontend termino con estado ' + $r.Estado + ' (codigo ' + $r.Codigo + ').')
+    exit 1
+}
+Escribir-Ok ('Frontend ' + $id + ' activo.')
+Write-Host ''
+Write-Host ('Dashboard: https://' + (Get-HostSslip $instancia))

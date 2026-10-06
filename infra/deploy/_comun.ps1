@@ -133,6 +133,16 @@ function Get-EstadoInstancia([string]$InstanciaId, [string]$EnSeco = 'stopped') 
     return ([string]$r).Trim()
 }
 
+# Plan B: nombre sslip.io de la IP publica de la instancia (<ip-con-guiones>.sslip.io).
+# Es la Elastic IP, fija entre stop/start; la instancia tiene que estar running para tener IP.
+function Get-HostSslip([string]$InstanciaId) {
+    $ip = ([string](Invoke-Aws -EnSeco '1.2.3.4' -Argumentos @(
+                'ec2', 'describe-instances', '--instance-ids', $InstanciaId,
+                '--query', 'Reservations[0].Instances[0].PublicIpAddress', '--output', 'text'))).Trim()
+    if ($ip -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw ('La instancia no tiene IP publica (esta prendida?): "' + $ip + '"') }
+    return (($ip -replace '\.', '-') + '.sslip.io')
+}
+
 # Devuelve @{Id; Dominio} de la distribucion cuyo comment es
 # "<proyecto>: dashboard + proxy a la API" (frontend.tf), o $null si no existe.
 function Get-Distribucion {

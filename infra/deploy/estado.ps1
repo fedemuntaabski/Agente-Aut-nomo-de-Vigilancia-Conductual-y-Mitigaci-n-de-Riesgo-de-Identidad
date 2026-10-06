@@ -45,6 +45,10 @@ else {
     Write-Host ('CloudFront     : ' + $cf.Id + '  https://' + $cf.Dominio)
     Write-Host ('URL del agente : https://' + $cf.Dominio + '/api')
 }
+if ($estado -eq 'running') {
+    $hostSslip = Get-HostSslip $instancia
+    Write-Host ('Plan B (Caddy) : https://' + $hostSslip + '   agente: https://' + $hostSslip + '/api')
+}
 
 $release = 'no se consulta (la instancia no esta running y Online)'
 if ($estado -eq 'running' -and $online) {
