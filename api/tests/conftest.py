@@ -1,4 +1,4 @@
-"""Aislamiento de la suite: ningun test puede tocar Postgres, SMTP ni Gemini.
+"""Aislamiento de la suite: ningun test puede tocar Postgres, Redis real, SMTP, Gemini ni IAM.
 
 `main.py` carga el .env de la raiz (con SUPABASE_DB_URL real) y
 `history_store` lee SUPABASE_DB_URL al importarse. Un valor presente pero
@@ -10,10 +10,26 @@ import os
 import sys
 from pathlib import Path
 
-for _var in ("SUPABASE_DB_URL", "SMTP_HOST", "GEMINI_API_KEY"):
-    os.environ[_var] = ""
+# Variables que pueden apuntar a servicios reales (Postgres, SMTP, Gemini, el
+# Redis de Upstash del .env raiz, un IAM real). Se fijan antes de importar
+# `app.*` y la fixture autouse de abajo las vuelve a fijar en cada test.
+ENTORNO_SIN_SERVICIOS_REALES = {
+    "SUPABASE_DB_URL": "",
+    "SMTP_HOST": "",
+    "GEMINI_API_KEY": "",
+    "SCORING_FAKE_REDIS": "1",
+    "IAM_PROVIDER": "none",
+}
+os.environ.update(ENTORNO_SIN_SERVICIOS_REALES)
+os.environ["SCORING_DISABLE_SCHEDULER"] = "1"  # test_deploy_flags lo pisa por test
 
 import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _entorno_sin_servicios_reales(monkeypatch):
+    for var, valor in ENTORNO_SIN_SERVICIOS_REALES.items():
+        monkeypatch.setenv(var, valor)
 
 # Todas las funciones de history_store que escriben o borran en Postgres.
 ESCRITURAS_HISTORY_STORE = {

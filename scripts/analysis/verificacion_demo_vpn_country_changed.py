@@ -77,8 +77,9 @@ def secuencia(con_vpn: bool) -> list[tuple[int, dict]]:
     return eventos
 
 
-def correr(artifacts, con_vpn: bool) -> list[dict]:
-    """Una fila por evento con los componentes del score."""
+def correr(artifacts, con_vpn: bool, eventos: list[tuple[int, dict]] | None = None) -> list[dict]:
+    """Una fila por evento con los componentes del score. `eventos` reemplaza a
+    secuencia(con_vpn) (lo usa scripts/benchmark/control_demo.py)."""
     capt: dict = {}
     orig_iso, orig_lstm = hybrid_service.score_isoforest, hybrid_service.compute_lstm_user_risk
 
@@ -95,7 +96,7 @@ def correr(artifacts, con_vpn: bool) -> list[dict]:
         uid = "verif-demo-vpn"
         reset_state(uid)
         filas = []
-        for ciclo, e in secuencia(con_vpn):
+        for ciclo, e in (eventos if eventos is not None else secuencia(con_vpn)):
             r = hybrid_service.process_event(uid, e, artifacts)
             st = load_state(uid)
             filas.append({

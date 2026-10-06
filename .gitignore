@@ -66,6 +66,7 @@ models/**/*.png
 scripts/models/**
 scripts/models_backup/
 scripts/models_snapshot_*/
+data/benchmark/
 reports/
 
 # ========== Security Secrets (STRICTLY IGNORED) ==========
