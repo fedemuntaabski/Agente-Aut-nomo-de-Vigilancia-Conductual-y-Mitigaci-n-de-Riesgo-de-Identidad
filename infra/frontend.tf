@@ -41,6 +41,8 @@ resource "aws_cloudfront_origin_access_control" "frontend" {
 }
 
 data "aws_iam_policy_document" "frontend_bucket" {
+  count = var.cloudfront_habilitado ? 1 : 0
+
   statement {
     sid    = "SoloEstaDistribucionDeCloudFront"
     effect = "Allow"
@@ -58,14 +60,16 @@ data "aws_iam_policy_document" "frontend_bucket" {
     condition {
       test     = "StringEquals"
       variable = "AWS:SourceArn"
-      values   = [aws_cloudfront_distribution.this.arn]
+      values   = [aws_cloudfront_distribution.this[0].arn]
     }
   }
 }
 
 resource "aws_s3_bucket_policy" "frontend" {
+  count = var.cloudfront_habilitado ? 1 : 0
+
   bucket = aws_s3_bucket.frontend.id
-  policy = data.aws_iam_policy_document.frontend_bucket.json
+  policy = data.aws_iam_policy_document.frontend_bucket[0].json
 
   depends_on = [aws_s3_bucket_public_access_block.frontend]
 }
@@ -129,6 +133,10 @@ resource "aws_cloudfront_function" "spa_rewrite" {
 # ---------------------------------------------------------------------------
 
 resource "aws_cloudfront_distribution" "this" {
+  # Plan B: la cuenta no pudo crear CloudFront (verificacion pendiente con soporte
+  # de AWS). Con cloudfront_habilitado=false un apply no intenta crearla.
+  count = var.cloudfront_habilitado ? 1 : 0
+
   enabled             = true
   comment             = "${var.project_name}: dashboard + proxy a la API"
   default_root_object = "index.html"
