@@ -1,6 +1,6 @@
 """Adapter RF-19: construye data/clue_combinado.json combinando el dataset
-sintético original (data/clue.json, JSON-lines) con los eventos reales
-capturados en Postgres (tabla eventos_crudos, ver
+original CLUE-LDS (data/clue.json, JSON-lines; datos reales de la plataforma
+hBOX, seudonimizados, no sintéticos) con los eventos capturados en Postgres (tabla eventos_crudos, ver
 api/app/scoring/sql/005_create_eventos_crudos.sql y
 docs/general/rf19_captura_eventos_crudos.md).
 
@@ -10,11 +10,18 @@ la única vía sin editarlos es reprocesar el pipeline completo sobre un
 archivo con la misma forma que clue.json que incluya lo real capturado. Este
 script solo construye y valida ese archivo — no corre ningún notebook.
 
-Decisión explícita: concatenación simple, sin deduplicar ni filtrar. Los
-eventos de eventos_crudos son captura real append-only y clue.json es el
-dataset sintético original; no se espera overlap. Si en el futuro hiciera
-falta deduplicar, es una decisión a tomar aparte, no algo que este script
-asuma en silencio.
+Concatenación simple, sin deduplicar, pero CON filtro de eventos que no son
+captura real de un agente (sesión 2026-10-06, ver
+docs/analysis/sesion_higiene_pipeline_20261006.md). eventos_crudos recibe todo
+lo que llega a POST /eventos, incluidos tests, smoke tests, demos con guion y
+replays de CLUE-LDS hechos por run_regression_test.py; meterlos al
+reentrenamiento ensucia los datos (y los replays duplican eventos que ya están
+en clue.json). Criterio, en motivo_exclusion(): se excluye un evento si
+  1. su time es <= FIN_CLUE_LDS: es un replay de clue.json, no captura nueva;
+  2. el uid empieza con un PREFIJOS_FIXTURE (test-, smoketest-);
+  3. el uid es solo numérico ($UID de Git Bash colado en un script de prueba);
+  4. el uid está en UIDS_EXCLUIDOS (verificación manual y demos con guion).
+No se borra nada de la base: el filtro solo decide qué entra al archivo.
 
 Fuera de alcance (deliberado): no hay lógica de umbral de volumen mínimo
 para disparar esto (eso es tarea del scheduler), no se toca eventos_crudos
@@ -53,6 +60,45 @@ EXPECTED_FIELDS = {
 }
 # Presentes siempre como key en el payload capturado, pero pueden ser None:
 OPTIONAL_FIELDS = ("location", "role", "isLocalIP")
+
+# Último día de CLUE-LDS (2017-07-07 a 2022-09-29, ver CLAUDE.md).
+FIN_CLUE_LDS = "2022-09-29T23:59:59Z"
+PREFIJOS_FIXTURE = ("test-", "smoketest-")
+UIDS_EXCLUIDOS = {
+    "agentid-verify-uid",  # verificación manual de agent_id (RF 2.3)
+    "ensayo-pep",          # scripts/ensayo_demo_pep.py
+    "demo-pfi",            # scripts/demo_exfil.py y demás escenas de la demo
+}
+
+
+def motivo_exclusion(payload: dict) -> str | None:
+    """None si el evento entra a clue_combinado.json; si no, el motivo."""
+    uid = str(payload.get("uid", ""))
+    # ISO-8601 en UTC con Z: la comparación de strings respeta el orden temporal.
+    if str(payload.get("time", "")) <= FIN_CLUE_LDS:
+        return "replay de CLUE-LDS (time dentro del período del dataset)"
+    if uid.startswith(PREFIJOS_FIXTURE):
+        return "uid de test/smoke test"
+    if uid.isdigit():
+        return "uid numérico ($UID de Git Bash)"
+    if uid in UIDS_EXCLUIDOS:
+        return "uid de verificación manual o demo"
+    return None
+
+
+def filtrar_payloads(payloads: list[dict]) -> list[dict]:
+    """Aplica motivo_exclusion e imprime cuántas filas se descartan por uid."""
+    conservados, excluidos = [], {}
+    for payload in payloads:
+        motivo = motivo_exclusion(payload)
+        if motivo is None:
+            conservados.append(payload)
+        else:
+            clave = (payload.get("uid"), motivo)
+            excluidos[clave] = excluidos.get(clave, 0) + 1
+    for (uid, motivo), n in sorted(excluidos.items(), key=lambda kv: str(kv[0][0])):
+        print(f"  excluido: {uid} ({n} filas) -> {motivo}")
+    return conservados
 
 
 def get_engine() -> Engine:
@@ -158,8 +204,10 @@ def validar_muestra_eventos_nuevos(offset: int, expected_count: int) -> None:
 
 def main() -> None:
     engine = get_engine()
-    payloads = fetch_eventos_crudos_payloads(engine)
-    print(f"eventos_crudos: {len(payloads)} filas leídas.")
+    leidos = fetch_eventos_crudos_payloads(engine)
+    print(f"eventos_crudos: {len(leidos)} filas leídas.")
+    payloads = filtrar_payloads(leidos)
+    print(f"eventos_crudos: {len(payloads)} filas conservadas tras el filtro de fixtures/replays.")
 
     print("Contando líneas de data/clue.json (puede tardar ~20-30s)...")
     clue_line_count = contar_lineas(CLUE_PATH)
@@ -180,9 +228,9 @@ def main() -> None:
 
     print("=== RESUMEN ===")
     print(f"clue.json:            {clue_line_count} líneas")
-    print(f"eventos_crudos:       {len(payloads)} filas")
+    print(f"eventos_crudos:       {len(payloads)} filas (de {len(leidos)} leídas)")
     print(f"clue_combinado.json:  {total_final} líneas -> {OUTPUT_PATH}")
-    print("Decisión: concatenación simple, sin dedup ni filtro (eventos_crudos es captura real append-only, sin overlap esperado con el sintético).")
+    print("Decisión: concatenación simple, sin dedup; fixtures, demos y replays de CLUE-LDS filtrados (ver motivo_exclusion).")
     print("Pendiente manual: en scripts/Fase1_analisis.ipynb, cambiar")
     print("  DATA_PATH = Path('../data/clue.json')")
     print("por")
