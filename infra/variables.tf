@@ -94,3 +94,15 @@ variable "ami_id" {
   # al usuario pfi-terraform vía CLI/API; la consola web sí puede leerlo).
   default = "ami-08be4b1b8afa29958"
 }
+
+variable "cloudfront_habilitado" {
+  description = <<-EOT
+    Plan A (true): crea la distribucion de CloudFront y la politica del bucket del
+    frontend, y deja entrar al :8001 solo a la prefix list de CloudFront. Plan B
+    (false, default): la cuenta no pudo crear CloudFront (pendiente de verificacion
+    con soporte de AWS); el dashboard y el proxy /api/* los sirve Caddy en la propia
+    EC2 por 80/443. Con false un apply no intenta crear CloudFront.
+  EOT
+  type        = bool
+  default     = false
+}
