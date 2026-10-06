@@ -47,11 +47,35 @@ data "aws_ec2_managed_prefix_list" "cloudfront" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "api_cloudfront" {
+  # Unica regla de :8001. Sin CloudFront (plan B) no hay quien la use: Caddy llega
+  # a uvicorn por loopback. Apagarla tambien libera ~50 reglas de la cuota de 60.
+  count = var.cloudfront_habilitado ? 1 : 0
+
   security_group_id = aws_security_group.api.id
   description       = "Puerto de la API para el origin de CloudFront (behavior /api/*)."
   prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront.id
   from_port         = var.api_port
   to_port           = var.api_port
+  ip_protocol       = "tcp"
+}
+
+# Plan B (Caddy en la EC2): 443 para navegador y agente; 80 para el challenge
+# HTTP-01 de Let's Encrypt/ZeroSSL y la redireccion a HTTPS.
+resource "aws_vpc_security_group_ingress_rule" "http_80" {
+  security_group_id = aws_security_group.api.id
+  description       = "Caddy: challenge HTTP-01 de ACME y redireccion a HTTPS."
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = 80
+  to_port           = 80
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "https_443" {
+  security_group_id = aws_security_group.api.id
+  description       = "Caddy: dashboard y proxy /api/* (navegador y agente PEP)."
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = 443
+  to_port           = 443
   ip_protocol       = "tcp"
 }
 

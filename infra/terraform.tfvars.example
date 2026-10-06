@@ -22,3 +22,7 @@ aws_region = "us-east-2"
 # primer apply de una instancia nueva conviene true, hasta que exista
 # /etc/scoring/.bootstrap-ok (ver infra/README.md).
 # instancia_encendida = true
+
+# false (default): plan B, sin CloudFront (Caddy en la EC2 sirve 80/443). Poner
+# true solo cuando AWS habilite CloudFront en la cuenta.
+# cloudfront_habilitado = false
