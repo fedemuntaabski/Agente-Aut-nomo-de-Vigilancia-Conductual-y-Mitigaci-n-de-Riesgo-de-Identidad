@@ -20,7 +20,7 @@ import pandas as pd
 
 import _score_common as sc
 
-SCORE_HIBRIDO_DATA_DIR = sc.REPO_DIR / "data" / "processed" / "score_hibrido"
+SCORE_HIBRIDO_DATA_DIR = sc.OUTPUT_DATA_DIR  # data/processed/score_hibrido (bajo PFI_OUTPUT_ROOT)
 OUTPUT_DIR = sc.OUTPUT_MODEL_DIR  # models/score_hibrido
 
 

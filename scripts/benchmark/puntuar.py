@@ -22,6 +22,11 @@ Reusa las funciones de produccion para no meter skew nuevo:
 --artifacts-dir: raiz con el mismo layout que el repo (scripts/models/,
 data/feature/, models/score_hibrido/) para evaluar modelos candidatos sin tocar los
 vigentes. Salidas: data/benchmark/<run>/scores_<tag>.parquet y secuencias_<tag>.parquet.
+
+Feature set: el que diga `feature_set` en el config_score_hibrido.json de esa raiz
+(sin la clave = v1); en v2 la hora local sale de `zona_horaria_datos`.
+Run ampliado: solo se puntuan los mundos y se reportan las victimas DEV; HOLDOUT
+requiere --holdout explicito.
 """
 from __future__ import annotations
 
@@ -47,7 +52,7 @@ sys.path.insert(0, str(REPO / "api"))
 from app.scoring import artifacts as art_mod  # noqa: E402
 from app.scoring.artifacts import ARTIFACT_PATHS, Artifacts, audit_common, score_common  # noqa: E402
 from app.scoring.features import (  # noqa: E402
-    ISOFOREST_FEATURE_COLS, LSTM_SEQUENCE_FEATURES, DailyAggregateAccumulator, compute_lstm_event_features,
+    LSTM_SEQUENCE_FEATURES, DailyAggregateAccumulator, columnas, compute_lstm_event_features, feature_set_de,
 )
 from app.scoring.isoforest_service import score_isoforest  # noqa: E402
 from app.scoring.lstm_service import LSTM_USER_PERCENTIL_PISO, SEQUENCE_LENGTH, _score_chunk  # noqa: E402
@@ -62,6 +67,8 @@ CORTE = pd.Timestamp("2021-08-03", tz="UTC")  # 1er dia de test: Fase4 entrena c
 # --neutralizar-pais (candidato D1, scripts/benchmark/candidatos.py): la ubicacion no entra a los modelos.
 NEUTRAL = False
 IDX_COUNTRY_CHANGED = LSTM_SEQUENCE_FEATURES.index("country_changed")
+FS = "v1"  # feature set de los artefactos cargados (main)
+TZ: str | None = None  # zona horaria de los datos (v2)
 
 
 def cargar_artefactos(raiz: Path) -> Artifacts:
@@ -99,11 +106,11 @@ class FlujoLstm:
         return c
 
     def evento(self, t, tipo, pais, modificado, chunks: list) -> None:
-        f = compute_lstm_event_features(t, tipo, pais, *self.last, self.te)
+        f = compute_lstm_event_features(t, tipo, pais, *self.last, self.te, FS)
         self.last = (t, pais, tipo)
         if f.type_encoded is None:
             return
-        v = f.as_vector()
+        v = f.as_vector(FS)
         if NEUTRAL:
             v[IDX_COUNTRY_CHANGED] = 0.0  # escalado por scaler_lstm = valor de "sin cambio"
         self.buffer.append(v)
@@ -114,7 +121,7 @@ class FlujoLstm:
 
 
 def _fila_dia(acc: DailyAggregateAccumulator) -> dict:
-    f = {"date": acc.date, **acc.as_feature_dict(),
+    f = {"date": acc.date, **acc.as_feature_dict(FS),
          "paises": ",".join(sorted(p for p in acc.distinct_countries if p and p != "unknown"))}
     if NEUTRAL:
         f["n_distinct_countries"] = 1.0  # valor de "un solo pais"
@@ -131,7 +138,7 @@ def agregados_diarios(ev: pd.DataFrame) -> list[dict]:
             if acc is not None:
                 filas.append(_fila_dia(acc))
             acc = DailyAggregateAccumulator(date=d)
-        acc.add_event({"time": s, "type": tipo, "location": {"countryCode": pais}})
+        acc.add_event({"time": s, "type": tipo, "location": {"countryCode": pais}}, FS, TZ)
     if acc is not None:
         filas.append(_fila_dia(acc))
     return filas
@@ -146,7 +153,7 @@ def preparar(ev: pd.DataFrame) -> pd.DataFrame:
 
 # ---------- scoring vectorizado ----------
 def puntuar_iso(dias: pd.DataFrame, a: Artifacts) -> pd.DataFrame:
-    x = a.scaler_isoforest.transform(dias[ISOFOREST_FEATURE_COLS].to_numpy())
+    x = a.scaler_isoforest.transform(dias[columnas(FS)[0]].to_numpy())
     raw = a.isolation_forest.decision_function(x)
     dias["decision_function_raw"] = raw
     dias["anom_iso"] = a.isolation_forest.predict(x) == -1
@@ -157,7 +164,7 @@ def puntuar_iso(dias: pd.DataFrame, a: Artifacts) -> pd.DataFrame:
 def errores_chunks(arrays: list[np.ndarray], a: Artifacts) -> np.ndarray:
     if not arrays:
         return np.array([])
-    raw = np.stack(arrays)  # (n, 50, 8)
+    raw = np.stack(arrays)  # (n, 50, n_features del set)
     n = raw.shape[0]
     scaled = a.scaler_lstm.transform(raw.reshape(-1, raw.shape[2])).reshape(raw.shape)
     x_type = np.round(raw[:, :, 0]).astype(int)
@@ -217,6 +224,8 @@ def chequeo_offline(raiz: Path, orig: pd.DataFrame, ch_o: pd.DataFrame) -> None:
     lstm_p = raiz / "scripts/models/lstm_test_results.parquet"
     if lstm_p.exists():
         ref = pd.read_parquet(lstm_p)
+        if FS == "v2":  # test v2 = secuencias que terminan despues del corte, de todos los uids
+            ch_o = ch_o[ch_o["fin"] >= CORTE.isoformat()]
         diffs, n_dif = [], 0
         for uid, g in ref.groupby("uid", sort=False):
             mio = ch_o.loc[ch_o["uid"] == uid, "err"].to_numpy()
@@ -236,15 +245,29 @@ def main() -> None:
     ap.add_argument("--tag", default="vigente")
     ap.add_argument("--neutralizar-pais", action="store_true",
                     help="n_distinct_countries=1 (ISO) y country_changed=0 (LSTM) en la inferencia")
+    ap.add_argument("--holdout", action="store_true",
+                    help="incluir las victimas HOLDOUT del run ampliado (bloqueadas por defecto)")
     args = ap.parse_args()
-    global NEUTRAL
+    global NEUTRAL, FS, TZ
     NEUTRAL = args.neutralizar_pais
     run = REPO / "data" / "benchmark" / args.run
     t0 = time.time()
     a = cargar_artefactos(args.artifacts_dir.resolve())
+    FS = feature_set_de(a.config)
+    TZ = a.config.get("zona_horaria_datos")
+    assert FS == "v1" or TZ, "config v2 sin zona_horaria_datos"
+    if NEUTRAL and FS != "v1":
+        raise SystemExit("--neutralizar-pais solo aplica a v1 (v2 no tiene features de pais)")
+    print(f"feature_set={FS} zona_horaria_datos={TZ}")
     vida = a.config["vida_media_dias"]
     mundos = pd.read_parquet(run / "mundos.parquet")
     esc = pd.read_parquet(run / "escenarios.parquet")
+    holdout_uids: set = set()
+    if "bench" in mundos.columns and not args.holdout:
+        holdout_uids = set(mundos.loc[mundos["bench"] == "HOLDOUT", "victima"])
+        mundos = mundos[mundos["bench"] == "DEV"]
+        esc = esc[esc["world_id"].isin(mundos["world_id"])]
+        print(f"HOLDOUT bloqueado: {len(holdout_uids)} victimas fuera (usar --holdout para incluirlas)")
 
     cols = ["uid", "time", "type", "id", "uidType", "location_country"]
     files = sorted(glob.glob(str(REPO / "data/processed/clean_valid_*.parquet"))) + \
@@ -308,7 +331,7 @@ def main() -> None:
         orig.loc[idx, "hibrido_decay"] = decay(orig.loc[idx, "date"], orig.loc[idx, "hibrido"], vida)
     orig["nivel_decay"] = niveles(orig, "hibrido_decay", a)
     for _, f in orig.sample(5, random_state=0).iterrows():
-        r = score_isoforest({c: f[c] for c in ISOFOREST_FEATURE_COLS}, a)
+        r = score_isoforest({c: f[c] for c in columnas(FS)[0]}, a)
         assert abs(r.risk_score_iso - f.risk_iso) < 1e-9 and r.is_anomaly == f.anom_iso, "batch ISO != score_isoforest"
     print(f"[{time.time()-t0:.0f}s] original puntuado")
     if not NEUTRAL:
@@ -350,6 +373,7 @@ def main() -> None:
     mun = mun.merge(mundos[["world_id", "escenario", "pais", "ventana"]], on="world_id")
     mun["label"], mun["victima"] = 1, True
     out = pd.concat([o, mun], ignore_index=True)
+    out = out[~out["uid"].isin(holdout_uids)]  # ni negativos de HOLDOUT salvo --holdout
     out["split"] = out["uid"].map(split)
     out.to_parquet(run / f"scores_{args.tag}.parquet", index=False)
 

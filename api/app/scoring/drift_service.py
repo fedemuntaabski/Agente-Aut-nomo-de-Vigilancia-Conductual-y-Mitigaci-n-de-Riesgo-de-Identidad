@@ -60,7 +60,8 @@ def _rotar(baseline: PersonalBaselineState, event_date: str) -> PersonalBaseline
 
 
 def check_and_rotate_anchor(
-    baseline: PersonalBaselineState, event_date: str
+    baseline: PersonalBaselineState, event_date: str,
+    iso_cols: list[str] = ISOFOREST_FEATURE_COLS, lstm_cols: list[str] = LSTM_SEQUENCE_FEATURES,
 ) -> tuple[PersonalBaselineState, list[DriftFinding]]:
     """Si el ancla no existe todavia (uid nuevo o blob viejo sin este campo),
     la fija sin comparar -- no hay nada contra que comparar todavia. Si
@@ -76,10 +77,12 @@ def check_and_rotate_anchor(
 
     findings: list[DriftFinding] = []
     for lado, cols, actual, ancla in (
-        ("iso", ISOFOREST_FEATURE_COLS, baseline.iso, baseline.anchor_iso),
-        ("lstm", LSTM_SEQUENCE_FEATURES, baseline.lstm, baseline.anchor_lstm),
+        ("iso", iso_cols, baseline.iso, baseline.anchor_iso),
+        ("lstm", lstm_cols, baseline.lstm, baseline.anchor_lstm),
     ):
         for col in cols:
+            if col not in ancla or col not in actual:  # feature set cambiado desde la última rotación
+                continue
             shift = _shift_std(ancla[col], actual[col].mean)
             if shift is not None and abs(shift) > DRIFT_THRESHOLD_STD:
                 findings.append(DriftFinding(lado=lado, feature=col, corrimiento_std=shift))

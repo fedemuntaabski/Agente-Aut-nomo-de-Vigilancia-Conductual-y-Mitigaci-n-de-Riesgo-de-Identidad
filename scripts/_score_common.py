@@ -4,19 +4,50 @@ Reúne la normalización percentil validada en Auditoria3_normalizacion_scores.i
 los métodos de combinación IsoForest+LSTM y el decaimiento temporal, para que
 Fase6_score_hibrido.ipynb no duplique esta lógica.
 """
+import os
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
-REPO_DIR = SCRIPTS_DIR.parent
-FEATURE_DIR = REPO_DIR / "data" / "feature"
-ISOFOREST_MODEL_DIR = SCRIPTS_DIR / "models"  # artefactos existentes (Fase4/Fase5), solo lectura
+REPO_DIR = SCRIPTS_DIR.parent  # entradas (data/processed, user_profile_entropy.csv): siempre del repo
 
-OUTPUT_DATA_DIR = REPO_DIR / "data" / "processed" / "score_hibrido"
-OUTPUT_MODEL_DIR = REPO_DIR / "models" / "score_hibrido"
-OUTPUT_REPORT_DIR = REPO_DIR / "reports" / "score_hibrido"
+# Parametrización del pipeline (Fase3-6 + export_train_references.py). Sin
+# variables de entorno, todo queda igual que antes: salidas en la raíz del
+# repo y feature set "v1". PFI_OUTPUT_ROOT relativo se resuelve contra el repo.
+FEATURE_SET = os.environ.get("PFI_FEATURE_SET", "v1")
+OUTPUT_ROOT = (REPO_DIR / os.environ.get("PFI_OUTPUT_ROOT", ".")).resolve()
+
+FEATURE_DIR = OUTPUT_ROOT / "data" / "feature"
+ISOFOREST_MODEL_DIR = OUTPUT_ROOT / "scripts" / "models"  # artefactos de Fase4/Fase5
+
+OUTPUT_DATA_DIR = OUTPUT_ROOT / "data" / "processed" / "score_hibrido"
+OUTPUT_MODEL_DIR = OUTPUT_ROOT / "models" / "score_hibrido"
+OUTPUT_REPORT_DIR = OUTPUT_ROOT / "reports" / "score_hibrido"
+
+# Feature set v2 (docs/analysis/modelos_v2_20261008.md). Fuente única: los
+# notebooks y api/app/scoring/features.py leen estas constantes.
+CORTE_TEMPORAL = "2021-08-02"  # último día de train (p80 de Fase4), inclusive
+TZ_DATOS = "Europe/Vienna"     # CLUE-LDS: hora local para avg_hour/off_hours_ratio
+FILE_TYPES_V2 = frozenset({
+    "file_accessed", "file_copied", "file_created", "file_deleted",
+    "file_renamed", "file_updated", "file_written",
+})
+SHARE_TYPES_V2 = frozenset({
+    "shared_email", "shared_group", "shared_link", "shared_user",
+    "public_share_accessed", "public_share_expiration_date_changed",
+    "public_share_password_changed", "public_share_update_permission",
+})
+LOGIN_TYPES = frozenset({"login_attempt", "login_successful", "login_failed"})
+ISO_COLS_V2 = [
+    "n_events", "n_distinct_types", "n_file_events", "n_share_events",
+    "n_login_events", "avg_hour", "off_hours_ratio", "type_entropy",
+]
+LSTM_COLS_V2 = [
+    "type_encoded", "hour_sin", "hour_cos", "dow_sin", "dow_cos",
+    "time_delta_sec", "type_changed",
+]
 
 DEFAULT_THRESHOLDS = {
     "bajo": (0.0, 40.0),

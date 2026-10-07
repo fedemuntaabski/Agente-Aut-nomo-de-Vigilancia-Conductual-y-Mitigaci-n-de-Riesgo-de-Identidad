@@ -15,6 +15,11 @@ por la pausa. Aproximacion: el agente real sondea (~1 s) y puede sumar otros eve
     python scripts/benchmark/control_demo.py
     python scripts/benchmark/control_demo.py --candidato   # vigente vs ganador de candidatos.py
     python scripts/benchmark/control_demo.py --candidato --json data/benchmark/candidatos/confirmatoria.json
+    python scripts/benchmark/control_demo.py --artifacts-dir artifacts_v2   # otro set (p. ej. v2), combinacion de su config
+
+--artifacts-dir: carga los artefactos de esa raiz (puntuar.cargar_artefactos) con su
+feature_set; en v2 la hora local de avg_hour/off_hours sale de SCORING_ZONA_HORARIA
+(default America/Argentina/Buenos_Aires). Corre las 3 escenas.
 
 --candidato: captura por evento los componentes de process_event (risk ISO y su
 feature_dict, error de cada chunk cerrado y sus filas, risk personal iso/lstm, w_personal)
@@ -220,9 +225,18 @@ def main() -> None:
     ap.add_argument("--candidato", action="store_true")
     ap.add_argument("--json", default="data/benchmark/candidatos/ganador.json",
                     help="con --candidato: json con cfg/umbrales/vigente_calibrado (ganador.json o confirmatoria.json)")
+    ap.add_argument("--artifacts-dir", type=Path, default=None)
     args = ap.parse_args()
     if args.candidato:
         return main_candidato(args.json)
+    if args.artifacts_dir is not None:
+        import puntuar  # noqa: E402  (mismo cargador que el benchmark)
+        artifacts = puntuar.cargar_artefactos(args.artifacts_dir.resolve())
+        print(f"artefactos: {args.artifacts_dir} | feature_set={artifacts.config.get('feature_set', 'v1')}")
+        tabla("caso_bajo_riesgo.py (8 ciclos, AR)", vdemo.correr(artifacts, False, secuencia_bajo_riesgo()), CICLOS)
+        tabla("demo_exfil variante B (14 ciclos, siempre AR)", vdemo.correr(artifacts, False), vdemo.CICLOS)
+        tabla("demo_exfil variante A (VPN RU desde ciclo 7)", vdemo.correr(artifacts, True), vdemo.CICLOS)
+        return
     artifacts = vdemo.load_artifacts()
     bajo = vdemo.correr(artifacts, False, secuencia_bajo_riesgo())
     exfil_b = vdemo.correr(artifacts, False)

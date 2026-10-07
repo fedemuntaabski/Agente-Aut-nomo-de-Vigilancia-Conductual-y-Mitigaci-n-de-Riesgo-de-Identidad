@@ -168,6 +168,7 @@ class IsoDayState:
     sum_hours: float = 0.0
     n_off_hours: int = 0
     type_counts: dict[str, int] = field(default_factory=dict)
+    n_share_events: int = 0  # solo feature set v2
 
 
 @dataclass
@@ -361,18 +362,13 @@ def _deserialize_baseline(data: dict | None) -> PersonalBaselineState:
     futuro de ISOFOREST_FEATURE_COLS/LSTM_SEQUENCE_FEATURES sin crashear)."""
     state = PersonalBaselineState()
     if data:
-        for col, stat in data.get("iso", {}).items():
-            if col in state.iso:
-                state.iso[col] = WelfordStat(**stat)
-        for col, stat in data.get("lstm", {}).items():
-            if col in state.lstm:
-                state.lstm[col] = WelfordStat(**stat)
-        for col, stat in data.get("anchor_iso", {}).items():
-            if col in state.anchor_iso:
-                state.anchor_iso[col] = WelfordStat(**stat)
-        for col, stat in data.get("anchor_lstm", {}).items():
-            if col in state.anchor_lstm:
-                state.anchor_lstm[col] = WelfordStat(**stat)
+        # Se conservan todas las columnas del blob (no solo las de v1): con
+        # feature set v2 las columnas propias (n_share_events) tienen que
+        # sobrevivir el round-trip. Los servicios solo leen las del set activo.
+        for campo in ("iso", "lstm", "anchor_iso", "anchor_lstm"):
+            destino = getattr(state, campo)
+            for col, stat in data.get(campo, {}).items():
+                destino[col] = WelfordStat(**stat)
         state.anchor_date = data.get("anchor_date")
     return state
 

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from app.scoring.artifacts import Artifacts, score_common
-from app.scoring.features import ISOFOREST_FEATURE_COLS, DailyAggregateAccumulator
+from app.scoring.features import DailyAggregateAccumulator, columnas, feature_set_de
 from app.scoring.redis_state import IsoDayState
 
 
@@ -28,6 +28,7 @@ def _to_accumulator(state: IsoDayState) -> DailyAggregateAccumulator:
         sum_hours=state.sum_hours,
         n_off_hours=state.n_off_hours,
         type_counts=dict(state.type_counts),
+        n_share_events=state.n_share_events,
     )
 
 
@@ -42,10 +43,13 @@ def _from_accumulator(acc: DailyAggregateAccumulator) -> IsoDayState:
         sum_hours=acc.sum_hours,
         n_off_hours=acc.n_off_hours,
         type_counts=dict(acc.type_counts),
+        n_share_events=acc.n_share_events,
     )
 
 
-def update_daily_aggregate(state: IsoDayState, event: dict, event_date: str) -> tuple[IsoDayState, dict[str, float]]:
+def update_daily_aggregate(
+    state: IsoDayState, event: dict, event_date: str, feature_set: str = "v1", tz: str | None = None,
+) -> tuple[IsoDayState, dict[str, float]]:
     """Agrega `event` al acumulado del día. Si `event_date` es un día
     calendario nuevo respecto al que traía `state`, arranca un acumulado
     limpio (el día anterior ya fue cerrado por hybrid_service antes de
@@ -55,15 +59,15 @@ def update_daily_aggregate(state: IsoDayState, event: dict, event_date: str) -> 
     else:
         acc = _to_accumulator(state)
 
-    acc.add_event(event)
-    return _from_accumulator(acc), acc.as_feature_dict()
+    acc.add_event(event, feature_set, tz)
+    return _from_accumulator(acc), acc.as_feature_dict(feature_set)
 
 
-def feature_dict_desde(state: IsoDayState) -> dict[str, float]:
+def feature_dict_desde(state: IsoDayState, feature_set: str = "v1") -> dict[str, float]:
     """Reconstruye las 8 features del día ya acumulado, sin agregar eventos.
     Permite a los endpoints de lectura explicar el último score sin volver a
     procesar el evento."""
-    return _to_accumulator(state).as_feature_dict()
+    return _to_accumulator(state).as_feature_dict(feature_set)
 
 
 @dataclass
@@ -74,7 +78,8 @@ class IsoForestResult:
 
 
 def score_isoforest(feature_dict: dict[str, float], artifacts: Artifacts) -> IsoForestResult:
-    raw_vector = np.array([[feature_dict[col] for col in ISOFOREST_FEATURE_COLS]])
+    iso_cols, _ = columnas(feature_set_de(artifacts.config))
+    raw_vector = np.array([[feature_dict[col] for col in iso_cols]])
     scaled_vector = artifacts.scaler_isoforest.transform(raw_vector)
 
     decision_function_raw = float(artifacts.isolation_forest.decision_function(scaled_vector)[0])

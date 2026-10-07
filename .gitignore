@@ -161,3 +161,4 @@ scripts/generar_word_*.py
 
 # Claves
 *.pem
+artifacts_v2/

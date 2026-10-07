@@ -54,6 +54,7 @@ from app.scoring.hybrid_service import (
     w_iso_efectivo,
 )
 from app.scoring.isoforest_service import feature_dict_desde
+from app.scoring.features import feature_set_de
 from app.scoring.redis_state import (
     contar_error_redis,
     delete_notif_cooldown,
@@ -206,7 +207,9 @@ def get_score(uid: str) -> EventoScoreOut:
 
     explicacion = None
     if state.last_cobertura != COBERTURA_SIN_SCORE and state.iso_day.date is not None:
-        contribuciones = explicar_features(feature_dict_desde(state.iso_day), get_artifacts())
+        contribuciones = explicar_features(
+            feature_dict_desde(state.iso_day, feature_set_de(get_artifacts().config)), get_artifacts()
+        )
         explicacion = [asdict(contribucion) for contribucion in contribuciones]
 
     umbral_aprendizaje = get_umbral_aprendizaje()

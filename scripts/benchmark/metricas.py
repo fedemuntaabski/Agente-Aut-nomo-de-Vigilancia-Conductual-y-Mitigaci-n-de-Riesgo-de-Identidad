@@ -68,6 +68,16 @@ def bootstrap(idx_pos: dict, idx_neg: dict, victimas: list, fn, n_boot: int, rng
     return punto, r.quantile(0.025).to_dict(), r.quantile(0.975).to_dict()
 
 
+def verificar_holdout(run: Path, s: pd.DataFrame, permitido: bool) -> None:
+    """Run ampliado: se niega a reportar si los scores traen usuarios HOLDOUT sin --holdout."""
+    mundos = pd.read_parquet(run / "mundos.parquet")
+    if "bench" not in mundos.columns or permitido:
+        return
+    hold = set(mundos.loc[mundos["bench"] == "HOLDOUT", "victima"])
+    if hold & set(s["uid"]):
+        raise SystemExit("scores con victimas HOLDOUT: bloqueado (usar --holdout explicito)")
+
+
 def fmt(p, lo, hi, k) -> str:
     return f"{p[k]:.2f} [{lo[k]:.2f}–{hi[k]:.2f}]"
 
@@ -78,10 +88,12 @@ def main() -> None:
     ap.add_argument("--tag", default="vigente")
     ap.add_argument("--n-boot", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--holdout", action="store_true", help="permitir reportar victimas HOLDOUT (run ampliado)")
     args = ap.parse_args()
     run = REPO / "data" / "benchmark" / args.run
     rng = np.random.default_rng(args.seed)
     s = columnas(pd.read_parquet(run / f"scores_{args.tag}.parquet")).reset_index(drop=True)
+    verificar_holdout(run, s, args.holdout)
     seq = pd.read_parquet(run / f"secuencias_{args.tag}.parquet").reset_index(drop=True)
     vict = s[s["world_id"] >= 0].drop_duplicates("uid").set_index("uid")["split"]
     neg = s[(s["world_id"] == -1) & s["victima"]]
