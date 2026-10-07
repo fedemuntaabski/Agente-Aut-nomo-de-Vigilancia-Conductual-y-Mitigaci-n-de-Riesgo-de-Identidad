@@ -59,6 +59,9 @@ import pandas as pd  # noqa: E402
 from tensorflow.keras.models import load_model  # noqa: E402
 
 CORTE = pd.Timestamp("2021-08-03", tz="UTC")  # 1er dia de test: Fase4 entrena con date <= p80 (2021-08-02)
+# --neutralizar-pais (candidato D1, scripts/benchmark/candidatos.py): la ubicacion no entra a los modelos.
+NEUTRAL = False
+IDX_COUNTRY_CHANGED = LSTM_SEQUENCE_FEATURES.index("country_changed")
 
 
 def cargar_artefactos(raiz: Path) -> Artifacts:
@@ -100,25 +103,37 @@ class FlujoLstm:
         self.last = (t, pais, tipo)
         if f.type_encoded is None:
             return
-        self.buffer.append(f.as_vector())
+        v = f.as_vector()
+        if NEUTRAL:
+            v[IDX_COUNTRY_CHANGED] = 0.0  # escalado por scaler_lstm = valor de "sin cambio"
+        self.buffer.append(v)
         self.mod_en_buffer |= bool(modificado)
         if len(self.buffer) == SEQUENCE_LENGTH:
             chunks.append((t, np.array(self.buffer, dtype=float), self.mod_en_buffer))
             self.buffer, self.mod_en_buffer = [], False
 
 
+def _fila_dia(acc: DailyAggregateAccumulator) -> dict:
+    f = {"date": acc.date, **acc.as_feature_dict(),
+         "paises": ",".join(sorted(p for p in acc.distinct_countries if p and p != "unknown"))}
+    if NEUTRAL:
+        f["n_distinct_countries"] = 1.0  # valor de "un solo pais"
+    return f
+
+
 def agregados_diarios(ev: pd.DataFrame) -> list[dict]:
-    """Un DailyAggregateAccumulator por dia UTC (dia cerrado)."""
+    """Un DailyAggregateAccumulator por dia UTC (dia cerrado). `paises` = paises
+    conocidos (no 'unknown') del dia, para la regla de pais nuevo de D1."""
     filas, acc = [], None
     for s, tipo, pais in zip(ev["time_str"], ev["type"], ev["location_country"]):
         d = s[:10]
         if acc is None or acc.date != d:
             if acc is not None:
-                filas.append({"date": acc.date, **acc.as_feature_dict()})
+                filas.append(_fila_dia(acc))
             acc = DailyAggregateAccumulator(date=d)
         acc.add_event({"time": s, "type": tipo, "location": {"countryCode": pais}})
     if acc is not None:
-        filas.append({"date": acc.date, **acc.as_feature_dict()})
+        filas.append(_fila_dia(acc))
     return filas
 
 
@@ -219,7 +234,11 @@ def main() -> None:
     ap.add_argument("--run", default="base")
     ap.add_argument("--artifacts-dir", type=Path, default=REPO)
     ap.add_argument("--tag", default="vigente")
+    ap.add_argument("--neutralizar-pais", action="store_true",
+                    help="n_distinct_countries=1 (ISO) y country_changed=0 (LSTM) en la inferencia")
     args = ap.parse_args()
+    global NEUTRAL
+    NEUTRAL = args.neutralizar_pais
     run = REPO / "data" / "benchmark" / args.run
     t0 = time.time()
     a = cargar_artefactos(args.artifacts_dir.resolve())
@@ -292,7 +311,10 @@ def main() -> None:
         r = score_isoforest({c: f[c] for c in ISOFOREST_FEATURE_COLS}, a)
         assert abs(r.risk_score_iso - f.risk_iso) < 1e-9 and r.is_anomaly == f.anom_iso, "batch ISO != score_isoforest"
     print(f"[{time.time()-t0:.0f}s] original puntuado")
-    chequeo_offline(args.artifacts_dir.resolve(), orig, ch_o)
+    if not NEUTRAL:
+        chequeo_offline(args.artifacts_dir.resolve(), orig, ch_o)
+    # salidas para candidatos.py: poblacion completa (incl. pre-corte) y errores por chunk
+    orig.to_parquet(run / f"dias_{args.tag}.parquet", index=False)
 
     # --- mundos ---
     mun = puntuar_iso(pd.DataFrame(dias_mundo), a)
@@ -337,6 +359,8 @@ def main() -> None:
     seq = pd.concat([seq_o, seq_m], ignore_index=True).merge(
         mundos[["world_id", "escenario", "pais"]], on="world_id", how="left").fillna({"escenario": "original", "pais": "original"})
     seq.to_parquet(run / f"secuencias_{args.tag}.parquet", index=False)
+    pd.concat([ch_o.assign(world_id=-1), ch_m.assign(uid=ch_m["world_id"].map(mundos["victima"]))],
+              ignore_index=True).to_parquet(run / f"chunks_{args.tag}.parquet", index=False)
     print(f"[{time.time()-t0:.0f}s] escrito scores_{args.tag}.parquet ({len(out)} filas) y "
           f"secuencias_{args.tag}.parquet ({len(seq)})")
 
