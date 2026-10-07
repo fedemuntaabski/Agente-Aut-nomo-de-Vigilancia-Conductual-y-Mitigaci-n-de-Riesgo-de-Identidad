@@ -14,6 +14,7 @@ por la pausa. Aproximacion: el agente real sondea (~1 s) y puede sumar otros eve
 
     python scripts/benchmark/control_demo.py
     python scripts/benchmark/control_demo.py --candidato   # vigente vs ganador de candidatos.py
+    python scripts/benchmark/control_demo.py --candidato --json data/benchmark/candidatos/confirmatoria.json
 
 --candidato: captura por evento los componentes de process_event (risk ISO y su
 feature_dict, error de cada chunk cerrado y sus filas, risk personal iso/lstm, w_personal)
@@ -196,29 +197,32 @@ def tabla_candidato(nombre: str, filas: list[dict], ciclos: int) -> None:
         print(f"{col}: { {n: nv.count(n) for n in NIVELES if n in nv} }; max={max(nv, key=NIVELES.index)}")
 
 
-def main_candidato() -> None:
+def main_candidato(ruta: str) -> None:
     artifacts = vdemo.load_artifacts()
-    g = json.loads((REPO / "data/benchmark/candidatos/ganador.json").read_text(encoding="utf-8"))
+    g = json.loads((REPO / ruta).read_text(encoding="utf-8"))
     vig_cfg = {"A": "A0", "B": "B0", "C": "C1", "D": "D0"}
     u_vig = {k: v[0] for k, v in artifacts.config["umbrales"].items() if k != "bajo"}
     escenas = {"caso_bajo_riesgo": (secuencia_bajo_riesgo(), CICLOS),
                "demo_exfil B (siempre AR)": (vdemo.secuencia(False), vdemo.CICLOS),
                "demo_exfil A (VPN RU desde ciclo 7)": (vdemo.secuencia(True), vdemo.CICLOS)}
-    print(f"ganador {g['cfg']} umbrales {g['umbrales']}; vigente calibrado {g['vigente_calibrado']}")
+    print(f"candidato {g['cfg']} umbrales {g['umbrales']}; vigente calibrado {g['vigente_calibrado']}")
     for nombre, (evs, ciclos) in escenas.items():
         cap = capturar(artifacts, evs)
         for x in recalcular(cap, artifacts, vig_cfg, u_vig):  # el recalculo del vigente reproduce produccion
             assert abs(x["c_score"] - x["prod_hibrido"]) < 1e-6 and x["c_nivel"] == x["prod_nivel"], (nombre, x["n"])
         for etiqueta, cfg, u in (("vigente, umbrales calibrados", vig_cfg, g["vigente_calibrado"]),
-                                 ("ganador, umbrales calibrados", g["cfg"], g["umbrales"])):
+                                 ("candidato, umbrales calibrados", g["cfg"], g["umbrales"])):
             tabla_candidato(f"{nombre} — {etiqueta}", recalcular(cap, artifacts, cfg, u), ciclos)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--candidato", action="store_true")
-    if ap.parse_args().candidato:
-        return main_candidato()
+    ap.add_argument("--json", default="data/benchmark/candidatos/ganador.json",
+                    help="con --candidato: json con cfg/umbrales/vigente_calibrado (ganador.json o confirmatoria.json)")
+    args = ap.parse_args()
+    if args.candidato:
+        return main_candidato(args.json)
     artifacts = vdemo.load_artifacts()
     bajo = vdemo.correr(artifacts, False, secuencia_bajo_riesgo())
     exfil_b = vdemo.correr(artifacts, False)

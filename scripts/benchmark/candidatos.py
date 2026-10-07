@@ -267,11 +267,121 @@ def tabla_paso(paso: str, res: list[dict]) -> str:
     return "\n".join(lin)
 
 
+# ---------- prueba confirmatoria (sesion 2026-10-07 b): un candidato contra el vigente ----------
+S2 = ["S2_k2", "S2_k5", "S2_k10"]
+# Gate fijado antes de correr: estimacion puntual de K >= estimacion puntual de V - margen.
+MARGENES = {"auc_prim": 0.02, "rec_prim": 0.02, "auc_S1_sim": 0.03, "auc_S1_dis": 0.03, "rec_S2_pais": 0.05}
+FPR_MAX = {"alto": 0.06, "critico": 0.015}
+
+
+def _gate_metricas(S, s, lv, idx_pos, idx_neg, vs) -> dict:
+    from sklearn.metrics import roc_auc_score
+    neg = np.concatenate([idx_neg[v] for v in vs])
+    out = {}
+    for (esc, pais), d in idx_pos.items():
+        pos = np.concatenate([d[v] for v in vs])
+        y = np.r_[np.ones(len(pos)), np.zeros(len(neg))]
+        out[(esc, pais)] = (roc_auc_score(y, s[np.r_[pos, neg]]), float((lv[pos] >= 2).mean()))
+    return {"auc_prim": np.mean([out[(e, "sin_pais")][0] for e in PRIM]),
+            "rec_prim": np.mean([out[(e, "sin_pais")][1] for e in PRIM]),
+            "auc_S1_sim": out[("S1_similar", "sin_pais")][0], "auc_S1_dis": out[("S1_disimil", "sin_pais")][0],
+            "rec_S2_pais": np.mean([out[(e, "con_pais")][1] for e in S2])}
+
+
+def gate_bootstrap(S, cands: dict, n_boot: int, rng) -> pd.DataFrame:
+    """Remuestreo conjunto de victimas (mismas para todos los escenarios y candidatos):
+    punto e IC 95% de cada candidato y de la diferencia pareada K - V."""
+    filas = []
+    negS = S[(S["world_id"] == -1) & S["victima"]]
+    for sub in ("val", "test"):
+        vs = sorted(S.loc[(S["world_id"] >= 0) & (S["split"] == sub), "uid"].unique())
+        idx_neg = {v: negS.index[negS["uid"] == v].to_numpy() for v in vs}
+        idx_pos = {k: {v: g.index[g["uid"] == v].to_numpy() for v in vs}
+                   for k, g in S[(S["world_id"] >= 0) & S["uid"].isin(vs)].groupby(["escenario", "pais"])}
+        calc = lambda vv: {c: _gate_metricas(S, s, lv, idx_pos, idx_neg, vv) for c, (s, lv) in cands.items()}  # noqa: E731
+        punto = calc(vs)
+        reps = [calc(list(rng.choice(vs, size=len(vs), replace=True))) for _ in range(n_boot)]
+        for m in MARGENES:
+            fila = {"sub": sub, "metrica": m}
+            for c in cands:
+                x = np.array([r[c][m] for r in reps])
+                fila |= {c: punto[c][m], f"{c}_lo": np.quantile(x, .025), f"{c}_hi": np.quantile(x, .975)}
+            dif = np.array([r["K"][m] - r["V"][m] for r in reps])
+            fila |= {"dif": punto["K"][m] - punto["V"][m], "dif_lo": np.quantile(dif, .025), "dif_hi": np.quantile(dif, .975),
+                     "margen": -MARGENES[m], "pasa": punto["K"][m] >= punto["V"][m] - MARGENES[m]}
+            filas.append(fila)
+    return pd.DataFrame(filas)
+
+
+def fpr_poblacion_test(P, lv, n_boot, rng) -> dict:
+    """FPR de >=alto y de critico en usuario-dias limpios post-corte, IC por bootstrap sobre usuarios."""
+    t = (P["date"] >= CORTE).to_numpy()
+    uids = P["uid"].to_numpy()[t]
+    a, c = (lv[t] >= 2).astype(float), (lv[t] == 3).astype(float)
+    df = pd.DataFrame({"uid": uids, "a": a, "c": c}).groupby("uid").agg(n=("a", "size"), a=("a", "sum"), c=("c", "sum"))
+    reps = []
+    for _ in range(n_boot):
+        g = df.iloc[rng.integers(0, len(df), len(df))]
+        reps.append((g["a"].sum() / g["n"].sum(), g["c"].sum() / g["n"].sum()))
+    reps = np.array(reps)
+    return {"alto": (a.mean(), *np.quantile(reps[:, 0], [.025, .975])),
+            "critico": (c.mean(), *np.quantile(reps[:, 1], [.025, .975]))}
+
+
+def confirmar(cfg_k: dict, n_boot: int) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(42)
+    t0 = time.time()
+    mundos = pd.read_parquet(RUN / "mundos.parquet").set_index("world_id", drop=False)
+    lrf = pd.read_parquet(REPO / "data/processed/score_hibrido/lstm_risk_full.parquet", columns=["uid", "split"])
+    train = set(lrf.loc[lrf["split"] == "train", "uid"])
+    comps = {"vigente": componentes("vigente", mundos, train, None)}
+    comp, res = comps["vigente"], {}
+    tr = (comp["P"]["date"] < CORTE).to_numpy()
+    for nom, cfg in (("V", VIGENTE), ("K", cfg_k)):
+        assert cfg["D"] == "D0", "la confirmatoria solo cubre candidatos sin neutralizar pais"
+        x = score(comp, mundos, cfg["A"], cfg["B"], cfg["C"])
+        (sP, alP), (sS, alS) = x["P"], x["S"]
+        aP, cP = pisos(comp["P"], alP, "D0")
+        aS, cS = pisos(comp["S"], alS, "D0")
+        u = calibrar(sP[tr], aP[tr], cP[tr])
+        res[nom] = {"umbrales": u, "sP": sP, "sS": sS, "lvP": nivel(sP, aP, cP, u), "lvS": nivel(sS, aS, cS, u)}
+    print(f"[{time.time()-t0:.0f}s] candidatos puntuados; umbrales V {res['V']['umbrales']} K {res['K']['umbrales']}")
+    S = comps["vigente"]["S"]
+    g = gate_bootstrap(S, {c: (res[c]["sS"], res[c]["lvS"]) for c in ("V", "K")}, n_boot, rng)
+    fpr = {c: fpr_poblacion_test(comps["vigente"]["P"], res[c]["lvP"], n_boot, rng) for c in ("V", "K")}
+    print(f"[{time.time()-t0:.0f}s] gate")
+    pasa5 = fpr["K"]["alto"][0] <= FPR_MAX["alto"] and fpr["K"]["critico"][0] <= FPR_MAX["critico"]
+    f3 = lambda t: f"{t[0]:.3f} [{t[1]:.3f}–{t[2]:.3f}]"  # noqa: E731
+    md = [f"# Prueba confirmatoria {nombre(cfg_k)} vs {nombre(VIGENTE)} ({n_boot} remuestreos)\n",
+          f"Umbrales calibrados V: {res['V']['umbrales']}", f"Umbrales calibrados K: {res['K']['umbrales']}\n",
+          "| sub | métrica | V | K | K−V | margen | pasa |", "|---|---|---|---|---|---|---|"]
+    for _, r in g.iterrows():
+        md.append(f"| {r['sub']} | {r.metrica} | {f3((r.V, r.V_lo, r.V_hi))} | {f3((r.K, r.K_lo, r.K_hi))} | "
+                  f"{f3((r.dif, r.dif_lo, r.dif_hi))} | ≥ {r.margen:+.2f} | {'✔' if r.pasa else '✘'} |")
+    md += ["\n| población test | V | K | máx. K | pasa |", "|---|---|---|---|---|"]
+    for k in ("alto", "critico"):
+        md.append(f"| FPR {'≥alto' if k == 'alto' else 'crítico'} | {f3(fpr['V'][k])} | {f3(fpr['K'][k])} | "
+                  f"{FPR_MAX[k]} | {'✔' if fpr['K'][k][0] <= FPR_MAX[k] else '✘'} |")
+    veredicto = bool(g["pasa"].all()) and pasa5
+    md.append(f"\nGate 1-5: {'PASA' if veredicto else 'NO PASA'} (falta el control de la demo, punto 6)")
+    (OUT / "confirmatoria.md").write_text("\n".join(md), encoding="utf-8")
+    g.to_csv(OUT / "confirmatoria_gate.csv", index=False)
+    (OUT / "confirmatoria.json").write_text(json.dumps({
+        "cfg": cfg_k, "umbrales": res["K"]["umbrales"], "vigente_calibrado": res["V"]["umbrales"],
+        "fpr_test": fpr, "gate_1_5": veredicto}, indent=2, default=float), encoding="utf-8")
+    print("\n".join(md))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-boot", type=int, default=300)
     ap.add_argument("--n-boot-final", type=int, default=1000)
+    ap.add_argument("--confirmar", help="nombre de un candidato, p.ej. A0B3C2D0: solo prueba confirmatoria contra el vigente")
     args = ap.parse_args()
+    if args.confirmar:
+        c = args.confirmar
+        return confirmar({"A": c[0:2], "B": c[2:4], "C": c[4:6], "D": c[6:8]}, args.n_boot_final)
     OUT.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(42)
     t0 = time.time()
