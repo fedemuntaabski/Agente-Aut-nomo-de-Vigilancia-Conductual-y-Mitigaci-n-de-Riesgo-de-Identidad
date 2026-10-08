@@ -330,6 +330,9 @@ def main() -> None:
     if ampliado:
         for lista in ("dev", "holdout"):
             manifest[f"{lista}_sha256"] = hashlib.sha256("\n".join(manifest[lista]).encode()).hexdigest()
+    previo = out / "manifest.json"
+    if previo.exists():  # el registro de usos del HOLDOUT (metricas.py --holdout) sobrevive a regenerar
+        manifest["holdout_usos"] = json.loads(previo.read_text(encoding="utf-8")).get("holdout_usos", [])
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
     print(mundos_df.groupby(["escenario", "pais"]).agg(mundos=("world_id", "size"), victimas=("victima", "nunique"),
                                                          modificados=("n_modificados", "sum")).to_string())

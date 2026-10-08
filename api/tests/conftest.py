@@ -113,7 +113,6 @@ def artefactos_stub():
     )
     mp = pytest.MonkeyPatch()
     mp.setattr(scoring_main, "load_artifacts", lambda: stub)
-    mp.setattr(scoring_main, "bootstrap_metricas_vigentes", lambda: None)
     mp.setattr(artifacts, "_artifacts", stub)
     yield
     mp.undo()

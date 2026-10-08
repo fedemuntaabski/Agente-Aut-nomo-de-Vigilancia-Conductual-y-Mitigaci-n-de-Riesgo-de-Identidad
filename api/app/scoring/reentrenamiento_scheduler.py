@@ -9,7 +9,8 @@ dentro de `_tick`, que importa `config_store`/`history_store` de forma
 perezosa para el mismo fin.
 
 RF-21: tras un pipeline exitoso, delega en `metricas_service.comparar_y_promover()`
-la decision de hot-swap — este modulo solo dispara el pipeline, registra el
+la decision de hot-swap (gate sobre el benchmark DEV: candidato en disco contra el
+respaldo de este modulo) — este modulo solo dispara el pipeline, registra el
 intento en `historial_reentrenamientos` y pasa el id de esa fila para que
 `comparar_y_promover()` reemplace el placeholder con el resultado real.
 
@@ -138,7 +139,7 @@ async def correr_reentrenamiento(actor: str, fecha: str) -> tuple[bool, bool]:
         if exito:
             from app.scoring import metricas_service
 
-            promovio, detalle_metricas = metricas_service.comparar_y_promover(reentrenamiento_id)
+            promovio, detalle_metricas = await metricas_service.comparar_y_promover(reentrenamiento_id, respaldo)
             logger.info(
                 "comparar_y_promover terminado promovio=%s detalle=%s",
                 promovio,

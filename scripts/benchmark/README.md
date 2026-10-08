@@ -26,3 +26,16 @@ python scripts/benchmark/puntuar.py --run base --tag neutral --neutralizar-pais 
 python scripts/benchmark/candidatos.py                                             # ~3,5 min: seleccion por pasos -> data/benchmark/candidatos/
 python scripts/benchmark/control_demo.py --candidato                               # demo: vigente vs ganador.json
 ```
+
+Benchmark ampliado DEV/HOLDOUT (`docs/analysis/modelos_v2_20261008.md`) y cierre (`docs/analysis/sesion_cierre_modelos_20261008.md`):
+
+```
+python scripts/benchmark/generar_escenarios.py --run ampliado --seed 42                      # mundos DEV 63 / HOLDOUT 60 victimas
+python scripts/benchmark/puntuar.py --run ampliado --tag v1                                  # solo DEV (HOLDOUT bloqueado)
+python scripts/benchmark/metricas.py --run ampliado --tag v1                                 # DEV y DEV sin in-sample del LSTM v1
+# HOLDOUT: una sola vez por tag; metricas.py se niega si manifest.json ya registra el uso
+python scripts/benchmark/puntuar.py --run ampliado --tag v1_holdout --holdout
+python scripts/benchmark/metricas.py --run ampliado --tag v1_holdout --holdout              # registra fecha y sha256 en manifest["holdout_usos"]
+# Gate de promocion de RF-21 (lo que corre el scheduler tras un reentrenamiento), sin pipeline ni Postgres
+python scripts/benchmark/gate_promocion.py --candidato RAIZ_CANDIDATO --vigente .            # ~7 min: dos puntuar.py + decision
+```

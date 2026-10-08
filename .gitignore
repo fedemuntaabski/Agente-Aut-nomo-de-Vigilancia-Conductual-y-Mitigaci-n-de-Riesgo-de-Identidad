@@ -162,3 +162,6 @@ scripts/generar_word_*.py
 # Claves
 *.pem
 artifacts_v2/
+
+# PIDs de corridas en background
+*.pid

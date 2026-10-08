@@ -9,14 +9,24 @@ originales de test de las victimas. Modelos:
     hibrido_decay  igual + decay temporal
     lstm_seq       error por secuencia (solo ROC-AUC / PR-AUC; sin umbral operativo)
 Umbrales: componentes risk >= 70 / >= 90; hibrido nivel >= alto / == critico (con piso).
-Carga de alertas: % de usuario-dias limpios en alto o mas, sobre victimas y sobre toda
-la poblacion de test (en la poblacion el LSTM incluye usuarios de train del LSTM).
+Carga de alertas: % de usuario-dias limpios en alto o mas, sobre los negativos de cada
+subconjunto de victimas y sobre toda la poblacion de test (en la poblacion el LSTM
+incluye usuarios de train del LSTM).
+Subconjuntos: run base -> todas / solo_test; run ampliado (mundos con `bench`) -> DEV,
+DEV_sin_insample_v1, HOLDOUT, HOLDOUT_sin_insample_v1 (sin las victimas del train del
+LSTM v1). Los vacios se omiten (sin --holdout no hay HOLDOUT).
+--holdout: una sola vez por tag. Se niega si manifest.json ya registra un uso para ese
+tag, y al terminar anexa a manifest["holdout_usos"] fecha/hora y sha256 de las salidas.
 
-    python scripts/benchmark/metricas.py --run base [--tag vigente] [--n-boot 1000]
+    python scripts/benchmark/metricas.py --run base [--tag vigente] [--n-boot 1000] [--modelos iso,lstm]
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
+import subprocess
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -89,18 +99,37 @@ def main() -> None:
     ap.add_argument("--n-boot", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--holdout", action="store_true", help="permitir reportar victimas HOLDOUT (run ampliado)")
+    ap.add_argument("--modelos", default=",".join(MODELOS + ["lstm_seq"]), help="subconjunto de modelos, separados por coma")
     args = ap.parse_args()
     run = REPO / "data" / "benchmark" / args.run
     rng = np.random.default_rng(args.seed)
+    modelos = [m for m in args.modelos.split(",") if m in MODELOS]
+    con_seq = "lstm_seq" in args.modelos.split(",")
+    manifest_p = run / "manifest.json"
+    inicio = datetime.now().astimezone().isoformat(timespec="seconds")
+    if args.holdout:
+        usos = json.loads(manifest_p.read_text(encoding="utf-8")).get("holdout_usos", [])
+        if any(u["tag"] == args.tag for u in usos):
+            raise SystemExit(f"HOLDOUT ya usado para tag={args.tag!r} (manifest.json): no se vuelve a evaluar")
     s = columnas(pd.read_parquet(run / f"scores_{args.tag}.parquet")).reset_index(drop=True)
     verificar_holdout(run, s, args.holdout)
     seq = pd.read_parquet(run / f"secuencias_{args.tag}.parquet").reset_index(drop=True)
     vict = s[s["world_id"] >= 0].drop_duplicates("uid").set_index("uid")["split"]
+    mundos = pd.read_parquet(run / "mundos.parquet")
+    if "bench" in mundos.columns:
+        bench = vict.index.map(mundos.drop_duplicates("victima").set_index("victima")["bench"])
+        fuera = vict != "train"  # in-sample del LSTM v1 = victimas de su split de train
+        subs = {"DEV": vict.index[bench == "DEV"], "DEV_sin_insample_v1": vict.index[(bench == "DEV") & fuera],
+                "HOLDOUT": vict.index[bench == "HOLDOUT"],
+                "HOLDOUT_sin_insample_v1": vict.index[(bench == "HOLDOUT") & fuera]}
+    else:
+        subs = {"todas": vict.index, "solo_test": vict.index[vict == "test"]}
+    subs = {k: sorted(v) for k, v in subs.items() if len(v)}
     neg = s[(s["world_id"] == -1) & s["victima"]]
     neg_seq = seq[seq["world_id"] == -1]
     filas = []
 
-    for subconjunto, victimas in (("todas", sorted(vict.index)), ("solo_test", sorted(vict[vict == "test"].index))):
+    for subconjunto, victimas in subs.items():
         idx_neg = {v: g.index.to_numpy() for v, g in neg[neg["uid"].isin(victimas)].groupby("uid")}
         idx_neg_seq = {v: g.index.to_numpy() for v, g in neg_seq[neg_seq["uid"].isin(victimas)].groupby("uid")}
         for v in victimas:
@@ -109,7 +138,7 @@ def main() -> None:
         for (esc, pais), pos in s[(s["world_id"] >= 0) & s["uid"].isin(victimas)].groupby(["escenario", "pais"]):
             idx_pos = {v: g.index.to_numpy() for v, g in pos.groupby("uid")}
             cobertura = float((pos["chunks_cum"] >= 1).mean())
-            for m in MODELOS:
+            for m in modelos:
                 def fn(ip, ineg, m=m):
                     ii = np.concatenate([ip, ineg])
                     y = np.r_[np.ones(len(ip)), np.zeros(len(ineg))]
@@ -120,6 +149,8 @@ def main() -> None:
                               "n_pos": len(pos), "n_neg": sum(len(idx_neg[v]) for v in victimas),
                               "cobertura_lstm_pos": cobertura,
                               **p, **{f"{k}_lo": x for k, x in lo.items()}, **{f"{k}_hi": x for k, x in hi.items()}})
+            if not con_seq:
+                continue
             sp = seq[(seq["escenario"] == esc) & (seq["pais"] == pais) & (seq["label"] == 1) & seq["uid"].isin(victimas)]
             idx_pos_seq = {v: g.index.to_numpy() for v, g in sp.groupby("uid")}
             for v in victimas:
@@ -128,7 +159,7 @@ def main() -> None:
             def fn_seq(ip, ineg):
                 ii = np.concatenate([ip, ineg])
                 y = np.r_[np.ones(len(ip)), np.zeros(len(ineg))]
-                if y.min() == y.max():
+                if len(y) == 0 or y.min() == y.max():  # remuestreo sin chunks (victimas sin secuencias LSTM)
                     return {"roc_auc": np.nan, "pr_auc": np.nan, "prec_at_k": np.nan}
                 return metricas(y, seq.loc[ii, "err"].to_numpy(), None, None, rng)
             p, lo, hi = bootstrap(idx_pos_seq, idx_neg_seq, victimas, fn_seq, args.n_boot, rng)
@@ -142,10 +173,11 @@ def main() -> None:
 
     # carga de alertas sobre negativos (IC bootstrap sobre usuarios)
     carga = []
-    for nombre, base in (("victimas", neg), ("poblacion_test", s[s["world_id"] == -1])):
+    bases = [(f"negativos_{k}", neg[neg["uid"].isin(v)]) for k, v in subs.items()]
+    for nombre, base in bases + [("poblacion_test", s[s["world_id"] == -1])]:
         grupos = {u: g.index.to_numpy() for u, g in base.groupby("uid")}
         us = sorted(grupos)
-        for m in MODELOS:
+        for m in modelos:
             def fn(ip, _ineg, m=m):
                 return {"alto_o_mas": s.loc[ip, f"a70_{m}"].mean(), "critico": s.loc[ip, f"a90_{m}"].mean()}
             p, lo, hi = bootstrap(grupos, {u: np.array([], dtype=int) for u in us}, us, fn, args.n_boot, rng)
@@ -156,7 +188,7 @@ def main() -> None:
 
     # tabla markdown
     lineas = []
-    for sub in ("todas", "solo_test"):
+    for sub in subs:
         r = res[res["subconjunto"] == sub]
         lineas.append(f"\n### Victimas: {sub}\n")
         cols = ["roc_auc", "pr_auc", "prec_at_k", "recall_70", "fpr_70", "recall_90", "fpr_90"]
@@ -174,6 +206,20 @@ def main() -> None:
     lineas += ["| " + " | ".join(str(v) for v in fila) + " |" for fila in carga.itertuples(index=False)]
     (run / f"metricas_{args.tag}.md").write_text("\n".join(lineas), encoding="utf-8")
     print("\n".join(lineas))
+
+    if args.holdout:  # registro del uso unico del HOLDOUT
+        def sha(p: Path) -> str:
+            return hashlib.sha256(p.read_bytes()).hexdigest()
+        man = json.loads(manifest_p.read_text(encoding="utf-8"))
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
+        man.setdefault("holdout_usos", []).append({
+            "tag": args.tag, "inicio": inicio, "fin": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "commit": commit, "n_boot": args.n_boot, "seed": args.seed, "modelos": args.modelos,
+            "subconjuntos": {k: len(v) for k, v in subs.items()},
+            "sha256": {p.name: sha(p) for p in (run / f"scores_{args.tag}.parquet", run / f"metricas_{args.tag}.csv",
+                                                run / f"metricas_{args.tag}.md", run / f"carga_alertas_{args.tag}.csv")}})
+        manifest_p.write_text(json.dumps(man, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(f"uso del HOLDOUT registrado en {manifest_p}")
 
 
 if __name__ == "__main__":
