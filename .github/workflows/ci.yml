@@ -48,32 +48,44 @@ jobs:
         with:
           python-version: "3.11" # el de la EC2 (infra/user_data.sh.tftpl)
           cache: pip
-          cache-dependency-path: api/requirements.txt
+          cache-dependency-path: |
+            api/requirements.txt
+            api/requirements-dev.txt
       # tensorflow, numpy y pandas ya estan pineados en api/requirements.txt.
-      - run: pip install -r api/requirements.txt
+      # requirements-dev.txt suma pytest-cov (cobertura, ver .coveragerc).
+      - run: pip install -r api/requirements-dev.txt
       # Los 4 archivos ignorados necesitan artefactos de modelo no versionados
       # (scripts/models y models/score_hibrido/*.pkl): el lifespan hace
       # SystemExit(1) sin ellos y cada test falla (medido en arbol limpio sin
       # ignorarlos: 9 failed; no se reprodujo INTERNALERROR, solo failed).
       # Los tests de config corren sin artefactos con la fixture artefactos_stub
       # (api/tests/conftest.py); los que hacen scoring real se saltean.
+      # Cobertura de api/app/scoring (alcance en .coveragerc). Sin artefactos
+      # da ~87 % (con artefactos, en local, ~96 %): umbral 85. Ver
+      # docs/e75/b1_cobertura_backend.md.
       - run: >
           python -m pytest api/tests -v --tb=short -p no:cacheprovider
+          --cov=api/app/scoring --cov-report=term-missing --cov-fail-under=85
           --ignore=api/tests/test_health_ready.py
           --ignore=api/tests/test_historial_scores_explicacion.py
           --ignore=api/tests/test_hybrid_service_backdated.py
           --ignore=api/tests/test_reload_artifacts_endpoint.py
         env:
           SCORING_FAKE_REDIS: "1"
-      # Solo los tests nuevos del agente, escritos sin depender del SO (psutil y
+      # Solo los tests del agente escritos sin depender del SO (psutil, icacls y
       # subprocess falseados). El resto de agent/tests no se verifico en Linux.
+      # Cobertura del agente informativa, sin umbral: la suite completa es
+      # Windows-only (el 95 % del informe se mide en local).
       - run: pip install psutil
       - run: >
           python -m pytest -v --tb=short -p no:cacheprovider
+          --cov=agent --cov-report=term-missing
           agent/tests/test_no_reversible.py
           agent/tests/test_confirmacion_estado.py
           agent/tests/test_event_buffer_oserror.py
           agent/tests/test_event_factory_contract.py
+          agent/tests/test_collectors_logica.py
+          agent/tests/test_enforcement_acciones.py
 
   infra:
     runs-on: ubuntu-latest
@@ -91,7 +103,7 @@ jobs:
       - run: terraform validate
 
 # Fuera de alcance a proposito:
-#  - tests del agente (agent/tests) salvo los 4 archivos nuevos listados arriba: el resto es Windows-only
+#  - tests del agente (agent/tests) salvo los 6 archivos listados arriba: el resto es Windows-only
 #  - scripts/, ml_core, iam_mock
 #  - terraform plan y apply, deploy
 #  - los 4 archivos de test ignorados arriba y los tests que hacen POST /eventos (sin cobertura hasta tener artefactos)

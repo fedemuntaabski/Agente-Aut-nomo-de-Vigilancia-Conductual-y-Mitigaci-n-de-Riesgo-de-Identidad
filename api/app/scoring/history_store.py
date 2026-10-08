@@ -48,7 +48,7 @@ def get_engine() -> Engine:
     if _engine is None:
         if not SUPABASE_DB_URL:
             raise RuntimeError("SUPABASE_DB_URL no configurada")
-        _engine = create_engine(
+        _engine = create_engine(  # pragma: no cover - conexion real a Postgres
             SUPABASE_DB_URL,
             pool_size=2,
             max_overflow=3,

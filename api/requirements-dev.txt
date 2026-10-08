@@ -1,0 +1,4 @@
+# Dependencias de desarrollo (tests y cobertura). No se instalan en produccion.
+-r requirements.txt
+pytest-cov==7.1.0
+coverage==7.16.2

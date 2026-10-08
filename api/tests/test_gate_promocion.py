@@ -77,6 +77,20 @@ def test_failsafe_faltan_mundos_no_puntua(entorno):
     assert entorno["llamadas"] == []
 
 
+def test_failsafe_faltan_escenarios_no_puntua(entorno):
+    (entorno["bench"] / "escenarios.parquet").unlink()
+    r = _gate(entorno)
+    assert not r["pasa"] and "escenarios.parquet" in r["motivo"] and "mundos.parquet" not in r["motivo"]
+    assert entorno["llamadas"] == []
+
+
+def test_failsafe_sin_resultados_de_test_no_puede_verificar_corte(entorno):
+    (entorno["cand"] / "scripts/models/isoforest_test_results.parquet").unlink()
+    r = _gate(entorno)
+    assert not r["pasa"] and "no se puede verificar el corte temporal" in r["motivo"]
+    assert entorno["llamadas"] == []
+
+
 def test_failsafe_corte_distinto(entorno):
     pd.DataFrame({"date": ["2021-09-10"]}).to_parquet(entorno["cand"] / "scripts/models/isoforest_test_results.parquet")
     r = _gate(entorno)

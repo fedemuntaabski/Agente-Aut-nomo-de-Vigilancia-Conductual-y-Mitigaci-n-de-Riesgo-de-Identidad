@@ -106,7 +106,7 @@ def _current_principal() -> str:
     return f"{domain}\\{user}" if domain else user
 
 
-def _run_icacls(args: list[str]) -> None:
+def _run_icacls(args: list[str]) -> None:  # pragma: no cover - ejecuta icacls real sobre el SO
     subprocess.run(["icacls", *args], check=True, capture_output=True, text=True,
                    timeout=_ICACLS_TIMEOUT_SEC)
 

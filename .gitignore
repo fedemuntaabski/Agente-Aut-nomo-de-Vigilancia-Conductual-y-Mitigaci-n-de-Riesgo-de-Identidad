@@ -165,3 +165,4 @@ artifacts_v2/
 
 # PIDs de corridas en background
 *.pid
+!docs/e75/coverage.xml

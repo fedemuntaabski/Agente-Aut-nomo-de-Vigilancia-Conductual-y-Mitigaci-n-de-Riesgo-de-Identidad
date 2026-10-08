@@ -1,0 +1,27 @@
+# Alcance de cobertura del backend (B1, E75). Ver docs/e75/b1_cobertura_backend.md.
+# Las ramas puntuales que tocan servicios reales se marcan con "# pragma: no cover"
+# en el codigo, en vez de excluir modulos enteros.
+[run]
+source =
+    api/app/scoring
+    agent
+omit =
+    # Tests del agente: son codigo de prueba, no codigo bajo prueba.
+    agent/tests/*
+    # Loop/CLI del agente: polling infinito y senales del SO; se valida con la demo.
+    agent/main.py
+    # No es la app real (el entrypoint es api/app/scoring/main.py). Hoy no existe.
+    api/app/main.py
+    # Codigo muerto confirmado. Hoy no existe.
+    */legacy/*
+
+[report]
+exclude_lines =
+    pragma: no cover
+show_missing = true
+
+[html]
+directory = htmlcov
+
+[xml]
+output = docs/e75/coverage.xml
