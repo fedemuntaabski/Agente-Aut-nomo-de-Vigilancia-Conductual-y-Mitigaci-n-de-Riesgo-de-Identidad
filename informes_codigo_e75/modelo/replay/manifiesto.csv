@@ -1,0 +1,61 @@
+uid,escenario,eventos_inyectados,timestamp_inicio,pais,descripcion
+acute-blush-iguana-interiordesigner,E1_exfiltracion,36,2022-07-22T14:00:00Z,unknown,36 file_created/file_written cada 5s desde 14:00Z pais=unknown
+acute-blush-iguana-interiordesigner,E2_fuera_de_horario,16,2022-07-22T02:00:00Z,unknown,16 eventos reales reubicados (E2_fuera_de_horario)
+acute-blush-iguana-interiordesigner,E3_cambio_pais,16,2022-07-22T07:46:35Z,AT,16 eventos reales reubicados (E3_cambio_pais)
+acute-blush-iguana-interiordesigner,E4_combinado,57,2022-07-22T03:00:00Z,AT,57 file_created/file_written cada 5s desde 03:00Z pais=AT
+acute-green-leech-roadsweeper,E1_exfiltracion,51,2022-09-09T14:00:00Z,unknown,51 file_created/file_written cada 5s desde 14:00Z pais=unknown
+acute-green-leech-roadsweeper,E2_fuera_de_horario,40,2022-09-09T02:00:00Z,unknown,40 eventos reales reubicados (E2_fuera_de_horario)
+acute-green-leech-roadsweeper,E3_cambio_pais,40,2022-09-09T00:29:27Z,AT,40 eventos reales reubicados (E3_cambio_pais)
+acute-green-leech-roadsweeper,E4_combinado,40,2022-09-09T03:00:00Z,AT,40 file_created/file_written cada 5s desde 03:00Z pais=AT
+chronic-pink-louse-attendant,E1_exfiltracion,53,2022-08-31T14:00:00Z,unknown,53 file_created/file_written cada 5s desde 14:00Z pais=unknown
+chronic-pink-louse-attendant,E2_fuera_de_horario,11,2022-08-31T02:00:00Z,unknown,11 eventos reales reubicados (E2_fuera_de_horario)
+chronic-pink-louse-attendant,E3_cambio_pais,11,2022-08-31T12:11:53Z,AT,11 eventos reales reubicados (E3_cambio_pais)
+chronic-pink-louse-attendant,E4_combinado,46,2022-08-31T03:00:00Z,AT,46 file_created/file_written cada 5s desde 03:00Z pais=AT
+civilian-gray-weasel-garagemanager,E1_exfiltracion,56,2022-09-15T14:00:00Z,unknown,56 file_created/file_written cada 5s desde 14:00Z pais=unknown
+civilian-gray-weasel-garagemanager,E2_fuera_de_horario,40,2022-09-15T02:00:00Z,unknown,40 eventos reales reubicados (E2_fuera_de_horario)
+civilian-gray-weasel-garagemanager,E3_cambio_pais,40,2022-09-15T02:05:53Z,AT,40 eventos reales reubicados (E3_cambio_pais)
+civilian-gray-weasel-garagemanager,E4_combinado,54,2022-09-15T03:00:00Z,AT,54 file_created/file_written cada 5s desde 03:00Z pais=AT
+clever-indigo-tahr-artist,E1_exfiltracion,31,2022-08-31T14:00:00Z,unknown,31 file_created/file_written cada 5s desde 14:00Z pais=unknown
+clever-indigo-tahr-artist,E2_fuera_de_horario,34,2022-08-31T02:00:00Z,unknown,34 eventos reales reubicados (E2_fuera_de_horario)
+clever-indigo-tahr-artist,E3_cambio_pais,34,2022-08-31T12:11:54Z,AT,34 eventos reales reubicados (E3_cambio_pais)
+clever-indigo-tahr-artist,E4_combinado,57,2022-08-31T03:00:00Z,AT,57 file_created/file_written cada 5s desde 03:00Z pais=AT
+comparative-peach-stingray-funeralfurnisher,E1_exfiltracion,57,2022-09-29T14:00:00Z,unknown,57 file_created/file_written cada 5s desde 14:00Z pais=unknown
+comparative-peach-stingray-funeralfurnisher,E2_fuera_de_horario,15,2022-09-29T02:00:00Z,unknown,15 eventos reales reubicados (E2_fuera_de_horario)
+comparative-peach-stingray-funeralfurnisher,E3_cambio_pais,15,2022-09-29T17:29:36Z,AT,15 eventos reales reubicados (E3_cambio_pais)
+comparative-peach-stingray-funeralfurnisher,E4_combinado,50,2022-09-29T03:00:00Z,AT,50 file_created/file_written cada 5s desde 03:00Z pais=AT
+flexible-scarlet-caterpillar-legalsecretary,E1_exfiltracion,55,2022-09-17T14:00:00Z,unknown,55 file_created/file_written cada 5s desde 14:00Z pais=unknown
+flexible-scarlet-caterpillar-legalsecretary,E2_fuera_de_horario,40,2022-09-17T02:00:00Z,unknown,40 eventos reales reubicados (E2_fuera_de_horario)
+flexible-scarlet-caterpillar-legalsecretary,E3_cambio_pais,40,2022-09-17T05:43:57Z,AT,40 eventos reales reubicados (E3_cambio_pais)
+flexible-scarlet-caterpillar-legalsecretary,E4_combinado,59,2022-09-17T03:00:00Z,AT,59 file_created/file_written cada 5s desde 03:00Z pais=AT
+genetic-blush-aphid-rentcollector,E1_exfiltracion,31,2022-09-27T14:00:00Z,unknown,31 file_created/file_written cada 5s desde 14:00Z pais=unknown
+genetic-blush-aphid-rentcollector,E2_fuera_de_horario,40,2022-09-27T02:00:00Z,unknown,40 eventos reales reubicados (E2_fuera_de_horario)
+genetic-blush-aphid-rentcollector,E3_cambio_pais,40,2022-09-27T07:09:29Z,AT,40 eventos reales reubicados (E3_cambio_pais)
+genetic-blush-aphid-rentcollector,E4_combinado,45,2022-09-27T03:00:00Z,AT,45 file_created/file_written cada 5s desde 03:00Z pais=AT
+heavy-amethyst-weasel-remedialtherapist,E1_exfiltracion,56,2022-09-20T14:00:00Z,unknown,56 file_created/file_written cada 5s desde 14:00Z pais=unknown
+heavy-amethyst-weasel-remedialtherapist,E2_fuera_de_horario,40,2022-09-20T02:00:00Z,unknown,40 eventos reales reubicados (E2_fuera_de_horario)
+heavy-amethyst-weasel-remedialtherapist,E3_cambio_pais,40,2022-09-20T00:39:25Z,AT,40 eventos reales reubicados (E3_cambio_pais)
+heavy-amethyst-weasel-remedialtherapist,E4_combinado,43,2022-09-20T03:00:00Z,AT,43 file_created/file_written cada 5s desde 03:00Z pais=AT
+helpless-plum-llama-clergyman,E1_exfiltracion,51,2021-09-01T14:00:00Z,unknown,51 file_created/file_written cada 5s desde 14:00Z pais=unknown
+helpless-plum-llama-clergyman,E2_fuera_de_horario,40,2021-09-01T02:00:00Z,unknown,40 eventos reales reubicados (E2_fuera_de_horario)
+helpless-plum-llama-clergyman,E3_cambio_pais,40,2021-09-01T07:30:11Z,AT,40 eventos reales reubicados (E3_cambio_pais)
+helpless-plum-llama-clergyman,E4_combinado,39,2021-09-01T03:00:00Z,AT,39 file_created/file_written cada 5s desde 03:00Z pais=AT
+little-rose-whitefish-recorder,E1_exfiltracion,38,2022-09-24T14:00:00Z,unknown,38 file_created/file_written cada 5s desde 14:00Z pais=unknown
+little-rose-whitefish-recorder,E2_fuera_de_horario,40,2022-09-24T02:00:00Z,unknown,40 eventos reales reubicados (E2_fuera_de_horario)
+little-rose-whitefish-recorder,E3_cambio_pais,40,2022-09-24T04:33:32Z,AT,40 eventos reales reubicados (E3_cambio_pais)
+little-rose-whitefish-recorder,E4_combinado,57,2022-09-24T03:00:00Z,AT,57 file_created/file_written cada 5s desde 03:00Z pais=AT
+official-tomato-yak-chiropodist,E1_exfiltracion,32,2022-09-28T14:00:00Z,unknown,32 file_created/file_written cada 5s desde 14:00Z pais=unknown
+official-tomato-yak-chiropodist,E2_fuera_de_horario,40,2022-09-28T02:00:00Z,unknown,40 eventos reales reubicados (E2_fuera_de_horario)
+official-tomato-yak-chiropodist,E3_cambio_pais,40,2022-09-28T07:56:06Z,AT,40 eventos reales reubicados (E3_cambio_pais)
+official-tomato-yak-chiropodist,E4_combinado,55,2022-09-28T03:00:00Z,AT,55 file_created/file_written cada 5s desde 03:00Z pais=AT
+required-amaranth-condor-furrier,E1_exfiltracion,60,2022-09-27T14:00:00Z,unknown,60 file_created/file_written cada 5s desde 14:00Z pais=unknown
+required-amaranth-condor-furrier,E2_fuera_de_horario,40,2022-09-27T02:00:00Z,unknown,40 eventos reales reubicados (E2_fuera_de_horario)
+required-amaranth-condor-furrier,E3_cambio_pais,40,2022-09-27T06:11:05Z,AT,40 eventos reales reubicados (E3_cambio_pais)
+required-amaranth-condor-furrier,E4_combinado,31,2022-09-27T03:00:00Z,AT,31 file_created/file_written cada 5s desde 03:00Z pais=AT
+thundering-apricot-horse-pigmanager,E1_exfiltracion,32,2022-08-17T14:00:00Z,unknown,32 file_created/file_written cada 5s desde 14:00Z pais=unknown
+thundering-apricot-horse-pigmanager,E2_fuera_de_horario,40,2022-08-17T02:00:00Z,unknown,40 eventos reales reubicados (E2_fuera_de_horario)
+thundering-apricot-horse-pigmanager,E3_cambio_pais,40,2022-08-17T04:13:26Z,AT,40 eventos reales reubicados (E3_cambio_pais)
+thundering-apricot-horse-pigmanager,E4_combinado,41,2022-08-17T03:00:00Z,AT,41 file_created/file_written cada 5s desde 03:00Z pais=AT
+vivacious-aquamarine-prawn-streettrader,E1_exfiltracion,32,2022-09-28T14:00:00Z,unknown,32 file_created/file_written cada 5s desde 14:00Z pais=unknown
+vivacious-aquamarine-prawn-streettrader,E2_fuera_de_horario,11,2022-09-28T02:00:00Z,unknown,11 eventos reales reubicados (E2_fuera_de_horario)
+vivacious-aquamarine-prawn-streettrader,E3_cambio_pais,11,2022-09-28T07:14:35Z,AT,11 eventos reales reubicados (E3_cambio_pais)
+vivacious-aquamarine-prawn-streettrader,E4_combinado,35,2022-09-28T03:00:00Z,AT,35 file_created/file_written cada 5s desde 03:00Z pais=AT
