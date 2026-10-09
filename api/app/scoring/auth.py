@@ -6,9 +6,11 @@ Tres tiers vía header `X-API-Key`, sin acoplar a Supabase ni a `app.config`:
 - Tier agente -> POST /eventos. Desde RF 2.3 Iteración 2 Prerequisito 3, ya
   no es una key global fija: cada agente tiene su propia key, provisionada
   vía `scripts/manage_agent_key.py` y resuelta en caliente contra Redis
-  (`scoring:agent_key:{sha256_hex(key)}` -> JSON `{agent_id, enabled,
+  (`scoring:agent_key:{sha256_hex(key)}` -> JSON `{agent_id, uids, enabled,
   created_at, label}`, nunca la key en claro). Revocación es explícita
-  (`enabled=false`), sin TTL. Ver `require_agent_key` más abajo.
+  (`enabled=false`), sin TTL. Ver `require_agent_key` más abajo. La key queda
+  atada a su `agent_id` y a sus `uids`: `autorizar_agente` rechaza con 403 un
+  evento o una confirmación a nombre de otro (C2 §2).
 - `SCORING_ADMIN_KEY` -> tier admin/ops: POST /reset, DELETE /usuarios, resto
   de `PUT /config/*`. Superset de los otros dos tiers, y para el tier agente
   sigue siendo un bypass directo por env var — decisión explícita, no
@@ -88,8 +90,8 @@ def agent_key_configurada() -> bool:
 
 def _agent_key_lookup(raw_key: str) -> dict | None:
     """Resuelve una key de agente contra Redis: scoring:agent_key:{hash} ->
-    {"agent_id", "enabled", "created_at", "label"}. La key en claro nunca se
-    guarda, solo su hash -- ver scripts/manage_agent_key.py."""
+    {"agent_id", "uids", "enabled", "created_at", "label"}. La key en claro
+    nunca se guarda, solo su hash -- ver scripts/manage_agent_key.py."""
     key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
     raw = get_redis_client().get(f"scoring:{AGENT_KEY_PREFIX}{key_hash}")
     return json.loads(raw) if raw else None
@@ -155,21 +157,25 @@ def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
     raise HTTPException(status_code=401, detail="API key inválida o ausente")
 
 
-def require_agent_key(x_api_key: str | None = Header(default=None)) -> None:
+def require_agent_key(x_api_key: str | None = Header(default=None)) -> dict | None:
     """Tier agente (RF 2.3 Iteracion 2 Prerequisito 3): ya no compara contra
     una key global fija -- resuelve hash(x_api_key) contra las entradas
     provisionadas en Redis (scoring:agent_key:{hash}). SCORING_ADMIN_KEY se
     conserva como bypass directo por env var (superset, sin pasar por Redis),
     igual que antes. Sin fallback a SCORING_AGENT_KEY: esa env var no se lee
     aca (volumen real de 2 hosts de prueba no justifica dos caminos de auth
-    conviviendo -- decision explicita, no un descuido)."""
+    conviviendo -- decision explicita, no un descuido).
+
+    Devuelve la entrada de la key, para que el endpoint la contraste con el
+    evento (`autorizar_agente`), o None si paso por la admin key o por el
+    fail-open (sin restriccion de agent_id/uid)."""
     admin = _configured("SCORING_ADMIN_KEY")
     if admin and x_api_key and hmac.compare_digest(x_api_key, admin):
-        return
+        return None
     if x_api_key:
         entry = _agent_key_lookup(x_api_key)
         if entry and entry.get("enabled"):
-            return
+            return entry
     if admin is None and not agent_key_configurada():
         if strict_auth_enabled():
             raise HTTPException(
@@ -180,8 +186,41 @@ def require_agent_key(x_api_key: str | None = Header(default=None)) -> None:
                     "SCORING_ADMIN_KEY"
                 ),
             )
-        return
+        return None
     raise HTTPException(status_code=401, detail="API key de agente inválida o ausente")
+
+
+_NO_APLICA = object()
+
+
+def autorizar_agente(entrada: dict | None, uid: str, agent_id=_NO_APLICA) -> None:
+    """Validacion cruzada key <-> agent_id/uid (C2 §2). `entrada` es lo que
+    devolvio `require_agent_key`: None (admin o fail-open) no se restringe.
+    `agent_id` se compara solo si se pasa (POST /eventos lo trae en `params`;
+    confirmar-accion no). 403 y no 401: la key es valida, pero no para este
+    agente o usuario. Keys viejas sin `uids` se rechazan, no se aceptan en
+    silencio."""
+    if entrada is None:
+        return
+    key_agent_id = entrada.get("agent_id")
+    uids = entrada.get("uids")
+    if not isinstance(uids, list):
+        logger.warning("Agent key sin uids rechazada: agent_id=%r uid=%r", key_agent_id, uid)
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Agent key dada de alta sin uids: volver a dar de alta con "
+                "manage_agent_key.py alta <agent_id> --uid <uid>"
+            ),
+        )
+    if agent_id is not _NO_APLICA and agent_id != key_agent_id:
+        logger.warning(
+            "agent_id ajeno rechazado: key=%r evento=%r uid=%r", key_agent_id, agent_id, uid
+        )
+        raise HTTPException(status_code=403, detail="agent_id del evento no corresponde a la key")
+    if uid not in uids:
+        logger.warning("uid ajeno rechazado: agent_id=%r uid=%r", key_agent_id, uid)
+        raise HTTPException(status_code=403, detail="uid no autorizado para esta key de agente")
 
 
 def require_admin_key(x_api_key: str | None = Header(default=None)) -> None:

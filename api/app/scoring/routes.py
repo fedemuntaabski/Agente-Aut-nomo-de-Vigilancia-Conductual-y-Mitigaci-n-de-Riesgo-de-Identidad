@@ -11,6 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts, reload_artifacts, score_common
 from app.scoring.auth import (
     authenticate,
+    autorizar_agente,
     cerrar_sesion,
     crear_sesion,
     require_admin_key,
@@ -184,12 +185,15 @@ def _auditar(form: str, before: dict | None, x_api_key: str | None) -> None:
         logger.exception("No se pudo auditar el cambio de politica %r", form)
 
 
-@router.post("/eventos", response_model=EventoScoreOut, dependencies=[Depends(require_agent_key)])
-def post_evento(evento: EventoIn) -> EventoScoreOut:
+@router.post("/eventos", response_model=EventoScoreOut)
+def post_evento(evento: EventoIn, agente: dict | None = Depends(require_agent_key)) -> EventoScoreOut:
     """Deduplica por hash de los campos del evento antes de procesar (ver
     app.scoring.dedup_service): un reintento agente-side con el mismo body
     no debe mutar Redis/Postgres ni contar dos veces, solo re-devolver la
-    respuesta ya calculada la primera vez."""
+    respuesta ya calculada la primera vez. La validacion cruzada key <->
+    agent_id/uid va antes del dedup: un evento ajeno no debe recibir la
+    respuesta cacheada de otro."""
+    autorizar_agente(agente, evento.uid, evento.params.get("agent_id"))
     event_dict = evento.model_dump()
     hash_hex = compute_event_hash(event_dict)
     cached = get_cached_response(hash_hex)
@@ -267,15 +271,18 @@ def get_score(uid: str) -> EventoScoreOut:
 @router.post(
     "/usuarios/{uid}/confirmar-accion",
     response_model=ConfirmarAccionOut,
-    dependencies=[Depends(require_agent_key)],
 )
-def confirmar_accion(uid: str, confirmacion: ConfirmarAccionIn) -> ConfirmarAccionOut:
+def confirmar_accion(
+    uid: str, confirmacion: ConfirmarAccionIn, agente: dict | None = Depends(require_agent_key)
+) -> ConfirmarAccionOut:
     """RF-11: recibe del agente (PEP) la confirmación de que una mitigación
     decidida por la API se ejecutó (o falló) realmente en el host. Solo
     registra el reporte (tier agente: lo llama el agente con su propia key,
     igual que POST /eventos); no valida contra el `accion_id` que la API sugirió
     en su momento (el agente puede reportar con latencia frente al último
-    veredicto)."""
+    veredicto). Una key de agente solo confirma para sus propios `uids`."""
+    autorizar_agente(agente, uid)
+
     def _mutate(state):
         state.last_confirmacion_accion_id = confirmacion.accion_id
         state.last_confirmacion_estado = confirmacion.estado
