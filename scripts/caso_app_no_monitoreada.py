@@ -35,7 +35,7 @@ Uso tipico (dos terminales, ademas de esta):
     # Terminal 1: agente real, dry-run de enforcement salvo autorizacion
     # explicita para ver efectos reales. --app-marker explicito: el default
     # de esta escena (notepad.exe) no esta en DEFAULT_APP_MARKERS del agente.
-    python -m agent.main --uid demo-canal-no-monitoreado --app-marker notepad.exe --dry-run-enforcement
+    python -m agent.main --uid demo-canal-no-monitoreado --app-marker notepad.exe --dry-run-enforcement --allow-admin-key
 
     # Terminal 2: este script (chequea preflight, resetea el uid, abre/cierra
     # el marcador liviano solo, y monitorea en paralelo)
@@ -397,7 +397,7 @@ def main(argv: list[str] | None = None) -> int:
     # escena, asi que omitirlo deja al agente sin generar app_enabled/app_disabled.
     comando_agente = (
         f"python -m agent.main --uid {args.uid} "
-        f"--app-marker {args.app_marker} --dry-run-enforcement"
+        f"--app-marker {args.app_marker} --dry-run-enforcement --allow-admin-key"
     )
     run = demo_narracion.iniciar_auditoria(
         3, "acceso a app fuera del inventario vigilado", uid=args.uid, api_url=args.api_url,

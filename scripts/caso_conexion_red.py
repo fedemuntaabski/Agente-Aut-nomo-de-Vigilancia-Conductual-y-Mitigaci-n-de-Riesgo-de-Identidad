@@ -51,7 +51,7 @@ Uso tipico (dos terminales, ademas de esta):
     # marcador de esta escena matchea process_markers, asi que un
     # terminar_procesos real (nivel 'alto' sin dry-run) mataria la consola de
     # la propia escena.
-    python -m agent.main --uid demo-conexion-red --process-marker caso_conexion_red.py --dry-run-enforcement
+    python -m agent.main --uid demo-conexion-red --process-marker caso_conexion_red.py --dry-run-enforcement --allow-admin-key
 
     # Terminal 2: este script (chequea preflight, resetea el uid, genera las
     # conexiones, monitorea)
@@ -520,7 +520,7 @@ def main(argv: list[str] | None = None) -> int:
 
     comando_agente = (
         f"python -m agent.main --uid {args.uid} "
-        f"--process-marker {args.marker} --dry-run-enforcement"
+        f"--process-marker {args.marker} --dry-run-enforcement --allow-admin-key"
     )
     run = demo_narracion.iniciar_auditoria(
         5, "conexion de red saliente real", uid=args.uid, api_url=args.api_url, comando_agente=comando_agente
