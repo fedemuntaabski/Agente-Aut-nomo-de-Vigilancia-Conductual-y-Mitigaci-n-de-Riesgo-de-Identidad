@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     1. npm run build -- --mode aws  (usa frontend/.env.aws: VITE_API_URL=/api y
-       VITE_SCORING_ADMIN_KEY vacia; no hace falta ninguna variable de entorno).
+       sin ninguna key: el dashboard usa el token de sesion del login).
     2. Chequeos sobre dist/ SIN imprimir valores: la clave de frontend/.env no aparece,
        "/api" si aparece y no queda ninguna ruta de disco (C:\, E:/...).
     3. Revisa que no se suba ningun .env* ni *.tfstate.
