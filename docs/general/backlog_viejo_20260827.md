@@ -25,7 +25,7 @@ Consulta directa contra Redis (Upstash, key `scoring:config:acciones`):
 
 **No se tocó** `fedemunta@gmail.com` en ningún doc — es el email del propio autor, usado a propósito como destinatario de notificaciones en toda la documentación de demo, no una credencial filtrada. Confirmado con el autor antes de arrancar.
 
-**Hallazgo adicional, no pedido pero relevante**: `api/.env` (el real, no el example) todavía tiene `SMTP_PASSWORD=xkdzlqhztmyhfwjg` — **la misma App Password que estaba filtrada en el doc viejo, todavía en uso hoy**. El `GEMINI_API_KEY` sí parece haber sido rotado en algún momento (el valor en `.env` no coincide con el que estaba filtrado). Recomendación sin cambios respecto al diagnóstico original: rotar la App Password de Gmail — sigue siendo la misma que anduvo dando vueltas en texto plano.
+**Hallazgo adicional, no pedido pero relevante**: `api/.env` (el real, no el example) todavía tiene `SMTP_PASSWORD=<REDACTADO>` — **la misma App Password que estaba filtrada en el doc viejo, todavía en uso hoy**. El `GEMINI_API_KEY` sí parece haber sido rotado en algún momento (el valor en `.env` no coincide con el que estaba filtrado). Recomendación sin cambios respecto al diagnóstico original: rotar la App Password de Gmail — sigue siendo la misma que anduvo dando vueltas en texto plano.
 
 **Pendiente separado, no resuelto acá**: la App Password vieja y la Gemini key vieja siguen visibles en commits pasados de `api/.env.example` (historial de git). Reescribir esa historia (`filter-branch`/BFG) es una operación destructiva con force-push — decisión aparte que el autor tiene que tomar explícitamente. Alternativa más simple: rotar ambas credenciales del lado real de Google (las invalida para cualquiera que las encuentre en el historial), independientemente de si se limpia el historial o no.
 
@@ -57,6 +57,6 @@ Nada del contenido técnico cambió — solo se eliminó la duplicación texto-v
 
 ## Verificación
 
-- `grep` de los 3 valores reales (`ssantiagomociulsky`, `xkdzlqhztmyhfwjg`, `AQ.Ab8RN6Kv...`) sobre `docs/general/auditoria_codigo_pre50.md`: 0 ocurrencias.
+- `grep` de los 3 valores reales (`<REDACTADO>`, `<REDACTADO>`, `<REDACTADO>`) sobre `docs/general/auditoria_codigo_pre50.md`: 0 ocurrencias.
 - `git diff --stat` toca solo: `docs/general/auditoria_codigo_pre50.md`, `docs/api/arquitectura_api.md`, `docs/general/backlog_viejo_20260827.md` (nuevo). Nada en `agent/`, `api/app/`, `frontend/`.
 - No se commiteó nada — queda para que el autor revise el diff.
