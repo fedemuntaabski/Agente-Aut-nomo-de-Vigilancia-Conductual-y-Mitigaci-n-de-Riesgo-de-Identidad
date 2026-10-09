@@ -6,6 +6,7 @@ test_deploy_flags.py.
 import hashlib
 import json
 import os
+from datetime import datetime, timezone
 import sys
 from pathlib import Path
 
@@ -29,13 +30,16 @@ def _borrar_agent_keys():
         redis.delete(key)
 
 
-def _provisionar(raw_key: str, enabled: bool = True) -> None:
+AGENT_VIEJA = "agent-key-sin-uids"
+
+
+def _provisionar(raw_key: str, enabled: bool = True, uids=("u-test",)) -> None:
     key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
-    get_redis_client().set(
-        f"scoring:{AGENT_KEY_PREFIX}{key_hash}",
-        json.dumps({"agent_id": "host-test", "enabled": enabled,
-                    "created_at": "2026-10-02T00:00:00Z", "label": None}),
-    )
+    entrada = {"agent_id": "host-test", "enabled": enabled,
+               "created_at": "2026-10-02T00:00:00Z", "label": None}
+    if uids is not None:
+        entrada["uids"] = list(uids)
+    get_redis_client().set(f"scoring:{AGENT_KEY_PREFIX}{key_hash}", json.dumps(entrada))
 
 
 @pytest.fixture(autouse=True)
@@ -49,17 +53,18 @@ def _entorno(monkeypatch):
 
 # --- POST /usuarios/{uid}/confirmar-accion (RF-10) ----------------------
 
-def _confirmar(client, key, estado="ejecutado"):
+def _confirmar(client, key, estado="ejecutado", uid="u-test"):
     headers = {"X-API-Key": key} if key else {}
     body = {"accion_id": "terminar_y_denegar", "estado": estado, "detalle": [],
             "timestamp": "2026-10-02T10:00:00Z"}
-    return client.post("/usuarios/u-test/confirmar-accion", json=body, headers=headers)
+    return client.post(f"/usuarios/{uid}/confirmar-accion", json=body, headers=headers)
 
 
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("SCORING_ADMIN_KEY", ADMIN)
     _provisionar(AGENT)
+    _provisionar(AGENT_VIEJA, uids=None)
     return TestClient(scoring_main.create_scoring_app())
 
 
@@ -87,3 +92,49 @@ def test_confirmar_accion_acepta_los_cuatro_estados(client, estado):
 
 def test_confirmar_accion_rechaza_estado_fuera_del_conjunto(client):
     assert _confirmar(client, AGENT, "inventado").status_code == 422
+
+
+# --- Validacion cruzada key <-> agent_id/uid (C2 §2) ---------------------
+# Los 403 ocurren antes del dedup y del scoring: no hacen falta artefactos.
+
+def test_confirmar_accion_de_uid_ajeno_da_403(client):
+    assert _confirmar(client, AGENT, uid="otro-usuario").status_code == 403
+
+
+def test_confirmar_accion_de_uid_ajeno_con_admin_pasa(client):
+    assert _confirmar(client, ADMIN, uid="otro-usuario").status_code == 200
+
+
+def test_confirmar_accion_con_key_vieja_sin_uids_da_403(client):
+    resp = _confirmar(client, AGENT_VIEJA)
+    assert resp.status_code == 403
+    assert "--uid" in resp.json()["detail"]
+
+
+def _evento(uid="u-test", agent_id="host-test"):
+    params = {} if agent_id is None else {"agent_id": agent_id}
+    return {"id": 1, "time": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "uid": uid, "uidType": "name", "type": "file_written", "params": params}
+
+
+def _post(client, key, evento):
+    return client.post("/eventos", json=evento, headers={"X-API-Key": key})
+
+
+@pytest.mark.parametrize("agent_id", ["otro-host", None])
+def test_evento_con_agent_id_ajeno_o_ausente_da_403(client, agent_id):
+    resp = _post(client, AGENT, _evento(agent_id=agent_id))
+    assert resp.status_code == 403
+    assert "agent_id" in resp.json()["detail"]
+
+
+def test_evento_de_uid_ajeno_da_403(client):
+    resp = _post(client, AGENT, _evento(uid="otro-usuario"))
+    assert resp.status_code == 403
+    assert "uid" in resp.json()["detail"]
+
+
+def test_evento_con_key_vieja_sin_uids_da_403(client):
+    resp = _post(client, AGENT_VIEJA, _evento())
+    assert resp.status_code == 403
+    assert "--uid" in resp.json()["detail"]
