@@ -9,8 +9,10 @@ import pickle
 import numpy as np
 from tensorflow.keras.models import Model, load_model
 
-FEATURE_DIR = Path(__file__).resolve().parent.parent / "data" / "feature"
-MODEL_DIR = Path(__file__).resolve().parent / "models"
+import _score_common as sc
+
+FEATURE_DIR = sc.FEATURE_DIR      # default: <repo>/data/feature (PFI_OUTPUT_ROOT lo mueve)
+MODEL_DIR = sc.ISOFOREST_MODEL_DIR  # default: <repo>/scripts/models
 
 
 def load_lstm_split_arrays() -> dict:
@@ -20,8 +22,12 @@ def load_lstm_split_arrays() -> dict:
         sequence_uid_map = np.array(pickle.load(f))
     with open(FEATURE_DIR / "scaler_lstm.pkl", "rb") as f:
         scaler_lstm = pickle.load(f)
-    with open(MODEL_DIR / "lstm_split_users.pkl", "rb") as f:
-        split_users = pickle.load(f)
+    if sc.FEATURE_SET == "v2":
+        # v2: split temporal por secuencia (Fase3), no por usuario
+        split_seq = np.load(FEATURE_DIR / "lstm_split_seq.npy", allow_pickle=True)
+    else:
+        with open(MODEL_DIR / "lstm_split_users.pkl", "rb") as f:
+            split_users = pickle.load(f)
 
     n_seq, seq_len, n_feat = X_sequences.shape
     X_flat_original = scaler_lstm.inverse_transform(X_sequences.reshape(-1, n_feat))
@@ -30,8 +36,9 @@ def load_lstm_split_arrays() -> dict:
     X_numeric = X_sequences[:, :, 1:]
 
     splits = {}
-    for name, uids in split_users.items():
-        mask = np.isin(sequence_uid_map, list(uids))
+    masks = ({name: split_seq == name for name in ("train", "val", "test")} if sc.FEATURE_SET == "v2"
+             else {name: np.isin(sequence_uid_map, list(uids)) for name, uids in split_users.items()})
+    for name, mask in masks.items():
         splits[name] = {
             "X_type": X_type[mask],
             "X_numeric": X_numeric[mask],
