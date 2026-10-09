@@ -17,16 +17,12 @@ os.environ["SCORING_ADMIN_KEY"] = ""
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from conftest import _artefactos_reales  # noqa: E402 (mismo criterio que la fixture)
 from app.scoring.main import app  # noqa: E402
-from app.scoring.paths import REPO_ROOT  # noqa: E402
 from app.scoring.redis_state import reset_state  # noqa: E402
 from app.scoring.schemas import EventoRecienteItem  # noqa: E402
 
 UID = "test-eventos-recientes-explicacion"
-_ARTEFACTOS = [
-    REPO_ROOT / "scripts" / "models" / nombre
-    for nombre in ("isolation_forest.joblib", "lstm_autoencoder.keras", "lstm_threshold.pkl", "lstm_split_users.pkl")
-]
 
 
 @pytest.fixture(autouse=True)
@@ -37,8 +33,8 @@ def _limpio():
 
 
 @pytest.mark.skipif(
-    not all(p.exists() for p in _ARTEFACTOS),
-    reason="faltan artefactos de modelo no versionados (scripts/models)",
+    not _artefactos_reales(),
+    reason="faltan artefactos de modelo no versionados (ARTIFACT_PATHS)",
 )
 def test_cada_evento_reciente_trae_su_explicacion():
     esperadas = []  # explicacion que devolvio cada POST, en orden de envio
