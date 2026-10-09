@@ -9,7 +9,14 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts, reload_artifacts, score_common
-from app.scoring.auth import authenticate, require_admin_key, require_agent_key, require_api_key
+from app.scoring.auth import (
+    authenticate,
+    cerrar_sesion,
+    crear_sesion,
+    require_admin_key,
+    require_agent_key,
+    require_api_key,
+)
 from app.scoring.config_store import (
     get_acciones,
     get_emails_admin,
@@ -713,7 +720,7 @@ def health_metrics() -> HealthMetrics:
     return HealthMetrics(**obtener_metricas_latencia_scoring())
 
 
-# --- Login del dashboard (obtiene la key de un tier a partir de user/pass) ---
+# --- Login del dashboard (token de sesion a partir de user/pass) ---
 
 
 @router.post("/auth/login", response_model=LoginOut)
@@ -721,11 +728,20 @@ def login(credentials: LoginIn) -> LoginOut:
     """Login hardcodeado (2 usuarios en memoria, ver `authenticate` en auth.py)
     para desarrollo/demo del PFI. No es un sistema de usuarios real: sin base
     de datos, sin hashing fuerte, sin gestión de altas/bajas. Producción
-    necesitaría reemplazar esto por un store real. Devuelve la key
-    correspondiente al rol para que el cliente la siga mandando como
-    X-API-Key, igual que hoy."""
-    result = authenticate(credentials.username, credentials.password)
-    if result is None:
+    necesitaría reemplazar esto por un store real. Devuelve un token de
+    sesion opaco (8 h, ver `crear_sesion` en auth.py), nunca la key fija del
+    tier: el cliente lo manda como X-API-Key igual que antes."""
+    role = authenticate(credentials.username, credentials.password)
+    if role is None:
         raise HTTPException(status_code=401, detail="Usuario o contraseña inválidos")
-    role, api_key = result
-    return LoginOut(role=role, api_key=api_key)
+    return LoginOut(role=role, api_key=crear_sesion(role))
+
+
+@router.post("/auth/logout", status_code=204)
+def logout(x_api_key: str | None = Header(default=None)) -> Response:
+    """Invalida el token de sesion del header. 204 siempre: borrar un token
+    inexistente o una key fija no tiene efecto (la key fija no vive en
+    scoring:session:)."""
+    if x_api_key:
+        cerrar_sesion(x_api_key)
+    return Response(status_code=204)

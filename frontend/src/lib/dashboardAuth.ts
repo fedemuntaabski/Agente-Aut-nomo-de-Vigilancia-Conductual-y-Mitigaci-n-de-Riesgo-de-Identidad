@@ -1,18 +1,13 @@
 const STORAGE_KEY = 'ueba-dashboard-key'
 const ROLE_STORAGE_KEY = 'ueba-dashboard-role'
-const ENV_FALLBACK = import.meta.env.VITE_SCORING_ADMIN_KEY as string | undefined
 
 /**
- * Key admin (X-API-Key) para los 4 PUT /config/* (todos tier admin, ver
- * routes.py). El login usuario/contraseña (POST /auth/login, authenticate()
- * en auth.py) está conectado (App.tsx: ruta /login + gate ProtectedShell,
- * LoginPage llama setDashboardKey/setDashboardRole tras un login exitoso) —
- * una key guardada por login le gana al fallback de env sin tocar esta
- * función. VITE_SCORING_ADMIN_KEY (dev-only, ver frontend/.env.example)
- * sigue siendo el fallback para no depender del login en desarrollo.
+ * Token de sesión (X-API-Key) que devuelve POST /auth/login: opaco, vence a
+ * las 8 h y se invalida con POST /auth/logout (auth.py, crear_sesion). Nunca
+ * es la key fija de admin/operador; esa no sale del servidor ni del bundle.
  */
 export function getDashboardKey(): string | undefined {
-  return sessionStorage.getItem(STORAGE_KEY) || ENV_FALLBACK || undefined
+  return sessionStorage.getItem(STORAGE_KEY) || undefined
 }
 
 export function setDashboardKey(key: string): void {
