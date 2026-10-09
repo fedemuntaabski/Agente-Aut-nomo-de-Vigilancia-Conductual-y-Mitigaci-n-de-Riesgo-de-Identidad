@@ -59,12 +59,19 @@ db.sqlite3-journal
 data/**/*.json
 data/**/*.csv
 data/**/*.png
+data/benchmark/
+# data/ entera fuera del repo (datasets y artefactos, decenas de GB); los
+# 2 archivos ya trackeados (summary_of_work.md, user_profile_entropy.csv) siguen trackeados.
+/data/
 models/**/*.json
 !models/score_hibrido/config_score_hibrido.json
 models/**/*.csv
 models/**/*.png
 scripts/models/**
 scripts/models_backup/
+scripts/models_snapshot_*/
+scripts/analysis/gap_5a_checkpoint/
+scripts/analysis/*.pid
 reports/
 
 # ========== Security Secrets (STRICTLY IGNORED) ==========
