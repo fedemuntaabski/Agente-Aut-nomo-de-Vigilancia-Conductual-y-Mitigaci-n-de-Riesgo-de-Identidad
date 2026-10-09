@@ -142,7 +142,7 @@ Después:
 
 ### a) Fila RNF-06 (Evidencia + Nota)
 
-Antes (columna Evidencia, fragmento):
+Antes (columna Evidencia, fragmento; texto viejo, el bug ya está resuelto, ver "Después"):
 ```
 `agent/main.py:243-253`: `--revert` siempre retorna exit code 0 aunque `icacls /remove:d` falle internamente (bug ya documentado en `docs/agente/hallazgos_agente_2.md:151-178`, no corregido).
 ```

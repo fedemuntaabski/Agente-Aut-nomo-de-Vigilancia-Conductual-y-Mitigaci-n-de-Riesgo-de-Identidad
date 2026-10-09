@@ -1,8 +1,10 @@
-"""accion_id='notificar_admin': a diferencia de las demas acciones, esta no
-requiere nada del agente (PEP) — el efecto se resuelve entero acá, del lado
-de la API, en el momento en que se decide la accion. Mismo criterio
-best-effort que `history_store.write_closed_day`: cualquier falla de SMTP se
-loguea y se traga, nunca debe tumbar `POST /eventos`.
+"""Email al admin, resuelto entero del lado de la API (no requiere nada del
+agente/PEP). El disparador real es `notif_niveles[nivel]` (config runtime,
+`config_store.get_notif_niveles()`), evaluado en `hybrid_service.process_event`
+despues de decidir el nivel — no el `accion_id='notificar_admin'`, que para el
+agente es un no-op. Mismo criterio best-effort que
+`history_store.write_closed_day`: cualquier falla de SMTP se loguea y se
+traga, nunca debe tumbar `POST /eventos`.
 
 Credenciales SMTP via variables de entorno (SMTP_HOST/PORT/USER/PASSWORD/
 FROM), nunca hardcodeadas. Sin SMTP_HOST configurado, no se intenta enviar

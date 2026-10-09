@@ -281,7 +281,8 @@ esfuerzo. Resumen de qué entra en esa categoría y por qué:
 - `NETWORK_SCOPE_MARKED`/`NETWORK_SCOPE_ALL` duplicadas en `collectors.py` y
   `config.py` — mismos valores hoy, pero sincronización manual entre dos
   archivos que deciden alcance de captura de red.
-- Bug confirmado: `agent/main.py --revert` siempre devuelve exit code 0
+- **Resuelto el 2026-08-24**: `revert()` devuelve `RevertOutcome(actions, ok)` y `agent/main.py` hace `return 0 if ok else 1` (tests en `agent/tests/test_enforcement_revert.py`). Texto original:
+  Bug confirmado: `agent/main.py --revert` siempre devuelve exit code 0
   aunque `icacls /remove:d` falle internamente (`enforcement.py:165-186`
   traga el fallo devolviendo `[]`, `main.py:243-253` nunca inspecciona el
   resultado). Relacionado con RNF-06 — ver `verificacion_requerimientos_50.md`.
@@ -385,7 +386,7 @@ para no duplicar el hallazgo.
 | 2 | TensorFlow pineado en `ml_core/requirements.txt` pero no en `api/requirements.txt` | **Confirmado** | `ml_core/requirements.txt` fija todo (`scikit-learn==1.3.2`, etc.); `api/requirements.txt:17` tiene `tensorflow` sin versión, junto a otras 8 dependencias también sin pin. |
 | 3 | `api/.env.example` con credenciales reales | **Confirmado, urgente** | Ver §0. |
 | 4 | `legacy/app/services/redis_service.py` con 4 key patterns bajo `"user:"` sin uso real | **Confirmado, ya documentado previamente** | Los 4 métodos estáticos (`_user_metadata_key`, `_user_risk_score_key`, `_user_session_count_key`, `_user_unique_ips_key`) existen y son código funcional dentro de `legacy/`, pero `legacy/` en su conjunto está confirmado sin ningún import externo (`docs/general/auditoria_repo_pre18.md`, hallazgo #1: cero resultados de `import legacy` fuera de `legacy/`). Fuera del alcance de esta auditoría (no es `agent/` ni `api/app/scoring/`) — se documenta solo para cerrar el cross-check pedido. |
-| 5 | Bug `agent/main.py --revert` exit code 0 con fallo interno de `icacls /remove:d` | **Confirmado** | Ver §2.1. También corroborado en `checklist_cumplimiento_50.md` (ambas versiones, 09/08 y 12/08) como motivo de que RNF-06 bajó de Implementado a Parcial. |
+| 5 | Bug `agent/main.py --revert` exit code 0 con fallo interno de `icacls /remove:d` | **Confirmado; resuelto el 2026-08-24** (exit code 1 si `icacls` falla, `agent/tests/test_enforcement_revert.py`) | Ver §2.1. También corroborado en `checklist_cumplimiento_50.md` (ambas versiones, 09/08 y 12/08) como motivo de que RNF-06 bajó de Implementado a Parcial. |
 | 6 | `docs/api/arquitectura_api.md` con frase desactualizada sobre `notif_cooldown` | **Confirmado, dos puntos distintos** | Ver §1.5. |
 | 7 | Referencia viva a `LANL_DATA_PATH` como mecanismo de testing | **Refutado dentro del alcance auditado** | Cero ocurrencias en `agent/`. Única referencia en código vivo (no doc) es `legacy/app/config.py:65`, fuera del alcance de esta auditoría y ya confirmado código muerto. El inyector real es efectivamente `scripts/simulator.py` (importa `agent.api_client.ScoringClient`) y `scripts/demo_exfil.py` (importa `agent.config`). |
 | 8 (no pedido, hallado de paso) | `accion_id="alto"` con override runtime en Redis | **No verificable desde código — dato de runtime** | El default hardcodeado en `config_store.py:86` es `alto→terminar_procesos`. La documentación más reciente (`arquitectura_api.md:286-294`) describe un override de demo activo en **`medio`**, no en `alto` (`medio→notificar_admin` en esa fecha). Si hoy hay un override distinto sobre `alto`, es posterior a esa documentación y solo se puede confirmar contra `GET /config/acciones` en el Redis real, no desde el código. |
@@ -403,7 +404,7 @@ para no duplicar el hallazgo.
 | A-4 | `docs/api/arquitectura_api.md` | A (doc) | Texto desactualizado sobre cuándo se limpia `notif_cooldown` y qué dispara `notificar_admin`. |
 | B-1 | `agent/collectors.py` + `enforcement.py` | B | Filtro de marcador de proceso triplicado — toca qué proceso se mata/suspende. |
 | B-2 | `agent/collectors.py` + `config.py` | B | `NETWORK_SCOPE_*` duplicadas en dos archivos. |
-| B-3 | `agent/main.py` + `enforcement.py` | B | Bug confirmado: `--revert` devuelve exit code 0 con fallo interno de `icacls`. |
+| B-3 | `agent/main.py` + `enforcement.py` | B | ~~Bug confirmado: `--revert` devuelve exit code 0 con fallo interno de `icacls`.~~ Resuelto el 2026-08-24. |
 | B-4 | `agent/collectors.py` | B | Colectores con protección de errores inconsistente (`NetworkCollector` sí, `ProcessCollector`/`AppAccessCollector` no). |
 | B-5 | `agent/main.py` | B | `enforcer.apply()` sin try/except — fallas de enforcement no anticipadas tumban el agente. |
 | B-6 | `agent/enforcement.py` | B | `_deny_vigente` muta estado pese a nombre de consulta pura. |
