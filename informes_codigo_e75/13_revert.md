@@ -7,7 +7,7 @@
   - el commit de docs de este informe.
 - Qué no se hizo: no se ejecutó `icacls` real ni enforcement real; todos los tests usan un `subprocess.run` falso. Lo único que se leyó de Windows fueron los recursos de mensajes de icacls (`System32\{en-US,es-ES}\ICacls.exe.mui`), en modo solo lectura, para verificar la sintaxis y el formato de salida.
 
-> **Aviso sobre la rama.** Mientras se trabajaba, otra sesión compartía el mismo working tree. Esa sesión commiteó `3410b83 feat(notificaciones): controles de prompt y salida para Gemini` sobre `e75/revert-acl` y dejó sin commitear cambios en `agent/{api_client,config,main}.py` y `agent/tests/test_circuit_breaker.py` (https obligatorio y sin fallback a la admin key, paquete B). Esos cambios **no** son de esta tarea, y no se stagearon ni se tocaron. Antes de mergear, conviene mover `3410b83` a su propia rama si no corresponde a esta.
+> **Aviso sobre la rama.** Mientras se trabajaba, otra sesión compartía el mismo working tree y commiteó sobre `e75/revert-acl` tres commits que **no** son de esta tarea: `3410b83` (controles Gemini), `4f1258b` (agente solo https fuera de loopback, sin fallback a la admin key) y `979884c` (informe 12). Los de esta tarea son solo `3da233a` y el commit de docs de este informe. Antes de mergear, conviene separar esos tres commits en su propia rama (o mergear todo junto a sabiendas).
 
 ## 1. Problema (punto de partida)
 
