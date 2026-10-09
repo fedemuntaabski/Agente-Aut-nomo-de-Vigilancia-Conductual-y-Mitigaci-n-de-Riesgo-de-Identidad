@@ -35,13 +35,20 @@ RESTRICCIONES DE SEGURIDAD (son parte del diseño, no recomendaciones):
    `AgentConfig.validate`) y sólo después de guardar el ACL previo. Si el backup
    falla, no se aplica la denegación.
 
-La reversión se hace con `/remove:d`, que quita exactamente la entrada de
-denegación agregada, en vez de reescribir la ACL completa. Si hiciera falta una
-restauración total, el backup permite:
-    icacls "C:\\PFI_DEMO" /restore "C:\\PFI_DEMO\\acl_backup.txt"
-Ese backup sólo sobrevive mientras siga siendo útil: una reversión exitosa lo
-descarta, para que el próximo `deny_path` regrabe la línea de base real y el
-fallback nunca restaure el ACL de una corrida anterior.
+La reversión restaura la ACL previa desde el backup que `/save` grabó antes de
+denegar. `/save` guarda los nombres relativos al padre de la carpeta
+(`confidencial`, `confidencial\\x.txt`), así que `/restore` recibe el padre:
+    icacls "C:\\PFI_DEMO" /restore "C:\\PFI_DEMO\\acl_backup.txt" /C
+Las denegaciones que el usuario ya tenía antes del agente vuelven tal cual.
+Sólo si no hay backup o el `/restore` falla se usa el respaldo
+`icacls <carpeta> /remove:d <usuario> /T /C`, que quita TODAS las denegaciones
+de ese usuario en el árbol (también las previas al agente); el uso del respaldo
+queda en el log y en `RevertOutcome.respaldo_remove_d`. El backup se borra sólo
+tras un `/restore` exitoso, para que el próximo `deny_path` regrabe la línea de
+base real; si el restore falla se conserva para reintentar o restaurar a mano.
+Con `/C` icacls sigue ante errores por archivo y puede salir con 0: el resumen
+de salida ("Failed processing N files" / "error al procesar N archivos") se
+revisa y un N > 0 cuenta como fallo.
 """
 from __future__ import annotations
 
@@ -49,6 +56,7 @@ import getpass
 import json
 import logging
 import os
+import re
 import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -89,9 +97,13 @@ class EnforcementPolicy:
 class RevertOutcome:
     """Resultado de `revert()`/`resume_suspended_processes()`: distingue "nada
     que hacer" (ok=True, actions=[]) de un fallo real (ok=False), algo que
-    antes se perdia al devolver solo `list[str]` (RNF-06)."""
+    antes se perdia al devolver solo `list[str]` (RNF-06). `respaldo_remove_d`
+    marca que la ACL no se restauro desde el backup sino con `/remove:d`;
+    `detalle` dice por que (fallo o uso del respaldo)."""
     actions: list[str]
     ok: bool = True
+    respaldo_remove_d: bool = False
+    detalle: str = ""
 
 
 def _alcanza(nivel: str, nivel_minimo: str) -> bool:
@@ -106,9 +118,21 @@ def _current_principal() -> str:
     return f"{domain}\\{user}" if domain else user
 
 
-def _run_icacls(args: list[str]) -> None:
-    subprocess.run(["icacls", *args], check=True, capture_output=True, text=True,
-                   timeout=_ICACLS_TIMEOUT_SEC)
+# Resumen final de icacls, texto de ICacls.exe.mui: en-US "Failed processing
+# %2 files", es-ES "error al procesar %2 archivos". "no se pudieron procesar"
+# no aparece en el MUI es-ES de Windows 10, se acepta por si otra build lo usa.
+_FALLIDOS_RE = re.compile(r"(?:failed processing|error al procesar|no se pudieron procesar)\s+(\d+)",
+                          re.IGNORECASE)
+
+
+def _run_icacls(args: list[str]) -> int:
+    """Corre icacls; un codigo != 0 levanta `CalledProcessError`. Devuelve la
+    cantidad de archivos fallidos del resumen: con `/C` icacls sigue ante
+    errores por archivo y puede salir con 0 igual."""
+    proc = subprocess.run(["icacls", *args], check=True, capture_output=True, text=True,
+                          timeout=_ICACLS_TIMEOUT_SEC)
+    match = _FALLIDOS_RE.search(f"{proc.stdout or ''}\n{proc.stderr or ''}")
+    return int(match.group(1)) if match else 0
 
 
 class Enforcer:
@@ -187,29 +211,56 @@ class Enforcer:
         return []
 
     def revert(self) -> RevertOutcome:
-        if not self._policy.protected_path.exists():
+        """Restaura la ACL previa desde el backup de `/save`; `/remove:d` solo
+        como respaldo (sin backup o con el restore fallido). Ver docstring del
+        modulo."""
+        path = self._policy.protected_path
+        backup = self._policy.acl_backup_path
+        if not path.exists():
             return RevertOutcome(actions=[], ok=True)
         principal = _current_principal()
         if self._dry_run:
-            logger.info("[dry-run] restauraria el acceso a %s para %s",
-                        self._policy.protected_path, principal)
+            metodo = f"/restore desde {backup.name}" if backup.exists() else "respaldo /remove:d"
+            logger.info("[dry-run] restauraria el acceso a %s para %s (%s)", path, principal, metodo)
             self._path_denied = False
-            return RevertOutcome(
-                actions=[f"[dry-run] restaurar acceso en {self._policy.protected_path}"],
-                ok=True,
-            )
+            return RevertOutcome(actions=[f"[dry-run] restaurar acceso en {path} ({metodo})"], ok=True)
+
+        if not backup.exists():
+            motivo = f"sin backup de ACL ({backup.name})"
+        else:
+            # /save guardo nombres relativos al padre: /restore recibe el padre.
+            try:
+                fallidos = _run_icacls([str(path.parent), "/restore", str(backup), "/C"])
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
+                motivo = f"fallo icacls /restore: {exc}"
+            else:
+                if not fallidos:
+                    self._path_denied = False
+                    logger.info("ACL de %s restaurada desde %s", path, backup)
+                    acciones = [f"ACL restaurada desde {backup.name} en {path}"]
+                    if self._descartar_backup_acl():
+                        acciones.append(f"backup de ACL descartado ({backup.name})")
+                    return RevertOutcome(actions=acciones, ok=True)
+                motivo = f"icacls /restore no proceso {fallidos} archivo(s)"
+
+        logger.warning("%s: se usa el respaldo /remove:d sobre %s, que quita TODAS las "
+                       "denegaciones de %s en el arbol (tambien las previas al agente)",
+                       motivo, path, principal)
+        acciones = [f"respaldo /remove:d usado: {motivo}"]
         try:
-            _run_icacls([str(self._policy.protected_path), "/remove:d", principal, "/T", "/C"])
+            fallidos = _run_icacls([str(path), "/remove:d", principal, "/T", "/C"])
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
-            logger.error("No se pudo revertir la denegacion sobre %s: %s",
-                         self._policy.protected_path, exc)
-            return RevertOutcome(actions=[], ok=False)
+            logger.error("No se pudo revertir la denegacion sobre %s: %s", path, exc)
+            return RevertOutcome(actions=acciones, ok=False, respaldo_remove_d=True,
+                                 detalle=f"{motivo}; fallo icacls /remove:d: {exc}")
+        if fallidos:
+            logger.error("icacls /remove:d sobre %s no proceso %d archivo(s)", path, fallidos)
+            return RevertOutcome(actions=acciones, ok=False, respaldo_remove_d=True,
+                                 detalle=f"{motivo}; /remove:d: {fallidos} archivo(s) no procesados")
         self._path_denied = False
-        logger.info("Acceso restaurado sobre %s para %s", self._policy.protected_path, principal)
-        acciones = [f"acceso restaurado en {self._policy.protected_path}"]
-        if self._descartar_backup_acl():
-            acciones.append(f"backup de ACL descartado ({self._policy.acl_backup_path.name})")
-        return RevertOutcome(actions=acciones, ok=True)
+        logger.info("Acceso restaurado sobre %s para %s (respaldo /remove:d)", path, principal)
+        acciones.append(f"acceso restaurado en {path} (respaldo /remove:d)")
+        return RevertOutcome(actions=acciones, ok=True, respaldo_remove_d=True, detalle=motivo)
 
     def _deny_vigente(self) -> bool:
         """¿La denegación sigue aplicada en la máquina?
@@ -441,22 +492,29 @@ class Enforcer:
             return True
         try:
             backup.parent.mkdir(parents=True, exist_ok=True)
-            _run_icacls([str(self._policy.protected_path), "/save", str(backup), "/T", "/C"])
+            fallidos = _run_icacls([str(self._policy.protected_path), "/save", str(backup), "/T", "/C"])
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
             logger.error("Fallo el backup de ACL en %s: %s", backup, exc)
+            return False
+        if fallidos:
+            # Backup incompleto: se borra para que no se reutilice y no se
+            # deniega sobre archivos que el /restore no podria devolver.
+            logger.error("icacls /save no proceso %d archivo(s); backup %s descartado",
+                         fallidos, backup)
+            backup.unlink(missing_ok=True)
             return False
         logger.info("ACL previa guardada en %s", backup)
         return True
 
     def _descartar_backup_acl(self) -> bool:
-        """Borra el backup tras una reversión exitosa.
+        """Borra el backup tras un `/restore` exitoso.
 
-        Con la ACL ya de vuelta en su línea de base, el backup no representa
-        nada nuevo: conservarlo deja el fallback `icacls /restore` apuntando al
-        estado de una demo anterior. Borrarlo obliga a `_backup_acl` a regrabar
-        la línea de base real en la próxima denegación. Si la reversión falla,
-        `revert` sale antes de llegar acá y el backup queda intacto para ese
-        fallback manual."""
+        Con la ACL ya de vuelta en su línea de base, conservarlo dejaría el
+        próximo `/restore` apuntando al estado de una demo anterior. Borrarlo
+        obliga a `_backup_acl` a regrabar la línea de base real en la próxima
+        denegación. Si el `/restore` falla (o se usa el respaldo `/remove:d`),
+        `revert` no llega acá y el backup queda para reintentar o restaurar a
+        mano."""
         backup = self._policy.acl_backup_path
         if not backup.exists():
             return False
