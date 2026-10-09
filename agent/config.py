@@ -15,6 +15,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from agent.api_client import es_url_loopback, exigir_https_fuera_de_loopback
+
 load_dotenv()
 
 logger = logging.getLogger("agent.config")
@@ -184,9 +186,10 @@ class AgentConfig:
     agent_id: str = field(default_factory=default_agent_id)
     country: str = DEFAULT_COUNTRY
     api_url: str = DEFAULT_API_URL
-    api_key: str | None = field(
-        default_factory=lambda: os.getenv(DEFAULT_API_KEY_ENV) or os.getenv("SCORING_ADMIN_KEY")
-    )
+    # Sin fallback a SCORING_ADMIN_KEY: la key maestra solo entra con
+    # allow_admin_key (--allow-admin-key) y la API en loopback, ver validate_api.
+    api_key: str | None = field(default_factory=lambda: os.getenv(DEFAULT_API_KEY_ENV) or None)
+    allow_admin_key: bool = False
 
     watch_dirs: tuple[Path, ...] = field(default_factory=default_watch_dirs)
     protected_path: Path = DEFAULT_PROTECTED_PATH
@@ -225,6 +228,24 @@ class AgentConfig:
         if DEMO_ROOT.resolve() not in (resolved, *resolved.parents):
             raise ValueError(
                 f"protected_path debe estar dentro de {DEMO_ROOT}, recibido {resolved}"
+            )
+
+    def validate_api(self) -> None:
+        """Canal y credencial: https fuera de loopback, y key de agente propia
+        salvo demo local explicita (--allow-admin-key con la API en loopback)."""
+        exigir_https_fuera_de_loopback(self.api_url)
+        loopback = es_url_loopback(self.api_url)
+        if self.allow_admin_key and not loopback:
+            raise ValueError(
+                "--allow-admin-key solo se acepta con la API en loopback "
+                f"(127.0.0.1, ::1, localhost); api_url={self.api_url!r}"
+            )
+        if not self.api_key and not self.allow_admin_key:
+            raise ValueError(
+                f"Falta {DEFAULT_API_KEY_ENV}: darla de alta con "
+                "'python scripts/manage_agent_key.py alta <agent_id> --uid <uid>' y "
+                "definirla en el entorno (o --api-key). Solo para demo local: "
+                "--allow-admin-key con la API en 127.0.0.1 usa SCORING_ADMIN_KEY."
             )
 
     def validate(self) -> None:
@@ -272,3 +293,5 @@ class AgentConfig:
                 f"Crearla con 'mkdir \"{self.protected_path}\"' o arrancar con "
                 f"AGENT_AUTO_CREATE_DEMO_DIR=1 para que se cree sola."
             )
+
+        self.validate_api()

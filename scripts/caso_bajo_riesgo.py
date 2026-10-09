@@ -21,7 +21,7 @@ durante un periodo de grabacion con varias tomas.
 Uso tipico (dos terminales, ademas de esta):
 
     # Terminal 1: agente real, vigilando la carpeta "normal" (no confidencial).
-    python -m agent.main --uid usuario-normal-demo --watch-dir C:/PFI_DEMO/normal --dry-run-enforcement --hora-simulada 11
+    python -m agent.main --uid usuario-normal-demo --watch-dir C:/PFI_DEMO/normal --dry-run-enforcement --hora-simulada 11 --allow-admin-key
 
     # Terminal 2: este script (preflight, resetea el uid, genera actividad, monitorea)
     python scripts/caso_bajo_riesgo.py
@@ -199,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
 
     comando_agente = (
         f"python -m agent.main --uid {args.uid} --watch-dir {args.carpeta} "
-        f"--country {args.pais} --hora-simulada {args.hora_simulada} --dry-run-enforcement"
+        f"--country {args.pais} --hora-simulada {args.hora_simulada} --dry-run-enforcement --allow-admin-key"
     )
     run = demo_narracion.iniciar_auditoria(
         1, "jornada normal (bajo riesgo)", uid=args.uid, api_url=args.api_url, comando_agente=comando_agente
