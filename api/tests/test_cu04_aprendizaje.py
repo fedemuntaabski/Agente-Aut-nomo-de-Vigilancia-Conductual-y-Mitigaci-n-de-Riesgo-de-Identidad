@@ -21,18 +21,14 @@ os.environ["SCORING_ADMIN_KEY"] = ""
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from conftest import _artefactos_reales  # noqa: E402 (mismo criterio que la fixture)
 from app.scoring.config_store import ACCIONES_REDIS_KEY, UMBRAL_APRENDIZAJE_REDIS_KEY  # noqa: E402
 from app.scoring.main import app  # noqa: E402
-from app.scoring.paths import REPO_ROOT  # noqa: E402
 from app.scoring.redis_state import get_redis_client, reset_state  # noqa: E402
 
-_ARTEFACTOS = [
-    REPO_ROOT / "scripts" / "models" / nombre
-    for nombre in ("isolation_forest.joblib", "lstm_autoencoder.keras", "lstm_threshold.pkl", "lstm_split_users.pkl")
-]
 pytestmark = pytest.mark.skipif(
-    not all(p.exists() for p in _ARTEFACTOS),
-    reason="faltan artefactos de modelo no versionados (scripts/models)",
+    not _artefactos_reales(),
+    reason="faltan artefactos de modelo no versionados (ARTIFACT_PATHS)",
 )
 
 UIDS = ("test-cu04-archivo", "test-cu04-umbral", "test-cu04-nuevo", "test-cu04-maduro")
