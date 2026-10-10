@@ -450,6 +450,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             response.get("risk_score_hibrido"),
             explicacion=response.get("explicacion"),
             timestamp=event_time.isoformat(),
+            accion_id=response.get("accion_id"),
         )
 
     # Eje 3 (b): enriquecimiento de contexto via mock IAM -- nunca dentro de
