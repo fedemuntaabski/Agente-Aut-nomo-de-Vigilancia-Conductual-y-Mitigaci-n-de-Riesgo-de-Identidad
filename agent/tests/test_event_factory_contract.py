@@ -41,3 +41,25 @@ def test_sin_cmdline_ni_username_ni_rutas():
     assert not (PROHIBIDAS & set(event)) and not (PROHIBIDAS & set(event["params"]))
     valores = [event["uid"], *event["params"].values()]
     assert not any("/" in v or "\\" in v for v in valores)
+
+
+def _reloj_fijo(monkeypatch, ahora):
+    from agent import collectors
+    monkeypatch.setattr(collectors, "_reloj_real", lambda: ahora)
+    return collectors
+
+
+def test_hora_simulada_ya_pasada_sella_hoy(monkeypatch):
+    # 15:00 UTC = 12:00 ART: las 11 ART de hoy ya pasaron.
+    collectors = _reloj_fijo(monkeypatch, datetime(2026, 10, 9, 15, 0, tzinfo=timezone.utc))
+    assert collectors.time_provider(11)() == datetime(2026, 10, 9, 14, 0, tzinfo=timezone.utc)
+
+
+def test_hora_simulada_futura_usa_el_dia_anterior(monkeypatch):
+    # 02:00 UTC = 23:00 ART del dia anterior: las 11 ART (14 UTC) del dia UTC
+    # todavia no llegaron y la API rechazaria el evento (>5 min de futuro).
+    ahora = datetime(2026, 10, 10, 2, 0, tzinfo=timezone.utc)
+    collectors = _reloj_fijo(monkeypatch, ahora)
+    sellado = collectors.time_provider(11)()
+    assert sellado == datetime(2026, 10, 9, 14, 0, tzinfo=timezone.utc)
+    assert sellado <= ahora
