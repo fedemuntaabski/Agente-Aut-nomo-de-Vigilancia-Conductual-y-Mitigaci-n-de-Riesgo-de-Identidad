@@ -7,10 +7,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 os.environ["SCORING_FAKE_REDIS"] = "1"
 
 import pytest  # noqa: E402
+from _fake_smtp import FakeSMTP  # noqa: E402
 
 from app.scoring import notifications  # noqa: E402
 from app.scoring.config_store import EMAILS_ADMIN_REDIS_KEY  # noqa: E402
@@ -28,31 +30,6 @@ EVENTOS = [
     {"timestamp": "2026-10-03T10:14:00+00:00", "tipo": "app_enabled", "detalle": "7zip.exe"},
 ]
 EXPLICACION = [{"feature": "n_events", "direccion": "por_encima", "z_score": 4.2}]
-
-
-class FakeSMTP:
-    enviados: list = []
-    falla = False
-
-    def __init__(self, host, port, timeout=None):
-        self.host, self.port = host, port
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
-    def starttls(self):
-        pass
-
-    def login(self, user, password):
-        pass
-
-    def send_message(self, msg):
-        if FakeSMTP.falla:
-            raise OSError("smtp caido")
-        FakeSMTP.enviados.append(msg)
 
 
 @pytest.fixture(autouse=True)
