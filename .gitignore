@@ -168,4 +168,5 @@ scripts/generar_word_*.py
 *.tfplan
 
 # Claves
-*.pemml_core/reports/
+*.pem
+ml_core/reports/
