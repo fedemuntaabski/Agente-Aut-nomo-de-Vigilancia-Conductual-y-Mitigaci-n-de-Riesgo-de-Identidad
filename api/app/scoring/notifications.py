@@ -72,11 +72,11 @@ MAX_EVENTOS_PROMPT = 10
 MAX_CHARS_SALIDA = 1500
 MIN_CHARS_SALIDA = 20
 SALIDA_PROHIBIDA = ("http", "www.", "@")
-ENCABEZADO_SALIDA = re.compile(r"Qu[eé] hacer ahora:")
+ENCABEZADO_SALIDA = re.compile(r"qu[eé] hacer ahora:", re.IGNORECASE)
 # ponytail: heuristica -- la prosa en castellano no lleva guiones bajos, asi que
 # cualquier identificador snake_case fuera del catalogo se trata como un
 # accion_id inventado. Si aparecen falsos rechazos, acotar a "accion_id: X".
-IDENTIFICADOR_SNAKE = re.compile(r"\b[a-z]+(?:_[a-z]+)+\b")
+IDENTIFICADOR_SNAKE = re.compile(r"\w+(?:_\w+)+")  # Unicode: mayusculas, digitos y acentos
 
 
 TIPO_EVENTO_DESC = {
@@ -107,7 +107,7 @@ FEATURE_DESCRIPCIONES = {
 DIRECCION_LEGIBLE = {"por_encima": "por encima", "por_debajo": "por debajo"}
 
 # Fallback fijo (no generado) de la seccion "Que hacer ahora" cuando Gemini no
-# respondio - mismo espiritu que se le pide a Gemini en _armar_prompt_gemini,
+# respondio - mismo espiritu que se le pide a Gemini en GEMINI_REGLAS,
 # para que el mail siga siendo util como informe aun sin narrativa generada.
 GUIA_QUE_HACER_AHORA = [
     "Revisa los eventos listados mas abajo para contextualizar la alerta.",
@@ -120,7 +120,9 @@ GUIA_QUE_HACER_AHORA = [
 
 
 def _sanear(valor, max_len: int = MAX_CHARS_CAMPO) -> str:
-    """Solo caracteres imprimibles (quita \\r, \\n, \\t y de control) y truncado."""
+    """Solo caracteres imprimibles, truncado a `max_len`. `isprintable()` quita
+    \\r, \\n, \\t y el resto de los de control, y tambien los de formato
+    (zero-width, override RTL) y el NBSP."""
     return "".join(c for c in str(valor) if c.isprintable())[:max_len]
 
 
@@ -155,7 +157,7 @@ def _formatear_eventos_recientes_desde(eventos: list[dict]) -> str:
 
 
 def _humanizar_feature(nombre_feature: str) -> str:
-    return FEATURE_DESCRIPCIONES.get(nombre_feature, nombre_feature.replace("_", " "))
+    return FEATURE_DESCRIPCIONES.get(nombre_feature) or _sanear(nombre_feature.replace("_", " "))
 
 
 def _formatear_explicacion(explicacion: list[dict] | None) -> str:
@@ -382,7 +384,7 @@ def notificar_admin_si_corresponde(
             return
 
         if notif_cooldown_activo(uid):
-            logger.info("notificar_admin: omitido por cooldown activo (uid=%s)", uid)
+            logger.info("notificar_admin: omitido por cooldown activo (uid=%s)", _sanear(uid))
             return
 
         port = int(os.getenv("SMTP_PORT", "587"))
@@ -394,7 +396,7 @@ def notificar_admin_si_corresponde(
         asunto = f"[UEBA] {_sanear(uid)} nivel={_sanear(nivel)} score={score}"
 
         hora = _hora_legible(timestamp, con_segundos=False)
-        encabezado = f"El usuario {uid} alcanzo un nivel de riesgo {nivel or 'desconocido'}"
+        encabezado = f"El usuario {_sanear(uid)} alcanzo un nivel de riesgo {nivel or 'desconocido'}"
         encabezado += f" a las {hora} UTC." if hora else "."
 
         if score is not None:
@@ -419,7 +421,7 @@ def notificar_admin_si_corresponde(
         eventos = list_recent_events(uid)
         narrativa = _generar_narrativa_gemini(uid, nivel, score, eventos, explicacion)
         if narrativa:
-            logger.info("notificar_admin: usando narrativa de Gemini (uid=%s)", uid)
+            logger.info("notificar_admin: usando narrativa de Gemini (uid=%s)", _sanear(uid))
             cuerpo_lineas = bloque_fijo + [
                 "",
                 narrativa,
@@ -428,7 +430,7 @@ def notificar_admin_si_corresponde(
                 _formatear_eventos_recientes_desde(eventos),
             ]
         else:
-            logger.info("notificar_admin: usando fallback mecanico (uid=%s)", uid)
+            logger.info("notificar_admin: usando fallback mecanico (uid=%s)", _sanear(uid))
             cuerpo_lineas = bloque_fijo + [
                 "",
                 "Ultimos eventos registrados de este usuario (mas reciente primero):",
@@ -451,7 +453,7 @@ def notificar_admin_si_corresponde(
             if user:
                 server.login(user, password or "")
             server.send_message(msg)
-        logger.info("notificar_admin: email enviado a %s (uid=%s)", ", ".join(emails), uid)
+        logger.info("notificar_admin: email enviado a %s (uid=%s)", ", ".join(emails), _sanear(uid))
         marcar_notif_cooldown(uid, NOTIF_COOLDOWN_SEC)
     except Exception as exc:  # noqa: BLE001 - best-effort, nunca debe romper POST /eventos
-        logger.error("notificar_admin: fallo el envio de email: %s", exc)
+        logger.error("notificar_admin: fallo el envio de email: %s", type(exc).__name__)
