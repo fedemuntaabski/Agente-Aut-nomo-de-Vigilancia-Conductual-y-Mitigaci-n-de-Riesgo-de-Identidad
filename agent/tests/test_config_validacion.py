@@ -40,7 +40,7 @@ def test_default_watch_dirs_separa_por_pathsep_e_ignora_vacios(monkeypatch):
 def test_validate_con_carpetas_existentes_pasa(demo_root):
     (demo_root / "vigilada").mkdir()
     (demo_root / "protegida").mkdir()
-    _cfg(demo_root).validate()
+    assert _cfg(demo_root).validate() is None  # no levanta: config valida
 
 
 @pytest.mark.parametrize("campos, mensaje", [
