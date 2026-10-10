@@ -52,9 +52,9 @@ def _pipeline_que_pisa(root: Path, exito: bool = True, exc: BaseException | None
 
 
 def _metricas(monkeypatch, promueve: bool) -> None:
-    monkeypatch.setattr(scoring_pkg, "metricas_service", SimpleNamespace(
-        comparar_y_promover=lambda _id: (promueve, "fake"),
-    ), raising=False)
+    async def _fake(_id, _respaldo):
+        return promueve, "fake"
+    monkeypatch.setattr(scoring_pkg, "metricas_service", SimpleNamespace(comparar_y_promover=_fake), raising=False)
 
 
 def _respaldos(root: Path) -> list[Path]:
@@ -89,7 +89,7 @@ def test_pipeline_fallido_restaura_sin_comparar(repo, monkeypatch):
     antes = _hashes(repo)
     monkeypatch.setattr(sched, "ejecutar_pipeline_reentrenamiento", _pipeline_que_pisa(repo, exito=False))
 
-    def _no_deberia_comparar(_id):
+    async def _no_deberia_comparar(_id, _respaldo):
         raise AssertionError("pipeline fallido no debe llegar a comparar_y_promover")
 
     monkeypatch.setattr(scoring_pkg, "metricas_service",

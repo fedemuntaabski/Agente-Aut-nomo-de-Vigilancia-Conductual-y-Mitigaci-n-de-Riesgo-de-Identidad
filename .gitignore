@@ -170,3 +170,7 @@ scripts/generar_word_*.py
 # Claves
 *.pem
 ml_core/reports/
+artifacts_v2/
+
+# PIDs de corridas en background
+*.pid
