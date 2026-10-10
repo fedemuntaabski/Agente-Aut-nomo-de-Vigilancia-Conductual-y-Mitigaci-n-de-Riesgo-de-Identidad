@@ -48,23 +48,43 @@ jobs:
         with:
           python-version: "3.11" # el de la EC2 (infra/user_data.sh.tftpl)
           cache: pip
-          cache-dependency-path: api/requirements.txt
+          cache-dependency-path: |
+            api/requirements.txt
+            requirements-dev.txt
       # tensorflow, numpy y pandas ya estan pineados en api/requirements.txt.
-      - run: pip install -r api/requirements.txt
+      - run: pip install -r api/requirements.txt -r requirements-dev.txt
       # Los 4 archivos ignorados necesitan artefactos de modelo no versionados
       # (scripts/models y models/score_hibrido/*.pkl): el lifespan hace
       # SystemExit(1) sin ellos y cada test falla (medido en arbol limpio sin
       # ignorarlos: 9 failed; no se reprodujo INTERNALERROR, solo failed).
       # Los tests de config corren sin artefactos con la fixture artefactos_stub
       # (api/tests/conftest.py); los que hacen scoring real se saltean.
+      # Cobertura con el alcance de .coveragerc (`--cov` sin ruta). Sin
+      # artefactos el nucleo del scoring no se ejercita, asi que este umbral
+      # es una red contra regresiones (lo medido en arbol limpio: 75.7 %
+      # combinado, 77.7 % lineas), NO la evidencia del 85 %: esa sale de
+      # scripts/cobertura_local.ps1 con artefactos (informes_codigo_e75/15_cobertura.md).
+      # --cov-fail-under evalua el combinado (lineas + ramas, branch=True).
       - run: >
           python -m pytest api/tests -v --tb=short -p no:cacheprovider
           --ignore=api/tests/test_health_ready.py
           --ignore=api/tests/test_historial_scores_explicacion.py
           --ignore=api/tests/test_hybrid_service_backdated.py
           --ignore=api/tests/test_reload_artifacts_endpoint.py
+          --cov --cov-report=term --cov-report=xml:cobertura-api/coverage.xml
+          --cov-report=html:cobertura-api/html --cov-report=json:cobertura-api/coverage.json
+          --cov-fail-under=75
         env:
           SCORING_FAKE_REDIS: "1"
+      - if: always()
+        run: >
+          python scripts/cobertura_lineas.py cobertura-api/coverage.json
+          --titulo "API (CI, sin artefactos de modelo)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cobertura-api
+          path: cobertura-api/
       # Solo los tests nuevos del agente, escritos sin depender del SO (psutil y
       # subprocess falseados). El resto de agent/tests no se verifico en Linux.
       - run: pip install psutil
@@ -74,6 +94,38 @@ jobs:
           agent/tests/test_confirmacion_estado.py
           agent/tests/test_event_buffer_oserror.py
           agent/tests/test_event_factory_contract.py
+
+  # Agente completo en su SO real (Windows), con cobertura. La meta del 85 %
+  # es sobre LINEAS: --cov-fail-under evaluaria el combinado (branch=True),
+  # por eso el umbral lo aplica scripts/cobertura_lineas.py sobre el JSON.
+  agent-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            agent/requirements.txt
+            requirements-dev.txt
+      - run: pip install -r agent/requirements.txt -r requirements-dev.txt
+      - run: >
+          python -m pytest agent/tests -v --tb=short -p no:cacheprovider
+          --cov --cov-report=term --cov-report=xml:cobertura-agente/coverage.xml
+          --cov-report=html:cobertura-agente/html --cov-report=json:cobertura-agente/coverage.json
+      - run: >
+          python scripts/cobertura_lineas.py cobertura-agente/coverage.json
+          --titulo "Agente (Windows)" --fail-under 85 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cobertura-agente
+          path: cobertura-agente/
 
   infra:
     runs-on: ubuntu-latest
