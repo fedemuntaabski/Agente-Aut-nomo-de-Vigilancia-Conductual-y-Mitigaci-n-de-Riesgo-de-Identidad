@@ -329,6 +329,11 @@ IAM_CACHE_KEY_PREFIX = "iam_cache:"
 # import circular.
 IAM_KEYCLOAK_TOKEN_KEY_PREFIX = "iam_keycloak_token:"
 
+# scoring:session:{sha256_hex(token)} (STRING JSON {role, expira_epoch}, ver
+# app.scoring.auth.crear_sesion): token de sesion del dashboard. Misma razon
+# que los de arriba para excluirlo de list_uids().
+SESSION_KEY_PREFIX = "session:"
+
 
 def list_uids() -> list[str]:
     """Uids con estado conocido, via SCAN (nunca KEYS) sobre scoring:*."""
@@ -349,6 +354,8 @@ def list_uids() -> list[str]:
         if suffix.startswith(IAM_CACHE_KEY_PREFIX):
             continue
         if suffix.startswith(IAM_KEYCLOAK_TOKEN_KEY_PREFIX):
+            continue
+        if suffix.startswith(SESSION_KEY_PREFIX):
             continue
         uids.append(suffix)
     return uids

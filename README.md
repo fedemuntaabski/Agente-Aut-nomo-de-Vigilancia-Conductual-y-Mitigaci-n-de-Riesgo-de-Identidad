@@ -100,9 +100,9 @@ ahí se ignora en silencio.
 ### Frontend
 
 - `VITE_API_URL`: URL base de la API de scoring. Por defecto `http://localhost:8001`.
-- `VITE_SCORING_ADMIN_KEY`: key admin (tier `X-API-Key`) para los 3 `PUT /config/*` del
-  dashboard, dev-only — vía normal de conseguir la key mientras el login real
-  (`POST /auth/login`) sigue desconectado de `ThresholdsConfigPage`.
+- Sin keys en el frontend: `POST /auth/login` devuelve un token de sesión opaco (8 h,
+  `POST /auth/logout` lo invalida) que el dashboard manda como `X-API-Key`.
+  `VITE_SCORING_ADMIN_KEY` ya no existe.
 
 ## Dependencias principales
 
@@ -250,6 +250,9 @@ python -m agent.main --uid demo-pfi --country AR
 
 Opciones útiles:
 
+- Requiere `SCORING_AGENT_KEY` (alta con `scripts/manage_agent_key.py alta <agent_id> --uid <uid>`)
+  y, fuera de loopback, una `--api-url` `https://`. Ver `agent/README.md`.
+- `--allow-admin-key`: solo demo local con la API en `127.0.0.1`, usa `SCORING_ADMIN_KEY`.
 - `--hora-simulada 11`: sella eventos con una hora declarada para demo.
 - `--dry-run-enforcement`: simula acciones sin tocar el sistema.
 - `--revert`: restaura el ACL y limpia el override de país simulado.

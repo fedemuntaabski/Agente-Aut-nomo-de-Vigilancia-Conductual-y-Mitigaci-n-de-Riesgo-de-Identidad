@@ -195,8 +195,8 @@ Mientras el venv y el código no existan, la unit no arranca
 ```
 
 Hace `npm run build -- --mode aws`: el modo `aws` lee `frontend/.env.aws`
-(versionado, sin secretos: `VITE_API_URL=/api` y `VITE_SCORING_ADMIN_KEY=`
-vacía) y **pisa** a `frontend/.env`, así que no hace falta ninguna variable de
+(versionado, sin secretos: solo `VITE_API_URL=/api`; el dashboard se
+autentica con el token de sesión del login) y **pisa** a `frontend/.env`, así que no hace falta ninguna variable de
 entorno ni cuidado con el shell (en Vite 8 los archivos `.env.[mode]` ganan
 sobre `.env`, incluso con valor vacío; se probó desde PowerShell sin variables).
 Antes de subir verifica, sin imprimir valores, que la clave de `frontend/.env`

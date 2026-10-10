@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 import logging
 import random
 import time
+from urllib.parse import urlsplit
 
 import requests
 
@@ -47,6 +48,24 @@ def es_rechazo_definitivo(exc: requests.RequestException) -> bool:
     )
 
 
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+
+
+def es_url_loopback(url: str) -> bool:
+    return urlsplit(url).hostname in LOOPBACK_HOSTS
+
+
+def exigir_https_fuera_de_loopback(url: str) -> None:
+    """Fuera de loopback solo https: con http la X-API-Key y el evento viajan
+    en claro (el 308 de Caddy a https llega tarde, ver
+    informes_codigo_e75/02_seguridad.md, seccion 1)."""
+    if urlsplit(url).scheme != "https" and not es_url_loopback(url):
+        raise ValueError(
+            f"api_url {url!r}: fuera de loopback (127.0.0.1, ::1, localhost) "
+            "solo se acepta https://"
+        )
+
+
 @dataclass
 class ScoringClient:
     """Sesión HTTP reutilizable. Usar como context manager para cerrarla."""
@@ -65,6 +84,7 @@ class ScoringClient:
     _session: requests.Session = field(default_factory=requests.Session, init=False, repr=False)
 
     def __post_init__(self) -> None:
+        exigir_https_fuera_de_loopback(self.api_url)
         self.api_url = self.api_url.rstrip("/")
         if self.api_key:
             self._session.headers["X-API-Key"] = self.api_key

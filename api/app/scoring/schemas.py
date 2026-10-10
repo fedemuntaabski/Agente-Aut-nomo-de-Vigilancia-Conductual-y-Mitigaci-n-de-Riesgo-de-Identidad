@@ -435,4 +435,4 @@ class LoginIn(BaseModel):
 
 class LoginOut(BaseModel):
     role: str
-    api_key: str | None
+    api_key: str  # token de sesion opaco (auth.crear_sesion), no la key fija
