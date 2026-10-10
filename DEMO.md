@@ -76,6 +76,8 @@ El flag fija la hora declarada de los eventos sin alterar el orden ni los interv
 
 Es útil para que la curva no dependa de la hora real en la que se ejecuta la presentación.
 
+Si esa hora todavía no llegó en el día UTC (por ejemplo, antes de las 11 ART o después de las 21 ART con `--hora-simulada 11`), el agente usa la misma hora del día anterior: la API rechaza con 422 los eventos con más de 5 minutos de futuro.
+
 ### `scripts/demo_exfil.py`
 
 Genera una secuencia de creación, modificación, renombre y borrado sobre la carpeta vigilada. También puede escribir `C:\PFI_DEMO\country_override.txt` para forzar un país simulado desde un ciclo dado.
@@ -116,6 +118,8 @@ python scripts/ensayo_demo_pep.py
 ```
 
 Este script usa `SCORING_FAKE_REDIS=1`, corre contra la API real en proceso y muestra en qué evento se alcanza cada nivel. También avisa si se cruza el umbral de 50 eventos que completa un chunk LSTM.
+
+Corre con la ventana de tiempo de la API activa (sin `SCORING_DISABLE_TIME_WINDOW`) y recorre el ciclo con el código real del agente, con el enforcement reemplazado por un registro en memoria: verifica puntaje, nivel, `accion_id`, efecto en el PEP y la confirmación en `GET /usuarios/{uid}/score`. Sale con código 1 si algo falla. El mismo flujo corre como prueba automatizada en `api/tests/test_e2e_pdp_pep.py` (necesita los artefactos de modelo).
 
 Opciones útiles:
 
