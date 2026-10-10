@@ -2,8 +2,8 @@
 
 Rama `e75/entrega` desde `e75/cobertura`. Base para la sesión en vivo y para el merge del gate (P3).
 
-## 1. CI en GitHub: NO verificado
-`gh` no está instalado en esta máquina y el repo es privado (la API pública de Actions devuelve 404 sin token). No pude leer ninguna corrida de `api`, `agent-windows`, `frontend` ni `infra`, así que **no se tocó `--fail-under`** (queda 75 en `api`, 85 en `agent-windows`). Estado de cada job: **desconocido**. Pendiente del autor: pegar el log de la primera corrida; si `api` falla solo por el umbral (3.11 vs 3.12), bajar `--fail-under` al valor medido redondeado hacia abajo (`.github/workflows/ci.yml:88`). Medición local sin artefactos del informe 15: 75,7 % combinado.
+## 1. CI en GitHub: verificado con `gh`
+Primera corrida de `e75/cobertura` completa (run 38018136379) y corrida de `e75/entrega` (run 38052874308), ambas `success`. Jobs de `e75/entrega`: `api` success (TOTAL 76 % combinado, umbral 75 se cumple), `agent-windows` success (88 %, umbral 85), `frontend` success, `infra` success. Las corridas `cancelled` de `e75/cobertura` son pushes sucesivos que cancelaron la anterior (concurrency), no fallos. **No hizo falta ajustar `--fail-under`.**
 
 ## 2. Cambios por punto
 - **Regresión (bloqueo 2):** `reports/score_hibrido/ejemplos_decaimiento.csv` copiado desde `ml_core/` y versionado. `reports/` estaba ignorado: `.gitignore` pasó a `reports/*` + excepciones para `score_hibrido/` y ese archivo (`git check-ignore` confirma que no se ignora). Script de regresión no tocado ni corrido.
