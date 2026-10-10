@@ -55,7 +55,10 @@ uvicorn app.scoring.main:app --reload --port 8001
 ```
 
 ```bash
+# Con la key propia del agente (manage_agent_key.py alta <agent_id> --uid demo-pfi):
 python -m agent.main --uid demo-pfi --country AR --hora-simulada 11
+# Demo local sin key de agente: usa SCORING_ADMIN_KEY, solo con la API en 127.0.0.1
+python -m agent.main --uid demo-pfi --country AR --hora-simulada 11 --allow-admin-key
 ```
 
 ```bash
