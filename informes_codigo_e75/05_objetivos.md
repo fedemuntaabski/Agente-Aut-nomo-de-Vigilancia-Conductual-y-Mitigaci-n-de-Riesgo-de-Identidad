@@ -56,7 +56,7 @@ Reglas que se respetaron:
 **Obj. 4.**
 - **Exit 0 con fallo: el bug ya no existe en el código actual.** Se arregló con `RevertOutcome` y el código de salida (`main.py:333,344`), con tests (`test_enforcement_revert.py:32,131-155`). Los documentos que lo siguen describiendo como abierto (`docs/general/auditoria_codigo_pre50.md:284,388`, `actualizacion_docs_post_corrida_automatica_20260825.md:147`) están desactualizados.
 - **Matiz no verificado:** con `/T /C`, `icacls` puede fallar en algunos archivos y seguir. Que en ese caso devuelva un código distinto de 0, y por lo tanto `ok=False`, depende de `icacls` y no está probado.
-- **Borrado de denegaciones ajenas: sigue abierto** (M3 de `docs/verificacion/00_resumen.md`). Detalle:
+- **Borrado de denegaciones ajenas: _resuelto después de este informe_ (ver nota al pie); texto original:** (M3 de `docs/verificacion/00_resumen.md`). Detalle:
   - `/remove:d <usuario>` sobre el árbol completo (`enforcement.py:202`) borra cualquier ACE de denegación de ese usuario, también las previas al agente.
   - El docstring de `enforcement.py:38-39` es incorrecto.
   - El backup `/save` que permitiría restaurar con precisión se descarta tras una reversión exitosa (`:451-468`).
@@ -150,3 +150,7 @@ Si se hacen los puntos 1 a 4, quedan:
 - **`icacls` real:** éxito parcial con `/C` y restauración real.
 - **Latencia con Upstash real.**
 - **Estado de las passwords en SSM:** se infiere del tfstate local del 2026-10-06. Pueden haberse cargado después.
+
+---
+
+[^e75]: Este informe es una foto previa a la implementación. Lo que luego se resolvió (obj. 4 / M3, seguridad, Gemini, ensayo, cobertura) está en los informes 11 a 15 (`11_seguridad_b.md`, `12_gemini.md`, `13_revert.md`, `14_ensayo.md`, `15_cobertura.md`); prevalecen sobre las partes de este documento que los contradicen.

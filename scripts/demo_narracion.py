@@ -205,13 +205,13 @@ def verificar_health(api_url: str) -> dict:
 
 def verificar_reset_uid(
     run: AuditoriaEscena, api_url: str, uid: str, api_key: str | None,
-    *, hecho: bool, etiqueta: str | None = None,
+    *, hecho: bool, etiqueta: str | None = None, omitido: str = "reset omitido (--no-reset)",
 ) -> None:
     """Confirma un reset de uid con un GET posterior (404 = confirmado limpio),
     no solo que se llamo el POST /reset."""
     nombre = f"reset uid ({etiqueta})" if etiqueta else "reset uid"
     if not hecho:
-        run.limpieza.append(ItemLimpieza(nombre, True, "reset omitido (--no-reset)", None, ""))
+        run.limpieza.append(ItemLimpieza(nombre, True, omitido, None, ""))
         return
     try:
         resp = requests.get(f"{api_url}/usuarios/{uid}/score", headers={"X-API-Key": api_key}, timeout=10)

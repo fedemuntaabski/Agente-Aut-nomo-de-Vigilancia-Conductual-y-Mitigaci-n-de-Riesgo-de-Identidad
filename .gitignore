@@ -72,7 +72,10 @@ scripts/models_backup/
 scripts/models_snapshot_*/
 scripts/analysis/gap_5a_checkpoint/
 scripts/analysis/*.pid
-reports/
+reports/*
+!reports/score_hibrido/
+reports/score_hibrido/*
+!reports/score_hibrido/ejemplos_decaimiento.csv
 
 # ========== Security Secrets (STRICTLY IGNORED) ==========
 *.bin
