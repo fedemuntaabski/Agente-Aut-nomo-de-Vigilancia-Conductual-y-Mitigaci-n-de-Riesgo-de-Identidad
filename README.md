@@ -100,9 +100,9 @@ ahí se ignora en silencio.
 ### Frontend
 
 - `VITE_API_URL`: URL base de la API de scoring. Por defecto `http://localhost:8001`.
-- `VITE_SCORING_ADMIN_KEY`: key admin (tier `X-API-Key`) para los 3 `PUT /config/*` del
-  dashboard, dev-only — vía normal de conseguir la key mientras el login real
-  (`POST /auth/login`) sigue desconectado de `ThresholdsConfigPage`.
+- Sin keys en el frontend: `POST /auth/login` devuelve un token de sesión opaco (8 h,
+  `POST /auth/logout` lo invalida) que el dashboard manda como `X-API-Key`.
+  `VITE_SCORING_ADMIN_KEY` ya no existe.
 
 ## Dependencias principales
 

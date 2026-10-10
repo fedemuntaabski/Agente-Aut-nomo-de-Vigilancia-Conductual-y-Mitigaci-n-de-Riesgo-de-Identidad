@@ -17,6 +17,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.scoring import main as scoring_main  # noqa: E402
+from app.scoring import routes  # noqa: E402
 from app.scoring.auth import _session_key  # noqa: E402
 from app.scoring.redis_state import SESSION_KEY_PREFIX, get_redis_client, list_uids  # noqa: E402
 
@@ -110,3 +111,9 @@ def test_list_uids_no_lista_sesiones(client):
     token = _token(client, "admin")
     assert get_redis_client().get(_session_key(token)) is not None
     assert not any(uid.startswith(SESSION_KEY_PREFIX) for uid in list_uids())
+
+
+def test_auditoria_de_un_token_dice_el_rol(client):
+    token = _token(client, "admin")
+    assert routes._actor_desde_key(token).startswith("sesion-admin-")
+    assert routes._actor_desde_key(ADMIN_KEY) == routes._actor_desde_key(ADMIN_KEY)[-8:]
