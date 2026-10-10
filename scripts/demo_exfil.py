@@ -2,8 +2,9 @@
 
 Genera actividad real y anómala sobre la carpeta vigilada (crear, modificar,
 renombrar y borrar en ráfaga), imitando una exfiltración. El agente la detecta a
-través del sistema de archivos, la envía al PDP y termina este proceso cuando el
-nivel de riesgo llega a 'alto': la ventana de consola desaparece en vivo.
+través del sistema de archivos, la envía al PDP y aplica la acción que la API
+mapea al nivel: con el mapeo vigente 'alto' solo alerta y 'critico' termina este
+proceso y deniega la carpeta (la ventana de consola desaparece en vivo).
 
 El marcador 'demo_exfil' de la línea de comandos es lo que la allowlist del
 agente busca. No renombrar el archivo sin actualizar `AgentConfig.process_markers`.
@@ -86,9 +87,9 @@ def _vigilar_nivel_alto(
                     avisado = True
                     print()
                     print("*" * 66)
-                    print("  *** NIVEL ALTO ALCANZADO -- cortar grabacion aca si el objetivo")
-                    print("  *** es mostrar terminar_procesos. Sigue subiendo a critico si no")
-                    print("  *** se corta la grabacion. ***")
+                    print("  *** NIVEL ALTO ALCANZADO -- con el mapeo vigente 'alto' solo alerta.")
+                    print("  *** Termina el proceso y deniega la carpeta recien en 'critico'")
+                    print("  *** (terminar_y_denegar); cortar la grabacion despues de verlo. ***")
                     print("*" * 66, flush=True)
         except requests.RequestException:
             pass
@@ -105,7 +106,7 @@ def _lanzar_auxiliar() -> None:
                    check=False)
 
 
-def resetear_uid(api_url: str, uid: str) -> None:
+def resetear_uid(api_url: str, uid: str) -> bool:
     """Sin esto, `uid` arrastra el estado (incl. `n_distinct_countries`) de
     cualquier corrida anterior que haya usado el mismo uid -- confirmado en
     vivo: una corrida con el comando ya validado (sostiene 'alto' sin
@@ -116,10 +117,11 @@ def resetear_uid(api_url: str, uid: str) -> None:
     admin_key = os.getenv("SCORING_ADMIN_KEY")
     if not admin_key:
         print("  (sin SCORING_ADMIN_KEY en el entorno: se omite el reset)", flush=True)
-        return
+        return False
     resp = requests.post(f"{api_url}/usuarios/{uid}/reset", headers={"X-API-Key": admin_key}, timeout=10)
     resp.raise_for_status()
     print(f"  uid={uid} reseteado (estado limpio en Redis).", flush=True)
+    return True
 
 
 def ciclo_exfiltracion(carpeta: Path, indice: int, pausa: float) -> None:
@@ -202,9 +204,11 @@ def main(argv: list[str] | None = None) -> int:
     run = demo_narracion.iniciar_auditoria(2, "exfiltracion de datos", uid=args.uid, api_url=args.api_url)
     run.no_notify = args.no_notify
 
-    if args.reset:
-        resetear_uid(args.api_url, args.uid)
-    demo_narracion.verificar_reset_uid(run, args.api_url, args.uid, _api_key(), hecho=args.reset)
+    reset_hecho = args.reset and resetear_uid(args.api_url, args.uid)
+    demo_narracion.verificar_reset_uid(
+        run, args.api_url, args.uid, _api_key(), hecho=reset_hecho,
+        omitido="reset omitido (--no-reset)" if not args.reset else "reset omitido (sin SCORING_ADMIN_KEY)",
+    )
 
     import os
 

@@ -16,6 +16,8 @@
 
 	encode gzip
 
+	header Strict-Transport-Security "max-age=31536000"
+
 	handle_path /api/* {
 		reverse_proxy 127.0.0.1:8001
 	}
