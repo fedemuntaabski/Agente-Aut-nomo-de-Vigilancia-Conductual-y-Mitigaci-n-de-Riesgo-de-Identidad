@@ -23,7 +23,7 @@ from app.scoring.redis_state import (  # noqa: E402
     get_redis_client,
     push_recent_event,
 )
-from test_notificaciones_smtp import FakeSMTP  # noqa: E402
+from _fake_smtp import FakeSMTP  # noqa: E402
 
 UID = "test-notif-gemini"
 KEY = "clave-falsa-test"
@@ -131,7 +131,7 @@ def test_como_maximo_diez_eventos_en_el_prompt(monkeypatch):
     datos = fake.llamadas[0]["json"]["contents"][0]["parts"][0]["text"]
     eventos = json.loads(datos.removeprefix("<datos>\n").removesuffix("\n</datos>"))["eventos"]
     assert [e["detalle"] for e in eventos] == [f"f{i}" for i in range(14, 4, -1)]
-    assert "f0" in _cuerpo()  # el bloque fijo sigue mostrando la lista configurada
+    assert "  - 10:20:00 - modificacion de archivo: f0" in _cuerpo().splitlines()  # el cuerpo muestra la lista
 
 
 @pytest.mark.parametrize("exc", [requests.Timeout("t"), requests.ConnectionError("c")])
@@ -170,7 +170,9 @@ def test_salida_sin_que_hacer_ahora_cae_al_respaldo(monkeypatch):
 @pytest.mark.parametrize("texto,finish", [
     (NARRATIVA_OK + "\n- Aplicar bloquear_usuario.", "STOP"),  # accion_id fuera del catalogo
     (NARRATIVA_OK + "a" * 1500, "STOP"),  # supera el maximo
+    (NARRATIVA_OK + "\n- Aplicar Bloquear_Usuario2.", "STOP"),  # mayusculas y digitos
     (NARRATIVA_OK, "SAFETY"),
+    (NARRATIVA_OK, None),  # sin finishReason
     (NARRATIVA_OK + "\n- Escribir a soc@empresa.com", "STOP"),
 ])
 def test_otras_salidas_invalidas_caen_al_respaldo(monkeypatch, texto, finish):
