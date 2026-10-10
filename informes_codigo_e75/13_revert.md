@@ -245,3 +245,17 @@ if ($resultados -contains $false) {
 | Limitación | Estado | Detalle |
 |---|---|---|
 | Reversión de permisos amplia | **Resuelta** | La reversión restaura la ACL previa desde el respaldo `icacls /save` y ya no borra denegaciones ajenas al agente. `icacls /remove:d` (amplio) queda solo como respaldo si no hay copia o la restauración falla, y su uso se registra. Persiste como límite menor que los archivos creados después del respaldo no se restauran (en la práctica no ocurre, porque la denegación impide crearlos). |
+
+## 8. Revisión independiente
+
+Revisión del código, los tests y el script contra el Prompt D4 (`docs/e75/plan_implementacion_e75.md`) y `05_objetivos.md` (obj. 4). **Sin defectos**: no se cambió código.
+
+- `revert()` corre `icacls <padre> /restore <acl_backup.txt> /C`. Es consistente con `_backup_acl`, que guarda con `icacls <carpeta> /save … /T /C`: los nombres quedan relativos al padre. El backup vive en `DEMO_ROOT`, fuera de la carpeta denegada, así que se puede leer durante la denegación.
+- `/remove:d` solo corre sin backup o si el restore falla (excepción o N fallidos). En ese caso se registra un `WARNING` y `RevertOutcome.respaldo_remove_d=True` con `detalle`.
+- El backup se borra solo tras un restore con 0 fallidos y se conserva en los demás caminos.
+- Un éxito parcial con `/C` (exit 0 y resumen "Failed processing N" / "error al procesar N" / "No se pudieron procesar N") da `ok=False` con detalle. Lo mismo un `/save` parcial, que además descarta el backup y no deniega.
+- El docstring del módulo y el de `_descartar_backup_acl` están corregidos.
+- Los cinco tests pedidos existen en `agent/tests/test_enforcement_revert.py`, con `subprocess.run` falso, y se suman el `/save` parcial y el doble fallo.
+- `scripts/prueba_manual_revert_acl.ps1`: el script es correcto y seguro. Fija `AGENT_DEMO_ROOT` en `%TEMP%\pfi_revert_prueba`, así que `validate_scope` y el backup por defecto caen ahí. La denegación previa `(W)` no incluye `WRITE_DAC` ni `DELETE`, así que no traba el restore ni la limpieza. Al final quita las denegaciones y borra la carpeta. No se ejecutó.
+- Se agregó `agent/tests/conftest.py` (el mismo de `e75/cobertura`). Sin él, los tests de `--revert` borraban `C:\PFI_DEMO\country_override.txt` e `islocalip_override.txt` reales.
+- Suites: `agent/tests` 96 passed; `api/tests` como en el CI, 198 passed y 13 skipped.
