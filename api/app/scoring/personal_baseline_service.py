@@ -31,6 +31,8 @@ def update_personal_baseline(
     lstm_feature_dict: dict[str, float] | None,
     is_anomaly_iso: bool,
     is_anomaly_lstm_user: bool,
+    iso_cols: list[str] = ISOFOREST_FEATURE_COLS,
+    lstm_cols: list[str] = LSTM_SEQUENCE_FEATURES,
 ) -> PersonalBaselineState:
     """lstm_feature_dict es None cuando el tipo de evento no fue visto en
     train (mismo guard que update_lstm_buffer, lstm_service.py) -- en ese
@@ -38,10 +40,10 @@ def update_personal_baseline(
     if is_anomaly_iso or is_anomaly_lstm_user:
         return state
 
-    new_iso = {c: _update_welford(state.iso[c], iso_feature_dict[c]) for c in ISOFOREST_FEATURE_COLS}
+    new_iso = {c: _update_welford(state.iso.get(c, WelfordStat()), iso_feature_dict[c]) for c in iso_cols}
     new_lstm = dict(state.lstm)
     if lstm_feature_dict is not None:
-        new_lstm = {c: _update_welford(state.lstm[c], lstm_feature_dict[c]) for c in LSTM_SEQUENCE_FEATURES}
+        new_lstm = {c: _update_welford(state.lstm.get(c, WelfordStat()), lstm_feature_dict[c]) for c in lstm_cols}
     return PersonalBaselineState(
         iso=new_iso, lstm=new_lstm,
         anchor_iso=state.anchor_iso, anchor_lstm=state.anchor_lstm, anchor_date=state.anchor_date,
@@ -80,7 +82,7 @@ def personal_risk_percentile(
     personal del uid, agregando el z-score de cada feature que ya tiene
     suficientes muestras. None si ninguna feature califica todavia (uid sin
     historial personal suficiente para esta mitad iso/lstm)."""
-    zs = [z for col in feature_cols if (z := _feature_z(baseline[col], feature_dict[col])) is not None]
+    zs = [z for col in feature_cols if (z := _feature_z(baseline.get(col, WelfordStat()), feature_dict[col])) is not None]
     if not zs:
         return None
     return _rms_percentile(zs)

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from app.scoring.artifacts import Artifacts, audit_common, score_common
-from app.scoring.features import LSTM_SEQUENCE_FEATURES, LstmEventFeatures
+from app.scoring.features import LstmEventFeatures, columnas, feature_set_de
 from app.scoring.redis_state import LstmState
 
 SEQUENCE_LENGTH = 50
@@ -33,7 +33,7 @@ def update_lstm_buffer(state: LstmState, event_features: LstmEventFeatures, arti
     if event_features.type_encoded is None:
         return state, LstmChunkResult(completed=False)
 
-    buffer = state.buffer + [event_features.as_vector()]
+    buffer = state.buffer + [event_features.as_vector(feature_set_de(artifacts.config))]
 
     if len(buffer) < SEQUENCE_LENGTH:
         new_state = LstmState(buffer=buffer, chunks_completed=state.chunks_completed, error_sum=state.error_sum)
@@ -49,12 +49,13 @@ def update_lstm_buffer(state: LstmState, event_features: LstmEventFeatures, arti
 
 
 def _score_chunk(buffer: list[list[float]], artifacts: Artifacts) -> float:
-    raw_array = np.array(buffer, dtype=float)  # (50, 8), columnas = LSTM_SEQUENCE_FEATURES
-    assert raw_array.shape == (SEQUENCE_LENGTH, len(LSTM_SEQUENCE_FEATURES))
+    _, lstm_cols = columnas(feature_set_de(artifacts.config))
+    raw_array = np.array(buffer, dtype=float)  # (50, n), columnas = lstm_cols del feature set
+    assert raw_array.shape == (SEQUENCE_LENGTH, len(lstm_cols))
 
     scaled = artifacts.scaler_lstm.transform(raw_array)
     x_type = np.round(raw_array[:, 0]).astype(int).reshape(1, SEQUENCE_LENGTH)
-    x_numeric = scaled[:, 1:].reshape(1, SEQUENCE_LENGTH, len(LSTM_SEQUENCE_FEATURES) - 1)
+    x_numeric = scaled[:, 1:].reshape(1, SEQUENCE_LENGTH, len(lstm_cols) - 1)
 
     error = audit_common.reconstruction_error(artifacts.lstm_autoencoder, artifacts.lstm_get_target, x_type, x_numeric)
     return float(error[0])
