@@ -67,4 +67,4 @@ Cuenta del total, a mano:
 **No se pudo consultar.** `gh` no está instalado en esta PC y la API pública de GitHub responde 404 para este repo (privado). El estado de `e75/entrega` hay que mirarlo en la pestaña Actions o con `gh run list --branch e75/entrega` desde una máquina con `gh` autenticado. Se esperan los 3 jobs (`frontend`, `api`, `infra`) sobre `4b1c218`; no se verificó. El job `api` corre con `--cov-fail-under=85` y sin artefactos.
 
 ## 6. Migración 010
-Se corre a pedido del autor al final de esta sesión; el resultado está en el mensaje de cierre, no en este informe.
+Corrida a pedido del autor el 2026-10-10 con el mismo archivo SQL vía `psycopg2` (no hay `psql` en esta PC). **Era un no-op**: antes de correrla `metricas_modelo` ya tenía `rol`, `metricas` y `motivo`, y `metrica_valor`/`cantidad_muestras` ya eran nullable; el esquema quedó idéntico. 8 filas, todas con `rol` NULL (las del criterio viejo).
