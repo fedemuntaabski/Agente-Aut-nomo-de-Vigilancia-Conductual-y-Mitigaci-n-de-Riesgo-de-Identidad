@@ -9,7 +9,7 @@ Rama `e75/entrega`, commit desplegado `e1e7450`. Fecha: 2026-10-10. Host: `https
 | 0. Precondiciones y SSM | OK | Rama y merges correctos, nada en el 8001. `ADMIN_PASSWORD` y `OPERADOR_PASSWORD` generadas (20 caracteres, distintas) y cargadas en SSM como SecureString (versión 3 las dos) y en `api/.env` (ignorado por git). `SMTP_PASSWORD` de SSM coincide con la de `api/.env` (16 caracteres): **no se rotó** (decisión del autor). |
 | 1. Ensayo local | OK | `ensayo_demo_pep.py` rc=0, primer `critico` en el evento #44 (90,03). `test_e2e_pdp_pep.py`: 2 passed. Con el `.venv` (el Python global falla: TensorFlow con NumPy 2, `np.complex_`). |
 | 2. Revert de ACL | OK en consola elevada / FAIL sin elevar | Ver §2. |
-| 3. Keys de agente | OK | Altas con `--uid demo-pfi`: `FEDE-PC-FEDE` (hash `f46317cf…`, se revocó 1 key previa `9342f579…`) y `LAPTOP-7E9NKCHE-feder` (hash `d57ab4eb…`, sin keys previas). **Pendiente:** la PC del compañero (su `agent_id` no estaba disponible en la sesión). |
+| 3. Keys de agente | OK | Altas con `--uid demo-pfi`: `FEDE-PC-FEDE` (hash `f46317cf…`, se revocó 1 key previa `9342f579…`) `LAPTOP-7E9NKCHE-feder` (hash `d57ab4eb…`, sin keys previas) y `Santi-PC-User` (PC del compañero, hash `fd4f7da5…`, sin keys previas; alta posterior al cierre, con la instancia apagada). La key de cada equipo se mostró una sola vez. |
 | 4. Prender | OK | running, SSM Online, `/api/health/ready` 200 por HTTPS. |
 | 5. Desplegar | OK | API release `20261010-115202-e1e7450` (reinicia `scoring-api` y toma las passwords nuevas). Caddy 2.11.7 con el Caddyfile nuevo, API solo en `127.0.0.1:8001`. Frontend `20261010-115453`; `dist/` sin la key de `frontend/.env`, sin passwords ni keys de agente, sin rutas de disco. |
 | 6. TLS | OK | Ver §3. |
@@ -67,7 +67,7 @@ Rama `e75/entrega`, commit desplegado `e1e7450`. Fecha: 2026-10-10. Host: `https
 3. **`SCORING_ADMIN_KEY` de `api/.env` no sirve en la nube:** el reset dio 403 (causa probable: difiere de la de SSM, no se verificó). `demo_exfil.py` necesita la admin key real de SSM; hay que copiarla a esa consola.
 4. **Margen de `critico`:** en la nube el salto fue limpio (97,06), pero el ensayo local sigue dando 90,03 contra 90. No contar con que `alto` aparezca antes de `critico`.
 5. **Python global roto** (TensorFlow con NumPy 2): usar siempre el `.venv`.
-6. **Falta la key y el `agent_id` de la PC del compañero.** Hay que dar de alta antes de la demo (ver la guía) y entregarle su key por un canal privado.
+6. **La PC del compañero (`Santi-PC-User`) tiene key pero no se probó con el agente real.** Hay que ensayarla antes de la demo: consola de administrador, `.venv` propio y la key entregada por un canal privado.
 7. **Red de la facultad:** solo deja pasar el 443; la demo va por `https://…sslip.io`, no por otros puertos.
 8. **Costo:** la instancia apagada sigue cobrando EIP + EBS (~USD 6/mes). Prender solo para la demo y apagar al terminar.
 9. **Login en navegador no probado en esta sesión** (admin con `PUT` 200, operador en solo lectura, `sessionStorage` con el token de 43 caracteres): lo hace el autor.
