@@ -53,8 +53,8 @@ function ThresholdsConfigPage() {
   // Login conectado (App.tsx: ruta /login + gate ProtectedShell) gatea la ruta, y el modo
   // solo-lectura de acá abajo (readOnly={isOperador}) gatea la UI — pero ninguno de los dos
   // cambia la autorización real de los PUT /config/*, que sigue siendo exclusivamente
-  // X-API-Key. El único fallo real posible en un PUT admin-only sigue siendo 403 por falta
-  // o desajuste de VITE_SCORING_ADMIN_KEY (rol admin) o por rol sin permiso de escritura
+  // X-API-Key. El único fallo real posible en un PUT admin-only sigue siendo 403 por token
+  // de sesión vencido o inválido (rol admin) o por rol sin permiso de escritura
   // (rol operador); se traduce a un mensaje accionable que el form hijo ya sabe mostrar en
   // su propio bloque de error.
   async function guardedSave<T>(mutate: () => Promise<T>): Promise<void> {

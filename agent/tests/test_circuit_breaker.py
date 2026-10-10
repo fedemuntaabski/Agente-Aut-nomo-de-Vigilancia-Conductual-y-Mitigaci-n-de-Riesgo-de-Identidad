@@ -28,7 +28,7 @@ class _FakeResponse:
 
 
 def _client(threshold: int = 3) -> ScoringClient:
-    return ScoringClient("http://fake", api_key="k", breaker_threshold=threshold,
+    return ScoringClient("http://127.0.0.1", api_key="k", breaker_threshold=threshold,
                           connect_retry_attempts=0)
 
 

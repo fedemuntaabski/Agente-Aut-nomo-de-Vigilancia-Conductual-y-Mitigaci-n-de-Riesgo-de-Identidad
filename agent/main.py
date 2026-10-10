@@ -9,8 +9,9 @@ respuesta no lo trae), no por un score numérico: así, bajar los umbrales desde
 el dashboard (PUT /config/umbrales) cambia el comportamiento del agente en
 caliente, sin tocar código.
 
-Uso:
+Uso (requiere SCORING_AGENT_KEY; fuera de loopback, solo https://):
     python -m agent.main --uid demo-pfi --country AR
+    python -m agent.main --uid demo-pfi --allow-admin-key  # demo local, API en 127.0.0.1
     python -m agent.main --uid demo-pfi --hora-simulada 11   # demo con hora declarada
     python -m agent.main --dry-run-enforcement      # ensayo, no toca la maquina
     python -m agent.main --revert                   # restaura la ACL y sale
@@ -89,7 +90,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="codigo de pais declarado por el agente")
     p.add_argument("--api-url", default=defaults.api_url, help="base URL de la API de scoring")
     p.add_argument("--api-key", default=defaults.api_key,
-                   help="key para X-API-Key (default: env SCORING_AGENT_KEY, fallback SCORING_ADMIN_KEY)")
+                   help="key de agente para X-API-Key (default: env SCORING_AGENT_KEY)")
+    p.add_argument("--allow-admin-key", action="store_true",
+                   help="solo demo local: sin key de agente, usa SCORING_ADMIN_KEY. "
+                        "Se rechaza si --api-url no es loopback")
     p.add_argument("--watch-dir", type=Path, action="append", default=None,
                    help="carpeta vigilada (repetible; default: AGENT_WATCH_DIRS separada "
                         f"por '{os.pathsep}' o {defaults.watch_dirs[0]})")
@@ -134,7 +138,8 @@ def config_from_args(args: argparse.Namespace) -> AgentConfig:
         agent_id=args.agent_id,
         country=args.country,
         api_url=args.api_url,
-        api_key=args.api_key,
+        api_key=args.api_key or (os.getenv("SCORING_ADMIN_KEY") if args.allow_admin_key else None),
+        allow_admin_key=args.allow_admin_key,
         watch_dirs=tuple(args.watch_dir) if args.watch_dir else defaults.watch_dirs,
         protected_path=args.protected_path,
         process_markers=tuple(args.process_marker) if args.process_marker else defaults.process_markers,

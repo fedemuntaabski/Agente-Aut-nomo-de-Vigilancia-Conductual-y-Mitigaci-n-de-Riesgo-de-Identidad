@@ -56,7 +56,7 @@ mecanismo dedicado de "cortar la grabacion en el instante exacto" (hilo
 Uso tipico (dos terminales, ademas de esta):
 
     # Terminal 1: agente real, UNA sola vez para las 2 pasadas.
-    python -m agent.main --uid catalogo-acciones-demo --watch-dir C:/PFI_DEMO/confidencial --dry-run-enforcement --hora-simulada 11
+    python -m agent.main --uid catalogo-acciones-demo --watch-dir C:/PFI_DEMO/confidencial --dry-run-enforcement --hora-simulada 11 --allow-admin-key
 
     # Terminal 2: este script (reconfigura /config/acciones, resetea el uid,
     # escala con eventos reales, repite para la 2da pasada)
@@ -345,7 +345,7 @@ def main(argv: list[str] | None = None) -> int:
 
     comando_agente = (
         f"python -m agent.main --uid {args.uid} --watch-dir {args.carpeta} "
-        f"--hora-simulada {args.hora_simulada} --dry-run-enforcement"
+        f"--hora-simulada {args.hora_simulada} --dry-run-enforcement --allow-admin-key"
     )
     print()
     print("  Arrancar ahora el agente real en otra terminal (UNA sola vez para las 2 pasadas):")

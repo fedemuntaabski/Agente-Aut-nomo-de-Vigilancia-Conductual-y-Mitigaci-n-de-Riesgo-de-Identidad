@@ -82,6 +82,17 @@ export function post<T>(path: string, schema: z.ZodType<T>, body: unknown): Prom
   })
 }
 
+// Invalida el token de sesión en la API. Errores ignorados: el cierre de sesión
+// local (clearDashboardKey) ocurre igual.
+export async function logout(): Promise<void> {
+  const key = getDashboardKey()
+  if (!key) return
+  await fetch(`${API_URL}/auth/logout`, {
+    method: 'POST',
+    headers: { 'X-API-Key': key },
+  }).catch(() => undefined)
+}
+
 // Mismo tier dashboard que `put`: para POSTs de escritura autenticados
 // (ej. /config/auditoria) que no son /auth/login.
 export function postWithKey<T>(path: string, schema: z.ZodType<T>, body: unknown): Promise<T> {

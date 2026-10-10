@@ -6,9 +6,11 @@ Tres tiers vía header `X-API-Key`, sin acoplar a Supabase ni a `app.config`:
 - Tier agente -> POST /eventos. Desde RF 2.3 Iteración 2 Prerequisito 3, ya
   no es una key global fija: cada agente tiene su propia key, provisionada
   vía `scripts/manage_agent_key.py` y resuelta en caliente contra Redis
-  (`scoring:agent_key:{sha256_hex(key)}` -> JSON `{agent_id, enabled,
+  (`scoring:agent_key:{sha256_hex(key)}` -> JSON `{agent_id, uids, enabled,
   created_at, label}`, nunca la key en claro). Revocación es explícita
-  (`enabled=false`), sin TTL. Ver `require_agent_key` más abajo.
+  (`enabled=false`), sin TTL. Ver `require_agent_key` más abajo. La key queda
+  atada a su `agent_id` y a sus `uids`: `autorizar_agente` rechaza con 403 un
+  evento o una confirmación a nombre de otro (C2 §2).
 - `SCORING_ADMIN_KEY` -> tier admin/ops: POST /reset, DELETE /usuarios, resto
   de `PUT /config/*`. Superset de los otros dos tiers, y para el tier agente
   sigue siendo un bypass directo por env var — decisión explícita, no
@@ -23,11 +25,19 @@ fricción). Ese fail-open es deliberado pero no silencioso: `app.scoring.main`
 lo anuncia con un WARNING al arrancar.
 
 `authenticate()` respalda `POST /auth/login`: tabla de usuarios hardcodeada
-en memoria para que el dashboard obtenga una de estas dos keys sin que el
-operador tenga que pegarla a mano. Sus passwords (`ADMIN_PASSWORD`,
-`OPERADOR_PASSWORD`) son obligatorias: sin ellas, o con el valor de ejemplo
-`admin`/`operador` o un placeholder conocido (`PASSWORDS_PLACEHOLDER`), ese
-usuario no puede loguearse (con o sin STRICT_AUTH).
+en memoria. Sus passwords (`ADMIN_PASSWORD`, `OPERADOR_PASSWORD`) son
+obligatorias: sin ellas, o con el valor de ejemplo `admin`/`operador` o un
+placeholder conocido (`PASSWORDS_PLACEHOLDER`), ese usuario no puede
+loguearse (con o sin STRICT_AUTH).
+
+Sesion del dashboard (informes_codigo_e75/02_seguridad.md, seccion 3, opcion
+a): el login ya NO devuelve `SCORING_ADMIN_KEY`/`SCORING_API_KEY`, sino un
+token opaco (`crear_sesion`) que vive en Redis como
+`scoring:session:{sha256_hex(token)}` -> `{role, expira_epoch}`, vence a las
+`SESION_TTL_SECONDS` y se borra con `POST /auth/logout`. `require_api_key`
+acepta la key fija o un token de cualquier rol; `require_admin_key`, la key
+fija o un token de rol `admin` (operador -> 403). Las keys fijas siguen
+sirviendo para los scripts; ningun navegador las vuelve a ver.
 """
 from __future__ import annotations
 
@@ -36,10 +46,12 @@ import hmac
 import json
 import logging
 import os
+import secrets
+import time
 
 from fastapi import Header, HTTPException
 
-from app.scoring.redis_state import AGENT_KEY_PREFIX, get_redis_client
+from app.scoring.redis_state import AGENT_KEY_PREFIX, SESSION_KEY_PREFIX, get_redis_client
 
 logger = logging.getLogger(__name__)
 
@@ -78,15 +90,55 @@ def agent_key_configurada() -> bool:
 
 def _agent_key_lookup(raw_key: str) -> dict | None:
     """Resuelve una key de agente contra Redis: scoring:agent_key:{hash} ->
-    {"agent_id", "enabled", "created_at", "label"}. La key en claro nunca se
-    guarda, solo su hash -- ver scripts/manage_agent_key.py."""
+    {"agent_id", "uids", "enabled", "created_at", "label"}. La key en claro
+    nunca se guarda, solo su hash -- ver scripts/manage_agent_key.py."""
     key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
     raw = get_redis_client().get(f"scoring:{AGENT_KEY_PREFIX}{key_hash}")
     return json.loads(raw) if raw else None
 
 
+SESION_TTL_SECONDS = 8 * 3600
+
+
+def _session_key(token: str) -> str:
+    return f"scoring:{SESSION_KEY_PREFIX}{hashlib.sha256(token.encode('utf-8')).hexdigest()}"
+
+
+def crear_sesion(role: str) -> str:
+    """Token opaco de sesion del dashboard. En Redis solo queda su hash.
+    Epoch-en-valor (mismo patron que dedup_service): `_InMemoryRedis` no
+    soporta expire."""
+    # ponytail: sin TTL nativo, un token que nunca se vuelve a usar ni se
+    # cierra queda en Redis (unos bytes por login); pasar a SET ex= si molesta.
+    token = secrets.token_urlsafe(32)
+    get_redis_client().set(
+        _session_key(token),
+        json.dumps({"role": role, "expira_epoch": time.time() + SESION_TTL_SECONDS}),
+    )
+    return token
+
+
+def _rol_de_sesion(token: str) -> str | None:
+    """Rol de un token vigente, o None (inexistente o vencido; el vencido se
+    borra al leerlo)."""
+    key = _session_key(token)
+    raw = get_redis_client().get(key)
+    if not raw:
+        return None
+    data = json.loads(raw)
+    if time.time() >= data["expira_epoch"]:
+        get_redis_client().delete(key)
+        return None
+    return data["role"]
+
+
+def cerrar_sesion(token: str) -> None:
+    get_redis_client().delete(_session_key(token))
+
+
 def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
-    """Tier dashboard: acepta la key de dashboard o la de admin (superset)."""
+    """Tier dashboard: acepta la key de dashboard, la de admin (superset) o un
+    token de sesion vigente de cualquier rol."""
     valid = keys_configuradas()
     if not valid:
         if strict_auth_enabled():
@@ -100,24 +152,30 @@ def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
         return
     if x_api_key and any(hmac.compare_digest(x_api_key, key) for key in valid):
         return
+    if x_api_key and _rol_de_sesion(x_api_key) in ("admin", "operador"):
+        return
     raise HTTPException(status_code=401, detail="API key inválida o ausente")
 
 
-def require_agent_key(x_api_key: str | None = Header(default=None)) -> None:
+def require_agent_key(x_api_key: str | None = Header(default=None)) -> dict | None:
     """Tier agente (RF 2.3 Iteracion 2 Prerequisito 3): ya no compara contra
     una key global fija -- resuelve hash(x_api_key) contra las entradas
     provisionadas en Redis (scoring:agent_key:{hash}). SCORING_ADMIN_KEY se
     conserva como bypass directo por env var (superset, sin pasar por Redis),
     igual que antes. Sin fallback a SCORING_AGENT_KEY: esa env var no se lee
     aca (volumen real de 2 hosts de prueba no justifica dos caminos de auth
-    conviviendo -- decision explicita, no un descuido)."""
+    conviviendo -- decision explicita, no un descuido).
+
+    Devuelve la entrada de la key, para que el endpoint la contraste con el
+    evento (`autorizar_agente`), o None si paso por la admin key o por el
+    fail-open (sin restriccion de agent_id/uid)."""
     admin = _configured("SCORING_ADMIN_KEY")
     if admin and x_api_key and hmac.compare_digest(x_api_key, admin):
-        return
+        return None
     if x_api_key:
         entry = _agent_key_lookup(x_api_key)
         if entry and entry.get("enabled"):
-            return
+            return entry
     if admin is None and not agent_key_configurada():
         if strict_auth_enabled():
             raise HTTPException(
@@ -128,12 +186,46 @@ def require_agent_key(x_api_key: str | None = Header(default=None)) -> None:
                     "SCORING_ADMIN_KEY"
                 ),
             )
-        return
+        return None
     raise HTTPException(status_code=401, detail="API key de agente inválida o ausente")
 
 
+_NO_APLICA = object()
+
+
+def autorizar_agente(entrada: dict | None, uid: str, agent_id=_NO_APLICA) -> None:
+    """Validacion cruzada key <-> agent_id/uid (C2 §2). `entrada` es lo que
+    devolvio `require_agent_key`: None (admin o fail-open) no se restringe.
+    `agent_id` se compara solo si se pasa (POST /eventos lo trae en `params`;
+    confirmar-accion no). 403 y no 401: la key es valida, pero no para este
+    agente o usuario. Keys viejas sin `uids` se rechazan, no se aceptan en
+    silencio."""
+    if entrada is None:
+        return
+    key_agent_id = entrada.get("agent_id")
+    uids = entrada.get("uids")
+    if not isinstance(uids, list):
+        logger.warning("Agent key sin uids rechazada: agent_id=%r uid=%r", key_agent_id, uid)
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Agent key dada de alta sin uids: volver a dar de alta con "
+                "manage_agent_key.py alta <agent_id> --uid <uid>"
+            ),
+        )
+    if agent_id is not _NO_APLICA and agent_id != key_agent_id:
+        logger.warning(
+            "agent_id ajeno rechazado: key=%r evento=%r uid=%r", key_agent_id, agent_id, uid
+        )
+        raise HTTPException(status_code=403, detail="agent_id del evento no corresponde a la key")
+    if uid not in uids:
+        logger.warning("uid ajeno rechazado: agent_id=%r uid=%r", key_agent_id, uid)
+        raise HTTPException(status_code=403, detail="uid no autorizado para esta key de agente")
+
+
 def require_admin_key(x_api_key: str | None = Header(default=None)) -> None:
-    """Tier admin/ops: exige exactamente la key de administrador."""
+    """Tier admin/ops: la key de administrador o un token de sesion de rol
+    `admin` (el de operador da 403, igual que cualquier otra key)."""
     admin = _configured("SCORING_ADMIN_KEY")
     if admin is None:
         if strict_auth_enabled():
@@ -143,6 +235,8 @@ def require_admin_key(x_api_key: str | None = Header(default=None)) -> None:
             )
         return
     if x_api_key and hmac.compare_digest(x_api_key, admin):
+        return
+    if x_api_key and _rol_de_sesion(x_api_key) == "admin":
         return
     raise HTTPException(status_code=403, detail="Se requiere key de administrador")
 
@@ -166,14 +260,15 @@ def _password_configurada(var: str, valor_ejemplo: str) -> str | None:
     return value
 
 
-def authenticate(username: str, password: str) -> tuple[str, str | None] | None:
+def authenticate(username: str, password: str) -> str | None:
     """Tabla de usuarios hardcodeada en memoria (2 filas) para POST /auth/login.
     Solo dev/demo del PFI: sin base de datos, sin hashing fuerte, sin alta/baja
     de usuarios. Producción necesitaría reemplazar esto por un store real.
     Sin `ADMIN_PASSWORD`/`OPERADOR_PASSWORD` definidas (o con el valor de ejemplo)
     el usuario se rechaza siempre, también sin STRICT_AUTH (RNF-03/M6).
-    Devuelve (role, api_key) en éxito, o None si el usuario no existe o la
-    password no matchea (mismo 401 para ambos casos, sin distinguir cuál)."""
+    Devuelve el rol en éxito (el token lo genera `crear_sesion`), o None si el
+    usuario no existe o la password no matchea (mismo 401 para ambos casos,
+    sin distinguir cuál)."""
     if username == "admin":
         esperada = _password_configurada("ADMIN_PASSWORD", "admin")
         if esperada is None:
@@ -181,11 +276,10 @@ def authenticate(username: str, password: str) -> tuple[str, str | None] | None:
         if strict_auth_enabled() and _configured("SCORING_ADMIN_KEY") is None:
             return None
         if hmac.compare_digest(password, esperada):
-            # api_key puede ser None si SCORING_ADMIN_KEY no está seteada: mismo
-            # fail-open que require_admin_key arriba — el login "funciona" pero
-            # deja a ese tier en el mismo modo degradado/abierto ya anunciado
-            # por _avisar_modos_degradados() en main.py. No es un descuido.
-            return "admin", _configured("SCORING_ADMIN_KEY")
+            # Sin SCORING_ADMIN_KEY el tier admin queda en fail-open (ya
+            # anunciado por _avisar_modos_degradados() en main.py): el token
+            # se emite igual y no cambia nada. No es un descuido.
+            return "admin"
         return None
     if username == "operador":
         esperada = _password_configurada("OPERADOR_PASSWORD", "operador")
@@ -194,6 +288,6 @@ def authenticate(username: str, password: str) -> tuple[str, str | None] | None:
         if strict_auth_enabled() and _configured("SCORING_API_KEY") is None:
             return None
         if hmac.compare_digest(password, esperada):
-            return "operador", _configured("SCORING_API_KEY")
+            return "operador"
         return None
     return None

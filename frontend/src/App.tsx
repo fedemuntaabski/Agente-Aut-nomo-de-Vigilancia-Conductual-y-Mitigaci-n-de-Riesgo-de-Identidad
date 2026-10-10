@@ -15,6 +15,7 @@ import DemoNotificationsProvider from './components/DemoNotificationsProvider'
 import NotificationPermissionButton from './components/NotificationPermissionButton'
 import { DEMO_TOASTS_ENABLED, MAX_VISIBLE_TOASTS } from './lib/demoNotifications'
 import { clearDashboardKey, hasDashboardRole } from './lib/dashboardAuth'
+import { logout } from './api/client'
 
 const queryClient = new QueryClient()
 
@@ -29,8 +30,10 @@ function Navbar() {
   const navigate = useNavigate()
 
   function handleLogout() {
-    clearDashboardKey()
-    navigate('/login', { replace: true })
+    void logout().finally(() => {
+      clearDashboardKey()
+      navigate('/login', { replace: true })
+    })
   }
 
   return (

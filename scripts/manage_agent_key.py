@@ -5,7 +5,7 @@ Herramienta CLI, no endpoint admin -- mismo criterio que
 scripts/backfill_hash_chain.py / scripts/verify_hash_chain.py: scripts/ no
 importa api/, conexion propia a Postgres y Redis.
 
-Redis (scoring:agent_key:{sha256_hex(key)} -> JSON {agent_id, enabled,
+Redis (scoring:agent_key:{sha256_hex(key)} -> JSON {agent_id, uids, enabled,
 created_at, label}) es la unica fuente de verdad para el lookup en caliente
 que hace app.scoring.auth.require_agent_key -- este script solo escribe ahi
 y loguea el alta/revocacion en la tabla Postgres historial_agent_keys
@@ -15,8 +15,13 @@ operador la copie a la env var SCORING_AGENT_KEY del host correspondiente
 (esa env var sigue existiendo del lado agente, agent/config.py, pero ahora
 guarda una key individual por host en vez de la global compartida).
 
+`--uid` (obligatorio, repetible) fija los usuarios vigilados para los que la
+key puede mandar eventos y confirmaciones: la API rechaza con 403 un evento
+con otro `params.agent_id` u otro `uid` (C2 §2). Las keys dadas de alta antes
+de esto no tienen `uids` y la API las rechaza: hay que volver a darlas de alta.
+
 Uso:
-    python scripts/manage_agent_key.py alta <agent_id> [--label L] [--actor A]
+    python scripts/manage_agent_key.py alta <agent_id> --uid U [--uid U2] [--label L] [--actor A]
     python scripts/manage_agent_key.py revocar <agent_id> [--actor A]
 """
 from __future__ import annotations
@@ -73,11 +78,12 @@ def _log_historial(agent_id: str, key_hash: str, accion: str, actor: str | None)
     engine.dispose()
 
 
-def alta(agent_id: str, label: str | None, actor: str | None) -> None:
+def alta(agent_id: str, uids: list[str], label: str | None, actor: str | None) -> None:
     raw_key = secrets.token_urlsafe(32)
     key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
     entry = {
         "agent_id": agent_id,
+        "uids": uids,
         "enabled": True,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "label": label,
@@ -88,7 +94,7 @@ def alta(agent_id: str, label: str | None, actor: str | None) -> None:
 
     _log_historial(agent_id, key_hash, "alta", actor or getpass.getuser())
 
-    print(f"Agent key provisionada para agent_id={agent_id!r}.")
+    print(f"Agent key provisionada para agent_id={agent_id!r}, uids={uids!r}.")
     print(f"key_hash={key_hash}")
     print()
     print("KEY EN CLARO (se muestra una sola vez, no se puede recuperar despues):")
@@ -122,12 +128,14 @@ def revocar(agent_id: str, actor: str | None) -> None:
     print(f"{len(matches)} key(s) revocada(s) para agent_id={agent_id!r}.")
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="comando", required=True)
 
     p_alta = sub.add_parser("alta", help="Provisionar una nueva agent key")
     p_alta.add_argument("agent_id")
+    p_alta.add_argument("--uid", action="append", required=True, dest="uids",
+                        help="uid vigilado que la key puede reportar (repetible)")
     p_alta.add_argument("--label", default=None)
     p_alta.add_argument("--actor", default=None)
 
@@ -135,9 +143,9 @@ def main() -> None:
     p_revocar.add_argument("agent_id")
     p_revocar.add_argument("--actor", default=None)
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.comando == "alta":
-        alta(args.agent_id, args.label, args.actor)
+        alta(args.agent_id, args.uids, args.label, args.actor)
     elif args.comando == "revocar":
         revocar(args.agent_id, args.actor)
 

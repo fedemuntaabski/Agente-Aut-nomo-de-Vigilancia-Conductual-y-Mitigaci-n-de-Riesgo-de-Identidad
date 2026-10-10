@@ -9,7 +9,16 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts, reload_artifacts, score_common
-from app.scoring.auth import authenticate, require_admin_key, require_agent_key, require_api_key
+from app.scoring.auth import (
+    _rol_de_sesion,
+    authenticate,
+    autorizar_agente,
+    cerrar_sesion,
+    crear_sesion,
+    require_admin_key,
+    require_agent_key,
+    require_api_key,
+)
 from app.scoring.config_store import (
     get_acciones,
     get_emails_admin,
@@ -130,14 +139,17 @@ def _actor_desde_key(x_api_key: str | None) -> str:
     """FNV-1a de 32 bits sobre la key, hex de 8 chars, o "sin-key": mismo
     valor que calculaba el frontend (lib/auditLog.ts) cuando era el que
     registraba la auditoria. Itera code units UTF-16 como `charCodeAt`. No es
-    identidad de persona: distingue el tier de la key, no a quien la usa."""
+    identidad de persona: distingue el tier de la key, no a quien la usa.
+    Con un token de sesion del dashboard (cambia en cada login) se antepone
+    el rol, `sesion-admin-<hash>`, para que la fila siga diciendo el tier."""
     if not x_api_key:
         return "sin-key"
     h = 0x811C9DC5
     raw = x_api_key.encode("utf-16-le")
     for i in range(0, len(raw), 2):
         h = ((h ^ int.from_bytes(raw[i : i + 2], "little")) * 0x01000193) & 0xFFFFFFFF
-    return f"{h:08x}"
+    role = _rol_de_sesion(x_api_key)
+    return f"sesion-{role}-{h:08x}" if role else f"{h:08x}"
 
 
 def _snapshot_politica(form: str) -> dict | None:
@@ -177,12 +189,15 @@ def _auditar(form: str, before: dict | None, x_api_key: str | None) -> None:
         logger.exception("No se pudo auditar el cambio de politica %r", form)
 
 
-@router.post("/eventos", response_model=EventoScoreOut, dependencies=[Depends(require_agent_key)])
-def post_evento(evento: EventoIn) -> EventoScoreOut:
+@router.post("/eventos", response_model=EventoScoreOut)
+def post_evento(evento: EventoIn, agente: dict | None = Depends(require_agent_key)) -> EventoScoreOut:
     """Deduplica por hash de los campos del evento antes de procesar (ver
     app.scoring.dedup_service): un reintento agente-side con el mismo body
     no debe mutar Redis/Postgres ni contar dos veces, solo re-devolver la
-    respuesta ya calculada la primera vez."""
+    respuesta ya calculada la primera vez. La validacion cruzada key <->
+    agent_id/uid va antes del dedup: un evento ajeno no debe recibir la
+    respuesta cacheada de otro."""
+    autorizar_agente(agente, evento.uid, evento.params.get("agent_id"))
     event_dict = evento.model_dump()
     hash_hex = compute_event_hash(event_dict)
     cached = get_cached_response(hash_hex)
@@ -260,15 +275,18 @@ def get_score(uid: str) -> EventoScoreOut:
 @router.post(
     "/usuarios/{uid}/confirmar-accion",
     response_model=ConfirmarAccionOut,
-    dependencies=[Depends(require_agent_key)],
 )
-def confirmar_accion(uid: str, confirmacion: ConfirmarAccionIn) -> ConfirmarAccionOut:
+def confirmar_accion(
+    uid: str, confirmacion: ConfirmarAccionIn, agente: dict | None = Depends(require_agent_key)
+) -> ConfirmarAccionOut:
     """RF-11: recibe del agente (PEP) la confirmación de que una mitigación
     decidida por la API se ejecutó (o falló) realmente en el host. Solo
     registra el reporte (tier agente: lo llama el agente con su propia key,
     igual que POST /eventos); no valida contra el `accion_id` que la API sugirió
     en su momento (el agente puede reportar con latencia frente al último
-    veredicto)."""
+    veredicto). Una key de agente solo confirma para sus propios `uids`."""
+    autorizar_agente(agente, uid)
+
     def _mutate(state):
         state.last_confirmacion_accion_id = confirmacion.accion_id
         state.last_confirmacion_estado = confirmacion.estado
@@ -713,7 +731,7 @@ def health_metrics() -> HealthMetrics:
     return HealthMetrics(**obtener_metricas_latencia_scoring())
 
 
-# --- Login del dashboard (obtiene la key de un tier a partir de user/pass) ---
+# --- Login del dashboard (token de sesion a partir de user/pass) ---
 
 
 @router.post("/auth/login", response_model=LoginOut)
@@ -721,11 +739,20 @@ def login(credentials: LoginIn) -> LoginOut:
     """Login hardcodeado (2 usuarios en memoria, ver `authenticate` en auth.py)
     para desarrollo/demo del PFI. No es un sistema de usuarios real: sin base
     de datos, sin hashing fuerte, sin gestión de altas/bajas. Producción
-    necesitaría reemplazar esto por un store real. Devuelve la key
-    correspondiente al rol para que el cliente la siga mandando como
-    X-API-Key, igual que hoy."""
-    result = authenticate(credentials.username, credentials.password)
-    if result is None:
+    necesitaría reemplazar esto por un store real. Devuelve un token de
+    sesion opaco (8 h, ver `crear_sesion` en auth.py), nunca la key fija del
+    tier: el cliente lo manda como X-API-Key igual que antes."""
+    role = authenticate(credentials.username, credentials.password)
+    if role is None:
         raise HTTPException(status_code=401, detail="Usuario o contraseña inválidos")
-    role, api_key = result
-    return LoginOut(role=role, api_key=api_key)
+    return LoginOut(role=role, api_key=crear_sesion(role))
+
+
+@router.post("/auth/logout", status_code=204)
+def logout(x_api_key: str | None = Header(default=None)) -> Response:
+    """Invalida el token de sesion del header. 204 siempre: borrar un token
+    inexistente o una key fija no tiene efecto (la key fija no vive en
+    scoring:session:)."""
+    if x_api_key:
+        cerrar_sesion(x_api_key)
+    return Response(status_code=204)

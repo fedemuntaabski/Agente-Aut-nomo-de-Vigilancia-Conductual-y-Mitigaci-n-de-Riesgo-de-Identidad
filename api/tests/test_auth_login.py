@@ -88,7 +88,11 @@ def test_con_env_var_propia_el_login_funciona(client, monkeypatch, strict, usuar
         monkeypatch.setenv("SCORING_STRICT_AUTH", strict)
     ok = _login(client, usuario, "password-propia-123")
     assert ok.status_code == 200
-    assert ok.json() == {"role": usuario, "api_key": os.environ[key_var]}
+    body = ok.json()
+    assert body["role"] == usuario
+    # Token de sesion opaco, nunca la key fija del tier (C2 seccion 3).
+    assert body["api_key"] != os.environ[key_var]
+    assert len(body["api_key"]) >= 43
     assert _login(client, usuario, default).status_code == 401
     assert _login(client, usuario, "otra").status_code == 401
 
