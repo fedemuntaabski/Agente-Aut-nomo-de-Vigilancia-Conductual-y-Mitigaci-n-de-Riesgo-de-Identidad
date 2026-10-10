@@ -43,7 +43,7 @@ import os
 import socket
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -524,11 +524,19 @@ def time_provider(hora_art: int | None) -> Callable[[], datetime]:
     siguen corriendo, así los eventos quedan ordenados y `time_delta_sec` (que
     alimenta al LSTM) conserva los intervalos reales. Es la contraparte temporal
     de `resolve_country`: un valor declarado para que la demo no dependa del
-    entorno de ejecución."""
+    entorno de ejecución.
+
+    Si esa hora todavía no llegó hoy (en UTC), se usa la del día anterior: la
+    API rechaza con 422 eventos con más de 5 min de futuro (EventoIn), y el
+    agente descarta esos rechazos, así que corriendo antes de la hora simulada
+    se perdían todos los eventos."""
     if hora_art is None:
         return _reloj_real
     inicio = _reloj_real()
-    desfase = base_simulada(hora_art, inicio) - inicio
+    base = base_simulada(hora_art, inicio)
+    if base > inicio:
+        base -= timedelta(days=1)
+    desfase = base - inicio
     return lambda: _reloj_real() + desfase
 
 
