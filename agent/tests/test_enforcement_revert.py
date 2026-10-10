@@ -179,3 +179,150 @@ def test_revert_con_carpeta_vigilada_inexistente_no_aborta_ni_crea_carpetas(tmp_
     assert agent_main.main(["--revert", "--watch-dir", str(vigilada),
                             "--protected-path", str(protegida)]) == 0
     assert not vigilada.exists() and not protegida.exists()
+
+
+# --- E75 obj. 4: revert() restaura desde acl_backup.txt; /remove:d solo como respaldo ---
+
+PRINCIPAL = r"DOM\tester"
+
+
+def _fake_icacls(monkeypatch, comportamientos):
+    """`subprocess.run` falso: cada llamada consume un comportamiento, que es
+    el stdout a devolver (exit 0) o una excepcion a levantar. Devuelve la
+    lista de argv recibidos."""
+    llamadas = []
+    pendientes = list(comportamientos)
+
+    def _run(args, **kwargs):
+        llamadas.append(list(args))
+        comp = pendientes.pop(0) if pendientes else ""
+        if isinstance(comp, BaseException):
+            raise comp
+        return subprocess.CompletedProcess(args, 0, comp, "")
+
+    monkeypatch.setattr("agent.enforcement.subprocess.run", _run)
+    monkeypatch.setattr("agent.enforcement._current_principal", lambda: PRINCIPAL)
+    return llamadas
+
+
+def _con_backup(tmp_path):
+    policy = _policy(tmp_path)
+    policy.protected_path.mkdir(parents=True)
+    policy.acl_backup_path.write_text("backup", encoding="utf-8")
+    return policy
+
+
+def _restore_argv(policy):
+    return ["icacls", str(policy.protected_path.parent), "/restore",
+            str(policy.acl_backup_path), "/C"]
+
+
+def _remove_d_argv(policy):
+    return ["icacls", str(policy.protected_path), "/remove:d", PRINCIPAL, "/T", "/C"]
+
+
+OK_EN = "Successfully processed 3 files; Failed processing 0 files"
+
+
+def test_restore_exitoso_no_llama_remove_d(tmp_path, monkeypatch):
+    policy = _con_backup(tmp_path)
+    llamadas = _fake_icacls(monkeypatch, [OK_EN])
+
+    outcome = Enforcer(policy).revert()
+
+    assert llamadas == [_restore_argv(policy)]
+    assert outcome.ok is True
+    assert outcome.respaldo_remove_d is False
+    assert not policy.acl_backup_path.exists()
+
+
+def test_sin_backup_usa_respaldo_remove_d(tmp_path, monkeypatch):
+    policy = _policy(tmp_path)
+    policy.protected_path.mkdir(parents=True)
+    llamadas = _fake_icacls(monkeypatch, [OK_EN])
+
+    outcome = Enforcer(policy).revert()
+
+    assert llamadas == [_remove_d_argv(policy)]
+    assert outcome.ok is True
+    assert outcome.respaldo_remove_d is True
+    assert "sin backup" in outcome.detalle
+
+
+def test_restore_falla_usa_respaldo_y_conserva_backup(tmp_path, monkeypatch):
+    policy = _con_backup(tmp_path)
+    llamadas = _fake_icacls(monkeypatch, [subprocess.CalledProcessError(1, "icacls"), OK_EN])
+
+    outcome = Enforcer(policy).revert()
+
+    assert llamadas == [_restore_argv(policy), _remove_d_argv(policy)]
+    assert outcome.ok is True
+    assert outcome.respaldo_remove_d is True
+    assert policy.acl_backup_path.exists()
+
+
+@pytest.mark.parametrize("salida", [
+    "Successfully processed 2 files; Failed processing 1 files",
+    "Se procesaron correctamente 2 archivos; error al procesar 1 archivos",
+])
+def test_restore_parcial_usa_respaldo(tmp_path, monkeypatch, salida):
+    policy = _con_backup(tmp_path)
+    llamadas = _fake_icacls(monkeypatch, [salida, OK_EN])
+
+    outcome = Enforcer(policy).revert()
+
+    assert llamadas == [_restore_argv(policy), _remove_d_argv(policy)]
+    assert outcome.respaldo_remove_d is True
+    assert policy.acl_backup_path.exists()
+
+
+@pytest.mark.parametrize("salida", [
+    "Successfully processed 3 files; Failed processing 2 files",
+    "Se procesaron correctamente 3 archivos; error al procesar 2 archivos",
+    "Se procesaron correctamente 3 archivos; No se pudieron procesar 2 archivos",
+])
+def test_remove_d_con_archivos_fallidos_ok_false(tmp_path, monkeypatch, salida):
+    policy = _policy(tmp_path)
+    policy.protected_path.mkdir(parents=True)
+    _fake_icacls(monkeypatch, [salida])
+
+    outcome = Enforcer(policy).revert()
+
+    assert outcome.ok is False
+    assert outcome.respaldo_remove_d is True
+    assert "2" in outcome.detalle
+
+
+def test_restore_y_respaldo_fallan_conserva_backup(tmp_path, monkeypatch):
+    policy = _con_backup(tmp_path)
+    _fake_icacls(monkeypatch, [subprocess.CalledProcessError(1, "icacls"),
+                               subprocess.CalledProcessError(1, "icacls")])
+
+    outcome = Enforcer(policy).revert()
+
+    assert outcome.ok is False
+    assert policy.acl_backup_path.exists()
+
+
+def test_backup_parcial_no_deniega(tmp_path, monkeypatch):
+    policy = _policy(tmp_path)
+    policy.protected_path.mkdir(parents=True)
+
+    def _save_parcial(args, **kwargs):
+        llamadas.append(list(args))
+        if "/save" in args:
+            policy.acl_backup_path.write_text("parcial", encoding="utf-8")
+            return subprocess.CompletedProcess(
+                args, 0, "Successfully processed 2 files; Failed processing 1 files", "")
+        return subprocess.CompletedProcess(args, 0, OK_EN, "")
+
+    llamadas = []
+    monkeypatch.setattr("agent.enforcement.subprocess.run", _save_parcial)
+    monkeypatch.setattr("agent.enforcement._current_principal", lambda: PRINCIPAL)
+    enforcer = Enforcer(policy)
+
+    enforcer.apply(None, "denegar_carpeta")
+
+    assert not any("/deny" in argv for argv in llamadas)
+    assert enforcer.ultimos_fallos
+    assert not policy.acl_backup_path.exists()

@@ -224,8 +224,14 @@ de `cfg.validate()`**: deliberado, para que funcione con la carpeta ya denegada.
    `enforcement.py:165-185`): si `protected_path` **no existe**, retorna `[]` de
    inmediato (`enforcement.py:166-167`), **antes** de tocar `icacls` y antes de
    `_descartar_backup_acl()` — con la carpeta borrada, este paso no hace nada, ni bien ni
-   mal. Si existe, corre `icacls <protected_path> /remove:d <DOMAIN\user> /T /C`; si tiene
-   éxito, borra `acl_backup.txt` (`_descartar_backup_acl`, `enforcement.py:412-429`).
+   mal. Si existe y hay `acl_backup.txt`, restaura la ACL previa con
+   `icacls <padre de protected_path> /restore <acl_backup.txt> /C` (`/save` guarda los
+   nombres relativos al padre) — las denegaciones previas al agente vuelven tal cual — y
+   solo si el restore salió bien borra el backup (`_descartar_backup_acl`). Si no hay
+   backup o el `/restore` falla (excepción o archivos fallidos), usa el respaldo
+   `icacls <protected_path> /remove:d <DOMAIN\user> /T /C` (quita **todas** las
+   denegaciones del usuario en el árbol), lo loguea, lo marca en
+   `RevertOutcome.respaldo_remove_d` y conserva el backup. Ver `Enforcer.revert()`.
 2. `enforcer.resume_suspended_processes()` — `main.py:246`. Reanuda, en esta invocación
    **nueva** del agente, cualquier proceso que siga en `STATUS_STOPPED` y matchee
    `suspended_procesos.json` (ver §3.1, mecanismo de `suspender_proceso`). Es el único
@@ -238,9 +244,9 @@ de `cfg.validate()`**: deliberado, para que funcione con la carpeta ya denegada.
 4. `cfg.is_local_ip_override_file.unlink(missing_ok=True)` — `main.py:249`. Mismo patrón
    que el país: sin `try`, y append incondicional de `"isLocalIP simulado limpiado
    (...)"` — `main.py:250`.
-5. Loguea cada acción (`main.py:251-252`) y retorna 0 (`main.py:253`) — **siempre**,
-   incluso si `icacls /remove:d` falló internamente en el paso 1 (`main()` no distingue
-   ese caso del éxito; solo el log lo muestra).
+5. Loguea cada acción y retorna `0 if ok else 1`: sale con 1 si `revert()` o
+   `resume_suspended_processes()` devuelven `RevertOutcome.ok=False` (incluye icacls que
+   sale con 0 pero informa archivos fallidos con `/C`) o si falla la limpieza de overrides.
 
 Combinando 1 y 3-4: si `protected_path` no existe, `--revert` no toca ninguna ACL pero
 **igual** reporta `"pais simulado limpiado"` e `"isLocalIP simulado limpiado"` (ambos
@@ -266,8 +272,8 @@ vez de ejecutar:
   correr `icacls`.
 - `_deny_vigente` devuelve `True` sin consultar la máquina en dry-run
   (`enforcement.py:195-196`).
-- `revert()` (`enforcement.py:169-173`): loguea `"[dry-run] restauraria..."` sin correr
-  `icacls /remove:d`.
+- `revert()`: loguea `"[dry-run] ..."` (restore desde backup o respaldo `/remove:d`,
+  según exista el backup) sin correr `icacls`.
 - `resume_suspended_processes()` (`enforcement.py:352-354`, `369`): loguea
   `"[dry-run] reanudaria..."` y **no** persiste el archivo de estado actualizado.
 
@@ -368,12 +374,18 @@ solo `Enforcer`, ningún script externo lo toca).
 Envoltorio único `_run_icacls` (`enforcement.py:93-95`):
 `subprocess.run(["icacls", *args], check=True, capture_output=True, text=True, timeout=30)`.
 
-1. Backup — `enforcement.py:405`: `icacls <path> /save <acl_backup.txt> /T /C`
-2. Denegación — `enforcement.py:390`: `icacls <path> /deny "<DOMAIN\user>:(OI)(CI)F" /T /C`
-3. Reversión — `enforcement.py:175`: `icacls <path> /remove:d <DOMAIN\user> /T /C`
+`_run_icacls` devuelve además la cantidad de archivos fallidos del resumen ("Failed
+processing N files" / "error al procesar N archivos"): con `/C` icacls puede salir con 0
+aunque falle en algunos archivos, y N > 0 cuenta como fallo.
 
-El fallback `icacls /restore` está documentado en `enforcement.py:36` pero **ningún
-código lo ejecuta**: es un procedimiento manual. `suspender_proceso`/`resume_suspended_processes`
+1. Backup — `icacls <path> /save <acl_backup.txt> /T /C`. Si informa archivos fallidos,
+   se borra el backup parcial y **no** se deniega (fail-closed).
+2. Denegación — `icacls <path> /deny "<DOMAIN\user>:(OI)(CI)F" /T /C`
+3. Reversión — `icacls <padre de path> /restore <acl_backup.txt> /C`; respaldo
+   `icacls <path> /remove:d <DOMAIN\user> /T /C` solo si no hay backup o el restore falla
+   (ver `Enforcer.revert()`).
+
+`suspender_proceso`/`resume_suspended_processes`
 no usan `icacls` en absoluto — pausan/reanudan procesos vía `psutil` (`proc.suspend()`/
 `proc.resume()`), no tocan permisos de archivos.
 
@@ -477,11 +489,11 @@ Cinco en todo el paquete (más lo que `load_dotenv()` cargue desde `.env`, ver �
 
 | Recurso | Quién lo crea | Quién lo borra | Vida |
 |---|---|---|---|
-| `C:/PFI_DEMO/acl_backup.txt` | `_backup_acl` en la primera denegación (`enforcement.py:405`) | `revert()` exitoso (`enforcement.py:183`) | Mientras la denegación siga aplicada. Si la reversión falla, queda intacto a propósito. |
+| `C:/PFI_DEMO/acl_backup.txt` | `_backup_acl` en la primera denegación (`enforcement.py:405`) | `revert()`, solo tras un `/restore` exitoso (ver `Enforcer.revert()`) | Mientras la denegación siga aplicada. Si el restore falla (aunque el respaldo `/remove:d` funcione), queda intacto a propósito. |
 | `C:/PFI_DEMO/country_override.txt` | `scripts/demo_exfil.py --vpn` | Solo `agent.main --revert` (`main.py:247`) | **Permanente hasta el revert.** Sobrevive reinicios del agente. |
 | `C:/PFI_DEMO/islocalip_override.txt` | `scripts/demo_exfil.py --vpn` (junto con el override de país) | Solo `agent.main --revert` (`main.py:249`) | Igual que el país: permanente hasta el revert. |
 | `C:/PFI_DEMO/suspended_procesos.json` | `_save_suspended_state` en la primera suspensión (`enforcement.py:317-323`) | Nunca se borra el archivo entero; las entradas resueltas se quitan al reanudar (`_save_suspended_state` en `resume_suspended_processes`, `enforcement.py:369-370`) | Entradas pendientes sobreviven reinicios del agente — es justamente lo que permite que `--revert` reanude procesos suspendidos por una invocación anterior. |
-| La entrada ACL de denegación | `icacls /deny` (`enforcement.py:390`) | `icacls /remove:d` (`enforcement.py:175`) | Estado durable del SO. Es la razón por la que `_deny_vigente()` sondea la máquina en vez de confiar en `_path_denied` (`enforcement.py:187-207`). |
+| La entrada ACL de denegación | `icacls /deny` (`enforcement.py:390`) | `icacls <padre> /restore acl_backup.txt` (respaldo `/remove:d`, ver `Enforcer.revert()`) | Estado durable del SO. Es la razón por la que `_deny_vigente()` sondea la máquina en vez de confiar en `_path_denied` (`enforcement.py:187-207`). |
 
 **No hay cola persistente, base local ni buffer de eventos de red/scoring.** Lo que no se
 envía a la API, se pierde. `suspended_procesos.json` es la única excepción: es estado de
@@ -581,9 +593,10 @@ handler captura una clase nombrada. No hay marcadores `TODO`/`FIXME`/`HACK`.
 | `protected_path` fuera de `DEMO_ROOT` | `ValueError` (`config.py:123-127`). Guarda central de blast radius. |
 | Carpeta protegida inexistente al arrancar | `ValueError` (`config.py:147-152`). Se verifica al arrancar y no al aplicar, con la razón explicada en `config.py:144-146`. |
 | `stat()` de un archivo falla durante el snapshot | `OSError` → `logger.debug` + se saltea (`collectors.py:129-133`). Silencioso a nivel INFO. |
-| `icacls /save` falla | `_backup_acl` devuelve `False` → `_deny_path` se niega a denegar (`enforcement.py:385-387`). **Fail-closed.** |
+| `icacls /save` falla o informa archivos fallidos | `_backup_acl` devuelve `False` (y borra el backup parcial) → `_deny_path` se niega a denegar. **Fail-closed.** |
 | `icacls /deny` falla | Se loguea, devuelve `False`; `_do_deny()` marca `_deny_abandonado = True` y **no reintenta hasta reiniciar el agente** (`enforcement.py:158-162`). Aplica igual vía `accion_id` o vía el fallback por nivel: ambos pasan por `_do_deny()`. |
-| `icacls /remove:d` falla | Se loguea y `revert()` retorna `[]` temprano (`enforcement.py:176-179`), preservando `acl_backup.txt` para el `/restore` manual. |
+| `icacls /restore` falla o informa archivos fallidos | Se loguea y se usa el respaldo `/remove:d` (`RevertOutcome.respaldo_remove_d=True`); `acl_backup.txt` se conserva. |
+| `icacls /remove:d` (respaldo) falla o informa archivos fallidos | `RevertOutcome.ok=False` con `detalle`, `--revert` sale con 1; el backup (si existía) se conserva. Ver `Enforcer.revert()`. |
 | `icacls` se cuelga | `timeout=30` → `TimeoutExpired`, capturado en los tres call sites. |
 | Borrado del backup falla | Se loguea, devuelve `False` (`enforcement.py:426-428`). |
 | Proceso desaparecido o sin permisos durante terminación/suspensión | `psutil.NoSuchProcess`/`AccessDenied`/`ZombieProcess`/`OSError` → `logger.debug` (`enforcement.py:245-246`, `295-296`); otro `psutil.Error` → `logger.error` (`enforcement.py:247-248`, `297-298`). El barrido continúa. |
