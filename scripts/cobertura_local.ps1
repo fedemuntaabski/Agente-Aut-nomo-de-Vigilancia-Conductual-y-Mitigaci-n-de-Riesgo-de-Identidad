@@ -57,9 +57,13 @@ sys.exit(pytest.main(sys.argv[1:]))
 if ($RepoRoot) { $env:SCORING_REPO_ROOT = $RepoRoot }
 
 $fallo = $false
+# Include por componente: test_e2e_pdp_pep.py (suite de la API) importa el
+# agente, asi que sin este filtro el reporte de la API mezclaria agent/*.
 $componentes = @(
-    @{ Nombre = "api"; Titulo = "API (suite completa, con artefactos)"; Tests = "api/tests" },
-    @{ Nombre = "agente"; Titulo = "Agente (suite completa, Windows)"; Tests = "agent/tests" }
+    @{ Nombre = "api"; Titulo = "API (suite completa, con artefactos)"; Tests = "api/tests";
+       Include = "api/app/*,scripts/_score_common.py,scripts/_audit_common.py" },
+    @{ Nombre = "agente"; Titulo = "Agente (suite completa, Windows)"; Tests = "agent/tests";
+       Include = "agent/*" }
 )
 $resumen = @("# Cobertura del producto", "", "Generado: $(Get-Date -Format 'yyyy-MM-dd HH:mm')", "",
     "Alcance: .coveragerc (api/app, scripts/_score_common.py, scripts/_audit_common.py, agent).",
@@ -69,10 +73,12 @@ foreach ($c in $componentes) {
     $dir = Join-Path $salida $c.Nombre
     $env:COVERAGE_FILE = Join-Path $dir ".coverage"
     New-Item -ItemType Directory -Force $dir | Out-Null
-    & $Python -c $entorno -q -p no:cacheprovider -W ignore $c.Tests `
-        --cov --cov-report=term `
-        "--cov-report=html:$dir/html" "--cov-report=xml:$dir/coverage.xml" "--cov-report=json:$dir/coverage.json"
+    & $Python -c $entorno -q -p no:cacheprovider -W ignore $c.Tests --cov --cov-report=
     if ($LASTEXITCODE -ne 0) { Write-Warning "Fallaron tests de $($c.Nombre)"; $fallo = $true }
+    & $Python -m coverage report "--include=$($c.Include)"
+    & $Python -m coverage html -q "--include=$($c.Include)" -d "$dir/html"
+    & $Python -m coverage xml -q "--include=$($c.Include)" -o "$dir/coverage.xml"
+    & $Python -m coverage json -q "--include=$($c.Include)" -o "$dir/coverage.json"
 
     $tabla = & $Python scripts/cobertura_lineas.py "$dir/coverage.json" --titulo $c.Titulo --fail-under $FailUnder
     if ($LASTEXITCODE -ne 0) { $fallo = $true }
