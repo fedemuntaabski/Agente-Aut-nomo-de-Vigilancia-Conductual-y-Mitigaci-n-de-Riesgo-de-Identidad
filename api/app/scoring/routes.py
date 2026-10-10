@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts, reload_artifacts, score_common
 from app.scoring.auth import (
+    _rol_de_sesion,
     authenticate,
     autorizar_agente,
     cerrar_sesion,
@@ -138,14 +139,17 @@ def _actor_desde_key(x_api_key: str | None) -> str:
     """FNV-1a de 32 bits sobre la key, hex de 8 chars, o "sin-key": mismo
     valor que calculaba el frontend (lib/auditLog.ts) cuando era el que
     registraba la auditoria. Itera code units UTF-16 como `charCodeAt`. No es
-    identidad de persona: distingue el tier de la key, no a quien la usa."""
+    identidad de persona: distingue el tier de la key, no a quien la usa.
+    Con un token de sesion del dashboard (cambia en cada login) se antepone
+    el rol, `sesion-admin-<hash>`, para que la fila siga diciendo el tier."""
     if not x_api_key:
         return "sin-key"
     h = 0x811C9DC5
     raw = x_api_key.encode("utf-16-le")
     for i in range(0, len(raw), 2):
         h = ((h ^ int.from_bytes(raw[i : i + 2], "little")) * 0x01000193) & 0xFFFFFFFF
-    return f"{h:08x}"
+    role = _rol_de_sesion(x_api_key)
+    return f"sesion-{role}-{h:08x}" if role else f"{h:08x}"
 
 
 def _snapshot_politica(form: str) -> dict | None:
