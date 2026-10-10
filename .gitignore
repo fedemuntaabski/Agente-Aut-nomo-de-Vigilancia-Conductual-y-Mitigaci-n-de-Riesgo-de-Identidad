@@ -168,4 +168,4 @@ scripts/generar_word_*.py
 *.tfplan
 
 # Claves
-*.pem
+*.pemml_core/reports/
