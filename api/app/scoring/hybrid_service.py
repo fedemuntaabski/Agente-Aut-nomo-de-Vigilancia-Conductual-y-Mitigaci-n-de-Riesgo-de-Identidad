@@ -24,10 +24,12 @@ from app.scoring.coverage import COBERTURA_COMPLETA, COBERTURA_SIN_SCORE, determ
 from app.scoring.explainability import explicar_features
 from app.scoring.features import (
     ISOFOREST_FEATURE_COLS,
-    LSTM_SEQUENCE_FEATURES,
+    columnas,
     compute_lstm_event_features,
+    feature_set_de,
     location_country,
     parse_event_time,
+    zona_horaria,
 )
 from app.scoring.drift_service import check_and_rotate_anchor
 from app.scoring.history_store import write_closed_day, write_drift_alerts, write_evento_crudo
@@ -243,6 +245,9 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
     event_date = event_time.date().isoformat()
     uid_type = event["uidType"]
     country = location_country(event)
+    feature_set = feature_set_de(artifacts.config)
+    iso_cols, lstm_cols = columnas(feature_set)
+    tz = zona_horaria() if feature_set != "v1" else None
 
     response: dict = {}
     closed_day: dict = {}
@@ -298,7 +303,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         lstm_features = compute_lstm_event_features(
             event_time, event["type"], country,
             last_time, state.continuity.last_country, state.continuity.last_type,
-            artifacts.type_encoding,
+            artifacts.type_encoding, feature_set,
         )
         state.lstm, _chunk_result = update_lstm_buffer(state.lstm, lstm_features, artifacts)
         state.continuity = ContinuityState(last_time=event_time.isoformat(), last_country=country, last_type=event["type"])
@@ -310,9 +315,9 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         # feature_dict resultante (acumulador arrancado fresco en event_date)
         # sigue siendo valido para scorear ESTE evento en tiempo real.
         if is_backdated:
-            _, feature_dict = update_daily_aggregate(state.iso_day, event, event_date)
+            _, feature_dict = update_daily_aggregate(state.iso_day, event, event_date, feature_set, tz)
         else:
-            state.iso_day, feature_dict = update_daily_aggregate(state.iso_day, event, event_date)
+            state.iso_day, feature_dict = update_daily_aggregate(state.iso_day, event, event_date, feature_set, tz)
         iso_result = score_isoforest(feature_dict, artifacts)
         explicacion = explicar_features(feature_dict, artifacts)
 
@@ -326,7 +331,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
 
         lstm_feature_dict = None
         if lstm_features.type_encoded is not None:
-            lstm_feature_dict = dict(zip(LSTM_SEQUENCE_FEATURES, lstm_features.as_vector()))
+            lstm_feature_dict = dict(zip(lstm_cols, lstm_features.as_vector(feature_set)))
 
         # --- Fase 2a, blend con el baseline personal (ver docs/general/
         # fase2a_blend_personal_por_usuario.md): calculado ANTES de que
@@ -337,11 +342,11 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         # regla_piso (assign_nivel_con_piso mas abajo) sigue viendo
         # exclusivamente esos dos booleans, sin dependencia del blend.
         w_personal = _peso_personal(state.total_events, umbral_aprendizaje)
-        personal_risk_iso = personal_risk_percentile(state.personal_baseline.iso, ISOFOREST_FEATURE_COLS, feature_dict)
+        personal_risk_iso = personal_risk_percentile(state.personal_baseline.iso, iso_cols, feature_dict)
         risk_score_iso_ajustado = blend_con_personal(iso_result.risk_score_iso, personal_risk_iso, w_personal)
         personal_risk_lstm = None
         if lstm_feature_dict is not None:
-            personal_risk_lstm = personal_risk_percentile(state.personal_baseline.lstm, LSTM_SEQUENCE_FEATURES, lstm_feature_dict)
+            personal_risk_lstm = personal_risk_percentile(state.personal_baseline.lstm, lstm_cols, lstm_feature_dict)
 
         # --- Fase 1, baseline personal (ver docs/general/diagnostico_
         # baseline_personal_por_usuario.md): side-effect puro sobre
@@ -349,7 +354,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         # cualquiera de los dos modelos.
         state.personal_baseline = update_personal_baseline(
             state.personal_baseline, feature_dict, lstm_feature_dict,
-            iso_result.is_anomaly, lstm_risk.is_anomaly_lstm_user,
+            iso_result.is_anomaly, lstm_risk.is_anomaly_lstm_user, iso_cols, lstm_cols,
         )
 
         # --- Fase 2b, drift alert (ver drift_service.py): rotacion reactiva
@@ -359,7 +364,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         # solo detecta y deja un finding para persistir afuera de _mutate
         # (mismo patron que closed_day/write_closed_day: el side-effect real
         # a Postgres queda fuera de este closure, que puede reintentarse).
-        state.personal_baseline, findings = check_and_rotate_anchor(state.personal_baseline, event_date)
+        state.personal_baseline, findings = check_and_rotate_anchor(state.personal_baseline, event_date, iso_cols, lstm_cols)
         drift_findings.extend(findings)
 
         if coverage == COBERTURA_COMPLETA:

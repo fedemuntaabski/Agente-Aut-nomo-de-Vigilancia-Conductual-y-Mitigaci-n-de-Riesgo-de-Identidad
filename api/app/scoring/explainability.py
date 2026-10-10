@@ -16,7 +16,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from app.scoring.artifacts import Artifacts
-from app.scoring.features import ISOFOREST_FEATURE_COLS
+from app.scoring.features import columnas, feature_set_de
 
 TOP_N_FEATURES = 3
 Z_SCORE_MINIMO = 1.0  # por debajo de 1 sigma no es una desviacion que valga reportar
@@ -36,7 +36,8 @@ def explicar_features(feature_dict: dict[str, float], artifacts: Artifacts) -> l
     """Devuelve las hasta `TOP_N_FEATURES` features cuyo z-score respecto de
     la distribución de entrenamiento supera `Z_SCORE_MINIMO`, ordenadas por
     magnitud de desvío. Lista vacía si ninguna se desvía lo suficiente."""
-    raw_vector = np.array([[feature_dict[col] for col in ISOFOREST_FEATURE_COLS]])
+    iso_cols, _ = columnas(feature_set_de(artifacts.config))
+    raw_vector = np.array([[feature_dict[col] for col in iso_cols]])
     z_scores = artifacts.scaler_isoforest.transform(raw_vector)[0]
 
     contribuciones = [
@@ -45,7 +46,7 @@ def explicar_features(feature_dict: dict[str, float], artifacts: Artifacts) -> l
             z_score=round(float(z), 2),
             direccion=DIRECCION_ENCIMA if z > 0 else DIRECCION_DEBAJO,
         )
-        for col, z in zip(ISOFOREST_FEATURE_COLS, z_scores)
+        for col, z in zip(iso_cols, z_scores)
         if abs(float(z)) >= Z_SCORE_MINIMO
     ]
     contribuciones.sort(key=lambda c: abs(c.z_score), reverse=True)
