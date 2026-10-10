@@ -1,10 +1,12 @@
 """Baseline personal por-uid, Fase 1 (ver
 docs/general/diagnostico_baseline_personal_por_usuario.md).
 
-100% aditivo: actualiza estadisticas Welford (n, mean, m2) por feature y por
-uid, pero no participa todavia de risk_score_hibrido_dia / nivel_sugerido /
-accion_id / regla_piso -- eso queda para una fase futura no implementada
-aca. Se congela (no se actualiza NINGUNA de las 16 features) si el evento
+Actualiza estadisticas Welford (n, mean, m2) por feature y por uid y, desde
+Fase 2a (docs/general/fase2a_blend_personal_por_usuario.md), participa del
+score: hybrid_service usa personal_risk_percentile y blend_con_personal para
+mezclar el riesgo personal con el poblacional antes de
+combine_weighted_average. regla_piso no se ve afectada (sigue usando solo los
+flags is_anomaly de los modelos poblacionales). Se congela (no se actualiza NINGUNA de las 16 features) si el evento
 fue marcado anomalo por cualquiera de los dos modelos (is_anomaly_iso o
 is_anomaly_lstm_user), para evitar que el propio baseline se corra hacia
 comportamiento ya senalado como sospechoso.
