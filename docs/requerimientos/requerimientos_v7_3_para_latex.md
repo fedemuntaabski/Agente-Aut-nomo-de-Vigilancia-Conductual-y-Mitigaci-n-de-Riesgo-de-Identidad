@@ -15,7 +15,7 @@ Este documento define el análisis funcional del sistema propuesto: un agente lo
 
 El análisis se organiza en cuatro casos de uso que cubren la lógica de negocio completa: detección y mitigación (CU-01), ajuste de políticas (CU-02), reentrenamiento periódico (CU-03) y alta de usuarios con período de aprendizaje (CU-04). La integración con sistemas IAM se trata como módulo transversal.
 
-Cada requerimiento indica su estado de implementación. Las limitaciones que persisten se declaran en la columna de estado: canal agente↔API sin TLS, promoción real de un modelo mejor aún sin ejercitar, explicabilidad limitada a Isolation Forest, validación en vivo contra Keycloak pendiente y latencia sin umbral numérico medido.
+Cada requerimiento indica su estado de implementación. Las limitaciones que persisten se declaran en la columna de estado: promoción real de un modelo mejor aún sin ejercitar, explicabilidad limitada a Isolation Forest, validación en vivo contra Keycloak pendiente y latencia medida solo en local (Redis en memoria, sin Postgres).
 
 Convención de estados: Implementado (cumple lo especificado), Parcial (cumple con una limitación declarada), No implementado, No verificable (no hay criterio medible).
 
@@ -41,7 +41,7 @@ Roles que enuncian las historias de usuario: administrador de seguridad; analist
 | ID | Requerimiento | Prioridad | Estado | CU que soporta | HU |
 |---|---|---|---|---|---|
 | RF-01 | El agente local (PEP) debe ejecutarse en segundo plano y recolectar metadatos de actividad del usuario: procesos ejecutados, accesos a archivos y carpetas, aplicaciones utilizadas y conexiones a recursos de red. No captura contenido, pantallas ni pulsaciones de teclado. Los metadatos incluyen nombres de archivo y de proceso, IP y puerto remotos y el identificador host-usuario. | Alta | Implementado | CU-01 | HU-01 |
-| RF-02 | El agente debe enviar los eventos recolectados a la API central por un canal autenticado, identificándose con una clave propia por agente, y conservarlos en un buffer local cuando la API no esté disponible. | Alta | Parcial — canal sin TLS (ver RNF-13) | CU-01 | HU-01 |
+| RF-02 | El agente debe enviar los eventos recolectados a la API central por un canal autenticado, identificándose con una clave propia por agente, y conservarlos en un buffer local cuando la API no esté disponible. | Alta | Implementado — https obligatorio fuera de loopback (ver RNF-13); la clave de administración sigue aceptada como bypass del nivel agente | CU-01 | HU-01 |
 
 
 ### Módulo 2 — Motor de scoring y decisión (PDP) (CU-01)
@@ -112,8 +112,8 @@ Roles que enuncian las historias de usuario: administrador de seguridad; analist
 
 | ID | Categoría | Requerimiento | Estado |
 |---|---|---|---|
-| RNF-01 | Rendimiento | La evaluación de un evento debe completarse en tiempo casi real, sin demora perceptible para la toma de decisión. | No verificable — falta umbral numérico y benchmark |
-| RNF-02 | Eficiencia | El agente debe ser liviano y no degradar el uso normal del equipo. | No verificable — sin medición de CPU ni memoria, ni umbral definido |
+| RNF-01 | Rendimiento | La evaluación de un evento debe completarse en tiempo casi real, sin demora perceptible para la toma de decisión. | Parcial — medido extremo a extremo desde el cliente (n = 1000, 2026-10-09): p95 14,9 ms, p99 148,9 ms; en loopback con Redis en memoria y sin Postgres, sin medición en la EC2 |
+| RNF-02 | Eficiencia | El agente debe ser liviano y no degradar el uso normal del equipo. | Implementado — umbral ≤ 5 % de CPU y ≤ 150 MB de RSS; medido 30 min (2026-10-08): CPU media 0,09 %, RSS máx. 33,3 MB, con mitigaciones simuladas y sin ráfagas |
 | RNF-03 | Seguridad | Toda operación de configuración debe requerir autenticación de administrador; el dashboard requiere inicio de sesión. | Parcial — login con credencial fija |
 | RNF-04 | Seguridad / arquitectura | El agente no toma decisiones de riesgo por sí mismo: solo ejecuta lo que decide el PDP (separación PEP/PDP según NIST SP 800-207). | Implementado |
 | RNF-05 | Disponibilidad | Ante caída de la API o errores de autenticación, el agente no debe detenerse: los eventos no enviados se conservan en un buffer local acotado (TTL 3 h, tope 20 000; los descartes se registran) y se reenvían al restablecerse la conexión, con reintentos y circuit breaker. | Parcial — hay descarte por TTL y tope |
@@ -124,7 +124,7 @@ Roles que enuncian las historias de usuario: administrador de seguridad; analist
 | RNF-10 | Aislamiento | El reentrenamiento no debe afectar la disponibilidad ni la latencia del servicio de scoring en producción. | Implementado |
 | RNF-11 | Explicabilidad | Cada score debe acompañarse de una justificación legible (principales features que lo explican) y persistirse en el historial. | Parcial — cubre Isolation Forest; LSTM sin XAI |
 | RNF-12 | Portabilidad / despliegue | El agente corre como un proceso nativo por dispositivo (Windows), sin servidor propio ni contenedores. | Implementado |
-| RNF-13 | Confidencialidad en tránsito | La comunicación agente↔API debe viajar cifrada mediante TLS (TLS simple; mTLS fuera de alcance). | No implementado — depende de la migración a AWS |
+| RNF-13 | Confidencialidad en tránsito | La comunicación agente↔API debe viajar cifrada mediante TLS (TLS simple; mTLS fuera de alcance). | Implementado — Caddy con certificado verificado en la EC2; el agente exige https fuera de loopback y no desactiva la verificación (en loopback acepta http para la demo local) |
 | RNF-14 | Concurrencia | El motor de scoring debe atender eventos concurrentes de múltiples usuarios manteniendo el estado de cada usuario consistente e independiente. | Implementado — actualización optimista con WATCH/MULTI/EXEC y reintentos; ensayo de concurrencia sobre Redis. |
 | RNF-15 | Usabilidad | El dashboard debe representar el nivel de riesgo de cada usuario con indicadores visuales consistentes (color y etiqueta) en todas las vistas, para priorizar de un vistazo. | Implementado — componente único de insignia de nivel reutilizado en las vistas; sin evaluación heurística formal documentada. |
 
@@ -382,7 +382,7 @@ Como administrador de seguridad, quiero que el sistema tome el rol y el departam
 | RF | Caso de uso | Historia de usuario | Estado |
 |---|---|---|---|
 | RF-01 | CU-01 | HU-01 | Implementado |
-| RF-02 | CU-01 | HU-01 | Parcial — canal sin TLS (ver RNF-13) |
+| RF-02 | CU-01 | HU-01 | Implementado — https fuera de loopback (ver RNF-13) |
 | RF-03 | CU-01 | HU-02 | Implementado |
 | RF-04 | CU-01 | HU-02 | Implementado |
 | RF-05 | CU-01 | HU-02 | Implementado |
@@ -412,7 +412,7 @@ Como administrador de seguridad, quiero que el sistema tome el rol y el departam
 | RF-29 | Transversal | HU-16 | Implementado |
 | RF-30 | Transversal | HU-16 | Implementado |
 
-Resumen: 30 RF — 28 Implementado, 2 Parcial (RF-02, RF-21). 15 RNF — 7 Implementado, 5 Parcial (RNF-03, 05, 06, 09, 11), 1 No implementado (RNF-13), 2 No verificable (RNF-01, 02).
+Resumen: 30 RF — 29 Implementado, 1 Parcial (RF-21). 15 RNF — 9 Implementado, 6 Parcial (RNF-01, 03, 05, 06, 09, 11).
 
 
 ## Anexo A — Historial de versiones
@@ -428,6 +428,7 @@ Resumen: 30 RF — 28 Implementado, 2 Parcial (RF-02, RF-21). 15 RNF — 7 Imple
 | v7.1 | RF-24/25/28/30 reescritos; correcciones de RF-03 a RF-17 y RNF-02, 05, 09, 12 tras la verificación. |
 | v7.2 | RF-07: mapeo nivel→acción por defecto; RF-18: la ventana horaria la aplica el planificador; CU-01 paso 4 (IAM opcional) y CU-02 3a (la sesión es un gate de UI, la API valida la clave); aclaración de las prioridades de RF-01 a RF-17 (Anexo B). |
 | v7.3 | RNF-14 (concurrencia) y RNF-15 (usabilidad) nuevos; RNF-09 refleja la verificación manual de la cadena de hashes ejecutada el 2026-08-28. |
+| v7.3 (rev. 2026-10-10) | RF-02 y RNF-13 pasan a Implementado (TLS con Caddy, https obligatorio en el agente fuera de loopback); RNF-01 pasa a Parcial y RNF-02 a Implementado con las mediciones E75 (`scripts/analysis/bench_rnf01_resultado.json`, `docs/e75/x3_rnf02.md`). |
 
 
 ## Anexo B — Puntos reconstruidos a contrastar con la v6
