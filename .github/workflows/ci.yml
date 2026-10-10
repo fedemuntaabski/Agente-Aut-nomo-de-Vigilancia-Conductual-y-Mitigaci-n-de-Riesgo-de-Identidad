@@ -64,22 +64,28 @@ jobs:
       # es una red contra regresiones (lo medido en arbol limpio: 75.7 %
       # combinado, 77.7 % lineas), NO la evidencia del 85 %: esa sale de
       # scripts/cobertura_local.ps1 con artefactos (informes_codigo_e75/15_cobertura.md).
-      # --cov-fail-under evalua el combinado (lineas + ramas, branch=True).
+      # El reporte se filtra con --include porque test_e2e_pdp_pep.py importa
+      # el agente, y el umbral se aplica con `coverage report` sobre ese
+      # filtro (evalua el combinado, lineas + ramas, branch=True).
       - run: >
           python -m pytest api/tests -v --tb=short -p no:cacheprovider
           --ignore=api/tests/test_health_ready.py
           --ignore=api/tests/test_historial_scores_explicacion.py
           --ignore=api/tests/test_hybrid_service_backdated.py
           --ignore=api/tests/test_reload_artifacts_endpoint.py
-          --cov --cov-report=term --cov-report=xml:cobertura-api/coverage.xml
-          --cov-report=html:cobertura-api/html --cov-report=json:cobertura-api/coverage.json
-          --cov-fail-under=75
+          --cov --cov-report=
         env:
           SCORING_FAKE_REDIS: "1"
       - if: always()
-        run: >
-          python scripts/cobertura_lineas.py cobertura-api/coverage.json
-          --titulo "API (CI, sin artefactos de modelo)" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          INCLUDE_API: "api/app/*,scripts/_score_common.py,scripts/_audit_common.py"
+        run: |
+          python -m coverage html -q --include="$INCLUDE_API" -d cobertura-api/html
+          python -m coverage xml -q --include="$INCLUDE_API" -o cobertura-api/coverage.xml
+          python -m coverage json -q --include="$INCLUDE_API" -o cobertura-api/coverage.json
+          python scripts/cobertura_lineas.py cobertura-api/coverage.json \
+            --titulo "API (CI, sin artefactos de modelo)" >> "$GITHUB_STEP_SUMMARY"
+          python -m coverage report --include="$INCLUDE_API" --fail-under=75
       - uses: actions/upload-artifact@v4
         if: always()
         with:
