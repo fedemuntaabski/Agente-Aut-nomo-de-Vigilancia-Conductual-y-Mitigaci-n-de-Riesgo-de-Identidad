@@ -250,6 +250,9 @@ python -m agent.main --uid demo-pfi --country AR
 
 Opciones útiles:
 
+- Requiere `SCORING_AGENT_KEY` (alta con `scripts/manage_agent_key.py alta <agent_id> --uid <uid>`)
+  y, fuera de loopback, una `--api-url` `https://`. Ver `agent/README.md`.
+- `--allow-admin-key`: solo demo local con la API en `127.0.0.1`, usa `SCORING_ADMIN_KEY`.
 - `--hora-simulada 11`: sella eventos con una hora declarada para demo.
 - `--dry-run-enforcement`: simula acciones sin tocar el sistema.
 - `--revert`: restaura el ACL y limpia el override de país simulado.
