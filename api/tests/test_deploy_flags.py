@@ -1,8 +1,8 @@
 """SCORING_DISABLE_DOCS y SCORING_DISABLE_SCHEDULER (despliegue en la EC2).
 
 Ambas flags tienen default apagado (comportamiento de siempre). No cargan
-artefactos ni tocan Redis real: el lifespan se ejercita con load_artifacts,
-bootstrap_metricas_vigentes y el loop del scheduler reemplazados por espias.
+artefactos ni tocan Redis real: el lifespan se ejercita con load_artifacts
+y el loop del scheduler reemplazados por espias.
 Mismo patron de sys.path/env que test_config_umbrales_put.py.
 """
 import asyncio
@@ -54,7 +54,6 @@ def lifespan_espiado(monkeypatch):
         await asyncio.sleep(3600)
 
     monkeypatch.setattr(scoring_main, "load_artifacts", lambda: None)
-    monkeypatch.setattr(scoring_main, "bootstrap_metricas_vigentes", lambda: None)
     monkeypatch.setattr(scoring_main, "loop_reentrenamiento_periodico", loop_falso)
     return arranques
 

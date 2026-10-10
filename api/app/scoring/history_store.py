@@ -427,14 +427,20 @@ def write_evento_crudo(uid: str, ts: datetime, tipo_evento: str, payload: dict) 
 
 def write_metrica_modelo(
     modelo: str,
-    metrica_valor: float,
-    cantidad_muestras: int,
+    metrica_valor: float | None,
+    cantidad_muestras: int | None,
     es_vigente: bool,
+    rol: str | None = None,
+    metricas: dict | None = None,
+    motivo: str | None = None,
 ) -> None:
-    """RF-21: registra la metrica comparable de un modelo ('iso'|'lstm'),
-    calculada por `metricas_service`. Mismo criterio best-effort que el
-    resto del modulo — Postgres caido no debe tumbar el tick del
-    scheduler ni el bootstrap del lifespan."""
+    """RF-21: registra una evaluacion del gate de promocion
+    (`metricas_service.comparar_y_promover`): `modelo='benchmark_dev'`,
+    `rol` 'candidato'|'vigente', `metricas` (JSONB, AUC por escenario, FPR...)
+    y `motivo` de la decision. `metrica_valor`/`cantidad_muestras` NULL en un
+    fail-safe sin puntuado. Requiere la migracion 010 (rol/metricas/motivo).
+    Mismo criterio best-effort que el resto del modulo — Postgres caido no
+    debe tumbar el tick del scheduler."""
     try:
         engine = get_engine()
         with engine.begin() as conn:
@@ -442,9 +448,10 @@ def write_metrica_modelo(
                 text(
                     """
                     INSERT INTO metricas_modelo
-                        (modelo, metrica_valor, cantidad_muestras, es_vigente)
+                        (modelo, metrica_valor, cantidad_muestras, es_vigente, rol, metricas, motivo)
                     VALUES
-                        (:modelo, :metrica_valor, :cantidad_muestras, :es_vigente)
+                        (:modelo, :metrica_valor, :cantidad_muestras, :es_vigente, :rol,
+                         CAST(:metricas AS JSONB), :motivo)
                     """
                 ),
                 {
@@ -452,6 +459,9 @@ def write_metrica_modelo(
                     "metrica_valor": metrica_valor,
                     "cantidad_muestras": cantidad_muestras,
                     "es_vigente": es_vigente,
+                    "rol": rol,
+                    "metricas": json.dumps(metricas) if metricas is not None else None,
+                    "motivo": motivo,
                 },
             )
     except Exception:
@@ -475,30 +485,3 @@ def marcar_metrica_no_vigente(modelo: str) -> None:
     except Exception:
         logger.exception("No se pudo desmarcar metrica vigente modelo=%r", modelo)
         contar_error_postgres()
-
-
-def get_metrica_vigente(modelo: str) -> dict | None:
-    """RF-21: fila vigente actual de `modelo` ('iso'|'lstm'), o None si
-    nunca se establecio una (deploy nuevo, bootstrap pendiente). A
-    diferencia de los `write_*`/`marcar_*` de este modulo, NO traga el
-    error: `comparar_y_promover()` necesita distinguir "sin vigente
-    todavia" (None, legitimo) de "Postgres caido" (excepcion) — promover
-    a ciegas por una excepcion mal interpretada seria peor que no
-    promover. Mismo criterio que `list_historial_uids`/`list_audit_entries`."""
-    query = text(
-        """
-        SELECT id, modelo, metrica_valor, cantidad_muestras, es_vigente, created_at
-        FROM metricas_modelo
-        WHERE modelo = :modelo AND es_vigente = true
-        ORDER BY created_at DESC
-        LIMIT 1
-        """
-    )
-    try:
-        engine = get_engine()
-        with engine.connect() as conn:
-            row = conn.execute(query, {"modelo": modelo}).mappings().first()
-            return dict(row) if row is not None else None
-    except Exception:
-        logger.exception("No se pudo leer metrica vigente modelo=%r", modelo)
-        raise

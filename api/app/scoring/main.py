@@ -41,7 +41,6 @@ from starlette.responses import JSONResponse
 
 from app.scoring.artifacts import load_artifacts
 from app.scoring.auth import admin_key_configurada, agent_key_configurada, keys_configuradas
-from app.scoring.metricas_service import bootstrap_metricas_vigentes
 from app.scoring.redis_state import fake_redis_activo
 from app.scoring.reentrenamiento_scheduler import loop_reentrenamiento_periodico
 from app.scoring.routes import router
@@ -90,7 +89,6 @@ async def lifespan(app: FastAPI):
         )
         raise SystemExit(1) from exc
     logger.info("Artefactos cargados.")
-    bootstrap_metricas_vigentes()
     # SCORING_DISABLE_SCHEDULER=1 (default apagado): despliegues donde el pipeline
     # de reentrenamiento no existe (la EC2 solo lleva la API y los artefactos) o
     # donde otro proceso comparte Redis/Supabase y no debe disparar el suyo.
