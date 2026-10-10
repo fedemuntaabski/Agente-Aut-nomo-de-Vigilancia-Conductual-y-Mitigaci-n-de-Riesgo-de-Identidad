@@ -95,6 +95,8 @@ En la demo se usa para bajar el umbral de `alto` y volver visible un escalón qu
 
 Importante: `POST /usuarios/{uid}/reset` no revierte la configuración global. Sólo limpia el estado del usuario.
 
+**El reset no toca las sesiones ni las keys de agente.** `POST /usuarios/{uid}/reset` y `DELETE /usuarios/{uid}` borran solo las claves de ese uid (`scoring:{uid}`, su cooldown y, el `DELETE`, eventos recientes e historial); nunca `scoring:session:*` ni `scoring:agent_key:*` (`api/tests/test_reset_conserva_sesion_y_agent_key.py`). Si `demo_exfil.py --no-notify` da 401 en `/config/notificaciones`, la causa no es el reset sino la credencial que usa el script: el reset y el `PUT` usan `SCORING_ADMIN_KEY`, pero el `GET` usa `SCORING_API_KEY` si está definida (`_api_key()`), y una variable heredada de `api/.env` pisa a la de la consola. Un logout o un token vencido (8 h) dan el mismo 401. Antes de la demo, exportar las dos variables con la misma key real (o con un token de sesión vigente) y, de todos modos, desactivar `notif_niveles` desde el dashboard.
+
 ### `--revert`
 
 Revierte la denegación local sobre la carpeta protegida y limpia el override de país si existe. Si la demo terminó con mitigación activa, este paso debe correrse antes de volver a lanzarla.
