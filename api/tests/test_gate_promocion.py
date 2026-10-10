@@ -83,6 +83,14 @@ def test_failsafe_corte_distinto(entorno):
     assert not r["pasa"] and "corte temporal" in r["motivo"] and entorno["llamadas"] == []
 
 
+def test_failsafe_precondicion_levanta(entorno, monkeypatch):
+    def rompe(_cand):
+        raise ValueError("parquet corrupto")
+    monkeypatch.setattr(ms, "precondicion", rompe)
+    r = _gate(entorno)
+    assert not r["pasa"] and "precondiciones" in r["motivo"] and entorno["llamadas"] == []
+
+
 def test_failsafe_puntuado_falla(entorno, monkeypatch):
     async def puntuar_falla(_comandos):
         return False, "fallo en paso 'python' (returncode=1)"

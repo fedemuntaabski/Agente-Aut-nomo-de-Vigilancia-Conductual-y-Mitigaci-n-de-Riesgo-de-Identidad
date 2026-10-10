@@ -99,7 +99,11 @@ async def evaluar_gate(candidato: Path, vigente: Path) -> dict:
 
     t0 = time.monotonic()
     r: dict = {"pasa": False, "candidato": None, "vigente": None}
-    motivo = precondicion(candidato)
+    try:
+        motivo = precondicion(candidato)
+    except Exception as exc:
+        logger.exception("Gate de promocion: fallo la verificacion de precondiciones")
+        motivo = f"fallo la verificacion de precondiciones: {exc!r}"
     if motivo is None:
         comandos = [[sys.executable, str(PUNTUAR), "--run", "ampliado", "--artifacts-dir", str(d), "--tag", f"gate_{rol}"]
                     for rol, d in (("candidato", candidato), ("vigente", vigente))]
