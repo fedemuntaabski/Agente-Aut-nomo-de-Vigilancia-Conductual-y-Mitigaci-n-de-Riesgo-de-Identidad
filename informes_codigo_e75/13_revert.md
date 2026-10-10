@@ -1,13 +1,13 @@
 # E75 / 13: reversión precisa de la ACL (objetivo 4, RNF-06)
 
 - Fecha: 2026-10-09.
-- Rama: `e75/revert-acl`, creada desde `e75/consolidacion` (`2d0e321`). Sin push.
+- Rama: `e75/revert-acl`, creada desde `e75/consolidacion` (`2d0e321`). Pusheada a `origin`.
 - Commits de esta tarea:
-  - `3da233a fix(agente): revert restaura la ACL desde el backup`;
+  - `8e8c5d2 fix(agente): revert restaura la ACL desde el backup`;
   - el commit de docs de este informe.
 - Qué no se hizo: no se ejecutó `icacls` real ni enforcement real; todos los tests usan un `subprocess.run` falso. Lo único que se leyó de Windows fueron los recursos de mensajes de icacls (`System32\{en-US,es-ES}\ICacls.exe.mui`), en modo solo lectura, para verificar la sintaxis y el formato de salida.
 
-> **Aviso sobre la rama.** Mientras se trabajaba, otra sesión compartía el mismo working tree y commiteó sobre `e75/revert-acl` tres commits que **no** son de esta tarea: `3410b83` (controles Gemini), `4f1258b` (agente solo https fuera de loopback, sin fallback a la admin key) y `979884c` (informe 12). Los de esta tarea son solo `3da233a` y el commit de docs de este informe. Antes de mergear, conviene separar esos tres commits en su propia rama (o mergear todo junto a sabiendas).
+> **Nota sobre la rama.** La primera versión de `e75/revert-acl` (pusheada en `f4270ff`) arrastraba tres commits de otras tareas que una sesión paralela había hecho en el mismo working tree (controles Gemini, agente solo https y el informe 12). La rama se rehízo desde `e75/consolidacion` con solo los commits de D4 (cherry-pick) y se reemplazó en `origin` con `--force-with-lease`, con autorización explícita del autor. Esos cambios viven en `e75/gemini-controles` y `e75/seguridad-b`, de donde entran a `e75/integracion`.
 
 ## 1. Problema (punto de partida)
 
