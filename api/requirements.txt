@@ -12,6 +12,8 @@ joblib==1.4.2
 scikit-learn==1.4.2
 tensorflow==2.16.1
 pandas==2.2.2
+# parquet: el gate de promocion (metricas_service) y los tests lo leen/escriben.
+pyarrow==16.1.0
 numpy==1.26.4
 scipy==1.13.0
 
