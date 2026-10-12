@@ -153,7 +153,7 @@ sin importar qué acción de enforcement se haya decidido para ese evento.
    muestra:
    ```
    notificar_admin: usando narrativa de Gemini (uid=smoketest-notif2-20260810)
-   notificar_admin: email enviado a fedemunta@gmail.com, ssantiagomociulsky@gmail.com (uid=smoketest-notif2-20260810)
+   notificar_admin: email enviado a <correo-autor-1>, <correo-autor-2> (uid=smoketest-notif2-20260810)
    ```
    disparado exactamente al cruzar a `alto`, sin ningún intento previo en `bajo`/`medio` (estaban en
    `false`), y con `terminar_procesos` como acción de enforcement activa en simultáneo — prueba

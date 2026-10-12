@@ -20,7 +20,7 @@ como recomendación pendiente). Esta sesión corrió ese smoke test.
 ## 1. Diagnóstico de configuración (estático)
 
 - `api/.env`: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`,
-  `SMTP_USER=fedemunta@gmail.com`, `SMTP_FROM=fedemunta@gmail.com`.
+  `SMTP_USER=<correo-autor-1>`, `SMTP_FROM=<correo-autor-1>`.
   `SMTP_PASSWORD`: 16 caracteres, sin comillas, sin espacios internos ni al
   borde (formato correcto de un Gmail App Password).
 - `.env` de raíz no define ninguna key `SMTP_*` — sin riesgo de shadowing.
@@ -71,7 +71,7 @@ tocó `notifications.py` — no hacía falta, no era un bug de código.
   `artefactos_cargados=true` — pegando contra Redis/Postgres reales.
 - `GET /config/acciones`: `{"bajo":"alertar","medio":"notificar_admin","alto":"terminar_procesos","critico":"terminar_y_denegar"}`
   — sin drift respecto a la sesión previa, no hizo falta override.
-- `GET /config/notificaciones`: `{"emails_admin":["fedemunta@gmail.com"]}`
+- `GET /config/notificaciones`: `{"emails_admin":["<correo-autor-1>"]}`
   — sin cambios.
 - Disparo: `DELETE /usuarios/digital-harlequin-possum-procuratorfiscal`
   (404, ya limpio) + `python scripts/simulator.py --uid sin-lstm --api-url
@@ -83,7 +83,7 @@ tocó `notifications.py` — no hacía falta, no era un bug de código.
   ```
   notificar_admin: narrativa generada con Gemini modelo=gemini-3.1-flash-lite
   notificar_admin: usando narrativa de Gemini (uid=digital-harlequin-possum-procuratorfiscal)
-  notificar_admin: email enviado a fedemunta@gmail.com (uid=digital-harlequin-possum-procuratorfiscal)
+  notificar_admin: email enviado a <correo-autor-1> (uid=digital-harlequin-possum-procuratorfiscal)
   notificar_admin: omitido por cooldown activo (uid=digital-harlequin-possum-procuratorfiscal)   # x3
   ```
   Un solo intento de envío real en toda la sesión, sin excepción, con
@@ -104,7 +104,7 @@ real intentó el envío sin excepción.
 **Esto no alcanza para marcar "resuelto"**: un `235 Accepted` o un log
 "email enviado" no prueban entrega real (precedente: `sesiones_15.md`,
 Mailtrap aceptó con `250 Ok` y el mail nunca llegó a destino). Falta que el
-autor confirme, revisando `fedemunta@gmail.com` (incluyendo spam/
+autor confirme, revisando `<correo-autor-1>` (incluyendo spam/
 promociones), si llegó el mail con asunto:
 
 ```

@@ -22,9 +22,9 @@ placeholders.** Contraste línea por línea:
 | 3 | `SCORING_ADMIN_KEY` | `TU_ADMIN_KEY_ACA` | Sí |
 | 4 | `ADMIN_PASSWORD` | `TU_PASSWORD_ACA` | Sí |
 | 5 | `OPERADOR_PASSWORD` | `TU_PASSWORD_ACA` | Sí |
-| 16 | `SMTP_USER` | `ss…ky@gmail.com` (email real de terceros) | **No — email personal real** |
+| 16 | `SMTP_USER` | `<correo-autor-2>` (email real de terceros) | **No — email personal real** |
 | 17 | `SMTP_PASSWORD` | `xk…wjg` (16 car. alfanuméricos, formato exacto de Gmail App Password) | **No — credencial real** |
-| 18 | `SMTP_FROM` | `ss…ky@gmail.com` (mismo email real de terceros) | **No — mismo email real** |
+| 18 | `SMTP_FROM` | `<correo-autor-2>` (mismo email real de terceros) | **No — mismo email real** |
 | 22 | `GEMINI_API_KEY` | `AQ…fQ` (formato/longitud de key real de Google AI Studio) | **No — credencial real** |
 
 Coincide con lo que documenta `docs/api/arquitectura_api.md:217` y con el
@@ -52,9 +52,9 @@ no toca ningún archivo que la API lea en runtime más que como plantilla)**:
 -SMTP_FROM=[REDACTED - email real de terceros, ver docs/general/backlog_viejo_20260827.md]
 +SMTP_HOST=smtp.gmail.com
 +SMTP_PORT=587
-+SMTP_USER=tu_email@gmail.com
++SMTP_USER=tu_correo@<dominio>
 +SMTP_PASSWORD=tu_app_password_de_16_caracteres
-+SMTP_FROM=tu_email@gmail.com
++SMTP_FROM=tu_correo@<dominio>
 @@
 -GEMINI_API_KEY=[REDACTED - key real, ver docs/general/backlog_viejo_20260827.md]
 +GEMINI_API_KEY=TU_GEMINI_KEY_ACA
