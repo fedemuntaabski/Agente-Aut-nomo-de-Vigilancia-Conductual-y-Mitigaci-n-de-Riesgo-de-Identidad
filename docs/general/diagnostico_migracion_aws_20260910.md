@@ -63,7 +63,7 @@ React 19.2.7, Vite 8.1.1 (confirmado real, no typo), react-router-dom 7.18.1, @t
 
 **Otras:** `HMAC_SECRET_KEY`, `ANONYMIZATION_SALT` (módulos no integrados igual, pero las vars existen), `SCORING_REPO_ROOT`, `SCORING_CORS_ORIGINS`, `NOTIF_COOLDOWN_SEC`, `SCORING_DISABLE_TIME_WINDOW`.
 
-**⚠ Hallazgo de seguridad a tener en cuenta para la migración** (no se tocó el archivo, solo se leyó su existencia): `api/.env` está presente en disco, gitignored/no trackeado, con valores de aspecto real — `SMTP_USER=fedemunta@gmail.com`, un Gmail App Password de 16 caracteres, y un `GEMINI_API_KEY` poblado. Al migrar, estas credenciales **no deberían** copiarse en texto plano a ningún archivo de Terraform ni a un repo — van a AWS Secrets Manager o SSM Parameter Store, referenciadas por ARN/nombre desde la definición del servicio (ECS task def / App Runner config / lo que se elija).
+**⚠ Hallazgo de seguridad a tener en cuenta para la migración** (no se tocó el archivo, solo se leyó su existencia): `api/.env` está presente en disco, gitignored/no trackeado, con valores de aspecto real — `SMTP_USER=<correo-autor-1>`, un Gmail App Password de 16 caracteres, y un `GEMINI_API_KEY` poblado. Al migrar, estas credenciales **no deberían** copiarse en texto plano a ningún archivo de Terraform ni a un repo — van a AWS Secrets Manager o SSM Parameter Store, referenciadas por ARN/nombre desde la definición del servicio (ECS task def / App Runner config / lo que se elija).
 
 ### Dependencia de filesystem local
 La API carga 9 artefactos al arrancar (`api/app/scoring/artifacts.py::_build_artifacts()`), todos anclados a `REPO_ROOT` (overrideable por `SCORING_REPO_ROOT`, ya seteado a `/app` en el Dockerfile):

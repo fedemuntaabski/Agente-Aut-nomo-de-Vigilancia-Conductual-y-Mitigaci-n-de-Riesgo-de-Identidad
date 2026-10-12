@@ -21,9 +21,9 @@ Consulta directa contra Redis (Upstash, key `scoring:config:acciones`):
 **No era `api/.env.example`** — ese archivo ya estaba limpio (placeholders) desde hace rato. El leak real estaba en el doc de auditoría que citaba el diff textual con los valores de verdad. Redactado (confirmado con `grep`, 0 ocurrencias restantes en el archivo):
 
 - Bloque diff (líneas ~44-61): `SMTP_USER`/`SMTP_FROM` (email de terceros), `SMTP_PASSWORD` (App Password Gmail), `GEMINI_API_KEY` → reemplazados por placeholders (mismo estilo que `api/.env.example`) o `[REDACTED - ver este doc]`.
-- Tabla (líneas 25-28): los dos emails de terceros que estaban sin truncar → truncados (`ss…ky@gmail.com`), igual que ya estaban `SMTP_PASSWORD`/`GEMINI_API_KEY` en esa misma tabla.
+- Tabla (líneas 25-28): los dos emails de terceros que estaban sin truncar → truncados (`<correo-autor-2>`), igual que ya estaban `SMTP_PASSWORD`/`GEMINI_API_KEY` en esa misma tabla.
 
-**No se tocó** `fedemunta@gmail.com` en ningún doc — es el email del propio autor, usado a propósito como destinatario de notificaciones en toda la documentación de demo, no una credencial filtrada. Confirmado con el autor antes de arrancar.
+**No se tocó** `<correo-autor-1>` en ningún doc — es el email del propio autor, usado a propósito como destinatario de notificaciones en toda la documentación de demo, no una credencial filtrada. Confirmado con el autor antes de arrancar.
 
 **Hallazgo adicional, no pedido pero relevante**: `api/.env` (el real, no el example) todavía tiene `SMTP_PASSWORD=<REDACTADO>` — **la misma App Password que estaba filtrada en el doc viejo, todavía en uso hoy**. El `GEMINI_API_KEY` sí parece haber sido rotado en algún momento (el valor en `.env` no coincide con el que estaba filtrado). Recomendación sin cambios respecto al diagnóstico original: rotar la App Password de Gmail — sigue siendo la misma que anduvo dando vueltas en texto plano.
 

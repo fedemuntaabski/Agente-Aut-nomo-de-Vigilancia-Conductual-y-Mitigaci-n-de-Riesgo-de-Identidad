@@ -49,7 +49,7 @@ existiendo en `/config/acciones` pero ya no tiene ningún efecto especial sobre 
       para que la acción de enforcement mostrada en `/alertas` sea la esperada. Si difiere,
       corregir con `PUT /config/acciones` antes de seguir.
 - [ ] `GET /config/notificaciones` → confirmar `emails_admin` incluye al menos la dirección del
-      autor (verificada en `sesiones_16.md`: `fedemunta@gmail.com`). Ya no hay restricción de
+      autor (verificada en `sesiones_16.md`: `<correo-autor-1>`). Ya no hay restricción de
       destinatario único (Gmail SMTP, ver `sesiones_16.md`) — puede tener más de una dirección.
 - [ ] En la misma respuesta de `GET /config/notificaciones`, confirmar `notif_niveles` =
       `{"bajo":false,"medio":true,"alto":false,"critico":false}` — es lo que efectivamente dispara

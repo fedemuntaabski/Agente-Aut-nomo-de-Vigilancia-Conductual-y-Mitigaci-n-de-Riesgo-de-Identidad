@@ -81,7 +81,7 @@ completo coincidieron exactamente o casi exactamente con el valor offline.
 **Hallazgo no anticipado en el plan:** `medio→notificar_admin` ya era el mapeo runtime
 vigente en Redis **antes** de empezar (no el default de fábrica del código, que es
 `medio→alertar`), con un email admin real ya configurado
-(`emails_admin: ["fedemunta@gmail.com"]`). Esto significa que cualquier corrida que pase
+(`emails_admin: ["<correo-autor-1>"]`). Esto significa que cualquier corrida que pase
 por nivel `medio` dispara intentos reales de `notificar_admin`, no solo la corrida
 dedicada.
 
@@ -207,7 +207,7 @@ modificado ni borrado.
 
 ```
 GET /config/acciones     -> {"bajo":"alertar","medio":"notificar_admin","alto":"terminar_procesos","critico":"terminar_y_denegar"}
-GET /config/notificaciones -> {"emails_admin":["fedemunta@gmail.com"]}
+GET /config/notificaciones -> {"emails_admin":["<correo-autor-1>"]}
 ```
 
 Ambos coinciden con el estado observado al comienzo de esta sesión — el override

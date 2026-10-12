@@ -72,7 +72,7 @@ default:
 **Aviso no relacionado con el cambio, encontrado corriendo `catalogo_acciones.py`
 (default y `--real`)**: cualquier corrida que pase por nivel `medio` dispara el
 servicio real de notificaciones (Gemini + SMTP) y manda emails reales a
-`fedemunta@gmail.com`/`ssantiagomociulsky@gmail.com` (`notif_niveles.medio=true`
+`<correo-autor-1>`/`<correo-autor-2>` (`notif_niveles.medio=true`
 por default — ver [[medio-notificar-admin-mapeo-runtime-vigente]]). Esto es
 preexistente (no lo introduje yo, ya lo hace `ensayo_demo_pep.py`/`TestClient`
 porque `SCORING_FAKE_REDIS` solo fakea Redis, no SMTP/Gemini) y pasó dos veces
@@ -401,13 +401,13 @@ sin desvío arriba). Confirmado en vivo:
 'alto': True, 'critico': False}`. **Esto es relevante para grabar la
 Escena 2**: como esa escena escala a propósito hasta `alto` (para mostrar
 `terminar_procesos`), con esta config activa **también va a mandar un email
-real** a `fedemunta@gmail.com`/`ssantiagomociulsky@gmail.com`, cosa que no
+real** a `<correo-autor-1>`/`<correo-autor-2>`, cosa que no
 estaba documentada como riesgo de esa escena hasta ahora. No se revirtió el
 valor -- requiere decisión del autor (`PUT /config/notificaciones` con
 `notif_niveles.alto=false` si se quiere volver al default documentado).
 
 **3. Efecto lateral de esta sesión de depuración**: se mandaron **4 emails
-reales** a `fedemunta@gmail.com`/`ssantiagomociulsky@gmail.com` corriendo
+reales** a `<correo-autor-1>`/`<correo-autor-2>` corriendo
 `catalogo_acciones.py` en modo default (2 corridas, sin saber todavía que
 "default" pegaba contra Redis real) antes de descubrir los puntos 1 y 2 de
 arriba. A partir de ese momento se verificó todo con la función de envío

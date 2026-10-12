@@ -29,7 +29,7 @@ Los outputs de Terraform que desaparecen sin CloudFront siguen sin ser usados po
 
 **a. Prender.** `running`, SSM Online. Antes de Caddy, `/health/ready` por HTTPS no respondió en 3 min y el intento por loopback dio OK (API viva, falta Caddy), como se esperaba.
 
-**b. `instalar_caddy.ps1 -Email fedemunta@gmail.com` + `desplegar_frontend.ps1`.**
+**b. `instalar_caddy.ps1 -Email <correo-autor-1>` + `desplegar_frontend.ps1`.**
 ```
 [instalar_caddy] bajando caddy_2.11.7_linux_amd64.tar.gz (instalado: ninguno)
 [instalar_caddy] checksum verificado

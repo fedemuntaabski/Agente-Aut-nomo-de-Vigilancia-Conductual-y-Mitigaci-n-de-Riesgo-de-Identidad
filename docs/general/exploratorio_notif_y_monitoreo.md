@@ -7,10 +7,10 @@ Sesión solo-lectura, sin cambios de código ni de configuración. Fecha: 2026-0
 ### Hallazgos verificados
 
 - **Shadowing `.env` (raíz vs `api/.env`)**: reconfirmado, sigue vigente el fix documentado en `sesiones_7.md`. `api/app/scoring/main.py:25-30` carga primero el `.env` de raíz completo (`load_dotenv`), y luego lee `api/.env` con `dotenv_values` copiando a `os.environ` **solo** las keys `SMTP_*`/`GEMINI_*` que no estén ya seteadas. El `.env` de raíz no define ningún `SMTP_*`, así que no hay conflicto real hoy: `api/.env` gana sin oposición.
-- **`SMTP_FROM` hoy** (`api/.env:14-18`): `SMTP_FROM=fedemunta@gmail.com`, junto a `SMTP_HOST=smtp.gmail.com`, `SMTP_USER=fedemunta@gmail.com`, `SMTP_PASSWORD` seteado (no vacío).
+- **`SMTP_FROM` hoy** (`api/.env:14-18`): `SMTP_FROM=<correo-autor-1>`, junto a `SMTP_HOST=smtp.gmail.com`, `SMTP_USER=<correo-autor-1>`, `SMTP_PASSWORD` seteado (no vacío).
 - **`emails_admin` hoy — confirmado en vivo**, leyendo directo la key Redis `scoring:config:emails_admin` (GET, sin levantar API, sin escribir nada):
   ```
-  {"emails_admin": ["fedemunta@gmail.com"]}
+  {"emails_admin": ["<correo-autor-1>"]}
   ```
   Coincide con lo documentado en `sesiones_16.md:138-141` (se dejó una sola dirección real tras probar con dos) y con `plan_testing_funcional_inyector.md:79-86` (sesión 2026-08-09, runtime state consistente).
 - **Código de armado del mail** (`api/app/scoring/notifications.py:273-357`): `remitente = os.getenv("SMTP_FROM", user)` (línea 294) → `msg["From"] = remitente` (345); `emails = get_emails_admin()` (280) → `msg["To"] = ", ".join(emails)` (346). No hay ninguna lógica adicional que redirija el destinatario. Falla silenciosa: catch genérico (línea 355) solo loguea, nunca interrumpe `POST /eventos`.
@@ -26,7 +26,7 @@ Gmail rechazando las credenciales de `api/.env`. Coincide con memoria ya guardad
 
 ### Opinión / recomendación
 
-- Confirmado: `SMTP_FROM` y la única entrada de `emails_admin` son hoy la misma dirección (`fedemunta@gmail.com`). Es válido y esperado para esta entrega — es la única casilla real de la que dispone el autor para verificar. En un escenario real, `From` normalmente sería una casilla de sistema (`alertas@empresa.com`) y `emails_admin` la del equipo de seguridad, direcciones distintas. Vale dejarlo anotado en la documentación para que quede claro que la coincidencia es una simplificación de alcance, no una limitación de diseño.
+- Confirmado: `SMTP_FROM` y la única entrada de `emails_admin` son hoy la misma dirección (`<correo-autor-1>`). Es válido y esperado para esta entrega — es la única casilla real de la que dispone el autor para verificar. En un escenario real, `From` normalmente sería una casilla de sistema (`alertas@empresa.com`) y `emails_admin` la del equipo de seguridad, direcciones distintas. Vale dejarlo anotado en la documentación para que quede claro que la coincidencia es una simplificación de alcance, no una limitación de diseño.
 - Antes del 18/08, recomendado un smoke-test real de envío (fuera de esta sesión) para saber si el 535 sigue vigente o si la rotación de password ya lo resolvió. Si sigue fallando, `notificar_admin` sigue siendo una acción válida (no rompe `POST /eventos`, solo loguea el fallo) pero no cumple su función end-to-end — vale que quede explícito en el manual de demo si no se llega a confirmar antes.
 
 ## 2. ¿El agente monitorea toda la máquina o solo la carpeta de la demo?
