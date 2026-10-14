@@ -105,6 +105,10 @@ class EventoScoreOut(BaseModel):
     # ningun modelo, no afecta nivel_sugerido/accion_id/regla_piso.
     role: str | None = None
     department: str | None = None
+    # UEBA -> IAM: ultimo nivel escrito en el IAM y si ese nivel cierra
+    # sesiones (iam_service.NIVELES_REVOCAN_SESION). None si nunca se escribio.
+    iam_nivel: str | None = None
+    iam_sesiones_revocadas: bool | None = None
     # RF-10: ultima confirmacion de accion reportada por el agente (solo GET
     # /score; se pisa en cada confirmacion). None si nunca confirmo nada.
     last_confirmacion_accion_id: str | None = None

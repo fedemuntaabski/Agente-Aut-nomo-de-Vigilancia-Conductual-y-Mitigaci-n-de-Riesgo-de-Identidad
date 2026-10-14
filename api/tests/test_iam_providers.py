@@ -166,6 +166,52 @@ def test_keycloak_service_token_refetch_tras_expirar(monkeypatch):
     assert iam_providers._get_service_token() == "tok-123"
 
 
+
+def _fake_keycloak_aplicar(monkeypatch, users):
+    """Token + GET de usuarios fijos; registra PUT y POST /logout."""
+    llamadas = {"put": [], "logout": []}
+
+    def _post(url, *a, **k):
+        if url.endswith("/logout"):
+            llamadas["logout"].append(url)
+            return _FakeResponse(204)
+        return _fake_token_post()
+
+    def _put(url, *a, json=None, **k):
+        llamadas["put"].append((url, json))
+        return _FakeResponse(204)
+
+    _clear_keycloak_token_cache()
+    monkeypatch.setattr(iam_providers.requests, "post", _post)
+    monkeypatch.setattr(iam_providers.requests, "put", _put)
+    monkeypatch.setattr(iam_providers.requests, "get", lambda *a, **k: _FakeResponse(200, users))
+    return llamadas
+
+
+def test_keycloak_aplicar_riesgo_mergea_atributos_y_no_revoca(monkeypatch):
+    user = {"id": "u-1", "username": "demo-pfi", "email": "d@x", "attributes": {"role": ["Analista"]}}
+    llamadas = _fake_keycloak_aplicar(monkeypatch, [user])
+
+    assert iam_providers.KeycloakIAMProvider().aplicar_riesgo("demo-pfi", "alto", revocar_sesiones=False) is True
+
+    (url, body), = llamadas["put"]
+    assert url.endswith("/users/u-1")
+    assert body["email"] == "d@x"
+    assert body["attributes"] == {"role": ["Analista"], "ueba_risk_level": ["alto"]}
+    assert llamadas["logout"] == []
+
+
+def test_keycloak_aplicar_riesgo_revoca_sesiones(monkeypatch):
+    llamadas = _fake_keycloak_aplicar(monkeypatch, [{"id": "u-1", "username": "demo-pfi"}])
+    iam_providers.KeycloakIAMProvider().aplicar_riesgo("demo-pfi", "critico", revocar_sesiones=True)
+    assert llamadas["logout"] == [f"{iam_providers.KEYCLOAK_BASE_URL}/admin/realms/{iam_providers.KEYCLOAK_REALM}/users/u-1/logout"]
+
+
+def test_keycloak_aplicar_riesgo_usuario_inexistente_no_escribe(monkeypatch):
+    llamadas = _fake_keycloak_aplicar(monkeypatch, [])
+    assert iam_providers.KeycloakIAMProvider().aplicar_riesgo("nadie", "critico", revocar_sesiones=True) is False
+    assert llamadas == {"put": [], "logout": []}
+
 @pytest.mark.parametrize("valor", [None, ""])
 def test_default_sin_env_var_es_none(valor):
     # Subproceso: IAM_PROVIDER se lee al importar el modulo, y un reload aca

@@ -3,7 +3,8 @@ import CoverageBadge from './CoverageBadge'
 import LearningProgressBadge from './LearningProgressBadge'
 import Card from './Card'
 import { useNivelOrden } from '../hooks/useNivelOrden'
-import { formatScore, nivelTextClassName } from '../lib/nivelDisplay'
+import { formatScore, nivelLabel, nivelStyle, nivelTextClassName } from '../lib/nivelDisplay'
+import { KeyRound } from 'lucide-react'
 import { DIRECCION_TEXTO, featureLabel } from '../lib/featureLabels'
 import { formatFechaHora } from '../lib/formatFecha'
 import type { EventoScoreOut, FeatureContribucion } from '../types'
@@ -21,6 +22,8 @@ type UserScoreCardProps = {
   motivo?: EventoScoreOut['motivo']
   role?: EventoScoreOut['role']
   department?: EventoScoreOut['department']
+  iamNivel?: EventoScoreOut['iam_nivel']
+  iamSesionesRevocadas?: EventoScoreOut['iam_sesiones_revocadas']
   confirmacion?: {
     accionId?: EventoScoreOut['last_confirmacion_accion_id']
     estado?: EventoScoreOut['last_confirmacion_estado']
@@ -46,6 +49,8 @@ function UserScoreCard({
   motivo,
   role,
   department,
+  iamNivel,
+  iamSesionesRevocadas,
   confirmacion,
 }: UserScoreCardProps) {
   const nivelOrden = useNivelOrden()
@@ -66,6 +71,16 @@ function UserScoreCard({
           <RiskBadge nivel={nivel} />
           <CoverageBadge cobertura={cobertura} />
           <LearningProgressBadge enAprendizaje={enAprendizaje} totalEvents={totalEvents} umbral={umbralAprendizaje} />
+          {iamNivel && (
+            <span
+              title="Último nivel de riesgo que la API escribió en el IAM (Keycloak)"
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium ${nivelStyle(iamNivel, nivelOrden).className}`}
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              IAM: {nivelLabel(iamNivel)}
+              {iamSesionesRevocadas ? ' · sesiones cerradas' : ''}
+            </span>
+          )}
         </div>
       </div>
       <span className="text-xs font-medium uppercase tracking-wide text-text-muted">

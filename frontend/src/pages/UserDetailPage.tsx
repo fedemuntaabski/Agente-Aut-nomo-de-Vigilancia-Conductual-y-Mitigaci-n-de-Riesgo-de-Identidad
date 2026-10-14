@@ -91,6 +91,8 @@ function UserDetailPage() {
         motivo={data.motivo}
         role={data.role}
         department={data.department}
+        iamNivel={data.iam_nivel}
+        iamSesionesRevocadas={data.iam_sesiones_revocadas}
         confirmacion={{
           accionId: data.last_confirmacion_accion_id,
           estado: data.last_confirmacion_estado,

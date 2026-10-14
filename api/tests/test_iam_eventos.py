@@ -8,7 +8,7 @@ IAM real).
 """
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -110,3 +110,35 @@ def test_rol_y_departamento_se_consultan_en_get_score(client, monkeypatch):
 
     score = client.get(f"/usuarios/{uid}/score").json()
     assert (score["role"], score["department"]) == ("Analista", "Seguridad")
+
+
+def test_riesgo_se_sincroniza_con_iam_solo_en_transicion_y_reintenta_si_falla(client, monkeypatch):
+    uid = "test-iam-eventos-ok"
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "mock")
+    llamadas = []
+    falla = [True]
+
+    class _Aplicador(_Provider):
+        def aplicar_riesgo(self, uid, nivel, revocar_sesiones):
+            llamadas.append(nivel)
+            if falla[0]:
+                raise requests.Timeout("iam caido")
+            return True
+
+    monkeypatch.setattr(iam_service, "get_iam_provider", lambda: _Aplicador(result=("Analista", "Seguridad")))
+
+    base = datetime.now(timezone.utc)
+    hora = lambda s: (base + timedelta(seconds=s)).isoformat()  # distintas: el dedup no los descarta
+    primero = client.post("/eventos", json=_evento(uid, hora(0)))
+    assert primero.status_code == 200  # IAM caido no rompe el evento
+    falla[0] = False
+    client.post("/eventos", json=_evento(uid, hora(1)))  # reintenta: el nivel no quedo sincronizado
+    client.post("/eventos", json=_evento(uid, hora(2)))  # mismo nivel ya sincronizado: no llama
+
+    nivel = primero.json()["nivel_sugerido"]
+    assert llamadas[:2] == [nivel, nivel]
+    assert len(llamadas) == 2 or llamadas[2] != llamadas[1]
+
+    score = client.get(f"/usuarios/{uid}/score").json()
+    assert score["iam_nivel"] == llamadas[-1]
+    assert score["iam_sesiones_revocadas"] == (llamadas[-1] in iam_service.NIVELES_REVOCAN_SESION)

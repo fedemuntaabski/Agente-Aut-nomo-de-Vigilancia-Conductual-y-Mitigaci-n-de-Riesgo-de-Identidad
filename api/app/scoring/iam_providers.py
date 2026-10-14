@@ -42,6 +42,12 @@ class IAMProvider(Protocol):
         wrapper de iam_service.py, no aca."""
         ...
 
+    def aplicar_riesgo(self, uid: str, nivel: str, revocar_sesiones: bool) -> bool:
+        """Devuelve el nivel de riesgo al IAM (UEBA -> IAM). True si quedo
+        escrito, False si el IAM no conoce al uid. Levanta ante falla; el
+        fail-safe vive en iam_service.sincronizar_riesgo_iam."""
+        ...
+
 
 # --- Mock provider: mismo contrato HTTP de iam_mock/ desde el diagnostico
 # original (Eje 3 (b)), sin cambios de comportamiento tras el refactor a
@@ -69,6 +75,11 @@ class MockIAMProvider:
         data = resp.json()
         return data.get("role"), data.get("department")
 
+    def aplicar_riesgo(self, uid: str, nivel: str, revocar_sesiones: bool) -> bool:
+        # El mock es solo lectura: no hay usuario ni sesiones que tocar.
+        logger.info("iam_providers: mock IAM ignora aplicar_riesgo uid=%r nivel=%r", uid, nivel)
+        return False
+
 
 # --- Keycloak provider: proveedor real, no mock. Auth via client-credentials
 # grant contra un client confidencial, consulta a la Admin REST API. Ver
@@ -88,6 +99,8 @@ KEYCLOAK_TIMEOUT_SEC = 1.0
 # una llamada a la Admin API con un token que expira en el viaje de red.
 # Sin evidencia empirica propia, mismo criterio de transparencia de arriba.
 KEYCLOAK_TOKEN_REFRESH_MARGIN_SEC = 30
+# Atributo del usuario donde la API deja el nivel de riesgo (UEBA -> IAM).
+ATRIBUTO_RIESGO = "ueba_risk_level"
 
 
 def _keycloak_token_cache_key() -> str:
@@ -146,8 +159,7 @@ class KeycloakIAMProvider:
     docs/general/setup_keycloak_local_iam.md para como se cargan en un
     realm local de prueba."""
 
-    def resolve(self, uid: str) -> tuple[str | None, str | None]:
-        token = _get_service_token()
+    def _buscar_usuario(self, uid: str, token: str) -> dict | None:
         resp = requests.get(
             f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users",
             params={"username": uid, "exact": "true"},
@@ -156,7 +168,11 @@ class KeycloakIAMProvider:
         )
         resp.raise_for_status()
         users = resp.json()
-        if not users:
+        return users[0] if users else None
+
+    def resolve(self, uid: str) -> tuple[str | None, str | None]:
+        user = self._buscar_usuario(uid, _get_service_token())
+        if user is None:
             return None, None
 
         # Keycloak admin API devuelve cada atributo custom como LISTA
@@ -164,10 +180,36 @@ class KeycloakIAMProvider:
         # desenvolver. role/department se leen independientemente: un
         # usuario con solo uno de los dos atributos devuelve ese valor y
         # None en el otro (a diferencia del mock, que es todo-o-nada).
-        attributes = users[0].get("attributes") or {}
+        attributes = user.get("attributes") or {}
         role = (attributes.get("role") or [None])[0]
         department = (attributes.get("department") or [None])[0]
         return role, department
+
+    def aplicar_riesgo(self, uid: str, nivel: str, revocar_sesiones: bool) -> bool:
+        """UEBA -> IAM: escribe el nivel en el atributo `ueba_risk_level`
+        (lo lee el flujo de login del realm para exigir OTP, ver
+        iam_keycloak/README.md) y, si `revocar_sesiones`, cierra todas las
+        sesiones del usuario. uid sin usuario en el realm: no-op, False."""
+        token = _get_service_token()
+        user = self._buscar_usuario(uid, token)
+        if user is None:
+            logger.info("iam_providers: uid=%r sin usuario en Keycloak, no se aplica riesgo", uid)
+            return False
+        base = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user['id']}"
+        headers = {"Authorization": f"Bearer {token}"}
+        # El PUT reemplaza la representacion (atributos incluidos): mandar el
+        # usuario completo con el atributo agregado, para no borrar
+        # role/department ni email/nombre (user profile de Keycloak 24+).
+        attributes = dict(user.get("attributes") or {})
+        attributes[ATRIBUTO_RIESGO] = [nivel]
+        resp = requests.put(
+            base, json={**user, "attributes": attributes}, headers=headers, timeout=KEYCLOAK_TIMEOUT_SEC
+        )
+        resp.raise_for_status()
+        if revocar_sesiones:
+            resp = requests.post(f"{base}/logout", headers=headers, timeout=KEYCLOAK_TIMEOUT_SEC)
+            resp.raise_for_status()
+        return True
 
 
 # --- Seleccion de provider ---

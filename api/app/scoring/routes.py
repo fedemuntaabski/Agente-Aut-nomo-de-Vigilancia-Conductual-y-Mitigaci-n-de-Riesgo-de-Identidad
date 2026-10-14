@@ -63,6 +63,7 @@ from app.scoring.hybrid_service import (
     w_iso_efectivo,
 )
 from app.scoring.isoforest_service import feature_dict_desde
+from app.scoring.iam_service import NIVELES_REVOCAN_SESION
 from app.scoring.features import feature_set_de
 from app.scoring.redis_state import (
     contar_error_redis,
@@ -267,6 +268,10 @@ def get_score(uid: str) -> EventoScoreOut:
         motivo=motivo,
         role=state.last_role,
         department=state.last_department,
+        iam_nivel=state.last_iam_nivel,
+        iam_sesiones_revocadas=(
+            state.last_iam_nivel in NIVELES_REVOCAN_SESION if state.last_iam_nivel else None
+        ),
         last_confirmacion_accion_id=state.last_confirmacion_accion_id,
         last_confirmacion_estado=state.last_confirmacion_estado,
         last_confirmacion_timestamp=state.last_confirmacion_timestamp,
