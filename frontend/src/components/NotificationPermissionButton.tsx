@@ -36,7 +36,8 @@ function NotificationPermissionButton() {
     },
     granted: {
       Icono: BellRing,
-      clase: 'border-risk-low-border bg-risk-low-bg text-risk-low-text',
+      // Neutro como ThemeToggle + punto verde: el fondo verde competia con la navegacion.
+      clase: 'border-border text-text-secondary',
       texto: 'Notificaciones de escritorio activas',
     },
     denied: {
@@ -60,9 +61,12 @@ function NotificationPermissionButton() {
       disabled={estado !== 'default' || pidiendo}
       aria-label={texto}
       title={texto}
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors disabled:cursor-default ${clase}`}
+      className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors disabled:cursor-default ${clase}`}
     >
       <Icono className="h-4 w-4" />
+      {estado === 'granted' && (
+        <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-risk-low-text" aria-hidden="true" />
+      )}
     </button>
   )
 }

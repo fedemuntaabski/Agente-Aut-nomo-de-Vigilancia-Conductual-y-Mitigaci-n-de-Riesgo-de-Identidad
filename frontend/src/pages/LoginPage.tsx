@@ -2,11 +2,21 @@ import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AdminKeyForm from '../components/AdminKeyForm'
 import { useLogin } from '../hooks/useLogin'
+import { ApiError } from '../api/client'
 import { hasDashboardRole, setDashboardKey, setDashboardRole } from '../lib/dashboardAuth'
 
 function LoginPage() {
   const navigate = useNavigate()
-  const { mutate, isPending, isError } = useLogin()
+  const { mutate, isPending, error } = useLogin()
+  // Solo un 401 es "credenciales": un fallo de red/CORS (fetch rechazado) o un
+  // 5xx no tiene nada que ver con la password y antes se mostraba igual.
+  const mensajeError = !error
+    ? null
+    : error instanceof ApiError && error.status === 401
+      ? 'Usuario o contraseña inválidos.'
+      : error instanceof ApiError
+        ? `La API respondió con un error (${error.status}). Probá de nuevo en unos segundos.`
+        : 'No se pudo conectar con la API. Revisá que esté levantada y que VITE_API_URL y SCORING_CORS_ORIGINS coincidan con esta dirección.'
 
   useEffect(() => {
     if (hasDashboardRole()) {
@@ -29,7 +39,7 @@ function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg px-4">
-      <AdminKeyForm invalid={isError} pending={isPending} onSubmit={handleSubmit} />
+      <AdminKeyForm error={mensajeError} pending={isPending} onSubmit={handleSubmit} />
     </div>
   )
 }

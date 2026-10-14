@@ -3,8 +3,7 @@ import { History } from 'lucide-react'
 import { useUsuariosHistorial } from '../hooks/useUsuariosHistorial'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import TableShell from '../components/TableShell'
-import EmptyRow from '../components/EmptyRow'
+import PageHeader from '../components/PageHeader'
 
 function HistorialUsuariosPage() {
   const { data, isPending, isError, error, refetch } = useUsuariosHistorial()
@@ -22,43 +21,40 @@ function HistorialUsuariosPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title text-text">
-          Usuarios con historial <span className="font-mono text-text-secondary">({data.total})</span>
-        </h1>
-      </div>
+      <PageHeader
+        icon={History}
+        title={
+          <>
+            Usuarios con historial <span className="font-mono text-text-secondary">({data.total})</span>
+          </>
+        }
+        description="Usuarios con historial diario cerrado. Puede diferir del listado principal: un usuario reiniciado conserva su historial acá."
+      />
 
-      <p className="mb-4 text-sm text-text-secondary">
-        Usuarios con historial diario cerrado. Puede diferir del listado principal: un
-        usuario reiniciado conserva su historial acá.
-      </p>
-
-      <TableShell>
-        <table className="w-full min-w-[360px] border-collapse text-left text-sm">
-          <thead className="bg-surface-hover text-text-secondary">
-            <tr>
-              <th className="border-b border-border px-3 py-2 font-medium">UID</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((u) => (
-              <tr
-                key={u.uid}
-                className="border-b border-border bg-surface transition-colors last:border-b-0 hover:bg-surface-hover"
+      {/* GET /usuarios-historial solo trae el uid: grilla de links en vez de
+          una tabla de una columna. */}
+      {data.items.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-md border border-border bg-surface py-10 text-text-muted">
+          <History className="h-5 w-5" />
+          <span className="text-sm">No hay usuarios con historial.</span>
+        </div>
+      ) : (
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {data.items.map((u) => (
+            <li key={u.uid}>
+              <Link
+                to={`/usuarios/${encodeURIComponent(u.uid)}`}
+                className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 font-mono text-sm text-text shadow-card-sm transition-colors hover:border-brand hover:text-brand"
               >
-                <td className="px-3 py-2 font-mono">
-                  <Link to={`/usuarios/${encodeURIComponent(u.uid)}`} className="text-text hover:text-brand hover:underline">
-                    {u.uid}
-                  </Link>
-                </td>
-              </tr>
-            ))}
-            {data.items.length === 0 && (
-              <EmptyRow colSpan={1} icon={History} message="No hay usuarios con historial." />
-            )}
-          </tbody>
-        </table>
-      </TableShell>
+                <History className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+                <span className="truncate" title={u.uid}>
+                  {u.uid}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

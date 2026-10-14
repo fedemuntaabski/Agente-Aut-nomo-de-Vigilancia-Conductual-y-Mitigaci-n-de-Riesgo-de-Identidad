@@ -80,7 +80,7 @@ function ThresholdsConfigPage() {
       <PageHeader
         icon={SlidersHorizontal}
         title="Configuración de umbrales"
-        description="Rangos de riesgo, acciones automáticas, periodicidad de reentrenamiento y notificaciones del sistema UEBA."
+        description="Rangos de riesgo, acciones automáticas, periodicidad de reentrenamiento y notificaciones del sistema."
       />
 
       {isOperador && (
@@ -105,14 +105,14 @@ function ThresholdsConfigPage() {
           </Card>
         </section>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <section className="flex flex-col">
             <SectionHeader
               icon={Workflow}
               title="Acción por nivel"
               description="Acción automática disparada al alcanzar cada nivel de riesgo."
             />
-            <Card className="flex flex-1 flex-col justify-center">
+            <Card className="flex flex-1 flex-col">
               {acciones.data ? (
                 <AccionesForm
                   initial={acciones.data}

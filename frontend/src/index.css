@@ -46,6 +46,14 @@
   --risk-sixth-text: #c084fc;
   --risk-sixth-border: rgba(147, 51, 234, 0.5);
 
+  /* Puntos de graficos (EventRiskTimeline): en oscuro = color de texto. */
+  --risk-low-dot: #34d399;
+  --risk-medium-dot: #fbbf24;
+  --risk-high-dot: #fb923c;
+  --risk-critical-dot: #f87171;
+  --risk-fifth-dot: #fb7185;
+  --risk-sixth-dot: #c084fc;
+
   --coverage-full-bg: rgba(59, 130, 246, 0.12);
   --coverage-full-text: #60a5fa;
   --coverage-full-border: rgba(59, 130, 246, 0.35);
@@ -105,6 +113,15 @@
   --risk-sixth-bg: #f3e8ff;
   --risk-sixth-text: #6b21a8;
   --risk-sixth-border: #e9d5ff;
+
+  /* En claro el color de texto es casi negro (medio y critico se confundian
+     como puntos): tonos 500, distinguibles sobre las franjas claras. */
+  --risk-low-dot: #10b981;
+  --risk-medium-dot: #eab308;
+  --risk-high-dot: #f97316;
+  --risk-critical-dot: #dc2626;
+  --risk-fifth-dot: #e11d48;
+  --risk-sixth-dot: #9333ea;
 
   --coverage-full-bg: #dbeafe;
   --coverage-full-text: #1e40af;

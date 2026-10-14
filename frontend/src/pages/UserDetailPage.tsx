@@ -7,8 +7,9 @@ import { useUserEventosRecientes } from '../hooks/useUserEventosRecientes'
 // import junto con el resto de esta feature antes de producto final.
 import { useDeleteUsuario } from '../hooks/useDeleteUsuario'
 import { getDashboardRole } from '../lib/dashboardAuth'
-import { DIRECCION_TEXTO, featureLabel } from '../lib/featureLabels'
-import { formatFechaHora } from '../lib/formatFecha'
+import { accionLabel, featureFrase, tipoEventoLabel } from '../lib/featureLabels'
+import { formatFecha, formatFechaHora } from '../lib/formatFecha'
+import { formatScore } from '../lib/nivelDisplay'
 import UserScoreCard from '../components/UserScoreCard'
 import RiskTimeline from '../components/RiskTimeline'
 import RiskBadge from '../components/RiskBadge'
@@ -44,13 +45,6 @@ function UserDetailPage() {
     .filter((item): item is typeof item & { risk_score_hibrido: number } => item.risk_score_hibrido !== null)
     .map((item) => ({ fecha: item.fecha, risk_score_hibrido: item.risk_score_hibrido }))
     .reverse() // backend devuelve mas reciente primero; el grafico se lee cronologicamente
-
-  const timelineData =
-    historialPoints.length > 0
-      ? historialPoints
-      : data.risk_score_hibrido !== null
-        ? [{ fecha: 'Actual', risk_score_hibrido: data.risk_score_hibrido }]
-        : []
 
   return (
     <div>
@@ -110,16 +104,25 @@ function UserDetailPage() {
           <History className="h-4 w-4 text-text-secondary" />
           Histórico de score
         </h2>
-        <p className="mb-3 text-xs text-text-muted">
-          El punto de hoy es provisional (día aún no cerrado); el histórico incluye solo días ya
-          cerrados.
-        </p>
         {historial.isError ? (
           <ErrorState message={(historial.error as Error).message} onRetry={historial.refetch} />
-        ) : timelineData.length > 0 ? (
-          <RiskTimeline data={timelineData} />
+        ) : historialPoints.length >= 2 ? (
+          <>
+            <p className="mb-3 text-xs text-text-muted">
+              El punto de hoy es provisional (día aún no cerrado); el histórico incluye solo días ya
+              cerrados.
+            </p>
+            <RiskTimeline data={historialPoints} />
+          </>
         ) : (
-          <p className="text-sm text-text-muted">Sin score disponible para graficar.</p>
+          // Con 0 o 1 dia cerrado el grafico era un recuadro grande con un punto suelto.
+          <p className="text-sm text-text-secondary">
+            {historialPoints.length === 1
+              ? `Un solo día cerrado hasta ahora (${formatFecha(historialPoints[0].fecha)}): score ${formatScore(historialPoints[0].risk_score_hibrido)}. `
+              : 'Todavía no hay días cerrados para este usuario. '}
+            El gráfico aparece a partir de dos días cerrados
+            {historial.isPending ? '.' : '; el score de hoy es provisional y se ve arriba.'}
+          </p>
         )}
       </Card>
 
@@ -160,20 +163,22 @@ function UserDetailPage() {
                     <td className="px-3 py-2 font-mono text-text-secondary">
                       {formatFechaHora(evento.timestamp)}
                     </td>
-                    <td className="px-3 py-2 text-text-secondary">{evento.tipo}</td>
+                    <td className="px-3 py-2 text-text-secondary first-letter:uppercase" title={evento.tipo}>
+                      {tipoEventoLabel(evento.tipo)}
+                    </td>
                     <td className="px-3 py-2 font-mono text-text-secondary">
-                      {evento.risk_score_hibrido !== null ? evento.risk_score_hibrido.toFixed(2) : '—'}
+                      {evento.risk_score_hibrido !== null ? formatScore(evento.risk_score_hibrido) : '—'}
                     </td>
                     <td className="px-3 py-2">
                       <RiskBadge nivel={evento.nivel_sugerido} />
                     </td>
-                    <td className="px-3 py-2 text-text-secondary">{evento.accion_id ?? '—'}</td>
+                    <td className="px-3 py-2 text-text-secondary" title={evento.accion_id ?? undefined}>
+                      {evento.accion_id ? accionLabel(evento.accion_id) : '—'}
+                    </td>
                     <td className="px-3 py-2 text-text-secondary">{evento.detalle ?? '—'}</td>
-                    <td className="px-3 py-2 font-mono text-xs text-text-secondary">
+                    <td className="px-3 py-2 text-xs leading-snug text-text-secondary">
                       {evento.explicacion && evento.explicacion.length > 0
-                        ? evento.explicacion
-                            .map((c) => `${featureLabel(c.feature)} ${DIRECCION_TEXTO[c.direccion]}`)
-                            .join(' · ')
+                        ? evento.explicacion.map((c) => featureFrase(c)).join(' · ')
                         : '—'}
                     </td>
                   </tr>

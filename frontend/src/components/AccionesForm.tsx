@@ -3,21 +3,13 @@ import { ACCION_ID_VALUES, AccionesConfigSchema } from '../types/schemas'
 import FormStatusMessage from './FormStatusMessage'
 import { useNivelOrden } from '../hooks/useNivelOrden'
 import { nivelLabel } from '../lib/nivelDisplay'
+import { accionLabel } from '../lib/featureLabels'
 import type { AccionesConfig } from '../types'
 
 type AccionesFormProps = {
   initial: AccionesConfig
   onSave: (config: AccionesConfig) => Promise<void>
   readOnly?: boolean
-}
-
-const ACCION_LABEL: Record<(typeof ACCION_ID_VALUES)[number], string> = {
-  alertar: 'Alertar',
-  terminar_procesos: 'Terminar procesos',
-  denegar_carpeta: 'Denegar carpeta',
-  terminar_y_denegar: 'Terminar y denegar',
-  suspender_proceso: 'Suspender proceso',
-  notificar_admin: 'Notificar admin',
 }
 
 function AccionesForm({ initial, onSave, readOnly }: AccionesFormProps) {
@@ -66,7 +58,7 @@ function AccionesForm({ initial, onSave, readOnly }: AccionesFormProps) {
           >
             {ACCION_ID_VALUES.map((accionId) => (
               <option key={accionId} value={accionId}>
-                {ACCION_LABEL[accionId]}
+                {accionLabel(accionId)}
               </option>
             ))}
           </select>
