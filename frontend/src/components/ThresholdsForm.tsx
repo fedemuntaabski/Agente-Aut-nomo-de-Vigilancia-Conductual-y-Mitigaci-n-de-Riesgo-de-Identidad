@@ -3,6 +3,7 @@ import ThresholdRangeEditor from './ThresholdRangeEditor'
 import FormStatusMessage from './FormStatusMessage'
 import { derivarNivelOrden, UmbralesConfigWithRulesSchema } from '../types/schemas'
 import type { UmbralesConfig } from '../types'
+import { nivelLabel } from '../lib/nivelDisplay'
 
 type ThresholdsFormProps = {
   initial: UmbralesConfig
@@ -15,28 +16,46 @@ function ThresholdsForm({ initial, onSave, readOnly }: ThresholdsFormProps) {
   const [errors, setErrors] = useState<string[]>([])
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle')
 
-  // RF-13: orden real derivado de los rangos actuales (limite inferior
-  // ascendente) en cada render, no una lista de nombres fija.
-  const nivelOrden = useMemo(() => derivarNivelOrden(umbrales), [umbrales])
+  // RF-13: orden real derivado de los rangos (limite inferior ascendente), no
+  // una lista de nombres fija. Se toma de la config cargada y queda FIJO
+  // mientras se edita: recalcularlo con cada cambio reordenaba las filas si un
+  // valor quedaba por debajo del nivel anterior (ej. Alto "desde 8").
+  const nivelOrden = useMemo(() => derivarNivelOrden(initial), [initial])
 
+  /** Aplica un cambio solo si respeta el orden (cada limite queda entre el del
+   * nivel de abajo y el de arriba); si no, lo rechaza con un mensaje y el
+   * campo vuelve a su valor. Asi Alto nunca puede quedar por debajo de Medio. */
   function handleRangeChange(nivel: string, low: number, high: number) {
+    const idx = nivelOrden.indexOf(nivel)
+    const [prevLow, prevHigh] = umbrales[nivel]
+    const label = nivelLabel(nivel)
+    let error: string | null = null
+    const next = { ...umbrales, [nivel]: [low, high] as [number, number] }
+
+    if (low !== prevLow) {
+      const piso = idx > 0 ? umbrales[nivelOrden[idx - 1]][0] : 0
+      if (!Number.isFinite(low)) error = `Ingresá un número en "${label} desde".`
+      else if (!(low > piso && low < high))
+        error = `"${label} desde" tiene que ser mayor que ${piso} y menor que ${high}, para respetar el orden de los niveles.`
+      // Contigüidad: el "hasta" del nivel de abajo sigue al "desde" de este.
+      else if (idx > 0) next[nivelOrden[idx - 1]] = [next[nivelOrden[idx - 1]][0], low]
+    }
+    if (high !== prevHigh) {
+      const techo = idx < nivelOrden.length - 1 ? umbrales[nivelOrden[idx + 1]][1] : Number.POSITIVE_INFINITY
+      if (!Number.isFinite(high)) error = `Ingresá un número en "${label} hasta".`
+      else if (!(high > low && high < techo))
+        error = `"${label} hasta" tiene que ser mayor que ${low} y ${techo > 100 ? 'como máximo 100' : `menor que ${techo}`}, para respetar el orden de los niveles.`
+      else if (idx < nivelOrden.length - 1) next[nivelOrden[idx + 1]] = [high, next[nivelOrden[idx + 1]][1]]
+    }
+
+    if (error) {
+      setErrors([error])
+      setStatus('error')
+      return
+    }
+    setErrors([])
     setStatus('idle')
-    setUmbrales((prev) => {
-      const next = { ...prev, [nivel]: [low, high] as [number, number] }
-      const orden = derivarNivelOrden(prev)
-      const idx = orden.indexOf(nivel)
-      // Mantiene la contigüidad: si cambia un límite compartido con el nivel
-      // vecino, lo propaga para no forzar al usuario a editar dos campos.
-      if (low !== prev[nivel][0] && idx > 0) {
-        const prevNivel = orden[idx - 1]
-        next[prevNivel] = [next[prevNivel][0], low]
-      }
-      if (high !== prev[nivel][1] && idx < orden.length - 1) {
-        const nextNivel = orden[idx + 1]
-        next[nextNivel] = [high, next[nextNivel][1]]
-      }
-      return next
-    })
+    setUmbrales(next)
   }
 
   async function handleSubmit(e: React.FormEvent) {

@@ -76,6 +76,7 @@ resumen; ver `docs/general/sesiones_3.md` para el mapa completo viejo→nuevo.
 | [frontend/explicabilidad_vista_por_que.md](frontend/explicabilidad_vista_por_que.md) | Cómo funciona la vista "¿Por qué este nivel?" (`/usuarios/:uid/explicacion`): XAI de la API → frase en lenguaje llano, tabla frase → campo → código, decisiones y límites (solo IsoForest, z poblacional, ventana de N eventos) |
 | [frontend/sesion_vista_explicacion_umbral_20261014.md](frontend/sesion_vista_explicacion_umbral_20261014.md) | Bitácora de la sesión del logo UMBRAL y la vista de explicación: diagnóstico de endpoints, decisiones, gaps y checklist manual |
 | [frontend/revision_visual_20261014.md](frontend/revision_visual_20261014.md) | Revisión visual de todo el dashboard en Chrome: 6 quick wins aplicados (login distingue 401 de error de red, eje 100.0001, aviso nivel/score desfasados, `PageHeader` unificado, título UMBRAL) y propuestas P1–P3 pendientes |
+| [general/post_75.md](general/post_75.md) | Pendientes después de la entrega del 75 % y la demo del 20/10: seguridad del agente (latido, flags de demo, key cifrada), hallazgos H-b/H-c de la matriz (código vs. declarar), frontend, modelos, datos/infra y cifras del documento, con prioridad y orden sugerido |
 
 ## 4. Cómo leer esto si sos nuevo en el repo
 

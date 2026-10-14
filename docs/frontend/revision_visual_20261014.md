@@ -51,6 +51,20 @@ Las tres tocan pantallas que aparecen en las escenas (no cambia el layout, sí e
 - P1-3 ("Por qué" de la card de score): es lo más visible del detalle en todas las escenas y el botón "¿Por qué este nivel?" ya cubre la necesidad. Queda para después de ensayar.
 - P2-4 (encabezado de Alertas): mueve la tabla en una pantalla de las escenas y solo aporta consistencia.
 
+### Cuarta tanda: edición de umbrales (pedido del autor)
+
+| # | Problema | Cambio | Archivo |
+|---|---|---|---|
+| Q18 | Al escribir "80" en "Alto desde", el "8" intermedio dejaba a Alto por debajo de Medio. El formulario recalculaba el orden de los niveles con cada tecla, las filas se reordenaban y el arrastre de contigüidad iba al vecino equivocado. | (1) El orden de los niveles se deriva una sola vez de la config cargada y queda fijo mientras se edita. (2) Cada campo aplica el valor recién al salir (Tab o click afuera) o con Enter; Esc descarta. (3) Al aplicar se valida que el límite quede entre el del nivel de abajo y el de arriba. Si no, se rechaza con un mensaje ("Alto desde tiene que ser mayor que 40 y menor que 90…") y el campo vuelve a su valor. Así Alto nunca puede quedar por debajo de Medio. La contigüidad automática (el "hasta" del vecino sigue al "desde") se mantiene. | `components/ThresholdRangeEditor.tsx` (`NumeroInput`), `components/ThresholdsForm.tsx` |
+
+Verificado en Chrome, con todo pedido distinto de GET bloqueado durante la prueba (no se guardó nada):
+- "80" en Alto desde: a mitad de camino no se movió nada; al aplicar, Medio pasó a "hasta 80".
+- "30" en Alto desde + Enter: rechazado con mensaje.
+- "95" en Medio hasta: rechazado.
+- Esc: descarta lo escrito.
+
+Al recargar, la config real seguía en 40/70/90. La validación del submit (`UmbralesConfigWithRulesSchema`) y la de la API no cambiaron.
+
 **Alertas quedó sin cambiar** a propósito, aunque tiene el mismo problema que Q5: aparece en las escenas y `PageHeader` bajaría la tabla unos 20 px. Ver P2-4.
 
 ## Hallazgos pendientes (propuestas)
