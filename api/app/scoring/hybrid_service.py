@@ -33,12 +33,19 @@ from app.scoring.features import (
 )
 from app.scoring.drift_service import check_and_rotate_anchor
 from app.scoring.history_store import write_closed_day, write_drift_alerts, write_evento_crudo
-from app.scoring.iam_service import resolver_rol_departamento
+from app.scoring.iam_service import resolver_rol_departamento, sincronizar_riesgo_iam
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import compute_lstm_user_risk, update_lstm_buffer
 from app.scoring.notifications import notificar_admin_si_corresponde
 from app.scoring.personal_baseline_service import blend_con_personal, personal_risk_percentile, update_personal_baseline
-from app.scoring.redis_state import ContinuityState, HybridAnchorState, UserScoringState, push_recent_event, update_state
+from app.scoring.redis_state import (
+    ContinuityState,
+    HybridAnchorState,
+    UserScoringState,
+    load_state,
+    push_recent_event,
+    update_state,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -468,9 +475,21 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
     except Exception:
         logger.exception("No se pudo resolver rol/departamento IAM uid=%r", uid)
 
+    # UEBA -> IAM: solo en transicion de nivel (no por evento). Si falla,
+    # last_iam_nivel no avanza y se reintenta en el proximo evento.
+    nivel = response.get("nivel_sugerido")
+    nivel_iam = None
+    try:
+        nivel_iam = load_state(uid).last_iam_nivel
+        if nivel is not None and nivel != nivel_iam and sincronizar_riesgo_iam(uid, nivel):
+            nivel_iam = nivel
+    except Exception:
+        logger.exception("No se pudo sincronizar riesgo con IAM uid=%r", uid)
+
     def _mutate_iam(state: UserScoringState) -> UserScoringState:
         state.last_role = role
         state.last_department = department
+        state.last_iam_nivel = nivel_iam
         return state
 
     update_state(uid, _mutate_iam)

@@ -1,0 +1,211 @@
+{
+  "realm": "ueba-demo",
+  "enabled": true,
+  "displayName": "UEBA demo (IAM local)",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "es"
+  ],
+  "defaultLocale": "es",
+  "browserFlow": "browser-ueba",
+  "authenticationFlows": [
+    {
+      "alias": "browser-ueba",
+      "description": "Browser flow + OTP obligatorio si el UEBA marca riesgo alto/critico",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-cookie"
+        },
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "autheticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "browser-ueba forms"
+        }
+      ]
+    },
+    {
+      "alias": "browser-ueba forms",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-username-password-form"
+        },
+        {
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "autheticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "browser-ueba riesgo OTP"
+        }
+      ]
+    },
+    {
+      "alias": "browser-ueba riesgo OTP",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-user-attribute",
+          "authenticatorConfig": "ueba-riesgo-alto"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-otp-form"
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "ueba-riesgo-alto",
+      "config": {
+        "attribute_name": "ueba_risk_level",
+        "attribute_expected_value": "^(alto|critico)$",
+        "regex": "true",
+        "not": "false",
+        "include_group_attributes": "false"
+      }
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"multivalued\": false, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"validations\": {\"length\": {\"min\": 3, \"max\": 255}, \"username-prohibited-characters\": {}, \"up-username-not-idn-homograph\": {}}}, {\"name\": \"email\", \"displayName\": \"${email}\", \"multivalued\": false, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"required\": {\"roles\": [\"user\"]}, \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"multivalued\": false, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"required\": {\"roles\": [\"user\"]}, \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"multivalued\": false, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"required\": {\"roles\": [\"user\"]}, \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}}, {\"name\": \"role\", \"displayName\": \"Rol\", \"multivalued\": false, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}}, {\"name\": \"department\", \"displayName\": \"Departamento\", \"multivalued\": false, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}}, {\"name\": \"ueba_risk_level\", \"displayName\": \"Nivel de riesgo UEBA\", \"multivalued\": false, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}}], \"groups\": [{\"name\": \"user-metadata\", \"displayHeader\": \"User metadata\", \"displayDescription\": \"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "scoring-api",
+      "name": "API de scoring UEBA",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ueba-demo-secret-solo-local",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "demo-pfi",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "demo-pfi@ueba-demo.local",
+      "firstName": "Demo",
+      "lastName": "PFI",
+      "attributes": {
+        "role": [
+          "Analista"
+        ],
+        "department": [
+          "Seguridad"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ueba-demo"
+      ]
+    },
+    {
+      "username": "analista-1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "analista-1@ueba-demo.local",
+      "firstName": "Ana",
+      "lastName": "Lopez",
+      "attributes": {
+        "role": [
+          "Analista"
+        ],
+        "department": [
+          "Finanzas"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ueba-demo"
+      ]
+    },
+    {
+      "username": "analista-2",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "analista-2@ueba-demo.local",
+      "firstName": "Bruno",
+      "lastName": "Diaz",
+      "attributes": {
+        "role": [
+          "Desarrollador"
+        ],
+        "department": [
+          "Tecnologia"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ueba-demo"
+      ]
+    },
+    {
+      "username": "service-account-scoring-api",
+      "enabled": true,
+      "serviceAccountClientId": "scoring-api",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "manage-users"
+        ]
+      }
+    }
+  ]
+}

@@ -78,3 +78,26 @@ def resolver_rol_departamento(uid: str) -> tuple[str | None, str | None]:
 
     _store_cached(uid, role, department)
     return role, department
+
+
+# UEBA -> IAM: niveles en los que, ademas de escribir ueba_risk_level, se
+# cierran las sesiones del usuario en el IAM. Sin evidencia empirica propia,
+# mismo criterio de transparencia que el resto de constantes de este modulo.
+NIVELES_REVOCAN_SESION = frozenset({"critico"})
+
+
+def sincronizar_riesgo_iam(uid: str, nivel: str | None) -> bool:
+    """Devuelve el nivel al IAM. True solo si quedo escrito en el IAM; False
+    si no hay IAM, el IAM no conoce al uid o fallo -- el caller no marca el
+    nivel como sincronizado (lo que muestra el dashboard es real) y vuelve a
+    intentar en el proximo evento. Nunca levanta, sin cache: con IAM real y
+    un uid que el IAM no conoce, cuesta una consulta por evento.
+    ponytail: sin cache de "uid desconocido", agregarlo si hay muchos uids
+    fuera del IAM."""
+    if iam_providers.IAM_PROVIDER == "none" or nivel is None:
+        return False
+    try:
+        return bool(get_iam_provider().aplicar_riesgo(uid, nivel, nivel in NIVELES_REVOCAN_SESION))
+    except Exception as exc:
+        logger.warning("iam_service: fallo aplicando riesgo en IAM uid=%r nivel=%r: %s", uid, nivel, exc)
+        return False

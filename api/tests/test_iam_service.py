@@ -144,3 +144,45 @@ def test_exito_se_cachea_hasta_el_ttl_y_reconsulta_al_vencer(monkeypatch):
     assert fake.calls == 2
     _clear_cache(uid)
 
+
+
+# --- UEBA -> IAM (sincronizar_riesgo_iam) ---
+
+class _FakeAplicador:
+    def __init__(self, exc=None):
+        self.exc = exc
+        self.calls = []
+
+    def aplicar_riesgo(self, uid, nivel, revocar_sesiones):
+        self.calls.append((uid, nivel, revocar_sesiones))
+        if self.exc is not None:
+            raise self.exc
+        return True
+
+
+def test_sincronizar_riesgo_revoca_solo_en_critico(monkeypatch):
+    fake = _FakeAplicador()
+    monkeypatch.setattr(iam_service, "get_iam_provider", lambda: fake)
+    assert iam_service.sincronizar_riesgo_iam("u", "alto") is True
+    assert iam_service.sincronizar_riesgo_iam("u", "critico") is True
+    assert fake.calls == [("u", "alto", False), ("u", "critico", True)]
+
+
+def test_sincronizar_riesgo_falla_devuelve_false_sin_levantar(monkeypatch):
+    monkeypatch.setattr(iam_service, "get_iam_provider", lambda: _FakeAplicador(exc=RuntimeError("caido")))
+    assert iam_service.sincronizar_riesgo_iam("u", "critico") is False
+
+
+def test_sincronizar_riesgo_con_iam_none_no_llama(monkeypatch):
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "none")
+    monkeypatch.setattr(iam_service, "get_iam_provider", lambda: pytest.fail("no debe llamar al provider"))
+    assert iam_service.sincronizar_riesgo_iam("u", "critico") is False
+
+
+def test_sincronizar_riesgo_uid_desconocido_para_el_iam_no_cuenta_como_sincronizado(monkeypatch):
+    class _SinUsuario:
+        def aplicar_riesgo(self, uid, nivel, revocar_sesiones):
+            return False
+
+    monkeypatch.setattr(iam_service, "get_iam_provider", lambda: _SinUsuario())
+    assert iam_service.sincronizar_riesgo_iam("u", "alto") is False

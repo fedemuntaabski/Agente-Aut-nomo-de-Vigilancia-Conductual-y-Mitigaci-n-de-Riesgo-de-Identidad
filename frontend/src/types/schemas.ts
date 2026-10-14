@@ -30,6 +30,8 @@ export const EventoScoreOutSchema = z.object({
   motivo: z.string().nullable().optional(),
   role: z.string().nullable().optional(),
   department: z.string().nullable().optional(),
+  iam_nivel: z.string().nullable().optional(),
+  iam_sesiones_revocadas: z.boolean().nullable().optional(),
   last_confirmacion_accion_id: z.string().nullable().optional(),
   last_confirmacion_estado: z.string().nullable().optional(),
   last_confirmacion_timestamp: z.string().nullable().optional(),

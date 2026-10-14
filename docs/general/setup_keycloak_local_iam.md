@@ -1,5 +1,11 @@
 # Setup Keycloak standalone local para KeycloakIAMProvider
 
+> **Actualizado 2026-10-14**: el camino recomendado es importar el realm
+> versionado `iam_keycloak/realm-ueba-demo.json` (ver `iam_keycloak/README.md`),
+> que ya trae client, usuarios, atributos, user profile y el flujo de login con
+> OTP condicionado por riesgo. El alta manual de abajo queda como referencia;
+> por sí sola no configura la parte UEBA → IAM (`ueba_risk_level`).
+
 Mismo criterio que `iam_mock/`: proceso propio, sin Docker (el repo lo tiene
 deprioritizado, ver CLAUDE.md). Instrucciones para Windows.
 

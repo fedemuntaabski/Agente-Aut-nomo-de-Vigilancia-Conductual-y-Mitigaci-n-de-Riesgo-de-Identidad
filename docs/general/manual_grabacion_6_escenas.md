@@ -1,5 +1,9 @@
 # Manual final de grabación — 6 escenas (documento único)
 
+> **2026-10-14**: se agregó la **Escena 7 (integración con el IAM / Keycloak)**,
+> ensayada de punta a punta. El nombre del archivo se mantiene por las
+> referencias existentes.
+
 Fecha: 2026-08-16 (sesión 30). Reemplaza y consolida
 `docs/general/hoja_comandos_demo_grabada.md` (queda como historial, con
 banner de superación al principio — no se borró). Fuente de verdad para
@@ -124,6 +128,7 @@ componentes hijos), sesión 30:
 | `UserScoreCard` | `risk_score_hibrido` (número), `RiskBadge` (nivel bajo/medio/alto/crítico, coloreado), `CoverageBadge` (cobertura), texto "Por qué: {feature} por encima/debajo de lo habitual (z={z_score})" — lista plana, sin gráfico | `GET /usuarios/{uid}/score` |
 | `RiskTimeline` | gráfico de línea (Recharts) de `risk_score_hibrido` vs. fecha, eje Y fijo 0-100; el punto de hoy está marcado como provisional | `GET /usuarios/{uid}/historial` |
 | Tabla de eventos recientes | hasta 20 filas: `timestamp`, `tipo`, `risk_score_hibrido`, `nivel_sugerido` (badge), `accion_id`, `detalle` | `GET /usuarios/{uid}/eventos-recientes` |
+| `UserScoreCard`, solo con IAM (Escena 7) | debajo del uid: rol · departamento leídos del IAM; badge con llave **"IAM: {nivel}"** (+ "· sesiones cerradas" en crítico) = último nivel que la API escribió en Keycloak. Sin IAM configurado no aparece | `GET /usuarios/{uid}/score` (`role`, `department`, `iam_nivel`, `iam_sesiones_revocadas`) |
 
 Polling: **2 segundos** (`POLL_INTERVAL_MS`, `frontend/src/lib/queryConfig.ts:1`,
 bajado de 7s en sesión 34), igual en los 6 hooks que lo usan
@@ -156,7 +161,7 @@ el texto de explicación se actualiza, dentro de la nueva ventana de poll de
 2s. Queda para quien tenga acceso a un browser real antes de dar la toma
 final por buena.
 
-Deep-links: Escenas 1-5 → `http://localhost:5173/usuarios/{uid}`;
+Deep-links: Escenas 1-5 y 7 → `http://localhost:5173/usuarios/{uid}`;
 Escena 6 → `http://localhost:5173/umbrales`.
 
 ---
@@ -437,10 +442,154 @@ incluso si algún paso falla).
 
 ---
 
+## Escena 7 — Integración con el IAM (Keycloak)
+
+**Objetivo**: mostrar que el UEBA es un complemento del IAM, en los dos
+sentidos. (1) IAM → UEBA: el dashboard muestra rol y departamento que vienen
+de Keycloak. (2) UEBA → IAM: el riesgo calculado vuelve a Keycloak y Keycloak
+actúa con sus propias políticas: en `alto` exige OTP en el próximo login, en
+`critico` además cierra las sesiones abiertas del usuario.
+
+**Ensayada de punta a punta el 2026-10-14** (Keycloak 26.8.1 local, agente real,
+`demo_exfil.py`, dashboard y consola de Keycloak en navegador). Trayectoria
+observada con el comando de abajo; en cada paso el nivel en la API coincidió
+con el atributo en Keycloak:
+
+```
+15:37:02  bajo                      sesiones Keycloak = 1
+15:37:08  medio
+15:37:13  alto     (score 76.5)     sesiones = 1   <- se sostiene ~17 s
+15:37:30  critico  (score 92.8)     sesiones = 0   <- Keycloak cerró la sesión
+15:38:00  alto     (vuelve a bajar; la sesión ya está cerrada)
+```
+
+### Preparación (una vez por día, antes de la primera toma)
+
+1. **Keycloak arriba** con el realm importado (detalle en
+   `iam_keycloak/README.md`):
+   ```powershell
+   $env:KC_BOOTSTRAP_ADMIN_USERNAME="admin"; $env:KC_BOOTSTRAP_ADMIN_PASSWORD="<elegir>"
+   C:\keycloak-26.8.1\bin\kc.bat start-dev --import-realm
+   ```
+   Esperar `Listening on: http://localhost:8080` (~15 s). Pantallas de login
+   en español.
+2. **`.env` de la raíz** (no `api/.env`) con:
+   ```
+   IAM_PROVIDER=keycloak
+   KEYCLOAK_BASE_URL=http://127.0.0.1:8080
+   KEYCLOAK_REALM=ueba-demo
+   KEYCLOAK_CLIENT_ID=scoring-api
+   KEYCLOAK_CLIENT_SECRET=ueba-demo-secret-solo-local
+   ```
+   y **reiniciar la API** (sección 1): `IAM_PROVIDER` se lee al arrancar.
+   Después del primer evento de la escena, comprobar que lee Keycloak:
+   ```powershell
+   curl.exe -H "X-API-Key: pfi-admin-demo-key" http://127.0.0.1:8001/usuarios/demo-pfi/score
+   ```
+   Esperado: `"role":"Analista","department":"Seguridad"`. Si salen `null`, la
+   API no está leyendo el `.env` correcto o Keycloak no responde.
+3. **Ventanas**: dos ventanas de navegador lado a lado. Izquierda, dashboard
+   (`http://localhost:5173/usuarios/demo-pfi`); derecha, consola de cuenta de
+   Keycloak (`http://127.0.0.1:8080/realms/ueba-demo/account`). Para mostrar
+   también el lado admin, una pestaña con
+   `http://127.0.0.1:8080/admin/master/console/#/ueba-demo/users` (usuario
+   `demo-pfi` → pestaña *Atributos*).
+4. **Celular con Google/Microsoft Authenticator** a mano para el final (el QR
+   que pide Keycloak es real).
+
+### Preflight de cada toma
+
+```powershell
+curl.exe -X POST -H "X-API-Key: pfi-admin-demo-key" http://127.0.0.1:8001/usuarios/demo-pfi/reset
+C:\venvs\agente_ueba\Scripts\python.exe scripts/reset_iam_demo.py --uid demo-pfi
+```
+El reset de la API **no toca Keycloak**: `reset_iam_demo.py` borra
+`ueba_risk_level`, el OTP enrolado en la toma anterior y las sesiones, para
+que cada toma arranque igual. Esperado:
+`demo-pfi: ueba_risk_level borrado, N OTP borrado(s), sesiones cerradas`.
+
+### Guion
+
+**Paso 1 — Usuario normal con sesión abierta.** En la ventana de Keycloak,
+login `demo-pfi` / `Demo-1234`. Entra **sin OTP**. Mostrar en *Información
+personal*: Rol `Analista`, Departamento `Seguridad`, Nivel de riesgo UEBA
+vacío. Narración: "el IAM conoce al usuario; el usuario no puede editar ni su
+rol ni su nivel de riesgo" (campos en gris; el servidor rechaza la edición).
+
+**Paso 2 — Terminal 1 (agente):**
+```powershell
+C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --uid demo-pfi --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001 --allow-admin-key
+```
+(`--allow-admin-key` = demo local con la API en loopback; con una key
+individual en `SCORING_AGENT_KEY` se omite). En el dashboard aparece
+`demo-pfi` con **"Analista · Seguridad"** debajo del uid: eso viene de
+Keycloak.
+
+**Paso 3 — Terminal 2 (ataque):**
+```powershell
+C:\venvs\agente_ueba\Scripts\python.exe scripts/demo_exfil.py --ciclos 14 --pausa 1.2 --vpn RU --vpn-desde-ciclo 4 --uid demo-pfi --api-url http://127.0.0.1:8001 --no-notify --no-abrir-navegador
+```
+(14 ciclos, no 10 como en la Escena 2: hacen falta para pasar de `alto` a
+`critico`). En el dashboard, mirar el badge con llave al lado del nivel:
+**"IAM: Medio" → "IAM: Alto" → "IAM: Crítico · sesiones cerradas"**, del
+mismo color que el badge de nivel.
+
+**Paso 4 — Mientras está en `alto` (~17 s de ventana):** opcional, en la
+pestaña admin de Keycloak refrescar los atributos de `demo-pfi`:
+`ueba_risk_level = alto`. Narración: "el UEBA no bloquea a nadie por su
+cuenta: le pasa la señal al IAM, y el IAM aplica su política".
+
+**Paso 5 — Al llegar a `critico`:** en la ventana de Keycloak apretar **F5**.
+La sesión ya no existe y vuelve a la pantalla de login. Sin F5, la consola de
+cuenta puede seguir mostrando la página vieja hasta su próxima llamada; la
+sesión del lado servidor ya está cerrada.
+
+**Paso 6 — Re-login:** `demo-pfi` / `Demo-1234`. Ahora Keycloak **exige
+configurar el autenticador** (QR). Escanear con el celular y cargar el código
+para entrar. Narración: "con riesgo alto o crítico, el IAM pide un segundo
+factor; con riesgo bajo no molesta al usuario".
+
+**Contraprueba (opcional, 20 s):** en una ventana privada, login
+`analista-1` / `Demo-1234`: entra directo, sin OTP (ese usuario no tiene
+riesgo).
+
+### Qué decir si preguntan
+
+- La API sigue siendo la única que decide (PDP). Keycloak es un segundo punto
+  de aplicación (PEP), de identidad, además del agente en el host.
+- No hay código propio dentro de Keycloak: la regla "OTP si
+  `ueba_risk_level` es alto/crítico" es configuración estándar del flujo de
+  login (*Condition - user attribute* + *OTP Form*).
+- Si Keycloak se cae, el scoring sigue igual; la sincronización se reintenta
+  en el próximo evento.
+- Evolución estándar: OpenID Shared Signals Framework / CAEP en vez de la
+  Admin API de Keycloak.
+
+### Limitaciones a no ocultar
+
+- `alto` no corta la sesión en curso: solo exige OTP en el **próximo** login.
+- El nivel puede volver de `critico` a `alto` (pasó en el ensayo): la sesión
+  ya cerrada no se reabre y el OTP se sigue exigiendo.
+- El uid del agente tiene que ser igual al username de Keycloak.
+- El agente también reporta los procesos que abra quien opera la máquina
+  (terminales, `git.exe`, etc.): durante la toma no usar la PC para otra
+  cosa, o el score se mueve por eso.
+
+**Limpieza**:
+```powershell
+C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --revert
+C:\venvs\agente_ueba\Scripts\python.exe scripts/reset_iam_demo.py --uid demo-pfi
+```
+Si no se va a seguir usando Keycloak, sacar `IAM_PROVIDER=keycloak` del `.env`
+(o dejarlo en `none`) y reiniciar la API: las Escenas 1-6 no lo necesitan.
+
+---
+
 ## Cierre de sesión de grabación
 
 Reset final de los 5 uids usados (`usuario-normal-demo`, `demo-pfi`,
-`demo-canal-no-monitoreado`, `catalogo-acciones-demo`, `demo-conexion-red`)
+`demo-canal-no-monitoreado`, `catalogo-acciones-demo`, `demo-conexion-red`),
+`scripts/reset_iam_demo.py --uid demo-pfi` si se grabó la Escena 7,
 y confirmar que no quedaron overrides de país/IP activos:
 ```powershell
 dir C:\PFI_DEMO\country_override.txt C:\PFI_DEMO\islocalip_override.txt 2>nul

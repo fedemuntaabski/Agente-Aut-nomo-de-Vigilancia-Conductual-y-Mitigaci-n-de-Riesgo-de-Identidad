@@ -256,6 +256,10 @@ class UserScoringState:
     # closure que reintenta con WATCH/MULTI/EXEC.
     last_role: str | None = None
     last_department: str | None = None
+    # UEBA -> IAM: ultimo nivel que la API logro escribir en el IAM
+    # (iam_service.sincronizar_riesgo_iam). Solo se sincroniza cuando el
+    # nivel cambia respecto de este valor.
+    last_iam_nivel: str | None = None
     # RF-11: última confirmación de ejecución que el agente reportó (no la
     # decisión de la API, sino el resultado real de aplicarla en el host).
     last_confirmacion_accion_id: str | None = None
@@ -401,6 +405,7 @@ def _deserialize(raw: str | None) -> UserScoringState:
         last_motivo=data.get("last_motivo"),
         last_role=data.get("last_role"),
         last_department=data.get("last_department"),
+        last_iam_nivel=data.get("last_iam_nivel"),
         last_confirmacion_accion_id=data.get("last_confirmacion_accion_id"),
         last_confirmacion_estado=data.get("last_confirmacion_estado"),
         last_confirmacion_timestamp=data.get("last_confirmacion_timestamp"),
