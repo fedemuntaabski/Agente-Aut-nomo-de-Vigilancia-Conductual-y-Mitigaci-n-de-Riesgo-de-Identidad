@@ -61,10 +61,10 @@ function UserDetailPage() {
         </Link>
         <Link
           to={`/usuarios/${encodeURIComponent(uid)}/explicacion`}
-          className="ml-auto mr-2 inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-text-secondary hover:border-brand hover:text-brand"
+          className="ml-auto mr-2 inline-flex items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-white shadow-card-sm transition-colors hover:bg-brand-hover"
         >
-          <Lightbulb className="h-3.5 w-3.5" />
-          Ver por qué
+          <Lightbulb className="h-4 w-4" />
+          ¿Por qué este nivel?
         </Link>
         {/* DEMO/DEV-ONLY: botón de limpieza de datos de prueba. Sacar antes de
             producto final (ver comentario en hooks/useDeleteUsuario.ts). */}
