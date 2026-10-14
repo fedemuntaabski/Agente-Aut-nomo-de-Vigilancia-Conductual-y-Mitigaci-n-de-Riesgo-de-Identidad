@@ -12,3 +12,9 @@ export function formatFecha(valor: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor)
   return m ? `${Number(m[3])}/${Number(m[2])}/${m[1]}` : valor
 }
+
+/** Solo la hora ("14:32:39"), para ejes y textos de una misma jornada. */
+export function hora(valor: string): string {
+  const d = new Date(valor)
+  return Number.isNaN(d.getTime()) ? valor : d.toLocaleTimeString('es-AR', { hour12: false })
+}

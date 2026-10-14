@@ -1,7 +1,8 @@
 import { ComposedChart, Line, XAxis, YAxis, Tooltip, ReferenceArea, ResponsiveContainer } from 'recharts'
 import { useNivelOrden } from '../hooks/useNivelOrden'
 import { nivelCssVar, nivelLabel } from '../lib/nivelDisplay'
-import { formatFechaHora } from '../lib/formatFecha'
+import { formatFechaHora, hora } from '../lib/formatFecha'
+import { tipoEventoLabel } from '../lib/featureLabels'
 import type { EventoRecienteItem, UmbralesConfig } from '../types'
 
 type Punto = EventoRecienteItem & { idx: number }
@@ -9,11 +10,6 @@ type Punto = EventoRecienteItem & { idx: number }
 // Toda accion distinta de la minima ("alertar") se marca con rombo.
 function tieneAccionFuerte(accion: string | null): boolean {
   return accion !== null && accion !== 'alertar'
-}
-
-function hora(ts: string): string {
-  const d = new Date(ts)
-  return Number.isNaN(d.getTime()) ? ts : d.toLocaleTimeString('es-AR', { hour12: false })
 }
 
 type DotProps = { cx?: number; cy?: number; payload?: Punto }
@@ -52,7 +48,7 @@ function EventoTooltip({ active, payload, nivelOrden }: {
         Nivel:{' '}
         <span style={{ color: nivelCssVar(e.nivel_sugerido, nivelOrden, 'text') }}>{nivelLabel(e.nivel_sugerido)}</span>
       </p>
-      <p>Evento: {e.tipo}</p>
+      <p>Evento: {tipoEventoLabel(e.tipo)}</p>
       <p>Acción sugerida por el PDP: {e.accion_id ?? '—'}</p>
     </div>
   )

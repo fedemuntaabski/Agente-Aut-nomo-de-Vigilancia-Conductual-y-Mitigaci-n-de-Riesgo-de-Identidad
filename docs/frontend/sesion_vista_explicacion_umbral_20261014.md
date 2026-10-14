@@ -103,3 +103,15 @@ Levantar la API y el dashboard (`npm run dev`) y revisar:
 - [ ] **Bloque "Acción"**: "Acción sugerida por el PDP"; la línea del agente aparece solo si hubo confirmación y dice "(no verificado por la API)".
 - [ ] Con el poll de 2s, el gráfico se actualiza sin parpadear ni re-animarse mientras corre una escena.
 - [ ] Contraste de las franjas en modo claro y en oscuro: se distinguen sin tapar la línea.
+
+## 8. Iteración 2 (mismo día): botón más visible y explicación en lenguaje llano
+
+Pedido del autor después de probar en local: el botón tenía que notarse más y la vista tenía que explicar el porqué, en vez de mostrar números sueltos.
+
+- **Botón** (`UserDetailPage.tsx`): mismo lugar y misma fila (la card de score no se mueve). Ahora es un botón primario relleno (`bg-brand text-white`, mismo estilo que los botones de guardar de `/umbrales`) y el texto pasa a "¿Por qué este nivel?".
+- **Card "En resumen"** (nueva, arriba de todo): un párrafo armado solo con campos que ya expone `/score`. Dice el nivel, el puntaje sobre 100 y el límite inferior del nivel (sacado de los umbrales vigentes). Si vino `regla_piso_aplicada`, explica la regla de piso. Después nombra las features que más pesaron, la acción en texto llano y, cuando corresponde, el período de aprendizaje. No hay ningún cálculo de negocio en el frontend.
+- **Lectura del gráfico**: una línea que dice desde qué nivel y puntaje arrancó el tramo, en cuál está ahora, cuál fue la mayor suba y con qué evento ocurrió, y cuál fue el pico, si fue más alto que el valor actual. Se arma con `eventos-recientes`. Si el cambio es menor a 5 puntos, se omite.
+- **"Señales que se desviaron"**: el `z = x.x` dejó de verse. Cada señal muestra una barra de intensidad y la palabra Algo / Bastante / Muy / Extremadamente. Los cortes son 2, 3 y 5; arrancan en 1, el mínimo que ya exige la API. El z exacto queda en el tooltip (`title`).
+- **Tipos de evento y acciones en español**: `tipoEventoLabel` y `accionTexto` (`lib/featureLabels.ts`). Si un valor no está en el diccionario, se muestra tal cual. `accion_sugerida` es el texto descriptivo del nivel y no un id: se usa como fallback solo si falta `accion_id`.
+- `hora()` pasó de `EventRiskTimeline.tsx` a `lib/formatFecha.ts` (regla `only-export-components`).
+- Validación: `npm run lint` y `npm run build` en verde.

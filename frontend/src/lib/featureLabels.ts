@@ -61,3 +61,48 @@ const FEATURE_FRASE: Record<string, Record<FeatureContribucion['direccion'], str
 export function featureFrase({ feature, direccion }: FeatureContribucion): string {
   return FEATURE_FRASE[feature]?.[direccion] ?? `${featureLabel(feature)} ${DIRECCION_TEXTO[direccion]}`
 }
+
+/** Palabra para el tamaño del desvio, en vez de mostrar el z crudo. Cortes de
+ * redaccion (no de negocio): arrancan en 1, el minimo que la API ya exige
+ * para incluir una feature (Z_SCORE_MINIMO). */
+export function intensidadDesvio(z: number): string {
+  const a = Math.abs(z)
+  if (a < 2) return 'Algo'
+  if (a < 3) return 'Bastante'
+  if (a < 5) return 'Muy'
+  return 'Extremadamente'
+}
+
+/** Ancho relativo (0-1) de la barra de intensidad; satura en |z| = 6. */
+export function intensidadPct(z: number): number {
+  return Math.min(Math.abs(z) / 6, 1)
+}
+
+// Tipos que emite agent/collectors.py; uno desconocido se muestra tal cual.
+const TIPO_EVENTO_LABEL: Record<string, string> = {
+  file_created: 'creó un archivo',
+  file_written: 'modificó un archivo',
+  file_renamed: 'renombró un archivo',
+  file_deleted: 'borró un archivo',
+  app_enabled: 'abrió una aplicación',
+  app_disabled: 'cerró una aplicación',
+  login_successful: 'inició sesión',
+  logout_occured: 'cerró sesión',
+  public_share_accessed: 'accedió a un recurso compartido',
+}
+
+export function tipoEventoLabel(tipo: string): string {
+  return TIPO_EVENTO_LABEL[tipo] ?? tipo
+}
+
+const ACCION_TEXTO: Record<string, string> = {
+  alertar: 'solo generar una alerta',
+  terminar_procesos: 'cerrar los procesos marcados',
+  denegar_carpeta: 'bloquear el acceso a la carpeta protegida',
+  terminar_y_denegar: 'cerrar los procesos marcados y bloquear el acceso a la carpeta protegida',
+  suspender_proceso: 'pausar los procesos marcados',
+}
+
+export function accionTexto(accionId: string): string {
+  return ACCION_TEXTO[accionId] ?? accionId
+}
