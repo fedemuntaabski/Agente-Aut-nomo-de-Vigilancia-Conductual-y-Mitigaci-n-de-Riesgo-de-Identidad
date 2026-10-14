@@ -7,6 +7,9 @@ type ThresholdRangeEditorProps = {
   high: number
   onChange: (low: number, high: number) => void
   lowDisabled?: boolean
+  /** Ultimo nivel: el techo es fijo (la API exige > 100, se guarda 100.0001);
+   * se muestra 100 de solo lectura y el valor real viaja intacto en el PUT. */
+  highFixed?: boolean
   disabled?: boolean
 }
 
@@ -19,6 +22,7 @@ function ThresholdRangeEditor({
   high,
   onChange,
   lowDisabled,
+  highFixed,
   disabled,
 }: ThresholdRangeEditorProps) {
   const nivelOrden = useNivelOrden()
@@ -37,13 +41,17 @@ function ThresholdRangeEditor({
       </label>
       <label className="flex items-center gap-1 text-sm text-text-secondary">
         hasta
-        <input
-          type="number"
-          value={high}
-          disabled={disabled}
-          onChange={(e) => onChange(low, Number(e.target.value))}
-          className={inputClass}
-        />
+        {highFixed ? (
+          <input type="text" value="100" disabled title="El último nivel cubre hasta 100, incluido." className={inputClass} />
+        ) : (
+          <input
+            type="number"
+            value={high}
+            disabled={disabled}
+            onChange={(e) => onChange(low, Number(e.target.value))}
+            className={inputClass}
+          />
+        )}
       </label>
     </div>
   )

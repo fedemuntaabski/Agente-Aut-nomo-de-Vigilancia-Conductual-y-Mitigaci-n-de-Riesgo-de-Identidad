@@ -122,8 +122,24 @@ const CSS_VAR_POSITION = ['low', 'medium', 'high', 'critical', 'fifth', 'sixth']
 
 /** Variable CSS cruda del color de un nivel (para SVG/recharts, que no usan
  * clases Tailwind). Mismo criterio posicional que el resto del modulo. */
-export function nivelCssVar(nivel: string | null, nivelOrden: readonly string[], kind: 'bg' | 'text' | 'border'): string {
+export function nivelCssVar(nivel: string | null, nivelOrden: readonly string[], kind: 'bg' | 'text' | 'border' | 'dot'): string {
   const idx = nivelIndex(nivel, nivelOrden)
-  if (idx < 0 || idx >= CSS_VAR_POSITION.length) return kind === 'text' ? 'var(--text-muted)' : 'transparent'
+  if (idx < 0 || idx >= CSS_VAR_POSITION.length) return kind === 'text' || kind === 'dot' ? 'var(--text-muted)' : 'transparent'
   return `var(--risk-${CSS_VAR_POSITION[idx]}-${kind})`
+}
+
+/** Franja de los umbrales vigentes en la que cae un score, o undefined. Solo
+ * para redactar avisos (lo mismo que dibujan las franjas del grafico): el
+ * nivel real lo decide la API con los umbrales vigentes al llegar cada evento. */
+export function franjaDeScore(
+  score: number | null,
+  umbrales: Record<string, readonly [number, number]> | undefined,
+): string | undefined {
+  if (score === null || !umbrales) return undefined
+  return Object.entries(umbrales).find(([, [lo, hi]]) => score >= lo && score < hi)?.[0]
+}
+
+/** Formato unico del score en todo el dashboard (1 decimal). */
+export function formatScore(score: number): string {
+  return score.toFixed(1)
 }

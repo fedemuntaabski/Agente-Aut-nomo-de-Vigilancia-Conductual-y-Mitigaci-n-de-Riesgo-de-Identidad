@@ -3,7 +3,7 @@ import CoverageBadge from './CoverageBadge'
 import LearningProgressBadge from './LearningProgressBadge'
 import Card from './Card'
 import { useNivelOrden } from '../hooks/useNivelOrden'
-import { nivelTextClassName } from '../lib/nivelDisplay'
+import { formatScore, nivelTextClassName } from '../lib/nivelDisplay'
 import { DIRECCION_TEXTO, featureLabel } from '../lib/featureLabels'
 import { formatFechaHora } from '../lib/formatFecha'
 import type { EventoScoreOut, FeatureContribucion } from '../types'
@@ -72,7 +72,7 @@ function UserScoreCard({
         Risk score
       </span>
       <p className={`font-mono text-4xl font-semibold sm:text-5xl ${scoreColor}`}>
-        {riskScore !== null ? riskScore.toFixed(2) : '—'}
+        {riskScore !== null ? formatScore(riskScore) : '—'}
       </p>
       <p className="mt-2 text-sm text-text-secondary">{accionSugerida}</p>
       {(motivo || (explicacion && explicacion.length > 0)) && (

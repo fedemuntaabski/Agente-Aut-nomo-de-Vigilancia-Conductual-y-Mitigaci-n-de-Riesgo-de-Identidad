@@ -1,9 +1,11 @@
+import { Activity } from 'lucide-react'
 import { useHealth } from '../hooks/useHealth'
 import HealthArtifactList from '../components/HealthArtifactList'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import Card from '../components/Card'
 import StatusPill from '../components/StatusPill'
+import PageHeader from '../components/PageHeader'
 
 function SystemHealthPage() {
   const { data, isPending, isError, error, refetch } = useHealth()
@@ -13,13 +15,16 @@ function SystemHealthPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="page-title text-text">Estado del sistema</h1>
-        <StatusPill
-          ok={data.status === 'healthy'}
-          label={{ ok: 'Saludable', fail: 'Degradado' }}
-        />
-      </div>
+      <PageHeader
+        icon={Activity}
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            Estado del sistema
+            <StatusPill ok={data.status === 'healthy'} label={{ ok: 'Saludable', fail: 'Degradado' }} />
+          </span>
+        }
+        description="Modelos cargados en la API, estado vivo (Redis) e historial (Postgres)."
+      />
 
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Card className="p-3">

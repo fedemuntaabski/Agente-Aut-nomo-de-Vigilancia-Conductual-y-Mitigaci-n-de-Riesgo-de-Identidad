@@ -5,7 +5,7 @@ import { useUserEventosRecientes } from '../hooks/useUserEventosRecientes'
 import { useUmbrales } from '../hooks/useUmbrales'
 import { accionTexto, featureFrase, intensidadDesvio, intensidadPct, tipoEventoLabel } from '../lib/featureLabels'
 import { formatFechaHora, hora } from '../lib/formatFecha'
-import { nivelLabel } from '../lib/nivelDisplay'
+import { formatScore, franjaDeScore, nivelLabel } from '../lib/nivelDisplay'
 import EventRiskTimeline from '../components/EventRiskTimeline'
 import RiskBadge from '../components/RiskBadge'
 import CoverageBadge from '../components/CoverageBadge'
@@ -26,13 +26,12 @@ const AVISO_COBERTURA: Record<Cobertura, string> = {
   sin_score: 'Todavía no hay score para este usuario.',
 }
 
-const puntos = (n: number) => Math.round(n)
 
 /** "Bajo (12)": nivel en palabras con el puntaje como apoyo, no al reves. */
 function NivelPuntaje({ nivel, score }: { nivel: string | null; score: number }) {
   return (
     <strong>
-      {nivelLabel(nivel)} ({puntos(score)})
+      {nivelLabel(nivel)} ({formatScore(score)})
     </strong>
   )
 }
@@ -65,7 +64,7 @@ function LecturaEvolucion({ eventos }: { eventos: EventoRecienteItem[] }) {
       ({hora(ultimo.timestamp)}).
       {subaEn && suba >= 5 && (
         <>
-          {' '}La mayor suba fue de <strong>{puntos(suba)} puntos</strong> cuando el usuario{' '}
+          {' '}La mayor suba fue de <strong>{formatScore(suba)} puntos</strong> cuando el usuario{' '}
           <em>{tipoEventoLabel(subaEn.tipo)}</em> ({hora(subaEn.timestamp)}).
         </>
       )}
@@ -92,7 +91,9 @@ function UserExplanationPage() {
   const explicacion = data.explicacion ?? []
   const score = data.risk_score_hibrido
   const limiteNivel = data.nivel_sugerido ? umbrales.data?.[data.nivel_sugerido]?.[0] : undefined
-  // accion_sugerida es texto descriptivo del nivel (no un id); fallback si no hay accion_id.
+  const franjaHoy = franjaDeScore(score, umbrales.data)
+  const nivelDesfasado = franjaHoy !== undefined && franjaHoy !== data.nivel_sugerido
+  const ultimoEvento = items[0]?.timestamp  // accion_sugerida es texto descriptivo del nivel (no un id); fallback si no hay accion_id.
   const accionId = data.accion_id ?? data.accion_sugerida
 
   return (
@@ -127,7 +128,7 @@ function UserExplanationPage() {
           <div className="space-y-2 text-sm leading-relaxed text-text">
             <p>
               Este usuario está en nivel <strong>{nivelLabel(data.nivel_sugerido)}</strong>: su puntaje de riesgo es{' '}
-              <strong>{puntos(score)} de 100</strong>
+              <strong>{formatScore(score)} de 100</strong>
               {limiteNivel !== undefined && (
                 <>
                   {' '}y ese nivel empieza en <strong>{limiteNivel}</strong>
@@ -135,6 +136,15 @@ function UserExplanationPage() {
               )}
               .
             </p>
+            {nivelDesfasado && (
+              <p>
+                Con los umbrales vigentes, un puntaje de {formatScore(score)} cae en la franja{' '}
+                <strong>{nivelLabel(franjaHoy)}</strong>. El nivel <strong>{nivelLabel(data.nivel_sugerido)}</strong> lo
+                decidió la API al llegar el último evento
+                {ultimoEvento ? ` (${formatFechaHora(ultimoEvento)})` : ''}, con la regla de piso o con la
+                configuración de umbrales de ese momento. Se recalcula con el próximo evento.
+              </p>
+            )}
             {data.regla_piso_aplicada && (
               <p>
                 Uno de los dos modelos detectó una anomalía por su cuenta. Cuando eso pasa, el sistema nunca deja el

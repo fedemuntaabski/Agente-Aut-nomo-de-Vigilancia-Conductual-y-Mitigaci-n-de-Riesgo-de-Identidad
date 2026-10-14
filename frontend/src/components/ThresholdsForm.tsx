@@ -68,6 +68,7 @@ function ThresholdsForm({ initial, onSave, readOnly }: ThresholdsFormProps) {
           high={umbrales[nivel][1]}
           onChange={(low, high) => handleRangeChange(nivel, low, high)}
           lowDisabled={idx === 0}
+          highFixed={idx === nivelOrden.length - 1}
           disabled={readOnly}
         />
       ))}

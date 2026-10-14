@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { KeyRound } from 'lucide-react'
 
 type AdminKeyFormProps = {
-  invalid?: boolean
+  /** Mensaje de error a mostrar (credenciales o conexion), o null. */
+  error?: string | null
   pending?: boolean
   onSubmit: (username: string, password: string) => void
 }
 
-function AdminKeyForm({ invalid, pending, onSubmit }: AdminKeyFormProps) {
+function AdminKeyForm({ error, pending, onSubmit }: AdminKeyFormProps) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
 
@@ -43,9 +44,9 @@ function AdminKeyForm({ invalid, pending, onSubmit }: AdminKeyFormProps) {
           placeholder="Contraseña"
           className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text transition-colors hover:border-border-strong"
         />
-        {invalid && (
+        {error && (
           <p className="rounded-md border border-risk-critical-border bg-risk-critical-bg p-2 text-sm text-risk-critical-text">
-            Usuario o contraseña inválidos.
+            {error}
           </p>
         )}
         <button

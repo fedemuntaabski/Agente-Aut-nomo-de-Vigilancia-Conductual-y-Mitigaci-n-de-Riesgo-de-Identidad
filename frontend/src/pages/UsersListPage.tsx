@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Filter, Users } from 'lucide-react'
+import { Filter, Info, Users } from 'lucide-react'
 import { useUsersList } from '../hooks/useUsersList'
 import RiskBadge from '../components/RiskBadge'
 import CoverageBadge from '../components/CoverageBadge'
@@ -13,17 +13,36 @@ import EmptyRow from '../components/EmptyRow'
 import PageHeader from '../components/PageHeader'
 import { useRowPulse } from '../hooks/useDemoEvents'
 import { useNivelOrden } from '../hooks/useNivelOrden'
-import { nivelLabel, nivelPeso, nivelRowAccentClassName } from '../lib/nivelDisplay'
+import { useUmbrales } from '../hooks/useUmbrales'
+import { formatScore, franjaDeScore, nivelLabel, nivelPeso, nivelRowAccentClassName } from '../lib/nivelDisplay'
 import { formatFechaHora } from '../lib/formatFecha'
 import type { Nivel } from '../types'
 
 type FiltroNivel = Nivel | 'todos'
+
+/** Score con aviso cuando cae en otra franja que el nivel informado (el nivel
+ * se fijo con la regla de piso o con los umbrales del momento del evento). */
+function ScoreCelda({ score, nivel, franja }: { score: number | null; nivel: string | null; franja: string | undefined }) {
+  if (score === null) return <>—</>
+  const desfasado = franja !== undefined && franja !== nivel
+  const aviso = desfasado
+    ? `Con los umbrales vigentes este puntaje cae en ${nivelLabel(franja)}. El nivel ${nivelLabel(nivel)} lo decidió la API ` +
+      'al llegar el último evento, con la regla de piso o con los umbrales de ese momento. Ver "¿Por qué este nivel?" en el detalle.'
+    : undefined
+  return (
+    <span className="inline-flex items-center gap-1" title={aviso}>
+      {formatScore(score)}
+      {desfasado && <Info className="h-3.5 w-3.5 text-text-muted" aria-label={aviso} />}
+    </span>
+  )
+}
 
 function UsersListPage() {
   const [filtro, setFiltro] = useState<FiltroNivel>('todos')
   const { data, isPending, isError, error, refetch } = useUsersList({ limit: 100, offset: 0 })
   const rowPulse = useRowPulse()
   const nivelOrden = useNivelOrden()
+  const umbrales = useUmbrales()
 
   const items = useMemo(() => {
     if (!data) return []
@@ -99,11 +118,15 @@ function UsersListPage() {
                   <td className="px-4 py-2.5">
                     <RiskBadge nivel={u.nivel_sugerido} />
                   </td>
-                  <td className="px-4 py-2.5 font-mono">{u.risk_score_hibrido != null ? u.risk_score_hibrido.toFixed(2) : '—'}</td>
+                  <td className="px-4 py-2.5 font-mono">
+                    <ScoreCelda score={u.risk_score_hibrido} nivel={u.nivel_sugerido} franja={franjaDeScore(u.risk_score_hibrido, umbrales.data)} />
+                  </td>
                   <td className="px-4 py-2.5">
                     <LearningProgressBadge enAprendizaje={u.en_aprendizaje} totalEvents={u.total_events} umbral={u.umbral_aprendizaje} />
                   </td>
-                  <td className="px-4 py-2.5 text-text-secondary">{u.accion_sugerida ?? '—'}</td>
+                  <td className="px-4 py-2.5 text-xs leading-snug text-text-secondary" title={u.accion_sugerida ?? undefined}>
+                    {u.accion_sugerida ?? '—'}
+                  </td>
                   <td className="px-4 py-2.5">
                     <CoverageBadge cobertura={u.cobertura} />
                   </td>

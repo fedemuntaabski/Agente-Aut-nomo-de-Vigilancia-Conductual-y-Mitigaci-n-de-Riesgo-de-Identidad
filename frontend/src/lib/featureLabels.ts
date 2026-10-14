@@ -106,3 +106,17 @@ const ACCION_TEXTO: Record<string, string> = {
 export function accionTexto(accionId: string): string {
   return ACCION_TEXTO[accionId] ?? accionId
 }
+
+// Etiqueta corta (selector de /umbrales, tablas). La frase larga es accionTexto.
+const ACCION_LABEL: Record<string, string> = {
+  alertar: 'Alertar',
+  terminar_procesos: 'Terminar procesos',
+  denegar_carpeta: 'Denegar carpeta',
+  terminar_y_denegar: 'Terminar y denegar',
+  suspender_proceso: 'Suspender proceso',
+  notificar_admin: 'Notificar admin',
+}
+
+export function accionLabel(accionId: string): string {
+  return ACCION_LABEL[accionId] ?? accionId
+}

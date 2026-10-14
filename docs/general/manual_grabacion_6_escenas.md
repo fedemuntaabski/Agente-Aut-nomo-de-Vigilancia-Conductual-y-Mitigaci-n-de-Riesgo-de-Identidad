@@ -198,8 +198,9 @@ vista previa del Explorer, sin mirar ninguna columna.
 
 **Dashboard**: `http://localhost:5173/usuarios/usuario-normal-demo` — mirar
 `RiskBadge` (debe quedarse en verde/bajo, a lo sumo pasar por medio) y la
-tabla de eventos llenándose con `file_created`/`app_enabled`/`app_disabled`
-espaciados, sin ráfaga.
+tabla de eventos llenándose con "Creó un archivo"/"Abrió una aplicación"/"Cerró una
+aplicación" (`file_created`/`app_enabled`/`app_disabled`, el id queda en el tooltip
+desde 2026-10-14) espaciados, sin ráfaga.
 
 **Resultado esperado**: niveles `bajo`/`medio` únicamente, `accion_id=alertar`
 siempre, nunca `alto`/`crítico` — el propio script se autoevalúa y devuelve
@@ -293,8 +294,8 @@ sola y vuelve al flujo manual (abrir/cerrar a mano) — la resolución de PID
 real solo está validada para Notepad (ver gotcha de Windows 11 abajo).
 
 **Dashboard**: `http://localhost:5173/usuarios/demo-canal-no-monitoreado` —
-mirar `RiskBadge` subiendo hacia medio, tabla con pares
-`app_enabled`/`app_disabled`.
+mirar `RiskBadge` subiendo hacia medio, tabla con pares "Abrió una aplicación"/"Cerró
+una aplicación" (`app_enabled`/`app_disabled`).
 
 **Resultado esperado**: `medio` → `accion_id=alertar` (confirmado sesiones
 20/22/23, ej. score final 40.57/medio tras ~55 ciclos de apertura/cierre).
