@@ -117,3 +117,13 @@ export function nivelPeso(nivel: string | null, nivelOrden: readonly string[]): 
   if (idx < 0) return nivelOrden.length
   return nivelOrden.length - 1 - idx
 }
+
+const CSS_VAR_POSITION = ['low', 'medium', 'high', 'critical', 'fifth', 'sixth']
+
+/** Variable CSS cruda del color de un nivel (para SVG/recharts, que no usan
+ * clases Tailwind). Mismo criterio posicional que el resto del modulo. */
+export function nivelCssVar(nivel: string | null, nivelOrden: readonly string[], kind: 'bg' | 'text' | 'border'): string {
+  const idx = nivelIndex(nivel, nivelOrden)
+  if (idx < 0 || idx >= CSS_VAR_POSITION.length) return kind === 'text' ? 'var(--text-muted)' : 'transparent'
+  return `var(--risk-${CSS_VAR_POSITION[idx]}-${kind})`
+}

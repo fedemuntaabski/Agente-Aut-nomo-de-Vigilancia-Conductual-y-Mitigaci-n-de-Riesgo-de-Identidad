@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Routes, Route, Navigate, NavLink, useNavigate } from 'react-router-dom'
-import { Activity, Bell, ClipboardList, History, LogOut, ShieldHalf, SlidersHorizontal, Users } from 'lucide-react'
+import { Activity, Bell, ClipboardList, History, LogOut, SlidersHorizontal, Users } from 'lucide-react'
 import { Toaster } from 'sonner'
 import UsersListPage from './pages/UsersListPage'
 import UserDetailPage from './pages/UserDetailPage'
+import UserExplanationPage from './pages/UserExplanationPage'
 import HistorialUsuariosPage from './pages/HistorialUsuariosPage'
 import AlertsPage from './pages/AlertsPage'
 import ThresholdsConfigPage from './pages/ThresholdsConfigPage'
@@ -39,9 +40,10 @@ function Navbar() {
   return (
     <nav className="sticky top-0 z-10 border-b border-border bg-surface px-4 py-3 shadow-card-sm">
       <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto">
-        <span className="mr-2 flex shrink-0 items-center gap-2 font-semibold tracking-tight text-text">
-          <ShieldHalf className="h-5 w-5 text-brand" />
-          UEBA Dashboard
+        {/* Fondo claro fijo: el logo es azul marino sobre transparente y en modo
+            oscuro no se leería directo sobre la navbar. */}
+        <span className="mr-2 flex shrink-0 items-center rounded-md bg-white px-2 py-1">
+          <img src="/logo_umbral.png" alt="UMBRAL" className="h-8 w-auto" />
         </span>
         <NavLink to="/" end className={navLinkClass}>
           <Users className="h-4 w-4" />
@@ -98,6 +100,7 @@ function ProtectedShell() {
         <Routes>
           <Route path="/" element={<UsersListPage />} />
           <Route path="/usuarios/:uid" element={<UserDetailPage />} />
+          <Route path="/usuarios/:uid/explicacion" element={<UserExplanationPage />} />
           <Route path="/historial" element={<HistorialUsuariosPage />} />
           <Route path="/alertas" element={<AlertsPage />} />
           <Route path="/umbrales" element={<ThresholdsConfigPage />} />
