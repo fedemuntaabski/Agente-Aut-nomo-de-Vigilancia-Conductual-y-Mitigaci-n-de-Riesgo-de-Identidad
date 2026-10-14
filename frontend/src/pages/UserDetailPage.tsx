@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Trash2, History, Activity } from 'lucide-react'
+import { ArrowLeft, Trash2, History, Activity, Lightbulb } from 'lucide-react'
 import { useUserScore } from '../hooks/useUserScore'
 import { useUserHistorial } from '../hooks/useUserHistorial'
 import { useUserEventosRecientes } from '../hooks/useUserEventosRecientes'
@@ -58,6 +58,13 @@ function UserDetailPage() {
         <Link to="/" className="inline-flex items-center gap-1 text-sm text-text-secondary hover:text-brand hover:underline">
           <ArrowLeft className="h-4 w-4" />
           Volver al listado
+        </Link>
+        <Link
+          to={`/usuarios/${encodeURIComponent(uid)}/explicacion`}
+          className="ml-auto mr-2 inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-text-secondary hover:border-brand hover:text-brand"
+        >
+          <Lightbulb className="h-3.5 w-3.5" />
+          Ver por qué
         </Link>
         {/* DEMO/DEV-ONLY: botón de limpieza de datos de prueba. Sacar antes de
             producto final (ver comentario en hooks/useDeleteUsuario.ts). */}
