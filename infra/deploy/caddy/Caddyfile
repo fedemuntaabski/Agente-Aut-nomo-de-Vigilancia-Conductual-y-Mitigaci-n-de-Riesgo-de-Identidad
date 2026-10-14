@@ -23,6 +23,12 @@
 	}
 
 	handle {
+		# Sin Cache-Control el navegador cacheaba index.html por heuristica (horas) y seguia
+		# pidiendo el bundle viejo despues de desplegar_frontend.ps1. assets/ lleva hash en
+		# el nombre (Vite): se puede cachear para siempre; todo lo demas se revalida.
+		@noAssets not path /assets/*
+		header @noAssets Cache-Control "no-cache"
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
 		root * /srv/pfi-frontend
 		try_files {path} /index.html
 		file_server
