@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import type { IAMConfig, IAMProbarOut, IAMProveedor } from '../types'
 import FormStatusMessage from './FormStatusMessage'
@@ -25,6 +25,15 @@ function IamProvidersForm({ initial, onSave, onProbar, readOnly }: IamProvidersF
   const [probando, setProbando] = useState(false)
   const [resultados, setResultados] = useState<IAMProbarOut['resultados'] | null>(null)
 
+  // Proveedores activos por entorno (p. ej. el Keycloak de la EC2): se prueba la
+  // conexión al abrir para mostrar el estado sin que el admin cargue nada.
+  const desdeEntorno = initial.origen === 'entorno' && initial.proveedores.length > 0
+  useEffect(() => {
+    if (!desdeEntorno || readOnly) return
+    onProbar().then(setResultados).catch(() => setResultados(null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [desdeEntorno, readOnly])
+
   function cambiar(i: number, parche: Partial<IAMProveedor>) {
     setStatus('idle')
     setItems((prev) => prev.map((it, j) => (j === i ? { ...it, ...parche } : it)))
@@ -47,7 +56,7 @@ function IamProvidersForm({ initial, onSave, onProbar, readOnly }: IamProvidersF
     setStatus('idle')
     setItems((prev) => [
       ...prev,
-      { nombre: '', tipo: 'keycloak', base_url: '', realm: '', client_id: '', secret_env: 'KEYCLOAK_' },
+      { nombre: '', tipo: 'keycloak', base_url: '', realm: '', client_id: '', secret_env: 'KEYCLOAK_', tenant: '' },
     ])
   }
 
@@ -82,7 +91,9 @@ function IamProvidersForm({ initial, onSave, onProbar, readOnly }: IamProvidersF
       <p className="text-xs text-text-muted">
         {initial.origen === 'redis'
           ? 'Configuración guardada desde el dashboard.'
-          : `Sin proveedores guardados: rige la variable de entorno IAM_PROVIDER (${initial.iam_provider_env}).`}{' '}
+          : desdeEntorno
+            ? `Proveedor desplegado en el servidor (IAM_PROVIDER=${initial.iam_provider_env}). Guardar acá lo reemplaza por la configuración del dashboard.`
+            : `Sin proveedores guardados: rige la variable de entorno IAM_PROVIDER (${initial.iam_provider_env}).`}{' '}
         El primero que conoce al usuario gana. El secreto no se guarda acá: se indica el nombre de la
         variable de entorno que lo contiene, cargada en el servidor.
       </p>
@@ -108,6 +119,7 @@ function IamProvidersForm({ initial, onSave, onProbar, readOnly }: IamProvidersF
                 className={INPUT}
               >
                 <option value="keycloak">Keycloak</option>
+                <option value="entra">Microsoft Entra ID</option>
                 <option value="mock">Mock (demo)</option>
               </select>
               <button type="button" aria-label="Subir" disabled={readOnly || i === 0} onClick={() => mover(i, -1)} className={ICON_BTN}>
@@ -129,13 +141,19 @@ function IamProvidersForm({ initial, onSave, onProbar, readOnly }: IamProvidersF
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
-            {it.tipo === 'keycloak' && (
+            {it.tipo !== 'mock' && (
               <div className="grid gap-2 sm:grid-cols-2">
-                <input aria-label="URL base" placeholder="https://host/auth" value={it.base_url} disabled={readOnly} onChange={(e) => cambiar(i, { base_url: e.target.value })} className={INPUT} />
-                <input aria-label="Realm" placeholder="realm" value={it.realm} disabled={readOnly} onChange={(e) => cambiar(i, { realm: e.target.value })} className={INPUT} />
+                {it.tipo === 'keycloak' ? (
+                  <>
+                    <input aria-label="URL base" placeholder="https://host/auth" value={it.base_url} disabled={readOnly} onChange={(e) => cambiar(i, { base_url: e.target.value })} className={INPUT} />
+                    <input aria-label="Realm" placeholder="realm" value={it.realm} disabled={readOnly} onChange={(e) => cambiar(i, { realm: e.target.value })} className={INPUT} />
+                  </>
+                ) : (
+                  <input aria-label="Tenant" placeholder="tenant (id o dominio.onmicrosoft.com)" value={it.tenant} disabled={readOnly} onChange={(e) => cambiar(i, { tenant: e.target.value })} className={`${INPUT} sm:col-span-2`} />
+                )}
                 <input aria-label="Client ID" placeholder="client_id" value={it.client_id} disabled={readOnly} onChange={(e) => cambiar(i, { client_id: e.target.value })} className={INPUT} />
                 <div>
-                  <input aria-label="Variable del secreto" placeholder="KEYCLOAK_SOCIO_CLIENT_SECRET" value={it.secret_env} disabled={readOnly} onChange={(e) => cambiar(i, { secret_env: e.target.value })} className={INPUT} />
+                  <input aria-label="Variable del secreto" placeholder={it.tipo === 'entra' ? 'ENTRA_ACME_CLIENT_SECRET' : 'KEYCLOAK_SOCIO_CLIENT_SECRET'} value={it.secret_env} disabled={readOnly} onChange={(e) => cambiar(i, { secret_env: e.target.value })} className={INPUT} />
                   {it.secret_definido !== undefined && (
                     <span className={`mt-1 block text-xs ${it.secret_definido ? 'text-risk-low-text' : 'text-risk-critical-text'}`}>
                       {it.secret_definido ? 'Variable definida en el servidor.' : 'Variable NO definida en el servidor.'}

@@ -344,11 +344,12 @@ def _validate_umbral_aprendizaje(umbral: int) -> None:
 # SMTP_PASSWORD/REDIS_URL y mandarlo a un base_url propio).
 IAM_REDIS_KEY = "scoring:config:iam"
 IAM_MAX_PROVEEDORES = 5
-IAM_TIPOS = ("keycloak", "mock")
+IAM_TIPOS = ("keycloak", "entra", "mock")  # = claves de iam_providers.PROVEEDORES
 _IAM_NOMBRE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
-_IAM_SECRET_ENV_RE = re.compile(r"^KEYCLOAK_[A-Z0-9_]{1,56}$")
+_IAM_SECRET_ENV_RE = re.compile(r"^(KEYCLOAK|ENTRA)_[A-Z0-9_]{1,56}$")
 _IAM_URL_RE = re.compile(r"^https?://[^\s/]+(/[^\s]*)?$")
-_IAM_CAMPOS = ("nombre", "tipo", "base_url", "realm", "client_id", "secret_env")
+_IAM_TENANT_RE = re.compile(r"^[A-Za-z0-9.-]{1,64}$")
+_IAM_CAMPOS = ("nombre", "tipo", "base_url", "realm", "client_id", "secret_env", "tenant")
 
 
 def get_iam_config() -> list[dict]:
@@ -378,18 +379,26 @@ def _validate_iam(proveedores: list[dict]) -> list[dict]:
         nombres.add(item["nombre"])
         if item["tipo"] not in IAM_TIPOS:
             raise ValueError(f"{item['nombre']}: tipo debe ser uno de {list(IAM_TIPOS)}")
-        if item["tipo"] == "keycloak":
-            if not _IAM_URL_RE.match(item["base_url"]):
-                raise ValueError(f"{item['nombre']}: base_url debe ser http(s)://host[/ruta]")
-            item["base_url"] = item["base_url"].rstrip("/")
-            if not item["realm"] or not item["client_id"]:
-                raise ValueError(f"{item['nombre']}: realm y client_id son obligatorios")
+        if item["tipo"] in ("keycloak", "entra"):
+            if item["tipo"] == "keycloak":
+                if not _IAM_URL_RE.match(item["base_url"]):
+                    raise ValueError(f"{item['nombre']}: base_url debe ser http(s)://host[/ruta]")
+                item["base_url"] = item["base_url"].rstrip("/")
+                if not item["realm"]:
+                    raise ValueError(f"{item['nombre']}: realm es obligatorio")
+                item["tenant"] = ""
+            else:
+                if not _IAM_TENANT_RE.match(item["tenant"]):
+                    raise ValueError(f"{item['nombre']}: tenant (id o dominio del directorio) es obligatorio")
+                item.update(base_url="", realm="")
+            if not item["client_id"]:
+                raise ValueError(f"{item['nombre']}: client_id es obligatorio")
             if not _IAM_SECRET_ENV_RE.match(item["secret_env"]):
                 raise ValueError(
-                    f"{item['nombre']}: secret_env debe ser el nombre de una variable KEYCLOAK_* "
+                    f"{item['nombre']}: secret_env debe ser el nombre de una variable KEYCLOAK_* o ENTRA_* "
                     "(ej. KEYCLOAK_SOCIO_CLIENT_SECRET), nunca el secreto en si"
                 )
         else:
-            item.update(base_url="", realm="", client_id="", secret_env="")
+            item.update(base_url="", realm="", client_id="", secret_env="", tenant="")
         limpios.append(item)
     return limpios
