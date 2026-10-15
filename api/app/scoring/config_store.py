@@ -335,3 +335,61 @@ def _validate_umbral_aprendizaje(umbral: int) -> None:
             f"umbral_usuario_nuevo_total_events debe estar entre {UMBRAL_APRENDIZAJE_MIN} y "
             f"{UMBRAL_APRENDIZAJE_MAX} (recibido: {umbral})"
         )
+
+
+# --- Proveedores de IAM (cadena), administrables desde el dashboard ---
+# Lista ordenada (precedencia). El client secret NUNCA se guarda aca: cada item
+# lleva `secret_env`, el NOMBRE de la variable de entorno donde esta, que debe
+# empezar con KEYCLOAK_ (sin ese prefijo un admin podria apuntar secret_env a
+# SMTP_PASSWORD/REDIS_URL y mandarlo a un base_url propio).
+IAM_REDIS_KEY = "scoring:config:iam"
+IAM_MAX_PROVEEDORES = 5
+IAM_TIPOS = ("keycloak", "mock")
+_IAM_NOMBRE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
+_IAM_SECRET_ENV_RE = re.compile(r"^KEYCLOAK_[A-Z0-9_]{1,56}$")
+_IAM_URL_RE = re.compile(r"^https?://[^\s/]+(/[^\s]*)?$")
+_IAM_CAMPOS = ("nombre", "tipo", "base_url", "realm", "client_id", "secret_env")
+
+
+def get_iam_config() -> list[dict]:
+    raw = get_redis_client().get(IAM_REDIS_KEY)
+    if raw is None:
+        return []
+    return json.loads(raw)["proveedores"]
+
+
+def set_iam_config(proveedores: list[dict]) -> None:
+    """Lista vacia = volver a la config por entorno (`IAM_PROVIDER`)."""
+    limpios = _validate_iam(proveedores)
+    get_redis_client().set(IAM_REDIS_KEY, json.dumps({"proveedores": limpios}))
+
+
+def _validate_iam(proveedores: list[dict]) -> list[dict]:
+    if len(proveedores) > IAM_MAX_PROVEEDORES:
+        raise ValueError(f"maximo {IAM_MAX_PROVEEDORES} proveedores de IAM (recibidos: {len(proveedores)})")
+    limpios: list[dict] = []
+    nombres: set[str] = set()
+    for p in proveedores:
+        item = {k: str(p.get(k, "")).strip() for k in _IAM_CAMPOS}
+        if not _IAM_NOMBRE_RE.match(item["nombre"]):
+            raise ValueError(f"nombre invalido {item['nombre']!r}: minusculas, digitos, '-' o '_' (1-32)")
+        if item["nombre"] in nombres:
+            raise ValueError(f"nombre repetido: {item['nombre']!r}")
+        nombres.add(item["nombre"])
+        if item["tipo"] not in IAM_TIPOS:
+            raise ValueError(f"{item['nombre']}: tipo debe ser uno de {list(IAM_TIPOS)}")
+        if item["tipo"] == "keycloak":
+            if not _IAM_URL_RE.match(item["base_url"]):
+                raise ValueError(f"{item['nombre']}: base_url debe ser http(s)://host[/ruta]")
+            item["base_url"] = item["base_url"].rstrip("/")
+            if not item["realm"] or not item["client_id"]:
+                raise ValueError(f"{item['nombre']}: realm y client_id son obligatorios")
+            if not _IAM_SECRET_ENV_RE.match(item["secret_env"]):
+                raise ValueError(
+                    f"{item['nombre']}: secret_env debe ser el nombre de una variable KEYCLOAK_* "
+                    "(ej. KEYCLOAK_SOCIO_CLIENT_SECRET), nunca el secreto en si"
+                )
+        else:
+            item.update(base_url="", realm="", client_id="", secret_env="")
+        limpios.append(item)
+    return limpios

@@ -62,7 +62,7 @@ def _store_cached(uid: str, role: str | None, department: str | None, ttl: float
 
 
 def resolver_rol_departamento(uid: str) -> tuple[str | None, str | None]:
-    if iam_providers.IAM_PROVIDER == "none":
+    if not iam_providers.iam_habilitado():
         return None, None
 
     cached = _get_cached(uid)
@@ -94,7 +94,7 @@ def sincronizar_riesgo_iam(uid: str, nivel: str | None) -> bool:
     un uid que el IAM no conoce, cuesta una consulta por evento.
     ponytail: sin cache de "uid desconocido", agregarlo si hay muchos uids
     fuera del IAM."""
-    if iam_providers.IAM_PROVIDER == "none" or nivel is None:
+    if not iam_providers.iam_habilitado() or nivel is None:
         return False
     try:
         return bool(get_iam_provider().aplicar_riesgo(uid, nivel, nivel in NIVELES_REVOCAN_SESION))

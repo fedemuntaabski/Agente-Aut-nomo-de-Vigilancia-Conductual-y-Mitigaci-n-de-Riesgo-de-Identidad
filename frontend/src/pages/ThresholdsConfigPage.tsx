@@ -1,4 +1,4 @@
-import { Bell, ClipboardList, GraduationCap, RotateCcw, SlidersHorizontal, Workflow } from 'lucide-react'
+import { Bell, ClipboardList, Fingerprint, GraduationCap, RotateCcw, SlidersHorizontal, Workflow } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { useUmbrales } from '../hooks/useUmbrales'
 import { useAcciones } from '../hooks/useAcciones'
@@ -6,6 +6,8 @@ import { useReentrenamiento } from '../hooks/useReentrenamiento'
 import { useReentrenamientoLog } from '../hooks/useReentrenamientoLog'
 import { useNotificaciones } from '../hooks/useNotificaciones'
 import { useAprendizaje } from '../hooks/useAprendizaje'
+import { useIam } from '../hooks/useIam'
+import IamProvidersForm from '../components/IamProvidersForm'
 import ThresholdsForm from '../components/ThresholdsForm'
 import AccionesForm from '../components/AccionesForm'
 import RetrainingPeriodForm from '../components/RetrainingPeriodForm'
@@ -46,6 +48,7 @@ function ThresholdsConfigPage() {
   const reentrenamientoLog = useReentrenamientoLog()
   const notificaciones = useNotificaciones()
   const aprendizaje = useAprendizaje()
+  const iam = useIam()
 
   const role = getDashboardRole()
   const isOperador = role === 'operador'
@@ -199,6 +202,29 @@ function ThresholdsConfigPage() {
                 {notificaciones.isError
                   ? (notificaciones.error as Error).message
                   : 'Cargando notificaciones...'}
+              </p>
+            )}
+          </Card>
+        </section>
+
+        <section>
+          <SectionHeader
+            icon={Fingerprint}
+            title="Proveedores de identidad (IAM)"
+            description="Sistemas de identidad a los que se une el UEBA: lee rol y departamento, y devuelve el nivel de riesgo."
+          />
+          <Card>
+            {iam.data ? (
+              <IamProvidersForm
+                key={JSON.stringify(iam.data.proveedores)}
+                initial={iam.data}
+                onSave={(proveedores) => guardedSave(() => iam.save.mutateAsync(proveedores))}
+                onProbar={async () => (await iam.probar.mutateAsync()).resultados}
+                readOnly={isOperador}
+              />
+            ) : (
+              <p className="text-sm text-text-muted">
+                {iam.isError ? (iam.error as Error).message : 'Cargando proveedores...'}
               </p>
             )}
           </Card>

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 from dataclasses import asdict
 
@@ -9,6 +10,7 @@ import redis
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.scoring import iam_providers
 from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts, reload_artifacts, score_common
 from app.scoring.auth import (
     _rol_de_sesion,
@@ -24,6 +26,7 @@ from app.scoring.config_store import (
     get_acciones,
     get_emails_admin,
     get_eventos_recientes_limite,
+    get_iam_config,
     get_notif_niveles,
     get_periodo_reentrenamiento,
     get_reentrenamiento_automatico,
@@ -32,6 +35,7 @@ from app.scoring.config_store import (
     get_ventana_horaria,
     set_acciones,
     set_eventos_recientes_limite,
+    set_iam_config,
     set_notificaciones,
     set_reentrenamiento,
     set_umbral_aprendizaje,
@@ -79,6 +83,7 @@ from app.scoring.redis_state import (
     reset_state,
     update_state,
 )
+from app.scoring.iam_providers import probar_proveedores
 from app.scoring.schemas import (
     AccionesConfig,
     AprendizajeConfig,
@@ -86,6 +91,9 @@ from app.scoring.schemas import (
     AuditoriaListOut,
     ConfirmarAccionIn,
     ConfirmarAccionOut,
+    IAMConfig,
+    IAMProbarOut,
+    IAMProveedorItem,
     DriftAlertListOut,
     DriftAlertOut,
     EventoIn,
@@ -176,6 +184,8 @@ def _snapshot_politica(form: str) -> dict | None:
             }
         if form == "aprendizaje":
             return {"umbral_usuario_nuevo_total_events": get_umbral_aprendizaje()}
+        if form == "iam":
+            return {"proveedores": get_iam_config()}
     except Exception:
         logger.exception("No se pudo leer la politica %r para auditoria", form)
     return None
@@ -604,6 +614,44 @@ def put_config_aprendizaje(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     _auditar("aprendizaje", before, x_api_key)
     return AprendizajeConfig(umbral_usuario_nuevo_total_events=config.umbral_usuario_nuevo_total_events)
+
+
+def _iam_config_out() -> IAMConfig:
+    items = get_iam_config()
+    return IAMConfig(
+        proveedores=[IAMProveedorItem(**i, secret_definido=bool(os.getenv(i["secret_env"]))) for i in items],
+        origen="redis" if items else "entorno",
+        iam_provider_env=iam_providers.IAM_PROVIDER,
+    )
+
+
+@router.get("/config/iam", response_model=IAMConfig, dependencies=[Depends(require_api_key)])
+def get_config_iam() -> IAMConfig:
+    return _iam_config_out()
+
+
+@router.put("/config/iam", response_model=IAMConfig, dependencies=[Depends(require_admin_key)])
+def put_config_iam(config: IAMConfig, x_api_key: str | None = Header(default=None)) -> IAMConfig:
+    """Cadena de proveedores de IAM administrable en caliente. Lista vacia =
+    volver a `IAM_PROVIDER` del entorno. Aplica desde el proximo evento
+    (reset_provider); el cache de rol/departamento por uid (30 min) no se
+    invalida."""
+    before = _snapshot_politica("iam")
+    try:
+        set_iam_config([p.model_dump(exclude={"secret_definido"}) for p in config.proveedores])
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    iam_providers.reset_provider()
+    _auditar("iam", before, x_api_key)
+    return _iam_config_out()
+
+
+@router.post("/config/iam/probar", response_model=IAMProbarOut, dependencies=[Depends(require_admin_key)])
+def post_config_iam_probar() -> IAMProbarOut:
+    """Prueba de conexion de cada proveedor activo (no escribe nada)."""
+    if not iam_providers.iam_habilitado():
+        raise HTTPException(status_code=400, detail="No hay ningun proveedor de IAM configurado (IAM_PROVIDER=none).")
+    return IAMProbarOut(resultados=probar_proveedores())
 
 
 @router.get("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_api_key)])
