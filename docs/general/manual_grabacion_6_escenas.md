@@ -77,7 +77,7 @@ Get-CimInstance Win32_Process -Filter "Name='python.exe'" | ForEach-Object { Sto
 **API real:**
 ```powershell
 cd api
-C:\venvs\agente_ueba\Scripts\python.exe -m uvicorn app.scoring.main:app --port 8001
+.\.venv\Scripts\python.exe -m uvicorn app.scoring.main:app --port 8001
 ```
 Esperar ~25-30s (carga TensorFlow/LSTM). Confirmar antes de seguir:
 ```powershell
@@ -92,7 +92,8 @@ Si `redis_modo` no es `"real"`, no seguir — revisar `.env`/`api/.env`
 curl.exe -H "X-API-Key: TU_SCORING_ADMIN_KEY" http://127.0.0.1:8001/config/acciones
 ```
 Esperado (`ACCIONES_DEFAULT`, `api/app/scoring/config_store.py:83-88`):
-`{"bajo":"alertar","medio":"alertar","alto":"terminar_procesos","critico":"terminar_y_denegar"}`.
+`{"bajo":"alertar","medio":"alertar","alto":"alertar","critico":"terminar_y_denegar"}`
+(sesión 2026-09-01: política vigente, no un desvío; el default de código coincide).
 Si difiere, `PUT` de vuelta al valor de arriba (mismo procedimiento que
 cerró el bloqueante de `sesiones_25.md`) y reconfirmar con un segundo `GET`
 antes de seguir.
@@ -113,7 +114,7 @@ dir C:\PFI_DEMO\country_override.txt C:\PFI_DEMO\islocalip_override.txt 2>nul
 ```
 Si existe alguno, limpiar antes de arrancar:
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --revert
+.\.venv\Scripts\python.exe -m agent.main --revert
 ```
 (revierte también la ACL de la carpeta protegida y reanuda procesos
 suspendidos — `agent/main.py:243-253`).
@@ -177,12 +178,12 @@ curl.exe -X POST -H "X-API-Key: TU_SCORING_ADMIN_KEY" http://127.0.0.1:8001/usua
 
 **Terminal 1 (agente):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --uid usuario-normal-demo --watch-dir C:/PFI_DEMO/normal --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
+.\.venv\Scripts\python.exe -m agent.main --uid usuario-normal-demo --watch-dir C:/PFI_DEMO/normal --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
 ```
 
 **Terminal 2 (script):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe -m scripts.caso_bajo_riesgo --api-url http://127.0.0.1:8001
+.\.venv\Scripts\python.exe -m scripts.caso_bajo_riesgo --api-url http://127.0.0.1:8001
 ```
 
 **Explorer**: el script abre solo una ventana del Explorador de Windows en
@@ -221,7 +222,7 @@ manual periódica esperada durante un período de grabación con varias tomas.
 
 ## Escena 2 — Exfiltración
 
-**Objetivo**: mostrar `terminar_procesos` disparado orgánicamente al llegar a `alto`.
+**Objetivo**: mostrar la ráfaga de exfiltración subiendo el nivel hasta `alto` (acción `alertar`) y, al llegar a `crítico`, el enforcement `terminar_y_denegar`. Con el mapeo vigente `alto` solo alerta; el corte de procesos y la denegación de carpeta ocurren en `crítico`.
 
 **Preflight**:
 ```powershell
@@ -230,13 +231,14 @@ curl.exe -X POST -H "X-API-Key: TU_SCORING_ADMIN_KEY" http://127.0.0.1:8001/usua
 
 **Terminal 1 (agente):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --uid demo-pfi --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
+.\.venv\Scripts\python.exe -m agent.main --uid demo-pfi --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
 ```
 
 **Terminal 2 (script):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe scripts/demo_exfil.py --ciclos 10 --pausa 1.2 --vpn RU --vpn-desde-ciclo 4 --uid demo-pfi --api-url http://127.0.0.1:8001 --no-notify
+.\.venv\Scripts\python.exe scripts/demo_exfil.py --ciclos 10 --pausa 1.2 --vpn RU --vpn-desde-ciclo 4 --uid demo-pfi --api-url http://127.0.0.1:8001 --no-notify
 ```
+Para llegar a `crítico` usar `--ciclos 14` (comando validado en la Escena 7: `alto` ~76 → `crítico` ~93 → `alto`). Con `--ciclos 10` la corrida se queda en `alto` y solo se ve `alertar`.
 
 **Explorer**: el script abre solo una ventana del Explorador de Windows en
 `C:/PFI_DEMO/confidencial` al arrancar (`--no-abrir-explorer` para
@@ -256,17 +258,18 @@ desde ahí en adelante, **sin saltar a `crítico`** dentro de los 10 ciclos
 `--vpn-desde-ciclo 4` se asienta en `alto` ~88 y se mantiene estable varias
 lecturas seguidas — a diferencia de `--vpn-desde-ciclo 1`, que sobrepasa
 directo a `crítico` en el primer evento tras activar el VPN y recién después
-decae a `alto`). `terminar_procesos` sigue disparando orgánicamente al
-llegar a `alto` (mecanismo sin cambios, confirmado sesiones 25/29/32). El
+decae a `alto`). Con el mapeo vigente, `alto` dispara `alertar`
+(la acción `terminar_procesos` ya no está mapeada a ningún nivel; el corte
+llega con `terminar_y_denegar` en `crítico`, ver `--ciclos 14`). El
 hilo de sondeo (~1.5s) sigue imprimiendo el banner
 `*** NIVEL ALTO ALCANZADO ***` como referencia, pero con este comando ya no
 hace falta cortar la grabación ahí para evitar `crítico` — se puede dejar
 correr el resto de los ciclos mostrando `alto` sostenido. Si se quiere
-mostrar `crítico` además, extender `--ciclos` (no validado en sesión 32).
+mostrar `crítico` además, usar `--ciclos 14` (validado en la Escena 7, 2026-10-14).
 
 **Limpieza**:
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --revert
+.\.venv\Scripts\python.exe -m agent.main --revert
 ```
 
 ---
@@ -283,12 +286,12 @@ curl.exe -X POST -H "X-API-Key: TU_SCORING_ADMIN_KEY" http://127.0.0.1:8001/usua
 
 **Terminal 1 (agente):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --uid demo-canal-no-monitoreado --app-marker notepad.exe --dry-run-enforcement --api-url http://127.0.0.1:8001
+.\.venv\Scripts\python.exe -m agent.main --uid demo-canal-no-monitoreado --app-marker notepad.exe --dry-run-enforcement --api-url http://127.0.0.1:8001
 ```
 
 **Terminal 2 (script):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe scripts/caso_app_no_monitoreada.py --api-url http://127.0.0.1:8001
+.\.venv\Scripts\python.exe scripts/caso_app_no_monitoreada.py --api-url http://127.0.0.1:8001
 ```
 El script abre y cierra Notepad **solo**, visible en primer plano, en un
 hilo aparte en paralelo al monitoreo (`--ciclos-app`, default 8;
@@ -324,12 +327,12 @@ reconfigurando `/config/acciones` en 2 pasadas.
 
 **Terminal 1 (agente — UNA sola vez para las 2 pasadas):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --uid catalogo-acciones-demo --watch-dir C:/PFI_DEMO/confidencial --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
+.\.venv\Scripts\python.exe -m agent.main --uid catalogo-acciones-demo --watch-dir C:/PFI_DEMO/confidencial --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
 ```
 
 **Terminal 2 (script — resetea el uid solo, reconfigura acciones en cada pasada):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe scripts/catalogo_acciones.py --api-url http://127.0.0.1:8001 --no-notify
+.\.venv\Scripts\python.exe scripts/catalogo_acciones.py --api-url http://127.0.0.1:8001 --no-notify
 ```
 `--dry-run-enforcement` en Terminal 1 es **requisito funcional, no
 opcional**: un `denegar_carpeta` real en la pasada 1 bloquearía la carpeta
@@ -351,9 +354,9 @@ se observan de forma confiable dentro de esta escena**. Confirmado con 4
 iteraciones reales distintas en sesión 29: en esta calibración del modelo,
 el nivel `alto` es una **ventana transitoria**, no un plateau estable — el
 score salta directo de `medio` a `crítico` en un único evento observado, sin
-lectura intermedia en la banda 70-90. Las 2 acciones de `alto` sí se
-demuestran, de forma confiable, en la **Escena 2**, que tiene su propio
-mecanismo dedicado para cazar esa ventana en vivo (`_vigilar_nivel_alto`).
+lectura intermedia en la banda 70-90. Con el mapeo vigente, el corte de procesos y la
+denegación de carpeta se ven orgánicamente en `crítico` en la **Escena 2**
+(`--ciclos 14`).
 
 **Limpieza**: automática — el script restaura `/config/acciones` y
 `notif_niveles` originales en `finally`, incluso si se interrumpe a mitad de
@@ -374,12 +377,12 @@ curl.exe -X POST -H "X-API-Key: TU_SCORING_ADMIN_KEY" http://127.0.0.1:8001/usua
 
 **Terminal 1 (agente):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --uid demo-conexion-red --process-marker caso_conexion_red.py --dry-run-enforcement --api-url http://127.0.0.1:8001
+.\.venv\Scripts\python.exe -m agent.main --uid demo-conexion-red --process-marker caso_conexion_red.py --dry-run-enforcement --api-url http://127.0.0.1:8001
 ```
 
 **Terminal 2 (script, default — sin VPN, recomendado para grabar):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe scripts/caso_conexion_red.py --api-url http://127.0.0.1:8001
+.\.venv\Scripts\python.exe scripts/caso_conexion_red.py --api-url http://127.0.0.1:8001
 ```
 
 **Dashboard**: `http://localhost:5173/usuarios/demo-conexion-red` — mirar
@@ -396,7 +399,7 @@ aparece en el dashboard.
 **Variante `--vpn` (para `alto`) — no confirmada limpia, no usar como
 default**:
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe scripts/caso_conexion_red.py --vpn RU --vpn-desde-ciclo 13 --objetivo-nivel alto --api-url http://127.0.0.1:8001
+.\.venv\Scripts\python.exe scripts/caso_conexion_red.py --vpn RU --vpn-desde-ciclo 13 --objetivo-nivel alto --api-url http://127.0.0.1:8001
 ```
 Bloqueada repetidamente por herramienta automatizada (`marcador_en_uso()`
 detecta el propio wrapper de lanzamiento del entorno de sesiones 26/28/29,
@@ -405,7 +408,7 @@ sin lanzador intermedio, antes de asumir que sirve para grabar.
 
 **Limpieza (solo si se usó `--vpn`):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --revert
+.\.venv\Scripts\python.exe -m agent.main --revert
 ```
 
 ---
@@ -418,7 +421,7 @@ separado de `/config/acciones`.
 
 **Comando único** (no requiere agente ni uid):
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe scripts/demo_umbrales_config.py --api-url http://127.0.0.1:8001
+.\.venv\Scripts\python.exe scripts/demo_umbrales_config.py --api-url http://127.0.0.1:8001
 ```
 
 **Dashboard**: `http://localhost:5173/umbrales` (no `/usuarios/:uid`). Esta
@@ -501,7 +504,7 @@ con el atributo en Keycloak:
 
 ```powershell
 curl.exe -X POST -H "X-API-Key: TU_SCORING_ADMIN_KEY" http://127.0.0.1:8001/usuarios/demo-pfi/reset
-C:\venvs\agente_ueba\Scripts\python.exe scripts/reset_iam_demo.py --uid demo-pfi
+.\.venv\Scripts\python.exe scripts/reset_iam_demo.py --uid demo-pfi
 ```
 El reset de la API **no toca Keycloak**: `reset_iam_demo.py` borra
 `ueba_risk_level`, el OTP enrolado en la toma anterior y las sesiones, para
@@ -518,7 +521,7 @@ rol ni su nivel de riesgo" (campos en gris; el servidor rechaza la edición).
 
 **Paso 2 — Terminal 1 (agente):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --uid demo-pfi --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001 --allow-admin-key
+.\.venv\Scripts\python.exe -m agent.main --uid demo-pfi --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001 --allow-admin-key
 ```
 (`--allow-admin-key` = demo local con la API en loopback; con una key
 individual en `SCORING_AGENT_KEY` se omite). En el dashboard aparece
@@ -527,7 +530,7 @@ Keycloak.
 
 **Paso 3 — Terminal 2 (ataque):**
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe scripts/demo_exfil.py --ciclos 14 --pausa 1.2 --vpn RU --vpn-desde-ciclo 4 --uid demo-pfi --api-url http://127.0.0.1:8001 --no-notify --no-abrir-navegador
+.\.venv\Scripts\python.exe scripts/demo_exfil.py --ciclos 14 --pausa 1.2 --vpn RU --vpn-desde-ciclo 4 --uid demo-pfi --api-url http://127.0.0.1:8001 --no-notify --no-abrir-navegador
 ```
 (14 ciclos, no 10 como en la Escena 2: hacen falta para pasar de `alto` a
 `critico`). En el dashboard, mirar el badge con llave al lado del nivel:
@@ -577,8 +580,8 @@ riesgo).
 
 **Limpieza**:
 ```powershell
-C:\venvs\agente_ueba\Scripts\python.exe -m agent.main --revert
-C:\venvs\agente_ueba\Scripts\python.exe scripts/reset_iam_demo.py --uid demo-pfi
+.\.venv\Scripts\python.exe -m agent.main --revert
+.\.venv\Scripts\python.exe scripts/reset_iam_demo.py --uid demo-pfi
 ```
 Si no se va a seguir usando Keycloak, sacar `IAM_PROVIDER=keycloak` del `.env`
 (o dejarlo en `none`) y reiniciar la API: las Escenas 1-6 no lo necesitan.
