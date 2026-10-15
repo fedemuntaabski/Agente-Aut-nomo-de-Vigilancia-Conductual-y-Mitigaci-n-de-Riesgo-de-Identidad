@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import asdict
 
 import redis
@@ -81,7 +82,6 @@ from app.scoring.redis_state import (
 from app.scoring.schemas import (
     AccionesConfig,
     AprendizajeConfig,
-    AuditoriaEntryIn,
     AuditoriaEntryOut,
     AuditoriaListOut,
     ConfirmarAccionIn,
@@ -118,6 +118,9 @@ from app.scoring.schemas import (
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
+# Sin heartbeat en el agente: "sin reportar" = sin eventos hace este tiempo (agente
+# caido o usuario sin actividad). Sin evidencia empirica propia.
+SIN_REPORTAR_SEGUNDOS = 900
 DETALLE_CONFIRMACION_MAX = 200  # D25: el detalle de la confirmacion lleva rutas locales
 
 
@@ -402,8 +405,10 @@ def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
     page = all_uids[offset : offset + limit]
     umbral_aprendizaje = get_umbral_aprendizaje()
     items = []
+    ahora = time.time()
     for uid in page:
         state = load_state(uid)
+        sin_eventos = None if state.last_event_epoch is None else max(0, int(ahora - state.last_event_epoch))
         items.append(
             UsuarioResumen(
                 uid=uid,
@@ -415,6 +420,8 @@ def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
                 en_aprendizaje=state.en_aprendizaje(umbral_aprendizaje),
                 total_events=state.total_events,
                 umbral_aprendizaje=umbral_aprendizaje,
+                segundos_sin_eventos=sin_eventos,
+                sin_reportar=sin_eventos is not None and sin_eventos >= SIN_REPORTAR_SEGUNDOS,
             )
         )
     return UsuariosListOut(items=items, total=len(all_uids), limit=limit, offset=offset)
@@ -615,16 +622,6 @@ def put_config_notificaciones(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     _auditar("notificaciones", before, x_api_key)
     return NotificacionesConfig(emails_admin=config.emails_admin, notif_niveles=config.notif_niveles)
-
-
-@router.post("/config/auditoria", response_model=AuditoriaEntryIn, dependencies=[Depends(require_admin_key)])
-def post_config_auditoria(entrada: AuditoriaEntryIn) -> AuditoriaEntryIn:
-    """RF-17: registro manual de un cambio de politica. Los PUT /config/* de
-    umbrales, acciones, notificaciones, reentrenamiento y aprendizaje ya
-    auditan solos (`_auditar`); este endpoint no se usa para ellos. Best-effort:
-    si Postgres no responde, no rompe el flujo (ver `write_audit_entry`)."""
-    write_audit_entry(entrada.form, entrada.actor, entrada.before, entrada.after)
-    return entrada
 
 
 @router.get("/config/auditoria", response_model=AuditoriaListOut, dependencies=[Depends(require_api_key)])

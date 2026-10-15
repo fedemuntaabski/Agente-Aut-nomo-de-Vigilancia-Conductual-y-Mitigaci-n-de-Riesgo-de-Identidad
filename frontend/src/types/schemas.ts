@@ -48,6 +48,8 @@ export const UsuarioResumenSchema = z.object({
   en_aprendizaje: z.boolean(),
   total_events: z.number(),
   umbral_aprendizaje: z.number(),
+  segundos_sin_eventos: z.number().nullable().optional(),
+  sin_reportar: z.boolean().optional(),
 })
 
 export const UsuariosListOutSchema = z.object({
