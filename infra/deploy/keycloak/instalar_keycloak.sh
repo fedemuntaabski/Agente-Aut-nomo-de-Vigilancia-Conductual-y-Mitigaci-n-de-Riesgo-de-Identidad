@@ -88,7 +88,8 @@ sed -e "s/ueba-demo-secret-solo-local/$KEYCLOAK_CLIENT_SECRET/" \
     -e "s/Demo-1234/$KC_DEMO_PASSWORD/g" "$REALM_ORIGEN" > /opt/keycloak/data/import/realm-ueba-demo.json
 chown keycloak:keycloak /opt/keycloak/data/import/realm-ueba-demo.json
 chmod 0600 /opt/keycloak/data/import/realm-ueba-demo.json
-chown -R keycloak:keycloak /opt/keycloak/data
+# Keycloak reconstruye lib/quarkus en el primer arranque: necesita escribir en todo /opt/keycloak.
+chown -R keycloak:keycloak /opt/keycloak
 
 # ---------------------------------------------------------------------------
 # 5. Unit de Keycloak. start-dev (H2 en disco): simplificacion de demo declarada,
