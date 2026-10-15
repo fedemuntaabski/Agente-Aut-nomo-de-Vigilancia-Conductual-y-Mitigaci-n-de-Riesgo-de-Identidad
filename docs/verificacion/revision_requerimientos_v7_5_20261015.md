@@ -220,11 +220,26 @@ La variación entre eventos es mínima en AWS (p50 ≈ p95): el costo es casi co
 - AWS: ver §8 (apagado al final).
 
 ## 7. Qué quedó sin hacer y por qué
-- `scripts/run_regression_test.py`: **no terminó**. La primera corrida falló con `401` porque, con las keys definidas en el `.env`, el script no envía `X-API-Key` (hallazgo: el script de regresión no funciona con auth configurada salvo vaciando `SCORING_ADMIN_KEY`, `SCORING_API_KEY` y `SCORING_AGENT_KEY`). La segunda, con auth abierta, estaba recorriendo los replays cuando se cortó por el límite de tiempo; no hay veredicto de paridad offline/online. Pendiente de correr entero.
+- `scripts/run_regression_test.py`: **no terminó** (el autor pidió no volver a correrlo). La primera corrida falló con `401` porque, con las keys definidas en el `.env`, el script no envía `X-API-Key` (hallazgo: el script de regresión no funciona con auth configurada salvo vaciando `SCORING_ADMIN_KEY`, `SCORING_API_KEY` y `SCORING_AGENT_KEY`). La segunda, con auth abierta, estaba recorriendo los replays cuando se cortó por el límite de tiempo; no hay veredicto de paridad offline/online. Pendiente de correr entero.
 - `ensayo_concurrencia_redis.py`: no corrido.
 - RNF-02 no se re-midió.
-- El dashboard no se miró en navegador: la extensión no llegó a conectarse a la sesión. Quedan sin verificación visual RF-16, RF-26, RF-33, RNF-15, HU-05/12/16, el bug de `AuditoriaPage` (solo por lectura de código) y el cierre real de sesión/OTP de Keycloak.
+- Dashboard: sí se revisó en navegador contra AWS (ver §7bis). Sigue sin verificar el cierre real de sesión/OTP de Keycloak (necesita su consola y el celular).
+- Revisión del dashboard **solo en AWS**; no se levantó el frontend local (el autor pidió hacerlo en la nube).
 - Faltó el diff de correo real (RF-15) y todo CU-03 en vivo, por la restricción del autor.
+
+## 7bis. Dashboard en navegador (AWS, `https://3-147-149-208.sslip.io`, sesión iniciada por el autor)
+
+| Vista | Resultado |
+|---|---|
+| Listado de usuarios (11) | Muestra UID, nivel, score, aprendizaje con progreso (p.ej. "En aprendizaje 8/21", "7/21"), acción, cobertura y última actividad (RF-16, RF-26: **Cumple**). |
+| Detalle `demo-pfi` | Rol y departamento "Analista · Seguridad" desde Keycloak; badge "IAM: Alto"; score 77,3; texto de "Por qué"; tabla de eventos con explicación legible por evento (HU-05 c2, RNF-11, RF-30: **Cumple**). "Última acción confirmada: —" porque la corrida en AWS fue dry-run. Gráfico histórico vacío ("todavía no hay días cerrados"), como se espera. |
+| Atenuación (RF-25) | En la tabla se ve un evento `Crítico` con acción `Alertar` (11:00:50, `app_enabled`) entre eventos críticos con `Terminar y denegar` sobre archivos: es la atenuación en aprendizaje. Consistente con lo medido por API. |
+| Alertas | 7 usuarios Alto/Crítico, con acción sugerida. Muestra usuarios de pruebas viejas (197608, `agentid-verify-uid`, etc.). |
+| `/umbrales` | Formularios de umbrales, acciones, periodicidad (30 días), ventana, aprendizaje (21), notificaciones, **panel IAM** ("Sin proveedores guardados: rige la variable de entorno IAM_PROVIDER (keycloak)", RF-33/HU-16 c4: **Cumple**) y log de reentrenamientos (RF-22). El log mezcla filas viejas con la de prueba `actor test-rev75`. |
+| `/auditoria` | **Bug confirmado**: las entradas de IAM se ven como `proveedores: [object Object] → (ninguno)` (`AuditoriaPage.tsx:236`). El resto de los formularios (umbrales, acciones, aprendizaje, reentrenamiento, notificaciones) se leen bien. La descripción de la página no menciona IAM. |
+| `/estado` (ruta probada) | Pantalla vacía con el menú: la ruta correcta es otra (el menú dice "Estado del sistema"); no se evaluó. |
+
+**Hallazgo nuevo (corregido)**: la corrida local con enforcement real terminó el proceso `demo_exfil.py` (exit 15) **antes de su `finally`**, que restaura la configuración de notificaciones, y dejó `notif_niveles.medio = false` (era `true`). Se vio en la auditoría ("Medio: sí → no", sin entrada de vuelta) y se restauró a `true` por API. Consecuencia para la demo: con enforcement real (sin `--dry-run-enforcement`), `demo_exfil.py --no-notify` y `catalogo_acciones.py --no-notify` **no restauran** la config, porque el agente mata al script cuando llega a crítico. Verificar `GET /config/notificaciones` después de cada toma real.
 
 ## 8. Cierre
 - **Apagado de todo**: API local, mock IAM, agente y test de regresión detenidos; EC2 `i-0b2a6179e41985b60` en estado `stopped` (confirmado por `apagar.ps1`; siguen cobrando Elastic IP y EBS, ~USD 6/mes). No quedaron procesos del proyecto en la máquina.
