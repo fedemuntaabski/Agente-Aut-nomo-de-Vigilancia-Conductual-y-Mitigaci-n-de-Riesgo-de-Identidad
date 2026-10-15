@@ -433,3 +433,36 @@ class LoginIn(BaseModel):
 class LoginOut(BaseModel):
     role: str
     api_key: str  # token de sesion opaco (auth.crear_sesion), no la key fija
+
+
+class IAMProveedorItem(BaseModel):
+    """Un proveedor de IAM de la cadena. `secret_env` es el NOMBRE de la
+    variable de entorno con el client secret (nunca el secreto);
+    `secret_definido` es solo de salida."""
+    nombre: str
+    tipo: str
+    base_url: str = ""
+    realm: str = ""
+    client_id: str = ""
+    secret_env: str = ""
+    secret_definido: bool = False
+
+
+class IAMConfig(BaseModel):
+    """GET/PUT /config/iam. `origen` y `iam_provider_env` son solo de salida:
+    sin proveedores guardados rige `IAM_PROVIDER` del entorno."""
+    proveedores: list[IAMProveedorItem]
+    origen: str = "entorno"
+    iam_provider_env: str = "none"
+
+
+class IAMProbarItem(BaseModel):
+    proveedor: str
+    ok: bool
+    ms: int
+    error: str | None = None
+
+
+class IAMProbarOut(BaseModel):
+    resultados: list[IAMProbarItem]
+

@@ -301,14 +301,77 @@ def _build_provider(spec: str) -> IAMProvider:
 IAM_PROVIDER = os.getenv("IAM_PROVIDER") or "none"
 
 _iam_provider: IAMProvider | None = None
+_config_redis: list[dict] | None = None
+
+
+def _config_redis_items() -> list[dict]:
+    """Proveedores guardados desde el dashboard (config_store.get_iam_config).
+    Se lee una vez por proceso y se invalida con reset_provider() (PUT): sin
+    una lectura a Redis por evento. ponytail: otro proceso API contra el mismo
+    Redis no se entera hasta reiniciar; agregar un TTL si hace falta."""
+    global _config_redis
+    if _config_redis is None:
+        try:
+            from app.scoring.config_store import get_iam_config  # lazy: config_store arrastra artifacts
+
+            _config_redis = get_iam_config()
+        except Exception:
+            logger.exception("iam_providers: no se pudo leer la config de IAM de Redis; se usa el entorno")
+            _config_redis = []
+    return _config_redis
+
+
+def reset_provider() -> None:
+    """Hot-reload: el proximo get_iam_provider() reconstruye la cadena."""
+    global _iam_provider, _config_redis
+    _iam_provider = None
+    _config_redis = None
+
+
+def iam_habilitado() -> bool:
+    return IAM_PROVIDER != "none" or bool(_config_redis_items())
+
+
+def _from_item(item: dict) -> IAMProvider:
+    if item["tipo"] == "mock":
+        return MockIAMProvider()
+    return KeycloakIAMProvider(_KcCfg(
+        item["base_url"], item["realm"], item["client_id"], os.getenv(item["secret_env"], ""),
+    ))
 
 
 def get_iam_provider() -> IAMProvider:
     global _iam_provider
     if _iam_provider is None:
-        specs = [x for x in IAM_PROVIDER.split(",") if x.strip()]
-        provs = [_build_provider(x) for x in specs]
+        items = _config_redis_items()
+        if items:
+            provs = [_from_item(i) for i in items]
+        else:
+            specs = [x for x in IAM_PROVIDER.split(",") if x.strip()]
+            provs = [_build_provider(x) for x in specs]
         if not provs:
             raise ValueError(f"IAM_PROVIDER desconocido: {IAM_PROVIDER!r}")
         _iam_provider = provs[0] if len(provs) == 1 else ChainIAMProvider(provs)
     return _iam_provider
+
+
+def probar_proveedores() -> list[dict]:
+    """Prueba de conexion de cada proveedor activo, sin tocar el cache de
+    tokens: Keycloak pide un token de servicio nuevo; el mock hace un GET."""
+    prov = get_iam_provider()
+    resultados = []
+    for p in (prov.providers if isinstance(prov, ChainIAMProvider) else [prov]):
+        if isinstance(p, KeycloakIAMProvider):
+            etiqueta = f"keycloak:{p.cfg.realm} @ {p.cfg.base_url}"
+            sondeo = lambda p=p: _fetch_service_token(p.cfg)  # noqa: E731
+        else:
+            etiqueta = f"{type(p).__name__} @ {IAM_MOCK_URL}"
+            sondeo = lambda: requests.get(f"{IAM_MOCK_URL}/Users/_probe", timeout=IAM_TIMEOUT_SEC)  # noqa: E731
+        t0 = time.monotonic()
+        try:
+            sondeo()
+            ok, error = True, None
+        except Exception as exc:
+            ok, error = False, str(exc)[:200]
+        resultados.append({"proveedor": etiqueta, "ok": ok, "ms": round((time.monotonic() - t0) * 1000), "error": error})
+    return resultados

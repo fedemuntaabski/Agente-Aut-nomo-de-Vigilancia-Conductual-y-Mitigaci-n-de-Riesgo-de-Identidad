@@ -14,6 +14,9 @@ import type {
   AccionesConfigSchema,
   ReentrenamientoConfigSchema,
   AprendizajeConfigSchema,
+  IAMConfigSchema,
+  IAMProbarOutSchema,
+  IAMProveedorSchema,
   NotificacionesConfigSchema,
   HealthStatusSchema,
   LoginOutSchema,
@@ -43,6 +46,9 @@ export type UmbralesConfig = z.infer<typeof UmbralesConfigSchema>
 export type AccionesConfig = z.infer<typeof AccionesConfigSchema>
 export type ReentrenamientoConfig = z.infer<typeof ReentrenamientoConfigSchema>
 export type AprendizajeConfig = z.infer<typeof AprendizajeConfigSchema>
+export type IAMConfig = z.infer<typeof IAMConfigSchema>
+export type IAMProveedor = z.infer<typeof IAMProveedorSchema>
+export type IAMProbarOut = z.infer<typeof IAMProbarOutSchema>
 export type NotificacionesConfig = z.infer<typeof NotificacionesConfigSchema>
 export type HealthStatus = z.infer<typeof HealthStatusSchema>
 export type LoginOut = z.infer<typeof LoginOutSchema>

@@ -194,6 +194,28 @@ export const AprendizajeConfigSchema = z.object({
 export const UMBRAL_APRENDIZAJE_MIN = 1
 export const UMBRAL_APRENDIZAJE_MAX = 1000
 
+export const IAMProveedorSchema = z.object({
+  nombre: z.string(),
+  tipo: z.enum(['keycloak', 'mock']),
+  base_url: z.string(),
+  realm: z.string(),
+  client_id: z.string(),
+  secret_env: z.string(),
+  secret_definido: z.boolean().optional(),
+})
+
+export const IAMConfigSchema = z.object({
+  proveedores: z.array(IAMProveedorSchema),
+  origen: z.enum(['redis', 'entorno']),
+  iam_provider_env: z.string(),
+})
+
+export const IAMProbarOutSchema = z.object({
+  resultados: z.array(
+    z.object({ proveedor: z.string(), ok: z.boolean(), ms: z.number(), error: z.string().nullable() }),
+  ),
+})
+
 export const NotifNivelesConfigSchema = z.record(z.string(), z.boolean())
 
 export const NotificacionesConfigSchema = z.object({
@@ -211,7 +233,7 @@ export const HealthStatusSchema = z.object({
   detalle: z.record(z.string(), z.boolean()),
 })
 
-export const AuditFormSchema = z.enum(['umbrales', 'acciones', 'reentrenamiento', 'notificaciones', 'aprendizaje'])
+export const AuditFormSchema = z.enum(['umbrales', 'acciones', 'reentrenamiento', 'notificaciones', 'aprendizaje', 'iam'])
 
 export const AuditoriaEntryOutSchema = z.object({
   form: AuditFormSchema,
