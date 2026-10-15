@@ -232,6 +232,16 @@ Mientras AWS no habilite CloudFront, el dashboard y el proxy `/api/*` los sirve
 
 ---
 
+## Keycloak (IAM) en la misma EC2 — implementado, sin probar en AWS
+
+`deploy/instalar_keycloak.ps1` instala Keycloak 26.8.1 por SSM (Java 21, H2 en el EBS, `/opt/keycloak`)
+y `deploy/caddy/Caddyfile` lo publica en `/auth` (consola admin y realm master en 404). **No toca
+`user_data.sh.tftpl`**: cambiarlo reemplaza la instancia, y agregar un parámetro SSM nuevo también lo
+cambia (`secret_names`). Por eso los secretos nuevos viven en `/etc/scoring/keycloak.env` (generados en
+la instancia) y la config en el drop-in `scoring-api.service.d/iam.conf`. Con TensorFlow + JVM, 2 GB no
+alcanzan cómodos: usar `instance_type = "t3.medium"` (cambio in-place, instancia apagada) o medir con
+`free -m`. Orden: `prender.ps1` → `instalar_keycloak.ps1` → `instalar_caddy.ps1 -Email ...`.
+
 ## Costos (us-east-2)
 
 Estimaciones a precio de lista, sin verificar contra la factura.

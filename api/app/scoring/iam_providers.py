@@ -5,7 +5,10 @@ excepcion. Cache Redis + fail-safe (nunca levanta, nunca bloquea POST /eventos)
 viven en `iam_service.py`, que envuelve a cualquier provider de este modulo.
 
 Seleccion de provider via `IAM_PROVIDER`: "mock" | "keycloak" |
-"none". Default "none" (sin definir o vacia) desde la auditoria v7: el IAM
+"keycloak:NOMBRE" | "none", o una LISTA separada por comas (cadena, ej.
+`keycloak,keycloak:socio`): ver `ChainIAMProvider`. "keycloak:NOMBRE" lee
+`KEYCLOAK_<NOMBRE>_BASE_URL/REALM/CLIENT_ID/CLIENT_SECRET` (otro realm u otra
+instancia). Default "none" (sin definir o vacia) desde la auditoria v7: el IAM
 todavia no esta integrado, y con "mock" sin el servicio arriba cada evento
 pagaba el timeout. Con "none" iam_service.py devuelve (None, None) sin llamar
 a ningun provider (no hay clase para "none"). El provider se instancia una
@@ -22,11 +25,12 @@ que desenvolver (a diferencia de Keycloak).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
 import time
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 import requests
 
@@ -103,12 +107,27 @@ KEYCLOAK_TOKEN_REFRESH_MARGIN_SEC = 30
 ATRIBUTO_RIESGO = "ueba_risk_level"
 
 
-def _keycloak_token_cache_key() -> str:
-    return f"scoring:{IAM_KEYCLOAK_TOKEN_KEY_PREFIX}{KEYCLOAK_CLIENT_ID}"
+class _KcCfg(NamedTuple):
+    base_url: str
+    realm: str
+    client_id: str
+    client_secret: str
 
 
-def _get_cached_token() -> str | None:
-    raw = get_redis_client().get(_keycloak_token_cache_key())
+def _cfg_default() -> _KcCfg:
+    return _KcCfg(KEYCLOAK_BASE_URL, KEYCLOAK_REALM, KEYCLOAK_CLIENT_ID, KEYCLOAK_CLIENT_SECRET)
+
+
+def _keycloak_token_cache_key(cfg: _KcCfg | None = None) -> str:
+    # La key incluye base_url+realm: la API local y la de AWS comparten Redis y
+    # un token emitido por un Keycloak no sirve contra otro (401).
+    cfg = cfg or _cfg_default()
+    destino = hashlib.sha256(f"{cfg.base_url}|{cfg.realm}".encode()).hexdigest()[:8]
+    return f"scoring:{IAM_KEYCLOAK_TOKEN_KEY_PREFIX}{cfg.client_id}:{destino}"
+
+
+def _get_cached_token(cfg: _KcCfg | None = None) -> str | None:
+    raw = get_redis_client().get(_keycloak_token_cache_key(cfg))
     if raw is None:
         return None
     data = json.loads(raw)
@@ -117,19 +136,20 @@ def _get_cached_token() -> str | None:
     return data["access_token"]
 
 
-def _store_cached_token(access_token: str, expires_in: float) -> None:
+def _store_cached_token(access_token: str, expires_in: float, cfg: _KcCfg | None = None) -> None:
     expires_at = time.time() + max(expires_in - KEYCLOAK_TOKEN_REFRESH_MARGIN_SEC, 0)
     payload = json.dumps({"expires_at": expires_at, "access_token": access_token})
-    get_redis_client().set(_keycloak_token_cache_key(), payload)
+    get_redis_client().set(_keycloak_token_cache_key(cfg), payload)
 
 
-def _fetch_service_token() -> tuple[str, float]:
+def _fetch_service_token(cfg: _KcCfg | None = None) -> tuple[str, float]:
+    cfg = cfg or _cfg_default()
     resp = requests.post(
-        f"{KEYCLOAK_BASE_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token",
+        f"{cfg.base_url}/realms/{cfg.realm}/protocol/openid-connect/token",
         data={
             "grant_type": "client_credentials",
-            "client_id": KEYCLOAK_CLIENT_ID,
-            "client_secret": KEYCLOAK_CLIENT_SECRET,
+            "client_id": cfg.client_id,
+            "client_secret": cfg.client_secret,
         },
         timeout=KEYCLOAK_TIMEOUT_SEC,
     )
@@ -138,16 +158,16 @@ def _fetch_service_token() -> tuple[str, float]:
     return data["access_token"], float(data["expires_in"])
 
 
-def _get_service_token() -> str:
+def _get_service_token(cfg: _KcCfg | None = None) -> str:
     """Cache del token de servicio, SEPARADO del cache de rol/departamento
     de iam_service.py -- TTL derivado del expires_in real del token, no un
     TTL fijo arbitrario. Vive aca (no en iam_service.py) porque es
     especifico de auth de este provider."""
-    cached = _get_cached_token()
+    cached = _get_cached_token(cfg)
     if cached is not None:
         return cached
-    access_token, expires_in = _fetch_service_token()
-    _store_cached_token(access_token, expires_in)
+    access_token, expires_in = _fetch_service_token(cfg)
+    _store_cached_token(access_token, expires_in, cfg)
     return access_token
 
 
@@ -157,11 +177,15 @@ class KeycloakIAMProvider:
     "roles" de Keycloak (realm roles / client roles) -- son conceptos de
     autorizacion distintos de cargo/puesto, no confundir. Ver
     docs/general/setup_keycloak_local_iam.md para como se cargan en un
-    realm local de prueba."""
+    realm local de prueba. Una instancia por realm/servidor: sin argumentos
+    usa las KEYCLOAK_* del entorno."""
+
+    def __init__(self, cfg: _KcCfg | None = None):
+        self.cfg = cfg or _cfg_default()
 
     def _buscar_usuario(self, uid: str, token: str) -> dict | None:
         resp = requests.get(
-            f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users",
+            f"{self.cfg.base_url}/admin/realms/{self.cfg.realm}/users",
             params={"username": uid, "exact": "true"},
             headers={"Authorization": f"Bearer {token}"},
             timeout=KEYCLOAK_TIMEOUT_SEC,
@@ -171,7 +195,7 @@ class KeycloakIAMProvider:
         return users[0] if users else None
 
     def resolve(self, uid: str) -> tuple[str | None, str | None]:
-        user = self._buscar_usuario(uid, _get_service_token())
+        user = self._buscar_usuario(uid, _get_service_token(self.cfg))
         if user is None:
             return None, None
 
@@ -190,12 +214,12 @@ class KeycloakIAMProvider:
         (lo lee el flujo de login del realm para exigir OTP, ver
         iam_keycloak/README.md) y, si `revocar_sesiones`, cierra todas las
         sesiones del usuario. uid sin usuario en el realm: no-op, False."""
-        token = _get_service_token()
+        token = _get_service_token(self.cfg)
         user = self._buscar_usuario(uid, token)
         if user is None:
             logger.info("iam_providers: uid=%r sin usuario en Keycloak, no se aplica riesgo", uid)
             return False
-        base = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user['id']}"
+        base = f"{self.cfg.base_url}/admin/realms/{self.cfg.realm}/users/{user['id']}"
         headers = {"Authorization": f"Bearer {token}"}
         # El PUT reemplaza la representacion (atributos incluidos): mandar el
         # usuario completo con el atributo agregado, para no borrar
@@ -212,6 +236,66 @@ class KeycloakIAMProvider:
         return True
 
 
+# --- Cadena de providers (varios IAM a la vez) ---
+
+class ChainIAMProvider:
+    """Varios IAM en orden de precedencia: el primero que conoce al uid gana
+    (un uid presente en dos IAM toma el primero). Una falla de un eslabon pasa
+    al siguiente; si ninguno resolvio y alguno fallo, levanta (para que
+    iam_service use su cache corto de fallas, no el de exito).
+    ponytail: sin afinidad uid->provider; un uid del 2do IAM prueba el 1ro
+    antes (resolve va cacheado 30 min, aplicar_riesgo solo en cambio de nivel).
+    Agregar el cache de afinidad si hay muchos IAM o uids."""
+
+    def __init__(self, providers: list[IAMProvider]):
+        self.providers = providers
+
+    def resolve(self, uid: str) -> tuple[str | None, str | None]:
+        error: Exception | None = None
+        for p in self.providers:
+            try:
+                res = p.resolve(uid)
+            except Exception as exc:
+                logger.warning("iam_providers: %s fallo en resolve uid=%r: %s", type(p).__name__, uid, exc)
+                error = exc
+                continue
+            if res != (None, None):
+                return res
+        if error is not None:
+            raise error
+        return None, None
+
+    def aplicar_riesgo(self, uid: str, nivel: str, revocar_sesiones: bool) -> bool:
+        error: Exception | None = None
+        for p in self.providers:
+            try:
+                if p.aplicar_riesgo(uid, nivel, revocar_sesiones):
+                    return True
+            except Exception as exc:
+                logger.warning("iam_providers: %s fallo en aplicar_riesgo uid=%r: %s", type(p).__name__, uid, exc)
+                error = exc
+        if error is not None:
+            raise error
+        return False
+
+
+def _build_provider(spec: str) -> IAMProvider:
+    nombre, _, sufijo = spec.strip().partition(":")
+    if nombre == "mock" and not sufijo:
+        return MockIAMProvider()
+    if nombre == "keycloak":
+        if not sufijo:
+            return KeycloakIAMProvider()
+        pre = f"KEYCLOAK_{sufijo.upper()}_"
+        return KeycloakIAMProvider(_KcCfg(
+            os.getenv(pre + "BASE_URL", KEYCLOAK_BASE_URL),
+            os.getenv(pre + "REALM", ""),
+            os.getenv(pre + "CLIENT_ID", ""),
+            os.getenv(pre + "CLIENT_SECRET", ""),
+        ))
+    raise ValueError(f"IAM_PROVIDER desconocido: {spec!r}")
+
+
 # --- Seleccion de provider ---
 
 IAM_PROVIDER = os.getenv("IAM_PROVIDER") or "none"
@@ -222,10 +306,9 @@ _iam_provider: IAMProvider | None = None
 def get_iam_provider() -> IAMProvider:
     global _iam_provider
     if _iam_provider is None:
-        if IAM_PROVIDER == "mock":
-            _iam_provider = MockIAMProvider()
-        elif IAM_PROVIDER == "keycloak":
-            _iam_provider = KeycloakIAMProvider()
-        else:
+        specs = [x for x in IAM_PROVIDER.split(",") if x.strip()]
+        provs = [_build_provider(x) for x in specs]
+        if not provs:
             raise ValueError(f"IAM_PROVIDER desconocido: {IAM_PROVIDER!r}")
+        _iam_provider = provs[0] if len(provs) == 1 else ChainIAMProvider(provs)
     return _iam_provider
