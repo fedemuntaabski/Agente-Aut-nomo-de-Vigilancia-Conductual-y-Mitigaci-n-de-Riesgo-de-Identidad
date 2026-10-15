@@ -445,6 +445,7 @@ class IAMProveedorItem(BaseModel):
     realm: str = ""
     client_id: str = ""
     secret_env: str = ""
+    tenant: str = ""  # solo tipo "entra"
     secret_definido: bool = False
 
 

@@ -618,8 +618,14 @@ def put_config_aprendizaje(
 
 def _iam_config_out() -> IAMConfig:
     items = get_iam_config()
+    # Sin config guardada se muestran los proveedores que activa IAM_PROVIDER
+    # (p. ej. el Keycloak de la EC2): "ya desplegado", sin escribir en el Redis compartido.
+    mostrar = items or iam_providers.proveedores_entorno()
     return IAMConfig(
-        proveedores=[IAMProveedorItem(**i, secret_definido=bool(os.getenv(i["secret_env"]))) for i in items],
+        proveedores=[
+            IAMProveedorItem(**i, secret_definido=bool(i["secret_env"] and os.getenv(i["secret_env"])))
+            for i in mostrar
+        ],
         origen="redis" if items else "entorno",
         iam_provider_env=iam_providers.IAM_PROVIDER,
     )

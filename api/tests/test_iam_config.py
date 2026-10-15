@@ -97,3 +97,20 @@ def test_probar_informa_ok_y_error(client, monkeypatch):
     res = client.post("/config/iam/probar").json()["resultados"]
     assert [r["ok"] for r in res] == [True, False]
     assert res[1]["error"] == "timeout" and "keycloak:r" in res[0]["proveedor"]
+
+
+def test_put_entra_valido_e_invalido(client):
+    ok = {"nombre": "acme", "tipo": "entra", "tenant": "acme.onmicrosoft.com",
+          "client_id": "app-id", "secret_env": "ENTRA_ACME_CLIENT_SECRET"}
+    r = client.put("/config/iam", json={"proveedores": [ok]})
+    assert r.status_code == 200, r.text
+    assert r.json()["proveedores"][0]["tenant"] == "acme.onmicrosoft.com"
+    assert isinstance(iam_providers.get_iam_provider(), iam_providers.EntraIAMProvider)
+    assert client.put("/config/iam", json={"proveedores": [{**ok, "tenant": ""}]}).status_code == 400
+    assert client.put("/config/iam", json={"proveedores": [{**ok, "secret_env": "SMTP_PASSWORD"}]}).status_code == 400
+
+
+def test_get_muestra_proveedor_del_entorno(client, monkeypatch):
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "keycloak")
+    r = client.get("/config/iam").json()
+    assert r["origen"] == "entorno" and r["proveedores"][0]["tipo"] == "keycloak"

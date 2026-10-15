@@ -285,3 +285,66 @@ def test_get_iam_provider_lista_arma_cadena_con_keycloak_nombrado(monkeypatch):
     assert isinstance(cadena, iam_providers.ChainIAMProvider)
     assert [p.cfg.realm for p in cadena.providers][1] == "socio"
     assert cadena.providers[1].cfg.client_id == "api-socio"
+
+
+# --- EntraIAMProvider (Graph mockeado; NO validado en vivo) ---
+
+_ENTRA = iam_providers._EntraCfg("tenant-x", "app-id", "s3cr3t")
+
+
+def _entra_limpiar():
+    iam_providers.get_redis_client().delete(iam_providers._entra_token_cache_key(_ENTRA))
+
+
+def test_entra_resolve_usa_campos_nativos(monkeypatch):
+    _entra_limpiar()
+    urls = []
+    monkeypatch.setattr(iam_providers.requests, "post", lambda url, **k: urls.append(url) or _fake_token_post())
+    monkeypatch.setattr(
+        iam_providers.requests, "get",
+        lambda *a, **k: _FakeResponse(200, {"id": "g-1", "jobTitle": "Analista", "department": "Seguridad"}),
+    )
+    assert iam_providers.EntraIAMProvider(_ENTRA).resolve("ana@corp.com") == ("Analista", "Seguridad")
+    assert urls == ["https://login.microsoftonline.com/tenant-x/oauth2/v2.0/token"]
+
+
+def test_entra_usuario_inexistente(monkeypatch):
+    _entra_limpiar()
+    monkeypatch.setattr(iam_providers.requests, "post", _fake_token_post)
+    monkeypatch.setattr(iam_providers.requests, "get", lambda *a, **k: _FakeResponse(404))
+    p = iam_providers.EntraIAMProvider(_ENTRA)
+    assert p.resolve("nadie") == (None, None)
+    assert p.aplicar_riesgo("nadie", "critico", True) is False
+
+
+def test_entra_aplicar_riesgo_escribe_atributo_y_revoca(monkeypatch):
+    _entra_limpiar()
+    llamadas = {}
+    monkeypatch.setattr(iam_providers.requests, "post", lambda url, **k: (
+        _fake_token_post() if "oauth2" in url else llamadas.setdefault("revoke", url) and _FakeResponse(200, {})
+    ))
+    monkeypatch.setattr(iam_providers.requests, "get", lambda *a, **k: _FakeResponse(200, {"id": "g-1"}))
+    monkeypatch.setattr(
+        iam_providers.requests, "patch", lambda url, json, **k: llamadas.update(patch=(url, json)) or _FakeResponse(204)
+    )
+    assert iam_providers.EntraIAMProvider(_ENTRA).aplicar_riesgo("ana@corp.com", "critico", True) is True
+    assert llamadas["patch"] == (
+        f"{iam_providers.GRAPH_BASE_URL}/users/g-1",
+        {"onPremisesExtensionAttributes": {"extensionAttribute1": "critico"}},
+    )
+    assert llamadas["revoke"].endswith("/users/g-1/revokeSignInSessions")
+
+
+def test_registro_cubre_los_tipos_de_config():
+    from app.scoring import config_store
+    assert set(config_store.IAM_TIPOS) == set(iam_providers.PROVEEDORES)
+
+
+def test_proveedores_entorno(monkeypatch):
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "keycloak,entra:acme")
+    monkeypatch.setenv("ENTRA_ACME_TENANT", "acme.onmicrosoft.com")
+    kc, entra = iam_providers.proveedores_entorno()
+    assert kc["tipo"] == "keycloak" and kc["secret_env"] == "KEYCLOAK_CLIENT_SECRET"
+    assert entra["nombre"] == "acme" and entra["tenant"] == "acme.onmicrosoft.com"
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "none")
+    assert iam_providers.proveedores_entorno() == []

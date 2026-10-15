@@ -17,11 +17,15 @@ sola vez con un singleton liviano (mismo criterio que
 complejidad de `artifacts.py`). Cambiar `IAM_PROVIDER` en caliente requiere
 reiniciar el proceso, mismo limite que `SCORING_FAKE_REDIS`/`get_redis_client`.
 
-Azure AD NO esta implementado (no hay clase ni valor de `IAM_PROVIDER`). Un
-provider futuro usaria client-credentials app-only contra
-login.microsoftonline.com y leeria role/department como campos nativos de
-Microsoft Graph (`jobTitle`, `department`), sin atributos custom ni listas
-que desenvolver (a diferencia de Keycloak).
+Entra ID (Azure AD) esta implementado como `EntraIAMProvider` (`entra` /
+`entra:NOMBRE`, lee `ENTRA_<NOMBRE>_TENANT/CLIENT_ID/CLIENT_SECRET`): client-
+credentials app-only contra login.microsoftonline.com y role/department como
+campos nativos de Microsoft Graph (`jobTitle`, `department`). **NO validado en
+vivo** (sin tenant): solo tests con `requests` mockeado.
+
+Sumar un proveedor = una clase con `resolve`/`aplicar_riesgo` + una linea en
+`PROVEEDORES` (tipo -> factory desde el item guardado) + el tipo en
+`config_store.IAM_TIPOS` y su validacion en `_validate_iam`.
 """
 from __future__ import annotations
 
@@ -31,6 +35,7 @@ import logging
 import os
 import time
 from typing import NamedTuple, Protocol
+from urllib.parse import quote
 
 import requests
 
@@ -236,6 +241,104 @@ class KeycloakIAMProvider:
         return True
 
 
+# --- Entra ID (Azure AD) via Microsoft Graph. NO validado en vivo (sin tenant):
+# la escritura del riesgo en extensionAttribute1 y los permisos de aplicacion
+# (User.Read.All, User.ReadWrite.All, User.RevokeSessions.All) hay que
+# confirmarlos con un tenant real.
+
+GRAPH_BASE_URL = "https://graph.microsoft.com/v1.0"
+ENTRA_LOGIN_URL = "https://login.microsoftonline.com"
+ENTRA_TIMEOUT_SEC = 1.0
+# Atributo de Entra donde la API deja el nivel (equivalente a ueba_risk_level).
+ENTRA_ATRIBUTO_RIESGO = "extensionAttribute1"
+
+
+class _EntraCfg(NamedTuple):
+    tenant: str
+    client_id: str
+    client_secret: str
+
+
+def _entra_token_cache_key(cfg: _EntraCfg) -> str:
+    # Prefijo ya excluido de list_uids() (redis_state), mismo que el token Keycloak.
+    return f"scoring:{IAM_KEYCLOAK_TOKEN_KEY_PREFIX}entra:{cfg.tenant}:{cfg.client_id}"
+
+
+def _fetch_entra_token(cfg: _EntraCfg) -> tuple[str, float]:
+    resp = requests.post(
+        f"{ENTRA_LOGIN_URL}/{cfg.tenant}/oauth2/v2.0/token",
+        data={
+            "grant_type": "client_credentials",
+            "client_id": cfg.client_id,
+            "client_secret": cfg.client_secret,
+            "scope": "https://graph.microsoft.com/.default",
+        },
+        timeout=ENTRA_TIMEOUT_SEC,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    return data["access_token"], float(data["expires_in"])
+
+
+def _get_entra_token(cfg: _EntraCfg) -> str:
+    key = _entra_token_cache_key(cfg)
+    raw = get_redis_client().get(key)
+    if raw is not None:
+        data = json.loads(raw)
+        if time.time() < data["expires_at"]:
+            return data["access_token"]
+    access_token, expires_in = _fetch_entra_token(cfg)
+    expires_at = time.time() + max(expires_in - KEYCLOAK_TOKEN_REFRESH_MARGIN_SEC, 0)
+    get_redis_client().set(key, json.dumps({"expires_at": expires_at, "access_token": access_token}))
+    return access_token
+
+
+class EntraIAMProvider:
+    """`uid` se busca como userPrincipalName/id en Graph. role/department son
+    campos nativos (`jobTitle`, `department`): sin listas que desenvolver."""
+
+    def __init__(self, cfg: _EntraCfg):
+        self.cfg = cfg
+
+    def _usuario(self, uid: str, token: str) -> dict | None:
+        resp = requests.get(
+            f"{GRAPH_BASE_URL}/users/{quote(uid, safe='@')}",
+            params={"$select": "id,jobTitle,department"},
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=ENTRA_TIMEOUT_SEC,
+        )
+        if resp.status_code == 404:
+            return None
+        resp.raise_for_status()
+        return resp.json()
+
+    def resolve(self, uid: str) -> tuple[str | None, str | None]:
+        user = self._usuario(uid, _get_entra_token(self.cfg))
+        if user is None:
+            return None, None
+        return user.get("jobTitle"), user.get("department")
+
+    def aplicar_riesgo(self, uid: str, nivel: str, revocar_sesiones: bool) -> bool:
+        token = _get_entra_token(self.cfg)
+        user = self._usuario(uid, token)
+        if user is None:
+            logger.info("iam_providers: uid=%r sin usuario en Entra, no se aplica riesgo", uid)
+            return False
+        headers = {"Authorization": f"Bearer {token}"}
+        base = f"{GRAPH_BASE_URL}/users/{user['id']}"
+        resp = requests.patch(
+            base,
+            json={"onPremisesExtensionAttributes": {ENTRA_ATRIBUTO_RIESGO: nivel}},
+            headers=headers,
+            timeout=ENTRA_TIMEOUT_SEC,
+        )
+        resp.raise_for_status()
+        if revocar_sesiones:
+            resp = requests.post(f"{base}/revokeSignInSessions", headers=headers, timeout=ENTRA_TIMEOUT_SEC)
+            resp.raise_for_status()
+        return True
+
+
 # --- Cadena de providers (varios IAM a la vez) ---
 
 class ChainIAMProvider:
@@ -293,7 +396,36 @@ def _build_provider(spec: str) -> IAMProvider:
             os.getenv(pre + "CLIENT_ID", ""),
             os.getenv(pre + "CLIENT_SECRET", ""),
         ))
+    if nombre == "entra" and sufijo:
+        pre = f"ENTRA_{sufijo.upper()}_"
+        return EntraIAMProvider(_EntraCfg(
+            os.getenv(pre + "TENANT", ""), os.getenv(pre + "CLIENT_ID", ""), os.getenv(pre + "CLIENT_SECRET", ""),
+        ))
     raise ValueError(f"IAM_PROVIDER desconocido: {spec!r}")
+
+
+def proveedores_entorno() -> list[dict]:
+    """Los proveedores que `IAM_PROVIDER` del entorno activa, con la forma de
+    los items del dashboard (sin secretos: solo el nombre de la variable).
+    Es lo que el panel muestra como 'ya desplegado' cuando no hay config
+    guardada (la EC2 arranca con IAM_PROVIDER=keycloak)."""
+    items = []
+    for spec in (x.strip() for x in IAM_PROVIDER.split(",") if x.strip()):
+        tipo, _, suf = spec.partition(":")
+        if tipo not in PROVEEDORES:  # "none"
+            continue
+        base = {"nombre": suf.lower() or tipo, "tipo": tipo, "base_url": "", "realm": "", "client_id": "",
+                "secret_env": "", "tenant": ""}
+        if tipo == "keycloak":
+            pre = f"KEYCLOAK_{suf.upper()}_" if suf else "KEYCLOAK_"
+            base.update(base_url=os.getenv(pre + "BASE_URL", KEYCLOAK_BASE_URL), realm=os.getenv(pre + "REALM", ""),
+                        client_id=os.getenv(pre + "CLIENT_ID", ""), secret_env=pre + "CLIENT_SECRET")
+        elif tipo == "entra":
+            pre = f"ENTRA_{suf.upper()}_"
+            base.update(tenant=os.getenv(pre + "TENANT", ""), client_id=os.getenv(pre + "CLIENT_ID", ""),
+                        secret_env=pre + "CLIENT_SECRET")
+        items.append(base)
+    return items
 
 
 # --- Seleccion de provider ---
@@ -332,12 +464,21 @@ def iam_habilitado() -> bool:
     return IAM_PROVIDER != "none" or bool(_config_redis_items())
 
 
+# Registro de tipos: tipo -> factory desde el item guardado. Sumar un proveedor
+# nuevo es una clase + una linea aca (+ IAM_TIPOS/_validate_iam en config_store).
+PROVEEDORES = {
+    "mock": lambda i: MockIAMProvider(),
+    "keycloak": lambda i: KeycloakIAMProvider(_KcCfg(
+        i["base_url"], i["realm"], i["client_id"], os.getenv(i["secret_env"], ""),
+    )),
+    "entra": lambda i: EntraIAMProvider(_EntraCfg(
+        i["tenant"], i["client_id"], os.getenv(i["secret_env"], ""),
+    )),
+}
+
+
 def _from_item(item: dict) -> IAMProvider:
-    if item["tipo"] == "mock":
-        return MockIAMProvider()
-    return KeycloakIAMProvider(_KcCfg(
-        item["base_url"], item["realm"], item["client_id"], os.getenv(item["secret_env"], ""),
-    ))
+    return PROVEEDORES[item["tipo"]](item)
 
 
 def get_iam_provider() -> IAMProvider:
@@ -364,6 +505,9 @@ def probar_proveedores() -> list[dict]:
         if isinstance(p, KeycloakIAMProvider):
             etiqueta = f"keycloak:{p.cfg.realm} @ {p.cfg.base_url}"
             sondeo = lambda p=p: _fetch_service_token(p.cfg)  # noqa: E731
+        elif isinstance(p, EntraIAMProvider):
+            etiqueta = f"entra:{p.cfg.tenant}"
+            sondeo = lambda p=p: _fetch_entra_token(p.cfg)  # noqa: E731
         else:
             etiqueta = f"{type(p).__name__} @ {IAM_MOCK_URL}"
             sondeo = lambda: requests.get(f"{IAM_MOCK_URL}/Users/_probe", timeout=IAM_TIMEOUT_SEC)  # noqa: E731
