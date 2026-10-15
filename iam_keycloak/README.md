@@ -21,6 +21,18 @@ Validado el 2026-10-14 con Keycloak 26.8.1 + Java 21.
 
 ## Levantar
 
+**Cada máquina necesita su propia instalación** de Keycloak (no vive en el
+repo: solo el realm). Atajo, desde la raíz del repo (requiere Java 21+; instala
+si falta el zip, copia el realm y arranca en primer plano, ver
+`instalar_keycloak.ps1`):
+
+```
+powershell -ExecutionPolicy Bypass -File iam_keycloak\instalar_keycloak.ps1
+```
+
+Después, solo el paso 4 (`.env`) y los usuarios de abajo. Los pasos manuales
+equivalentes:
+
 1. Descargar `keycloak-26.8.1.zip` de
    https://github.com/keycloak/keycloak/releases y descomprimir (ej. `C:\keycloak-26.8.1`).
 2. Copiar `realm-ueba-demo.json` a `C:\keycloak-26.8.1\data\import\`.

@@ -101,6 +101,11 @@ En `docs/requerimientos/` (v7.3 intacto):
 
 ## 3. Qué queda pendiente
 
+### Avance 2026-10-15 (sin commitear)
+
+- Hecho: pendiente 1 (ya commiteado: `d2c0d77`, `69b14c0`); 2 (mapeo y Escena 2 adaptados a `alto→alertar`, `crítico→terminar_y_denegar`, `--ciclos 14`); 3 (rutas `.\.venv\Scripts\python.exe`); 4 (auth no-ASCII, `POST /config/auditoria` borrado, TTL de dedup; en rama `fix/p1-auth-dedup`, 362 tests pasan); 5 ("sin reportar" en `UsersListPage`, `lint` y `build` OK); 6 (CLAUDE.md y glosario).
+- Falta: reensayar Escena 2 y Escena 7 con celular (7, 8 del listado de abajo), limpiar a mano las claves `scoring:dedup:*` viejas sin TTL, y los puntos locales del autor (`.env`, `frontend/.env`).
+
 ### Antes del 27/10 (en orden)
 
 1. **Commit** de esta rama (pedirlo explícitamente).
