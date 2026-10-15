@@ -226,3 +226,62 @@ def test_default_sin_env_var_es_none(valor):
         cwd=str(Path(__file__).resolve().parents[1]), env=env, capture_output=True, text=True, check=True,
     )
     assert out.stdout.strip() == "none"
+
+
+# --- Cadena de providers y key de cache por entorno ---
+
+class _P:
+    def __init__(self, res=(None, None), aplica=False, exc=None):
+        self.res, self.aplica, self.exc = res, aplica, exc
+
+    def resolve(self, uid):
+        if self.exc:
+            raise self.exc
+        return self.res
+
+    def aplicar_riesgo(self, uid, nivel, revocar_sesiones):
+        if self.exc:
+            raise self.exc
+        return self.aplica
+
+
+def test_token_cache_key_distingue_servidor_y_realm():
+    a = iam_providers._KcCfg("http://a", "r", "scoring-api", "s")
+    assert iam_providers._keycloak_token_cache_key(a) != iam_providers._keycloak_token_cache_key(a._replace(base_url="http://b"))
+    assert iam_providers._keycloak_token_cache_key(a) != iam_providers._keycloak_token_cache_key(a._replace(realm="otro"))
+
+
+def test_chain_resolve_primero_que_conoce_al_uid():
+    c = iam_providers.ChainIAMProvider([_P(), _P(("Dev", "TI")), _P(("X", "Y"))])
+    assert c.resolve("u") == ("Dev", "TI")
+
+
+def test_chain_resolve_pasa_al_siguiente_si_uno_falla():
+    c = iam_providers.ChainIAMProvider([_P(exc=requests.Timeout("caido")), _P(("Dev", "TI"))])
+    assert c.resolve("u") == ("Dev", "TI")
+
+
+def test_chain_resolve_sin_resultado_y_con_falla_levanta():
+    # Si no se pudo consultar a uno, "no existe" no es una respuesta confiable.
+    c = iam_providers.ChainIAMProvider([_P(exc=requests.Timeout("caido")), _P()])
+    with pytest.raises(requests.Timeout):
+        c.resolve("u")
+    assert iam_providers.ChainIAMProvider([_P(), _P()]).resolve("u") == (None, None)
+
+
+def test_chain_aplicar_riesgo_se_detiene_en_el_primero_que_lo_escribe():
+    segundo = _P(aplica=True)
+    c = iam_providers.ChainIAMProvider([_P(aplica=False), segundo, _P(aplica=True)])
+    assert c.aplicar_riesgo("u", "alto", False) is True
+    assert iam_providers.ChainIAMProvider([_P(), _P()]).aplicar_riesgo("u", "alto", False) is False
+
+
+def test_get_iam_provider_lista_arma_cadena_con_keycloak_nombrado(monkeypatch):
+    monkeypatch.setattr(iam_providers, "_iam_provider", None)
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "keycloak, keycloak:socio")
+    monkeypatch.setenv("KEYCLOAK_SOCIO_REALM", "socio")
+    monkeypatch.setenv("KEYCLOAK_SOCIO_CLIENT_ID", "api-socio")
+    cadena = iam_providers.get_iam_provider()
+    assert isinstance(cadena, iam_providers.ChainIAMProvider)
+    assert [p.cfg.realm for p in cadena.providers][1] == "socio"
+    assert cadena.providers[1].cfg.client_id == "api-socio"

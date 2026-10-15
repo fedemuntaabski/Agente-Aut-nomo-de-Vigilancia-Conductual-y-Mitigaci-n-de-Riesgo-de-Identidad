@@ -80,6 +80,16 @@ Guion completo de grabación, ensayado: **Escena 7** de
 `scripts/reset_iam_demo.py --uid demo-pfi` deja al usuario sin
 `ueba_risk_level`, sin OTP y sin sesiones (el reset de la API no toca Keycloak).
 
+## En AWS y con varios IAM (implementado en código, **sin probar en la EC2**)
+
+- Keycloak corre en la misma EC2 que la API, detrás de Caddy en `https://<host>/auth`:
+  `infra/deploy/instalar_keycloak.ps1` y luego `instalar_caddy.ps1`. Los secretos (admin, client
+  secret, password de usuarios demo) se generan en la instancia en `/etc/scoring/keycloak.env`; la
+  consola admin no se publica (404), se accede por Session Manager port-forward al `:8080`.
+- Varios IAM: `IAM_PROVIDER=keycloak,keycloak:socio` (cadena en orden de precedencia). El nombrado
+  lee `KEYCLOAK_SOCIO_BASE_URL/REALM/CLIENT_ID/CLIENT_SECRET`. Un uid presente en dos IAM toma el primero.
+- La API local y la de AWS comparten Redis: hacer `POST /usuarios/{uid}/reset` al cambiar de entorno.
+
 ## Límites conocidos
 
 - Sync solo en transición de nivel; si Keycloak está caído, se reintenta en el

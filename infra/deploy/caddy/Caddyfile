@@ -22,6 +22,17 @@
 		reverse_proxy 127.0.0.1:8001
 	}
 
+	# Keycloak (infra/deploy/instalar_keycloak.ps1), en 127.0.0.1:8080 con relative path /auth,
+	# SIN strip del prefijo. La consola admin y el realm master no se publican: la API habla
+	# con Keycloak por loopback y el admin entra por Session Manager (port-forward a :8080).
+	@kc_admin path /auth/admin /auth/admin/* /auth/realms/master /auth/realms/master/*
+	handle @kc_admin {
+		respond "Not found" 404
+	}
+	handle /auth/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+
 	handle {
 		# Sin Cache-Control el navegador cacheaba index.html por heuristica (horas) y seguia
 		# pidiendo el bundle viejo despues de desplegar_frontend.ps1. assets/ lleva hash en
