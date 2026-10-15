@@ -127,6 +127,10 @@ class UsuarioResumen(BaseModel):
     en_aprendizaje: bool
     total_events: int
     umbral_aprendizaje: int
+    # Segundos desde el ultimo evento recibido (reloj de la API); None si el
+    # estado es anterior a este campo. `sin_reportar` lo decide la API.
+    segundos_sin_eventos: int | None = None
+    sin_reportar: bool = False
 
 
 class UsuariosListOut(BaseModel):
@@ -292,17 +296,6 @@ class NotificacionesConfig(BaseModel):
     dispara el mail, el resto no."""
     emails_admin: list[str] = []
     notif_niveles: dict[str, bool] = {"bajo": False, "medio": True, "alto": False, "critico": False}
-
-
-class AuditoriaEntryIn(BaseModel):
-    """RF-17: el frontend llama esto en el onSuccess de un PUT /config/*
-    exitoso, con los mismos before/after que ya tiene disponibles via React
-    Query. `actor` es una etiqueta no verificada: la API no tiene identidad
-    real de usuario (solo X-API-Key de dos niveles)."""
-    form: str  # 'umbrales' | 'acciones' | 'reentrenamiento' | 'notificaciones' | 'aprendizaje'
-    before: dict | None = None
-    after: dict
-    actor: str | None = None
 
 
 class AuditoriaEntryOut(BaseModel):

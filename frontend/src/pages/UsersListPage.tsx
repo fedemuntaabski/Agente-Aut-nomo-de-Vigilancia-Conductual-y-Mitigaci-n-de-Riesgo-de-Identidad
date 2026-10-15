@@ -130,7 +130,17 @@ function UsersListPage() {
                   <td className="px-4 py-2.5">
                     <CoverageBadge cobertura={u.cobertura} />
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-text-secondary">{formatFechaHora(u.ultima_actividad)}</td>
+                  <td className="px-4 py-2.5 font-mono text-text-secondary">
+                    {formatFechaHora(u.ultima_actividad)}
+                    {u.sin_reportar && u.segundos_sin_eventos != null && (
+                      <span
+                        title="La API no recibe eventos de este agente hace tiempo: agente apagado o usuario sin actividad"
+                        className="ml-2 inline-flex items-center rounded-full border border-border px-2 py-0.5 font-sans text-xs text-text-muted"
+                      >
+                        Sin reportar hace {Math.floor(u.segundos_sin_eventos / 60)} min
+                      </span>
+                    )}
+                  </td>
                 </tr>
               ))}
               {items.length === 0 && (

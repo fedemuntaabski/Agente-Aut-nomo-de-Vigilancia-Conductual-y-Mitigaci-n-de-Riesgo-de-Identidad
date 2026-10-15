@@ -31,7 +31,7 @@ UMBRALES_4 = {"bajo": [0, 40], "medio": [40, 70], "alto": [70, 90], "critico": [
 ACCIONES_4 = {"bajo": "alertar", "medio": "alertar", "alto": "alertar", "critico": "alertar"}
 NOTIF_4 = {"bajo": False, "medio": True, "alto": False, "critico": False}
 
-# (metodo, ruta, body) de las 11 rutas de escritura que exigen la key de admin.
+# (metodo, ruta, body) de las 10 rutas de escritura que exigen la key de admin.
 RUTAS_ADMIN = [
     ("PUT", "/config/umbrales", UMBRALES_4),
     ("PUT", "/config/acciones", ACCIONES_4),
@@ -39,7 +39,6 @@ RUTAS_ADMIN = [
     ("PUT", "/config/eventos", {"limite": 30}),
     ("PUT", "/config/aprendizaje", {"umbral_usuario_nuevo_total_events": 20}),
     ("PUT", "/config/notificaciones", {"emails_admin": [], "notif_niveles": NOTIF_4}),
-    ("POST", "/config/auditoria", {"form": "umbrales", "after": {}}),
     ("POST", "/config/reentrenamiento-log", {"fecha": "2026-01-01", "cantidad_eventos": 1, "variacion_metrica": "x"}),
     ("POST", "/usuarios/uid-test-auth/reset", None),
     ("DELETE", "/usuarios/uid-test-auth", None),
@@ -183,3 +182,8 @@ def test_politica_de_acciones_nueva_aplica_al_evento_siguiente_sin_reiniciar(cli
         assert segundo.json()["accion_id"] == "terminar_procesos"
     finally:
         reset_state(uid)
+
+
+def test_post_config_auditoria_ya_no_existe(client):
+    """Permitia fabricar entradas de auditoria; la auditoria la escribe cada PUT."""
+    assert client.post("/config/auditoria", json={"form": "umbrales", "after": {}}).status_code == 405

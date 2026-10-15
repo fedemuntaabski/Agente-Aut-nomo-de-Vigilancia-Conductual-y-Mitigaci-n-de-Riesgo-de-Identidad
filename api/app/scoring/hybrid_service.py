@@ -264,6 +264,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         closed_day.clear()
         drift_findings.clear()
         state.total_events += 1
+        state.last_event_epoch = time.time()
         umbral_aprendizaje = get_umbral_aprendizaje()
 
         if uid_type == "ipaddress" or state.total_events > SERVICE_ACCOUNT_VOLUME_THRESHOLD:

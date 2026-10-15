@@ -56,6 +56,12 @@ from app.scoring.redis_state import AGENT_KEY_PREFIX, SESSION_KEY_PREFIX, get_re
 logger = logging.getLogger(__name__)
 
 
+def _eq(a: str, b: str) -> bool:
+    """Comparación en tiempo constante. `compare_digest` sobre `str` levanta TypeError
+    con no-ASCII (header o password) y devolvía 500; en bytes compara cualquier texto."""
+    return hmac.compare_digest(a.encode(), b.encode())
+
+
 def _configured(name: str) -> str | None:
     value = os.getenv(name)
     return value or None
@@ -150,7 +156,7 @@ def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
                 ),
             )
         return
-    if x_api_key and any(hmac.compare_digest(x_api_key, key) for key in valid):
+    if x_api_key and any(_eq(x_api_key, key) for key in valid):
         return
     if x_api_key and _rol_de_sesion(x_api_key) in ("admin", "operador"):
         return
@@ -170,7 +176,7 @@ def require_agent_key(x_api_key: str | None = Header(default=None)) -> dict | No
     evento (`autorizar_agente`), o None si paso por la admin key o por el
     fail-open (sin restriccion de agent_id/uid)."""
     admin = _configured("SCORING_ADMIN_KEY")
-    if admin and x_api_key and hmac.compare_digest(x_api_key, admin):
+    if admin and x_api_key and _eq(x_api_key, admin):
         return None
     if x_api_key:
         entry = _agent_key_lookup(x_api_key)
@@ -234,7 +240,7 @@ def require_admin_key(x_api_key: str | None = Header(default=None)) -> None:
                 detail="Autenticacion estricta activa: falta SCORING_ADMIN_KEY",
             )
         return
-    if x_api_key and hmac.compare_digest(x_api_key, admin):
+    if x_api_key and _eq(x_api_key, admin):
         return
     if x_api_key and _rol_de_sesion(x_api_key) == "admin":
         return
@@ -275,7 +281,7 @@ def authenticate(username: str, password: str) -> str | None:
             return None
         if strict_auth_enabled() and _configured("SCORING_ADMIN_KEY") is None:
             return None
-        if hmac.compare_digest(password, esperada):
+        if _eq(password, esperada):
             # Sin SCORING_ADMIN_KEY el tier admin queda en fail-open (ya
             # anunciado por _avisar_modos_degradados() en main.py): el token
             # se emite igual y no cambia nada. No es un descuido.
@@ -287,7 +293,7 @@ def authenticate(username: str, password: str) -> str | None:
             return None
         if strict_auth_enabled() and _configured("SCORING_API_KEY") is None:
             return None
-        if hmac.compare_digest(password, esperada):
+        if _eq(password, esperada):
             return "operador"
         return None
     return None

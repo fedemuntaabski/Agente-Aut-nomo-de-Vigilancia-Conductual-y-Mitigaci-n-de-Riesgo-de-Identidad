@@ -99,3 +99,14 @@ def test_con_env_var_propia_el_login_funciona(client, monkeypatch, strict, usuar
 
 def test_usuario_inexistente_da_401(client):
     assert _login(client, "root", "x").status_code == 401
+
+
+def test_credenciales_no_ascii_dan_401_no_500(client, monkeypatch):
+    """compare_digest(str, str) levantaba TypeError con no-ASCII."""
+    monkeypatch.setenv("ADMIN_PASSWORD", "una-clave-valida-123")
+    assert _login(client, "admin", "ñandú").status_code == 401
+    for ruta in ("/usuarios", "/config/umbrales"):
+        r = client.get(ruta, headers={"X-API-Key": "ñandú".encode("latin-1")})
+        assert r.status_code == 401, ruta
+    r = client.delete("/usuarios/x", headers={"X-API-Key": "ñandú".encode("latin-1")})
+    assert r.status_code == 403  # tier admin rechaza con 403, no 500

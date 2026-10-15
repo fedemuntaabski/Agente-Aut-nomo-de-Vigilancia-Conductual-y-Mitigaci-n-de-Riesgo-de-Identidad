@@ -49,4 +49,6 @@ def get_cached_response(hash_hex: str) -> dict | None:
 
 def store_response(hash_hex: str, response: dict) -> None:
     payload = json.dumps({"expires_at": time.time() + DEDUP_TTL_SECONDS, "response": response})
-    get_redis_client().set(_dedup_key(hash_hex), payload)
+    # `ex`: TTL nativo en Redis real (sin esto las claves nunca se borraban).
+    # El epoch-en-valor sigue siendo la verdad para el stand-in en memoria.
+    get_redis_client().set(_dedup_key(hash_hex), payload, ex=DEDUP_TTL_SECONDS + 60)

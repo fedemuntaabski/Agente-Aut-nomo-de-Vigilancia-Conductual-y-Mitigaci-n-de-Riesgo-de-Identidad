@@ -38,7 +38,8 @@ class _InMemoryRedis:
     def get(self, key: str) -> str | None:
         return self._store.get(key)
 
-    def set(self, key: str, value: str) -> None:
+    def set(self, key: str, value: str, ex: int | None = None) -> None:
+        # `ex` se ignora: el stand-in no expira (ver dedup_service).
         self._store[key] = value
 
     def mset(self, mapping: dict[str, str]) -> None:
@@ -260,6 +261,9 @@ class UserScoringState:
     # (iam_service.sincronizar_riesgo_iam). Solo se sincroniza cuando el
     # nivel cambia respecto de este valor.
     last_iam_nivel: str | None = None
+    # Reloj de la API al recibir el ultimo evento (epoch). No es el `time` del
+    # evento (puede venir simulado): sirve para detectar un agente sin reportar.
+    last_event_epoch: float | None = None
     # RF-11: última confirmación de ejecución que el agente reportó (no la
     # decisión de la API, sino el resultado real de aplicarla en el host).
     last_confirmacion_accion_id: str | None = None
@@ -406,6 +410,7 @@ def _deserialize(raw: str | None) -> UserScoringState:
         last_role=data.get("last_role"),
         last_department=data.get("last_department"),
         last_iam_nivel=data.get("last_iam_nivel"),
+        last_event_epoch=data.get("last_event_epoch"),
         last_confirmacion_accion_id=data.get("last_confirmacion_accion_id"),
         last_confirmacion_estado=data.get("last_confirmacion_estado"),
         last_confirmacion_timestamp=data.get("last_confirmacion_timestamp"),
