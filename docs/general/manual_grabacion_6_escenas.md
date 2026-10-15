@@ -588,6 +588,21 @@ Si no se va a seguir usando Keycloak, sacar `IAM_PROVIDER=keycloak` del `.env`
 
 ---
 
+### Escena 7 en AWS (Keycloak en la EC2, `https://3-147-149-208.sslip.io`)
+
+Misma historia, otro entorno. Probado el 2026-10-15: Keycloak, Caddy y la API responden; **la toma completa con celular está pendiente**.
+
+1. `infra\deploy\prender.ps1` (y `apagar.ps1` al terminar). **No tener la API local corriendo** (mismo Redis).
+2. Credenciales de la demo: en la EC2 (`terraform output comando_sesion` → `sudo cat /etc/scoring/keycloak.env`): `KC_DEMO_PASSWORD` es la password de `demo-pfi`/`analista-1` (en AWS **no** es `Demo-1234`).
+3. Key individual del agente (no se puede usar `--allow-admin-key` fuera de loopback): `.\.venv\Scripts\python.exe scripts/manage_agent_key.py alta --agent-id <host>-demo-pfi --uid demo-pfi` (con `REDIS_URL` de Upstash en el `.env`), y exportarla como `SCORING_AGENT_KEY`.
+4. Dashboard: `https://3-147-149-208.sslip.io` (login admin). Consola de cuenta: `https://3-147-149-208.sslip.io/auth/realms/ueba-demo/account`. La consola admin de Keycloak no se publica: port-forward `aws ssm start-session --document-name AWS-StartPortForwardingSession --parameters portNumber=8080,localPortNumber=8080 --target <instancia>` y `http://127.0.0.1:8080/auth/admin/`.
+5. Preflight de cada toma: `POST /usuarios/demo-pfi/reset` contra `https://3-147-149-208.sslip.io/api` y `scripts/reset_iam_demo.py --uid demo-pfi --base-url http://127.0.0.1:8080/auth` (con el port-forward abierto y `KEYCLOAK_CLIENT_SECRET` = el de `keycloak.env`).
+6. Agente: `python -m agent.main --uid demo-pfi --country AR --hora-simulada 11 --dry-run-enforcement --api-url https://3-147-149-208.sslip.io/api`; ataque: `scripts/demo_exfil.py ... --api-url https://3-147-149-208.sslip.io/api`.
+7. **Celular**: el paso 6 pide enrolar OTP; en la consola de cuenta del navegador aparece el QR, se escanea con Google/Microsoft Authenticator (el celular no necesita conectarse a nada) y se escribe el código de 6 dígitos. Alternativa sin celular: `pyotp` con el secreto en texto bajo el QR. Cada reset borra el OTP: en la app, borrar la entrada vieja.
+8. Administración de IAM en vivo: en `/umbrales` → "Proveedores de identidad (IAM)": ver el proveedor, **Probar conexión**, agregar/ordenar otro. El secreto va por variable de entorno del servidor, no por el dashboard.
+
+---
+
 ## Cierre de sesión de grabación
 
 Reset final de los 5 uids usados (`usuario-normal-demo`, `demo-pfi`,
