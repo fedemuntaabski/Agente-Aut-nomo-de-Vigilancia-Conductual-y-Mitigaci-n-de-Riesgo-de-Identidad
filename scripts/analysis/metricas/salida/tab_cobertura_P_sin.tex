@@ -1,0 +1,13 @@
+\begin{tabular}{llrrrrrrr}
+\toprule
+Cobertura LSTM & Modelo & Pos. & Neg. & ROC-AUC & Recall & Precisión & F1 & FPR \\
+\midrule
+completa & IsolationForest & 2\,633 & 5\,972 & 0.89 & 0.88 & 0.63 & 0.74 & 0.23 \\
+completa & LSTM AE & 2\,633 & 5\,972 & 0.58 & 0.18 & 0.44 & 0.25 & 0.10 \\
+completa & Híbrido v1 & 2\,633 & 5\,972 & 0.84 & 0.35 & 0.67 & 0.46 & 0.07 \\
+completa & Híbrido v1 + decay & 2\,633 & 5\,972 & 0.77 & 0.23 & 0.66 & 0.34 & 0.05 \\
+parcial & IsolationForest & 107 & 155 & 0.86 & 0.79 & 0.73 & 0.76 & 0.20 \\
+parcial & Híbrido v1 & 107 & 155 & 0.86 & 0.79 & 0.73 & 0.76 & 0.20 \\
+parcial & Híbrido v1 + decay & 107 & 155 & 0.84 & 0.65 & 0.75 & 0.70 & 0.15 \\
+\bottomrule
+\end{tabular}
