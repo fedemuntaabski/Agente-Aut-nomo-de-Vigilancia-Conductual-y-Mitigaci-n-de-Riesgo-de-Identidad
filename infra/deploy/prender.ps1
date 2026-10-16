@@ -36,7 +36,15 @@ $estado = Get-EstadoInstancia -InstanciaId $instancia
 if ($estado -eq 'running') {
     Escribir-Aviso 'La instancia ya estaba running.'
 }
+elseif ($estado -eq 'pending') {
+    Escribir-Aviso 'La instancia ya se esta iniciando (pending): no se vuelve a llamar start-instances.'
+}
 else {
+    if ($estado -eq 'stopping') {
+        # start-instances falla con IncorrectInstanceState mientras se apaga.
+        Escribir-Aviso 'La instancia se esta apagando (stopping): se espera a que termine antes de prenderla.'
+        Invoke-Aws -Argumentos @('ec2', 'wait', 'instance-stopped', '--instance-ids', $instancia) | Out-Null
+    }
     Invoke-Aws -Argumentos @('ec2', 'start-instances', '--instance-ids', $instancia) | Out-Null
 }
 $prendida = $true

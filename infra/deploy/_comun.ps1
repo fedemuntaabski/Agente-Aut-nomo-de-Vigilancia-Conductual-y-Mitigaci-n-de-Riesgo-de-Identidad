@@ -145,12 +145,21 @@ function Get-HostSslip([string]$InstanciaId) {
 
 # Devuelve @{Id; Dominio} de la distribucion cuyo comment es
 # "<proyecto>: dashboard + proxy a la API" (frontend.tf), o $null si no existe.
+# Plan B: la cuenta no tiene CloudFront habilitado y list-distributions puede fallar
+# (cuenta sin verificar / sin permiso). Eso equivale a "no hay distribucion": se avisa y
+# se devuelve $null en vez de abortar estado.ps1 y desplegar_frontend.ps1.
 function Get-Distribucion {
     $comment = $Proyecto + ': dashboard + proxy a la API'
-    $r = Invoke-Aws -EnSeco "<DISTRIBUTION_ID>`t<DOMINIO>.cloudfront.net" -Argumentos @(
-        'cloudfront', 'list-distributions',
-        '--query', ("DistributionList.Items[?Comment=='" + $comment + "'].[Id,DomainName]"),
-        '--output', 'text')
+    try {
+        $r = Invoke-Aws -EnSeco "<DISTRIBUTION_ID>`t<DOMINIO>.cloudfront.net" -Argumentos @(
+            'cloudfront', 'list-distributions',
+            '--query', ("DistributionList.Items[?Comment=='" + $comment + "'].[Id,DomainName]"),
+            '--output', 'text')
+    }
+    catch {
+        Escribir-Aviso ('No se pudo consultar CloudFront (se asume que no hay distribucion): ' + $_.Exception.Message)
+        return $null
+    }
     $texto = ([string]$r).Trim()
     if ($texto -eq '' -or $texto -eq 'None') { return $null }
     $campos = @($texto -split '\s+' | Where-Object { $_ -ne '' })
