@@ -6,6 +6,9 @@ Rama `analysis/metricas-clasificacion`. Solo lectura sobre artefactos y parquets
 
 CLUE-LDS no trae etiquetas, y `dataset_metricas_pfi75.md` concluyó "no calculable". Esa conclusión quedó superada por el **benchmark de detección** (`scripts/benchmark/`, `docs/analysis/benchmark_deteccion_baseline_20261006.md`, `informe_final_modelos.md`): escenarios con etiqueta conocida inyectados sobre CLUE-LDS.
 
+
+> **Nota**: la conclusión "no calculable" de `dataset_metricas_pfi75.md` (rama `analysis/dataset-metricas-pfi75`) valía solo para CLUE-LDS crudo, sin etiquetas. Quedó superada por el benchmark con anomalías inyectadas; ese documento no se modificó.
+
 - **Unidad**: usuario-día. **Positivo** = día de un "mundo" con eventos inyectados (S1 sustitución de cuenta con swap de donante, S2 exfiltración k=2/5/10, S3 fuera de horario; cada uno sin país y con país inyectado `RU`). **Negativo** = días limpios de test de las mismas víctimas. Ninguna etiqueta sale de salidas de los modelos (no hay circularidad).
 - **Conjunto usado**: DEV (`data/benchmark/ampliado/scores_v1.parquet`, 62 víctimas, 19 042 filas, sha256 `69ddc9bf…7215`). **HOLDOUT no se reabre**: se usó una vez el 08/10 (`manifest.json["holdout_usos"]`); sus cifras ya registradas están en `data/benchmark/ampliado/metricas_v1_holdout.md` y confirman lo de DEV (informe final).
 - **Conjunto principal `P_sin`**: S2_k2/k5/k10 + S3 **sin país** (los "primarios" del gate de RF-21: 2 740 positivos, 6 127 negativos). Se elige sin país porque con país el detector solo lee un interruptor de ubicación (`n_distinct_countries`, `country_changed`), no comportamiento. Variantes: `P_con` (con país), `S1_sin` (sustitución de cuenta), `P_sin_fuera_train` (sin víctimas in-sample del LSTM v1).
@@ -45,6 +48,53 @@ Corte ≥ 90: recall IsoForest 0,31 (FPR 0,04), híbrido 0,02 (FPR 0,00), LSTM 0
 
 Con país inyectado (`P_con`): ROC-AUC IsoForest 0,98, híbrido 0,94, recall ≥ 70 del híbrido 0,88 (precisión 0,84). Sustitución de cuenta (`S1_sin`): ROC-AUC 0,55–0,63 (≈ azar) en todos los modelos. Cobertura LSTM completa ≈ resultados globales; parcial (el híbrido es IsoForest puro) recall 0,79, FPR 0,20, n chico.
 
+## 3b. Tablas adicionales (`tablas_adicionales.py`)
+
+```
+.venv/Scripts/python.exe scripts/analysis/metricas/tablas_adicionales.py   # lee salida/metricas_resumen.csv; sin recomputar
+```
+Salidas: `tab_sensibilidad_prevalencia.{tex,csv}`, `tab_resumen_unico.{tex,csv}`, `tab_falsas_alertas_dia.{tex,csv}`.
+
+**Sensibilidad de la precisión a la prevalencia** (P_sin, %). Fórmula: `precisión = r·p / (r·p + f·(1−p))`, con r = recall y f = FPR medidos en P_sin, p = prevalencia. IC 95 %: extremos de los IC bootstrap marginales de r y f (límite inferior con r bajo y f alto, superior al revés): cota conservadora, no el percentil de la precisión réplica a réplica.
+
+Corte ≥ 70:
+
+| Modelo | 0,5 % | 1 % | 5 % | 10 % | 31 % |
+|---|---|---|---|---|---|
+| IsolationForest | 1,9 (1,4–2,9) | 3,8 (2,7–5,7) | 17,0 (12,6–24,1) | 30,2 (23,3–40,1) | 63,7 (55,1–73,1) |
+| Híbrido v1 | 2,3 (1,1–5,6) | 4,5 (2,1–10,7) | 19,9 (10,1–38,5) | 34,4 (19,2–56,9) | 67,9 (49,0–84,2) |
+| Híbrido + decay | 2,2 (0,8–6,9) | 4,3 (1,6–12,9) | 18,9 (8,0–43,7) | 33,0 (15,4–62,1) | 66,6 (42,5–86,9) |
+
+Corte ≥ 90 (el límite superior 100 % del híbrido sale de FPR = 0 en el extremo inferior del IC: muestra finita, no ausencia de falsos positivos):
+
+| Modelo | 0,5 % | 1 % | 5 % | 10 % | 31 % |
+|---|---|---|---|---|---|
+| IsolationForest | 3,6 (1,6–9,1) | 6,9 (3,2–16,7) | 27,8 (14,8–51,1) | 44,9 (26,8–68,8) | 76,7 (59,7–89,9) |
+| Híbrido v1 | 2,3 (0,3–100) | 4,6 (0,7–100) | 20,0 (3,5–100) | 34,6 (7,1–100) | 68,2 (23,6–100) |
+| Híbrido + decay | 5,9 (0,8–100) | 11,2 (1,5–100) | 39,7 (7,5–100) | 58,2 (14,6–100) | 84,9 (40,8–100) |
+
+Con prevalencia ≤ 1 % la precisión cae a 2–5 % (≥ 70): casi todas las alertas serían falsas. Recall y FPR no cambian.
+
+**Resumen único (corte ≥ 70)**, ROC-AUC / recall / FPR; los IC están en `tab_resumen_unico.tex`:
+
+| Modelo | P_sin AUC | Rec. | FPR | P_con AUC | Rec. | FPR | S1_sin AUC | Rec. | FPR |
+|---|---|---|---|---|---|---|---|---|---|
+| IsolationForest | 0,88 | 0,88 | 0,23 | 0,98 | 1,00 | 0,23 | 0,59 | 0,34 | 0,23 |
+| LSTM AE | 0,57 | 0,17 | 0,10 | 0,72 | 0,36 | 0,10 | 0,55 | 0,19 | 0,10 |
+| Híbrido v1 | 0,84 | 0,36 | 0,08 | 0,94 | 0,88 | 0,08 | 0,63 | 0,16 | 0,08 |
+| Híbrido + decay | 0,77 | 0,25 | 0,06 | 0,86 | 0,80 | 0,06 | 0,63 | 0,12 | 0,06 |
+
+El FPR es el mismo en los tres conjuntos porque los negativos (días limpios de las víctimas DEV) son los mismos.
+
+**Falsas alertas esperadas por día** (FPR × usuarios, ≥ 70, P_sin; **orden de magnitud**: supone un score por usuario-día sin actividad maliciosa, FPR medido sobre CLUE-LDS y no sobre telemetría del agente, y en línea el score se evalúa por evento):
+
+| Modelo | FPR | 10 usuarios | 50 | 100 |
+|---|---|---|---|---|
+| IsolationForest | 0,23 | 2,3 (1,5–3,1) | 11,3 (7,5–15,4) | 22,5 (15,0–30,8) |
+| LSTM AE | 0,10 | 1,0 (0,4–1,8) | 5,0 (2,2–9,1) | 9,9 (4,3–18,1) |
+| Híbrido v1 | 0,08 | 0,8 (0,4–1,3) | 3,8 (1,9–6,4) | 7,7 (3,9–12,9) |
+| Híbrido + decay | 0,06 | 0,6 (0,2–1,1) | 2,8 (1,1–5,3) | 5,6 (2,3–10,5) |
+
 ## 4. Interpretación honesta
 
 - **Qué miden**: capacidad de separar días con exfiltración/actividad nocturna inyectada de días normales de la misma persona, sobre datos CLUE-LDS, con los modelos v1 y umbrales vigentes.
@@ -53,6 +103,6 @@ Con país inyectado (`P_con`): ROC-AUC IsoForest 0,98, híbrido 0,94, recall ≥
 - El grueso de la detección "con país" viene de un interruptor de ubicación, no de comportamiento.
 - Sustitución de cuenta (S1) no se detecta mejor que el azar.
 
-## 5. Párrafo sugerido para el documento
+## 5. Párrafo para el documento
 
-> Dado que CLUE-LDS carece de etiquetas, la evaluación se realizó sobre un benchmark con anomalías inyectadas (exfiltración, actividad fuera de horario y sustitución de cuenta), con unidad usuario-día y 62 víctimas de desarrollo; el conjunto de reserva se utilizó una única vez. Con el corte de nivel *alto* (score ≥ 70), sobre los escenarios de exfiltración y fuera de horario sin señal de ubicación (2 740 positivos, 6 127 negativos), IsolationForest alcanza ROC-AUC 0,88 (IC 95 % 0,84–0,92), recall 0,88 y FPR 0,23; el score híbrido alcanza ROC-AUC 0,84 (0,79–0,88), recall 0,36, precisión 0,68 y FPR 0,08, mientras el autoencoder LSTM aislado queda cerca del azar (ROC-AUC 0,57). Con el corte *crítico* (≥ 90) el sistema prácticamente no genera falsos positivos (FPR ≤ 0,04) pero su recall es bajo (≤ 0,31). Estas cifras describen detección de perturbaciones sintéticas sobre logs de colaboración en la nube con prevalencia de positivos del 31 % fijada por diseño; precisión, F1 y exactitud dependen de esa prevalencia, y los resultados no son extrapolables directamente al dominio de telemetría de host del agente.
+> Dado que CLUE-LDS carece de etiquetas de comportamiento malicioso, la evaluación se realizó sobre un benchmark de anomalías inyectadas (exfiltración, actividad fuera de horario y sustitución de cuenta), con unidad usuario-día y 62 víctimas de desarrollo; el conjunto de reserva se utilizó una única vez. Las etiquetas son sintéticas, por lo que los resultados describen la detección de esas perturbaciones y no de ataques reales. Sin señal de ubicación y con el corte de nivel alto (score ≥ 70), IsolationForest alcanza ROC-AUC 0,88 (IC 95 % 0,84–0,92), recall 0,88 y tasa de falsos positivos (FPR) 0,23; el score híbrido, ROC-AUC 0,84 (0,79–0,88), recall 0,36 y FPR 0,08; el autoencoder LSTM aislado queda cerca del azar (0,57). Con el corte crítico (≥ 90) el recall del híbrido es 0,02. Cuando se inyecta un cambio de país la detección mejora marcadamente (ROC-AUC híbrido 0,94), lo que indica que buena parte de esa señal proviene del cambio de ubicación y no del comportamiento, y la sustitución de cuenta no se distingue del azar (ROC-AUC 0,55–0,63). La prevalencia de positivos (31 %) está fijada por el diseño, por lo que precisión, F1 y exactitud no son extrapolables a un entorno real, donde la precisión sería sensiblemente menor; tampoco lo son directamente a la telemetría de host del agente.

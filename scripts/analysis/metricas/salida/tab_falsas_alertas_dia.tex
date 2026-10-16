@@ -1,0 +1,12 @@
+\begin{tabular}{lcccc}
+\toprule
+Modelo & FPR & 10 usuarios & 50 usuarios & 100 usuarios \\
+\midrule
+IsolationForest & 0.23 & 2.3 [1.5--3.1] & 11.3 [7.5--15.4] & 22.5 [15.0--30.8] \\
+LSTM AE & 0.10 & 1.0 [0.4--1.8] & 5.0 [2.2--9.1] & 9.9 [4.3--18.1] \\
+Híbrido v1 & 0.08 & 0.8 [0.4--1.3] & 3.8 [1.9--6.4] & 7.7 [3.9--12.9] \\
+Híbrido v1 + decay & 0.06 & 0.6 [0.2--1.1] & 2.8 [1.1--5.3] & 5.6 [2.3--10.5] \\
+\bottomrule
+\end{tabular}
+
+\par\smallskip{\footnotesize Falsas alertas esperadas por día = FPR $\times$ usuarios, corte $\geq$70, P\_sin. Orden de magnitud: supone un score por usuario-día y días sin actividad maliciosa; el FPR sale de víctimas DEV de CLUE-LDS, no de telemetría del agente, y en línea el score se evalúa por evento.}
