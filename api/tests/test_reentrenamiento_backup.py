@@ -116,3 +116,13 @@ def test_dos_rechazos_seguidos_conservan_un_solo_respaldo(repo, monkeypatch):
     asyncio.run(sched.correr_reentrenamiento("test", "2026-09-28"))
     asyncio.run(sched.correr_reentrenamiento("test", "2026-09-28"))
     assert len(_respaldos(repo)) == 1
+
+
+def test_referencias_se_regeneran_y_se_respaldan_con_el_modelo():
+    """Sesion 2026-10-06: un rechazo tiene que devolver el set completo, no un
+    modelo viejo con referencias de percentil de la corrida rechazada. El gate
+    RF-21 (1d55caf) habia revertido esto por un merge; restaurado 2026-10-17."""
+    for ref in ("iso_train_reference.pkl", "lstm_user_mean_error_train_reference.pkl"):
+        assert f"models/score_hibrido/{ref}" in sched.ARCHIVOS_RESPALDO
+    scripts = [Path(cmd[-1]).name for cmd in sched.construir_comandos_pipeline()]
+    assert scripts[-2:] == ["Fase6_score_hibrido.ipynb", "export_train_references.py"]

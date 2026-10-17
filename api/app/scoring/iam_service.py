@@ -86,18 +86,31 @@ def resolver_rol_departamento(uid: str) -> tuple[str | None, str | None]:
 NIVELES_REVOCAN_SESION = frozenset({"critico"})
 
 
+def _sync_fail_key(uid: str) -> str:
+    return f"scoring:{IAM_CACHE_KEY_PREFIX}sync_fail:{uid}"
+
+
 def sincronizar_riesgo_iam(uid: str, nivel: str | None) -> bool:
     """Devuelve el nivel al IAM. True solo si quedo escrito en el IAM; False
     si no hay IAM, el IAM no conoce al uid o fallo -- el caller no marca el
     nivel como sincronizado (lo que muestra el dashboard es real) y vuelve a
-    intentar en el proximo evento. Nunca levanta, sin cache: con IAM real y
-    un uid que el IAM no conoce, cuesta una consulta por evento.
+    intentar en un evento posterior. Nunca levanta.
+
+    Una falla (excepcion: IAM caido, timeout) se recuerda IAM_FAIL_CACHE_TTL
+    por uid, igual que en resolver_rol_departamento: corre dentro de
+    POST /eventos, y sin esto cada evento pagaba el timeout entero (~1 s
+    medido, 2026-10-17). "uid desconocido" (False sin excepcion) no se cachea.
     ponytail: sin cache de "uid desconocido", agregarlo si hay muchos uids
     fuera del IAM."""
     if not iam_providers.iam_habilitado() or nivel is None:
+        return False
+    client = get_redis_client()
+    raw = client.get(_sync_fail_key(uid))
+    if raw is not None and time.time() < json.loads(raw)["expires_at"]:
         return False
     try:
         return bool(get_iam_provider().aplicar_riesgo(uid, nivel, nivel in NIVELES_REVOCAN_SESION))
     except Exception as exc:
         logger.warning("iam_service: fallo aplicando riesgo en IAM uid=%r nivel=%r: %s", uid, nivel, exc)
+        client.set(_sync_fail_key(uid), json.dumps({"expires_at": time.time() + IAM_FAIL_CACHE_TTL_SECONDS}))
         return False

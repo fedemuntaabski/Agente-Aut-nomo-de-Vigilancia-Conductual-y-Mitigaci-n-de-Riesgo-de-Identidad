@@ -1,6 +1,7 @@
 """RF-20: loop periodico que decide si corresponde reentrenar y, si
 corresponde, dispara el pipeline (export_clue_combinado.py + nbconvert
-Fase1-6) como subprocess separado del proceso de la API.
+Fase1-6 + export_train_references.py) como subprocess separado del proceso de
+la API.
 
 Import-light a proposito (solo stdlib) para que `debe_reentrenar` se pueda
 probar sin arrastrar TensorFlow via `artifacts.py` -- ese import solo pasa
@@ -43,10 +44,12 @@ _NOTEBOOKS_ORDEN = [
     "Fase6_score_hibrido.ipynb",
 ]
 
-# Rutas relativas a la raiz del repo: lo que lee load_artifacts() (artifacts.py)
-# o comparar_y_promover() (metricas_service.py) Y que Fase3-6 pisan. Los
-# *_train_reference.pkl quedan afuera: los lee load_artifacts pero el pipeline
-# no los escribe (los genera scripts/export_train_references.py).
+# Rutas relativas a la raiz del repo que el pipeline pisa y que forman el set
+# vigente: lo que lee load_artifacts() (artifacts.py) o comparar_y_promover()
+# (metricas_service.py), incluidas las referencias de percentil que escribe
+# export_train_references.py, mas las salidas offline de Fase6 de las que
+# dependen esas referencias y run_regression_test.py. Ante un rechazo vuelve
+# todo junto: un modelo nunca queda con referencias o scalers de otro.
 ARCHIVOS_RESPALDO = (
     "scripts/models/isolation_forest.joblib",
     "scripts/models/isoforest_test_results.parquet",
@@ -57,6 +60,14 @@ ARCHIVOS_RESPALDO = (
     "data/feature/scaler_lstm.pkl",
     "data/feature/type_encoding.pkl",
     "models/score_hibrido/config_score_hibrido.json",
+    "models/score_hibrido/iso_train_reference.pkl",
+    "models/score_hibrido/lstm_user_mean_error_train_reference.pkl",
+    "data/processed/score_hibrido/isoforest_risk_full.parquet",
+    "data/processed/score_hibrido/lstm_risk_full.parquet",
+    "data/processed/score_hibrido/score_hibrido_final.parquet",
+    "data/processed/score_hibrido/score_hibrido_final.csv",
+    "data/processed/score_hibrido/resumen_normalizacion_full.csv",
+    "reports/score_hibrido/ejemplos_decaimiento.csv",
 )
 
 
@@ -192,7 +203,9 @@ def debe_reentrenar(
 
 def construir_comandos_pipeline() -> list[list[str]]:
     """Ensambla, sin ejecutar, la cadena ordenada de comandos: primero el
-    adapter RF-19, despues nbconvert --execute sobre Fase1-6 en orden.
+    adapter RF-19, despues nbconvert --execute sobre Fase1-6 en orden, y al
+    final export_train_references.py (lee las salidas de Fase6 y regenera las
+    referencias de percentil del modelo recien entrenado).
     Nombres de notebook hardcodeados (no glob en runtime) para no correr
     un notebook inesperado si aparece uno nuevo en scripts/.
     --ExecutePreprocessor.timeout=-1 por precedente documentado de Fase5
@@ -212,6 +225,7 @@ def construir_comandos_pipeline() -> list[list[str]]:
                 str(_REPO_ROOT / "scripts" / nb),
             ]
         )
+    comandos.append([sys.executable, str(_REPO_ROOT / "scripts" / "export_train_references.py")])
     return comandos
 
 
