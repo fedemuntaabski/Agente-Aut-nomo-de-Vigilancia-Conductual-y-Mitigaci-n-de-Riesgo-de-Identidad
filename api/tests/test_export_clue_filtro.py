@@ -1,0 +1,24 @@
+"""Filtro de fixtures/replays de scripts/export_clue_combinado.py (sesion
+2026-10-06): solo la captura real de un agente entra al reentrenamiento."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+import pytest  # noqa: E402
+
+from export_clue_combinado import motivo_exclusion  # noqa: E402
+
+
+@pytest.mark.parametrize("uid, time, excluido", [
+    ("FEDE-PC-FEDE", "2026-09-28T13:10:24Z", False),
+    ("big-maroon-lynx-radiocontroller", "2017-07-07T10:00:02Z", True),
+    ("old-pink-crane-sharedealer", "2022-09-29T23:59:59Z", True),
+    ("test-hu15-explicacion-uid", "2026-08-30T09:00:00Z", True),
+    ("smoketest-aprendizaje-1788116888", "2026-08-30T19:08:10Z", True),
+    ("197608", "2026-08-28T17:32:29Z", True),
+    ("agentid-verify-uid", "2026-08-28T19:58:57Z", True),
+    ("ensayo-pep", "2026-10-04T14:00:45Z", True),
+])
+def test_motivo_exclusion(uid, time, excluido):
+    assert (motivo_exclusion({"uid": uid, "time": time}) is not None) == excluido

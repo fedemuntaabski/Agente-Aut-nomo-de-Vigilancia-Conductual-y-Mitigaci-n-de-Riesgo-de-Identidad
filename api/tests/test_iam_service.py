@@ -169,8 +169,35 @@ def test_sincronizar_riesgo_revoca_solo_en_critico(monkeypatch):
 
 
 def test_sincronizar_riesgo_falla_devuelve_false_sin_levantar(monkeypatch):
+    uid = "test-iam-sync-falla"
+    get_redis_client().delete(iam_service._sync_fail_key(uid))
     monkeypatch.setattr(iam_service, "get_iam_provider", lambda: _FakeAplicador(exc=RuntimeError("caido")))
-    assert iam_service.sincronizar_riesgo_iam("u", "critico") is False
+    assert iam_service.sincronizar_riesgo_iam(uid, "critico") is False
+    get_redis_client().delete(iam_service._sync_fail_key(uid))
+
+
+def test_sincronizar_riesgo_falla_se_cachea_y_reintenta_al_vencer(monkeypatch):
+    """Con el IAM caido, cada evento pagaba el timeout de aplicar_riesgo
+    (~1 s medido, 2026-10-17): la falla se recuerda IAM_FAIL_CACHE_TTL."""
+    uid = "test-iam-sync-fail-cache"
+    get_redis_client().delete(iam_service._sync_fail_key(uid))
+    fake = _FakeAplicador(exc=RuntimeError("IAM caido"))
+    monkeypatch.setattr(iam_service, "get_iam_provider", lambda: fake)
+    ahora = [1_000_000.0]
+    monkeypatch.setattr(iam_service.time, "time", lambda: ahora[0])
+
+    assert iam_service.sincronizar_riesgo_iam(uid, "alto") is False
+    assert len(fake.calls) == 1
+
+    ahora[0] += iam_service.IAM_FAIL_CACHE_TTL_SECONDS - 1
+    assert iam_service.sincronizar_riesgo_iam(uid, "critico") is False
+    assert len(fake.calls) == 1  # dentro del TTL de falla: no le pega al IAM
+
+    ahora[0] += 2
+    fake.exc = None
+    assert iam_service.sincronizar_riesgo_iam(uid, "critico") is True
+    assert fake.calls[-1] == (uid, "critico", True)
+    get_redis_client().delete(iam_service._sync_fail_key(uid))
 
 
 def test_sincronizar_riesgo_con_iam_none_no_llama(monkeypatch):

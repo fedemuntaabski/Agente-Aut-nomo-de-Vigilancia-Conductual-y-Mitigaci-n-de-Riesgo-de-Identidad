@@ -73,12 +73,13 @@ def test_a_naive_local_quita_tz_sin_correr_la_hora_local():
 def test_construir_comandos_pipeline_adapter_primero_y_notebooks_en_orden():
     comandos = sched.construir_comandos_pipeline()
     assert comandos[0] == [sys.executable, str(sched._REPO_ROOT / "scripts" / "export_clue_combinado.py")]
-    notebooks = [Path(c[-1]).name for c in comandos[1:]]
+    notebooks = [Path(c[-1]).name for c in comandos[1:-1]]
     assert notebooks == [f"Fase{i}_{n}.ipynb" for i, n in
                          enumerate(["analisis", "limpieza", "engineering", "forest", "autoencoders",
                                     "score_hibrido"], start=1)]
     assert all(c[:7] == ["jupyter", "nbconvert", "--to", "notebook", "--execute", "--inplace",
-                         "--ExecutePreprocessor.timeout=-1"] for c in comandos[1:])
+                         "--ExecutePreprocessor.timeout=-1"] for c in comandos[1:-1])
+    assert comandos[-1] == [sys.executable, str(sched._REPO_ROOT / "scripts" / "export_train_references.py")]
 
 
 def test_ejecutar_pipeline_corre_todos_los_pasos_si_salen_bien(tmp_path):

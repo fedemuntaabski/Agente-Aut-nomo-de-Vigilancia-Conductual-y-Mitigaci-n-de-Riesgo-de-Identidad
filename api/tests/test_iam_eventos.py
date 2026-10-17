@@ -40,6 +40,7 @@ def _limpio():
         for uid in UIDS:
             reset_state(uid)
             get_redis_client().delete(iam_service._cache_key(uid))
+            get_redis_client().delete(iam_service._sync_fail_key(uid))
 
     limpiar()
     yield
@@ -132,8 +133,11 @@ def test_riesgo_se_sincroniza_con_iam_solo_en_transicion_y_reintenta_si_falla(cl
     primero = client.post("/eventos", json=_evento(uid, hora(0)))
     assert primero.status_code == 200  # IAM caido no rompe el evento
     falla[0] = False
-    client.post("/eventos", json=_evento(uid, hora(1)))  # reintenta: el nivel no quedo sincronizado
-    client.post("/eventos", json=_evento(uid, hora(2)))  # mismo nivel ya sincronizado: no llama
+    client.post("/eventos", json=_evento(uid, hora(1)))  # falla cacheada (IAM_FAIL_CACHE_TTL): no llama
+    assert len(llamadas) == 1
+    get_redis_client().delete(iam_service._sync_fail_key(uid))  # vence el TTL de falla
+    client.post("/eventos", json=_evento(uid, hora(2)))  # reintenta: el nivel no quedo sincronizado
+    client.post("/eventos", json=_evento(uid, hora(3)))  # mismo nivel ya sincronizado: no llama
 
     nivel = primero.json()["nivel_sugerido"]
     assert llamadas[:2] == [nivel, nivel]

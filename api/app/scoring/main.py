@@ -78,8 +78,10 @@ async def lifespan(app: FastAPI):
         logger.error(
             "No se pudo arrancar la API: falta un artefacto de modelo (%s). "
             "Si falta algo bajo models/score_hibrido/ (iso_train_reference.pkl, "
-            "lstm_user_mean_error_train_reference.pkl, config_score_hibrido.json), "
-            "correr 'python scripts/export_train_references.py' desde scripts/. "
+            "lstm_user_mean_error_train_reference.pkl), correr "
+            "'python scripts/export_train_references.py' desde scripts/; "
+            "config_score_hibrido.json esta versionado en git y solo lo escribe "
+            "scripts/Fase6_score_hibrido.ipynb. "
             "Si falta algo bajo scripts/models/ (isolation_forest.joblib, "
             "lstm_threshold.pkl, lstm_autoencoder.keras, lstm_split_users.pkl), "
             "esos binarios no estan versionados y hay que generarlos corriendo "
