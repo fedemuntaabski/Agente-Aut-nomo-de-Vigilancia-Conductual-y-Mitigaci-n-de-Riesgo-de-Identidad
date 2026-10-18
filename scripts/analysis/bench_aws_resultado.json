@@ -1,0 +1,54 @@
+{
+  "condiciones": {
+    "base_url": "https://3-147-149-208.sslip.io/api",
+    "inicio_utc": "2026-10-18T18:32:39.474906+00:00",
+    "fin_utc": "2026-10-18T18:49:05.488282+00:00",
+    "cliente": {
+      "so": "Windows-10-10.0.19045-SP0",
+      "python": "3.12.3"
+    },
+    "uid": "test-aws-lat-1",
+    "agent_id": "aws-lat-agent",
+    "n": 300,
+    "warmup": 20,
+    "fuente": "primeros eventos del primer uid de data/clue.json, time re-estampado",
+    "tipos_medidos": {
+      "file_created": 25,
+      "file_written": 45,
+      "file_deleted": 11,
+      "login_attempt": 36,
+      "login_successful": 36,
+      "file_accessed": 101,
+      "unshared_link": 9,
+      "shared_link": 10,
+      "file_updated": 20,
+      "shared_user": 3,
+      "unshared_user": 2,
+      "deleted_from_trashbin": 2
+    }
+  },
+  "rtt_get_health_ms": {
+    "n": 20,
+    "media": 1318.1,
+    "p50": 1284.2,
+    "p95": 1916.5,
+    "p99": 1916.5,
+    "max": 1916.5,
+    "min": 1279.1
+  },
+  "post_eventos_e2e_ms": {
+    "n": 300,
+    "media": 3051.2,
+    "p50": 3036.2,
+    "p95": 3110.4,
+    "p99": 3361.9,
+    "max": 4057.3,
+    "min": 3023.9
+  },
+  "errores": [],
+  "eventos_crudos_antes_despues": [
+    1164,
+    1484
+  ],
+  "health_metrics": null
+}
