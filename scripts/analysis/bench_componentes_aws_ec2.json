@@ -1,0 +1,83 @@
+{
+  "condiciones": {
+    "inicio_utc": "2026-10-18T19:19:45.045219+00:00",
+    "host_ejecucion": "ip-172-31-40-88.us-east-2.compute.internal",
+    "so": "Linux-6.18.48-109.150.amzn2023.x86_64-x86_64-with-glibc2.34",
+    "python": "3.11.16",
+    "redis_host": "caring-caiman-181890.upstash.io",
+    "postgres_host": "aws-1-sa-east-1.pooler.supabase.com",
+    "n": 50,
+    "redis_clave_get": "scoring:config:umbrales",
+    "redis_existe_clave": true
+  },
+  "tcp_connect_ms": {
+    "redis": {
+      "n": 50,
+      "media": 2.3,
+      "p50": 1.8,
+      "p95": 5.6,
+      "max": 6.5,
+      "min": 1.4
+    },
+    "postgres": {
+      "n": 50,
+      "media": 124.0,
+      "p50": 124.1,
+      "p95": 126.6,
+      "max": 127.0,
+      "min": 120.5
+    }
+  },
+  "redis_ms": {
+    "ping_conexion_reutilizada": {
+      "n": 50,
+      "media": 124.0,
+      "p50": 124.0,
+      "p95": 124.5,
+      "max": 124.6,
+      "min": 123.9
+    },
+    "get_conexion_reutilizada": {
+      "n": 50,
+      "media": 124.6,
+      "p50": 124.0,
+      "p95": 128.6,
+      "max": 131.5,
+      "min": 123.9
+    },
+    "conexion_nueva_mas_ping": {
+      "n": 50,
+      "media": 635.4,
+      "p50": 634.5,
+      "p95": 648.7,
+      "max": 669.0,
+      "min": 620.6
+    }
+  },
+  "postgres_ms": {
+    "select1_conexion_reutilizada": {
+      "n": 50,
+      "media": 123.4,
+      "p50": 123.4,
+      "p95": 123.7,
+      "max": 124.6,
+      "min": 123.2
+    },
+    "count_eventos_crudos_reutilizada": {
+      "n": 50,
+      "media": 123.7,
+      "p50": 123.7,
+      "p95": 123.8,
+      "max": 124.0,
+      "min": 123.5
+    },
+    "conexion_nueva_mas_select1": {
+      "n": 50,
+      "media": 875.0,
+      "p50": 876.0,
+      "p95": 897.2,
+      "max": 903.1,
+      "min": 845.5
+    }
+  }
+}
