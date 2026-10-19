@@ -32,7 +32,7 @@ Contexto: es el set que RF-21 **rechazó** el 02/09 (regla vieja `nuevo <= vigen
 
 | | 22/08 | vigente (02/09 + ref. 06/10) | Fuente |
 |---|---|---|---|
-| Datos de entrada | `clue.json` (la tabla `eventos_crudos` estaba vacía o casi) | `clue_combinado.json` = `clue.json` + 92 eventos reales | `rf21_promocion_real_intento2_20260902.md` §1 |
+| Datos de entrada | `clue.json` (la tabla `eventos_crudos` estaba vacía o casi) | `clue_combinado.json` = `clue.json` + 92 eventos de `eventos_crudos` (27 replays de CLUE + 65 de test, `C2_datos_v1.md`) | `rf21_promocion_real_intento2_20260902.md` §1 |
 | Test ISO | 12.235 uid-días, 97 anomalías (0,79 %) | 12.236, 99 (0,81 %) | `rf21_metricas_hotswap.md:96`; recalculado hoy |
 | LSTM error medio test | 0,115535 | 0,1225 | ídem |
 | LSTM tasa de anomalías test | 4,51 % | 4,18 % (umbral 0,1180) | `rf21_metricas_hotswap.md:56`; recalculado hoy |
@@ -142,7 +142,7 @@ Filas de `historial_reentrenamientos` transcriptas en la documentación (no se c
 | 9, 10 | 22/08 | `validacion-rf21-real` / `-simulado` | Validación del mecanismo de hot-swap (camino 2 con métrica ISO fabricada), no reentrenamiento | 1 promoción "empata", 1 rechazo simulado | `rf21_metricas_hotswap.md:85-140` |
 | 14 | 23/08 | `manual-corrida-real` | Pipeline manual + `comparar_y_promover()` manual, transcripto a mano | **rechazo** (LSTM 0,115535 → 0,124841) | `diagnostico_estado_real_20260825.md:91-93` |
 | 15 | 25/08 | `scheduler-automatico` | Primera corrida 100 % automática | **rechazo** (LSTM → 0,117471) | `rf20_rf21_corrida_automatica_real_20260825.md:60-80` |
-| 17 | 02/09 | `manual-corrida-real` | Segundo intento manual, 92 eventos reales | **rechazo** (ISO → 0,008091, LSTM → 0,122532) | `rf21_promocion_real_intento2_20260902.md` |
+| 17 | 02/09 | `manual-corrida-real` | Segundo intento manual, 92 eventos de `eventos_crudos` (27 replays + 65 de test) | **rechazo** (ISO → 0,008091, LSTM → 0,122532) | `rf21_promocion_real_intento2_20260902.md` |
 
 **Reconciliación.** Hubo **tres** corridas reales con comparación, las tres rechazadas (23/08, 25/08, 02/09), más una corrida automática incompleta (id=6) que no comparó nada, y dos filas de validación que no son reentrenamientos. El "dos rechazos" de `docs/analysis/diagnostico_entrenamiento_modelos.md:17, 216` no enumera las corridas: la sección F.2 que lo sustenta usa como evidencia la comparación ISO del 02/09 (0,007928 → 0,008091) y la de LSTM entre el backup previo al 02/09 y el modelo actual. Lo más probable es que haya contado los dos intentos manuales que la documentación llama "intento" e "intento 2" (`docs/general/rf21_promocion_real_intento2_20260902.md` se presenta como "repetición del intento" del 23/08; el informe de ese primer intento que cita, `docs/general/rf21_promocion_real_rechazada_20260823.md`, no existe en el repo) y no la corrida automática del 25/08, documentada en otro archivo (`rf20_rf21_…`). Certeza: tres corridas, inferido (de documentos); motivo de la diferencia, inferido. La conclusión de F.2 (rechazos decididos por ruido) vale también para la del 25/08: LSTM empeoró 0,0019 (0,115535 → 0,117471).
 

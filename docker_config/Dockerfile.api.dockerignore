@@ -1,5 +1,5 @@
 # Ignore especifico de Dockerfile.api (BuildKit: <Dockerfile>.dockerignore al
-# lado del Dockerfile; no afecta a Dockerfile.reentrenamiento ni ml_core).
+# lado del Dockerfile; no afecta a Dockerfile.reentrenamiento).
 # Allowlist: sin esto el contexto `.` (raiz del repo) mandaria data/ (~30 GB)
 # y .venv al daemon, y `COPY api/` hornearia api/.env (SMTP_*/GEMINI_*) en la
 # imagen. Solo entra lo que Dockerfile.api copia.

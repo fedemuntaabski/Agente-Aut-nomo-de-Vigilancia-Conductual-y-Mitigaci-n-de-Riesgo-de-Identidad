@@ -45,7 +45,7 @@ Confirma además la afirmación de CLAUDE.md sobre `metricas_modelo` ("IsoForest
 
 ## Hallazgo 3 — CLUE-LDS no tiene ninguna etiqueta de verdad de campo
 
-`docs/data/arquitectura_data.md` §2.2: `data/clue.json` es un dataset **sintético**, generado proceduralmente, con esquema `type`, `time`, `uid`, `id`, `uidType`, `params` — sin ningún campo de label. Confirmado también leyendo las celdas de `scripts/Fase1_analisis.ipynb`: columnas usadas son `type`, `uidType`, `uid`, `time`, `location_countryName`, `role`, `params_user`, `isLocalIP`, `location_city`/`location_countryCode` — ninguna es una etiqueta ground-truth.
+`docs/data/arquitectura_data.md` §2.2: `data/clue.json` es el dataset real CLUE-LDS, seudonimizado (corrección 2026-10-17: no es sintético), con esquema `type`, `time`, `uid`, `id`, `uidType`, `params` — sin ningún campo de label. Confirmado también leyendo las celdas de `scripts/Fase1_analisis.ipynb`: columnas usadas son `type`, `uidType`, `uid`, `time`, `location_countryName`, `role`, `params_user`, `isLocalIP`, `location_city`/`location_countryCode` — ninguna es una etiqueta ground-truth.
 
 La única etiqueta ground-truth que existió en el repo es el dataset legado LANL (`data/sessions_features.csv`, con label redteam, 253 sesiones anómalas sobre 7.6M). `docs/data/arquitectura_data.md` §2.1 confirma que está desconectado: "Ningún archivo de `scripts/` referencia estos tres paths — son un artefacto de una iteración anterior del proyecto, no forman parte del pipeline `Fase1`–`Fase6` vigente."
 

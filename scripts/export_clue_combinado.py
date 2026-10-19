@@ -68,6 +68,9 @@ UIDS_EXCLUIDOS = {
     "agentid-verify-uid",  # verificación manual de agent_id (RF 2.3)
     "ensayo-pep",          # scripts/ensayo_demo_pep.py
     "demo-pfi",            # scripts/demo_exfil.py y demás escenas de la demo
+    "usuario-normal-demo",        # scripts/caso_bajo_riesgo.py
+    "demo-conexion-red",          # scripts/caso_conexion_red.py
+    "demo-canal-no-monitoreado",  # scripts/caso_app_no_monitoreada.py
 }
 
 

@@ -13,7 +13,7 @@ El estado activo del repositorio es el siguiente:
 - La API vigente es [api/app/scoring/main.py](api/app/scoring/main.py), no la aplicación heredada de `legacy/`.
 - El frontend vigente está en [frontend/src/App.tsx](frontend/src/App.tsx) y navega entre usuarios, detalle de usuario, historial, umbrales y salud.
 - El agente PEP corre en el host desde [agent/main.py](agent/main.py) y aplica mitigación local según el `nivel_sugerido` devuelto por la API.
-- `ml_core/` contiene lógica de preparación/entrenamiento offline; la inferencia en tiempo real vive en `api/app/scoring/`.
+- El entrenamiento offline es el pipeline de notebooks `Fase1`–`Fase6` en `scripts/`; la inferencia en tiempo real vive en `api/app/scoring/`.
 - `legacy/` se conserva sólo como referencia histórica.
 
 ## Arquitectura
@@ -23,11 +23,10 @@ El repositorio está organizado como un monorepo con estos subsistemas activos:
 - `api/`: FastAPI del motor de scoring en tiempo real. Carga artefactos, calcula score híbrido, expone endpoints de usuarios, configuración, historial y salud.
 - `agent/`: agente local tipo PEP. Recolecta señales de sistema, las envía a la API y ejecuta acciones locales de contención.
 - `frontend/`: dashboard en React + TypeScript + Vite, con React Router, React Query, Recharts y Tailwind CSS 4.
-- `ml_core/`: utilidades de entrenamiento/preparación offline y carga de datasets/artefactos.
 - `scripts/`: replayer, demo, regresión y utilidades de extracción/exportación.
 - `docs/`: documentación de arquitectura y de XAI/reentrenamiento.
 - `legacy/`: implementación anterior archivada y fuera del alcance operativo.
-- `docker_config/`: Dockerfiles y `docker-compose.yml` para API, Redis, frontend y ml_core.
+- `docker_config/`: Dockerfiles y `docker-compose.yml` para API, Redis y frontend.
 - `data/`: artefactos y datasets del proyecto, incluyendo CSV/PKL/NPY y resultados procesados.
 - `models/`: configuración fija de negocio del score híbrido (`config_score_hibrido.json`) y referencias de percentil de entrenamiento; los binarios entrenados (IsolationForest, LSTM) viven en `scripts/models/`, no acá — ver `docs/models/arquitectura_models.md`.
 
@@ -57,7 +56,6 @@ El repositorio está organizado como un monorepo con estos subsistemas activos:
 agent/                  Agente PEP local y enforcement
 api/app/scoring/        API activa de scoring y persistencia operacional
 frontend/               Dashboard web
-ml_core/                Lógica offline de entrenamiento/preparación
 scripts/                Replays, demo, regresión y exportaciones
 docs/                   Arquitectura y documentación técnica
 legacy/                 Código heredado y archivado
@@ -129,16 +127,6 @@ ahí se ignora en silencio.
 - requests
 - psutil
 
-### `ml_core/requirements.txt`
-
-- scikit-learn
-- pandas
-- numpy
-- joblib
-- duckdb
-- imbalanced-learn
-- python-dotenv
-
 ### `scripts/requirements.txt`
 
 - pandas
@@ -170,7 +158,6 @@ componente, también es posible crear entornos separados:
 ```bash
 python -m venv api/.venv
 python -m venv agent/.venv
-python -m venv ml_core/.venv
 python -m venv scripts/.venv
 ```
 
@@ -190,21 +177,14 @@ cd agent
 pip install -r requirements.txt
 ```
 
-### 4. Instalar ML core
-
-```bash
-cd ml_core
-pip install -r requirements.txt
-```
-
-### 5. Instalar scripts
+### 4. Instalar scripts
 
 ```bash
 cd scripts
 pip install -r requirements.txt
 ```
 
-### 6. Instalar frontend
+### 5. Instalar frontend
 
 ```bash
 cd frontend
@@ -301,15 +281,6 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall_agent_task.ps1
   terminar el proceso o deshabilitar la tarea desde el Programador de tareas), ni
   aislamiento de privilegios frente al usuario que vigila.
 
-### ML core
-
-```bash
-cd ml_core
-python main.py
-```
-
-El módulo usa `DATA_PATH` para ubicar el dataset de entrada; por defecto apunta a `../data/processed/auth.csv`.
-
 ### Docker Compose
 
 El archivo de composición vive en `docker_config/docker-compose.yml`:
@@ -321,7 +292,6 @@ docker compose -f docker_config/docker-compose.yml up --build
 Servicios definidos:
 
 - `api`
-- `ml_core`
 - `redis`
 - `frontend`
 

@@ -19,6 +19,9 @@ from export_clue_combinado import motivo_exclusion  # noqa: E402
     ("197608", "2026-08-28T17:32:29Z", True),
     ("agentid-verify-uid", "2026-08-28T19:58:57Z", True),
     ("ensayo-pep", "2026-10-04T14:00:45Z", True),
+    ("usuario-normal-demo", "2026-10-04T14:00:45Z", True),
+    ("demo-conexion-red", "2026-10-04T14:00:45Z", True),
+    ("demo-canal-no-monitoreado", "2026-10-04T14:00:45Z", True),
 ])
 def test_motivo_exclusion(uid, time, excluido):
     assert (motivo_exclusion({"uid": uid, "time": time}) is not None) == excluido

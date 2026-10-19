@@ -165,7 +165,7 @@ Corridas reales registradas (en las tres el candidato salió peor y **no se prom
 |---|---|---|---|---|---|
 | 2026-08-23 | id=14, `manual-corrida-real` | 0,007928 → 0,007928 (empata) | 0,115535 → **0,124841** (+0,0093, peor) | `promovio=False`, sin hot-swap | `docs/general/diagnostico_estado_real_20260825.md:91-93, 118-120` |
 | 2026-08-25 | id=15, `scheduler-automatico` (100 % automática) | 0,007928 → 0,007928 (empata) | 0,115535 → **0,117471** (peor) | `promovio=False`; filas `metricas_modelo` 21/22 con `es_vigente=False` | `docs/general/rf20_rf21_corrida_automatica_real_20260825.md:49, 60-61, 73-80` |
-| 2026-09-02 | id=17, `manual-corrida-real` (92 eventos reales) | 0,007928 → **0,008091** (peor) | 0,115535 → **0,122532** (+0,0070, peor) | `promovido=False`, sin hot-swap | `docs/general/rf21_promocion_real_intento2_20260902.md:20-25` |
+| 2026-09-02 | id=17, `manual-corrida-real` (92 eventos de `eventos_crudos`: 27 replays + 65 de test) | 0,007928 → **0,008091** (peor) | 0,115535 → **0,122532** (+0,0070, peor) | `promovido=False`, sin hot-swap | `docs/general/rf21_promocion_real_intento2_20260902.md:20-25` |
 
 Certeza: **inferido** (las filas de Postgres se transcribieron en esos documentos; no se consultó Supabase en este diagnóstico). Notas: (i) en la corrida del 02/09, Fase4/5 pisaron los artefactos en disco con los rechazados (`:26`); el respaldo y la restauración automáticos (`ARCHIVOS_RESPALDO`) se agregaron después, el 2026-09-28. (ii) La métrica comparada mide estabilidad, no calidad de detección (ver §3c).
 

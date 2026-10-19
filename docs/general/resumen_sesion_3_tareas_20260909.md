@@ -24,7 +24,7 @@ HU-09).
 
 La fila de la tabla RF-19 (línea ~87) ya había sido corregida en una sesión anterior — ya incluye
 una nota explicando por qué se retiró "anonimizados" (la anonimización protegía la integridad del
-dataset sintético CLUE-LDS, no es un requisito para eventos reales de producción). El texto viejo
+dataset CLUE-LDS, real y ya seudonimizado, no es un requisito para eventos reales de producción). El texto viejo
 sobrevivía sin embargo en el criterio de aceptación Gherkin de HU-09:
 
 > Antes: "...entonces se recopilan los eventos acumulados desde el último entrenamiento **de forma

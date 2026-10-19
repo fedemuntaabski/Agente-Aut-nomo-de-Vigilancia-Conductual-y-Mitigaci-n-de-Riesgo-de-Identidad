@@ -75,7 +75,7 @@ fuente reprocesable**. Lo que existe:
 Con RLS enable-sin-políticas (mismo patrón que las 3 tablas actuales, API entra como owner).
 
 **Pregunta abierta explícita, sin resolver acá:** el criterio de anonimización de CLUE-LDS no es
-reusable — es un dataset **sintético**, los uids ya vienen generados proceduralmente
+reusable — es un dataset real ya **seudonimizado** por sus autores (corrección 2026-10-17: no es sintético)
 (`docs/data/arquitectura_data.md:64-66`), no hay ningún paso de anonimización real en Fase1-3
 (grep `anonim|hash|sha256|md5` sobre esos 3 notebooks → sin resultados). Si RF-19 tiene que
 recopilar eventos de **usuarios reales de producción** (no del dataset de entrenamiento offline),
@@ -271,8 +271,8 @@ Postgres, sin infraestructura nueva.
    retención — sin eso, todo lo demás (RF-20, RF-21) no tiene con qué correr.
 
 2. **[Bloqueante, RF-19] Anonimización de identificadores reales — sin precedente en el repo.**
-   CLUE-LDS no aporta ningún criterio reusable (dataset sintético, uids ya proceduralmente
-   generados). Si el reentrenamiento debe correr sobre datos de producción reales, esto es una
+   CLUE-LDS no aporta ningún criterio reusable (dataset real ya seudonimizado por sus autores,
+   no sintético). Si el reentrenamiento debe correr sobre datos de producción reales, esto es una
    pieza de diseño de seguridad nueva de punta a punta, y probablemente necesita decisión
    explícita del autor antes de tocar código (coherente con `CLAUDE.md`: "Antes de habilitar...
    confirmar con el autor").
@@ -323,7 +323,7 @@ propuesta de hacerlo ahora.
 - `docs/general/requerimientos_funcionales_50porciento.md:82-90` (redacción RF-18-22)
 - `docs/general/relevamiento_cu03_reentrenamiento.md` (diagnóstico previo, formato de referencia)
 - `docs/general/accion1_excepcion_recurso_y_ruido_fondo.md` (evidencia empírica de tasa de eventos)
-- `docs/data/arquitectura_data.md:64-66` (CLUE-LDS sintético)
+- `docs/data/arquitectura_data.md:64-66` (CLUE-LDS, real seudonimizado)
 - `docs/scripts/arquitectura_scripts.md`, `docs/models/arquitectura_models.md`,
   `docs/data/diagnostico_pipeline_datos.md` (pipeline Fase1-6, trampa de nombres `models/`)
 - Código: `api/app/scoring/{artifacts,schemas,config_store,routes,redis_state,history_store,main}.py`,

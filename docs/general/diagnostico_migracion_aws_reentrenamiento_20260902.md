@@ -330,7 +330,7 @@ migración/backup que solo copie `models/` raíz se perdería los binarios reale
   el adapter, no es artefacto commiteado.
 
 **Adapter**: `scripts/export_clue_combinado.py`
-- Propósito: concatena `data/clue.json` (sintético) con filas leídas de la tabla
+- Propósito: concatena `data/clue.json` (CLUE-LDS, real) con filas leídas de la tabla
   Postgres `eventos_crudos` (`SELECT` read-only).
 - Output hardcodeado, no configurable (`export_clue_combinado.py:35-37`):
 ```python

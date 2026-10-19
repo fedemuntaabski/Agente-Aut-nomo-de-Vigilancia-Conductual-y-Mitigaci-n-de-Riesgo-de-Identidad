@@ -156,6 +156,6 @@ jobs:
 # Fuera de alcance a proposito:
 #  (agent/tests completo no esta fuera de alcance: lo corre el job agent-windows;
 #  el job api ademas corre los 4 archivos sin dependencia del SO)
-#  - scripts/, ml_core, iam_mock
+#  - scripts/, iam_mock
 #  - terraform plan y apply, deploy
 #  - los 4 archivos de test ignorados arriba y los tests que hacen POST /eventos (sin cobertura hasta tener artefactos)

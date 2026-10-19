@@ -6,7 +6,7 @@ Rama: `feature/rf19-adapter-clue-combinado` (creada desde
 ## Alcance de esta sesión
 
 Solo construir y correr el script adapter que combina `data/clue.json`
-(sintético) con la captura real de `eventos_crudos` en un único archivo
+(CLUE-LDS, real) con la captura real de `eventos_crudos` en un único archivo
 JSON-lines, `data/clue_combinado.json`, con la misma forma que consume
 `Fase1_analisis.ipynb`. Motivo: `docs/general/diagnostico_adapter_rf19_pipeline.md`
 concluyó que Fase1-6 no soporta inyección incremental sin tocar los
@@ -28,7 +28,7 @@ nueva con `json.loads`).
 
 Decisión explícita documentada en el código: **concatenación simple, sin
 deduplicar ni filtrar** — `eventos_crudos` es captura real append-only,
-`clue.json` es el dataset sintético original, no se espera overlap entre
+`clue.json` es el dataset CLUE-LDS original (real, seudonimizado), no se espera overlap entre
 ambos.
 
 ## Comando corrido y output real
@@ -47,7 +47,7 @@ Validadas 1 líneas de muestra del bloque nuevo (1 líneas totales agregadas).
 clue.json:            50522931 líneas
 eventos_crudos:       1 filas
 clue_combinado.json:  50522932 líneas -> .../data/clue_combinado.json
-Decisión: concatenación simple, sin dedup ni filtro (eventos_crudos es captura real append-only, sin overlap esperado con el sintético).
+Decisión: concatenación simple, sin dedup ni filtro (eventos_crudos es captura real append-only, sin overlap esperado con CLUE-LDS; corrección 2026-10-17: sí hubo overlap, 27 replays de regresión, filtrados desde el 06/10 por `motivo_exclusion`).
 Pendiente manual: en scripts/Fase1_analisis.ipynb, cambiar
   DATA_PATH = Path('../data/clue.json')
 por

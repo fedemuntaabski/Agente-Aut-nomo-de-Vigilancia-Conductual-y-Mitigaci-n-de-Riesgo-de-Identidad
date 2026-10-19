@@ -25,16 +25,6 @@ services:
   # observar procesos y archivos reales del endpoint y aplicar restricciones
   # sobre esa maquina. Ver README, seccion "Agente PEP".
 
-  ml_core:
-    build:
-      context: ..
-      dockerfile: docker_config/Dockerfile.ml_core
-    environment:
-      - DATA_PATH=/data/processed/auth.csv
-    volumes:
-      - ../ml_core:/app
-      - ../data:/data
-
   redis:
     image: redis:alpine
     ports:
