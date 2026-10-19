@@ -39,3 +39,12 @@ python scripts/benchmark/metricas.py --run ampliado --tag v1_holdout --holdout  
 # Gate de promocion de RF-21 (lo que corre el scheduler tras un reentrenamiento), sin pipeline ni Postgres
 python scripts/benchmark/gate_promocion.py --candidato RAIZ_CANDIDATO --vigente .            # ~7 min: dos puntuar.py + decision
 ```
+
+Evaluación controlada con casos sintéticos y métricas de clasificación (`docs/analysis/evaluacion_controlada_sintetica_20261019.md`; solo víctimas DEV, no toca HOLDOUT ni artefactos):
+
+```
+python scripts/benchmark/generar_controlados.py                      # S4 a S7 -> data/benchmark/controlado/ (requiere ampliado/ local)
+python scripts/benchmark/puntuar.py --run controlado --tag vigente   # ~2,5 min; verifica SHA-256 de los 9 artefactos antes/despues
+python scripts/benchmark/clasificacion.py --run controlado           # matriz de confusion, reportes por modelo, confusion_vigente.csv
+SUPABASE_DB_URL= python -m pytest api/tests/test_clasificacion_benchmark.py
+```
