@@ -74,7 +74,7 @@ criterios de anonimización de identificadores."*
 - No hay ningún paso de anonimización de identidad en Fase1-3 (grep de
   `anonim|hash|sha256|md5` sobre `Fase1_analisis.ipynb`, `Fase2_limpieza.ipynb`,
   `Fase3_engineering.ipynb` → sin resultados).
-- Razón: CLUE-LDS es un dataset **sintético** con uids generados proceduralmente (ej.
+- Razón: CLUE-LDS es un dataset real con uids ya **seudonimizados** por sus autores (corrección 2026-10-17: no es sintético) (ej.
   `yellow-chocolate-carp-busdriver`, visto también en `isoforest_test_results.parquet`) —
   `docs/data/arquitectura_data.md:64-66`. El uid ya viene "anonimizado" de fábrica porque no
   corresponde a una persona real, no porque el pipeline haya aplicado una técnica.
@@ -274,7 +274,7 @@ sin un evento de reentrenamiento real, el log queda vacío o con datos falsos.
 - `docs/api/xai_y_reentrenamiento.md` (sección 2, decisión de diseño de la config actual)
 - `docs/general/estado_casos_de_uso.md:94-115` (estado previo de CU-03)
 - `docs/general/requerimientos_funcionales_50porciento.md:86-90,293-319` (RF-18-22, HU-08/09/10)
-- `docs/data/arquitectura_data.md:64-69` (CLUE-LDS, dataset sintético)
+- `docs/data/arquitectura_data.md:64-69` (CLUE-LDS, real seudonimizado)
 - `docs/models/arquitectura_models.md:104` (`isoforest_test_results.parquet`)
 - Código: `api/app/scoring/{artifacts,schemas,config_store,routes,redis_state,history_store,main}.py`,
   `frontend/src/{components/RetrainingPeriodForm.tsx,pages/{ThresholdsConfigPage,AuditoriaPage,

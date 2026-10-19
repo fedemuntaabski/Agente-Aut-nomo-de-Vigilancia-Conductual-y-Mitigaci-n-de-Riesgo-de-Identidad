@@ -5,13 +5,12 @@
 # sin cambios). No wireado a docker-compose.yml -- se builda standalone:
 #   docker build -f docker_config/Dockerfile.reentrenamiento -t reentrenamiento-task:dev .
 # (desde la raiz del repo, mismo patron de `context: ..` que ya usan
-# Dockerfile.api/Dockerfile.ml_core en docker-compose.yml).
+# Dockerfile.api en docker-compose.yml).
 #
 # Base scripts/requirements.txt (Python 3.12, numpy 1.26.4, tensorflow 2.16.1,
 # psycopg2 2.9.9 -- entorno confirmado sano en
 # docs/general/diagnostico_migracion_aws_reentrenamiento_20260902.md), no
-# api/requirements.txt (numpy/tensorflow sin pin, deriva confirmada) ni
-# ml_core/requirements.txt (numpy==1.24.3, sin tensorflow, sistema distinto).
+# api/requirements.txt (numpy/tensorflow sin pin, deriva confirmada).
 # Ya trae requests + python-dotenv (usados por run_reentrenamiento_task.py)
 # y redis/sqlalchemy/psycopg2-binary (usados por config_store.py/history_store.py/
 # redis_state.py) -- sin requirements combinado nuevo.

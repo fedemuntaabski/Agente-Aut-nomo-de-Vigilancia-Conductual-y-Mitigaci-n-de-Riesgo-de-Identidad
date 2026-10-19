@@ -56,6 +56,9 @@ sobre el dataset real "Comprehensive Multi-Source Cyber-Security Events" de LANL
 | `data/sessions_features_sample.csv` (~80KB) | Muestra de 1000 filas |
 
 Incluye 253 sesiones etiquetadas como anómalas sobre 7.6M sesiones totales (~0.003%).
+Esas etiquetas son de LANL (`redteam.txt.gz`): **no se usan para entrenar ni para evaluar
+los modelos vigentes**, y CLUE-LDS no tiene etiquetas. La evaluación de detección vigente
+es el benchmark de escenarios inyectados sobre historiales reales (`scripts/benchmark/`).
 **Ningún archivo de `scripts/` referencia estos tres paths** — son un artefacto de una
 iteración anterior del proyecto, no forman parte del pipeline `Fase1`–`Fase6` vigente.
 
