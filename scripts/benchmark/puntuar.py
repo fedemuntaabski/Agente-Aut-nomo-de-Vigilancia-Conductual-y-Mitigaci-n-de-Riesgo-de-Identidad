@@ -58,6 +58,7 @@ from app.scoring.isoforest_service import score_isoforest  # noqa: E402
 from app.scoring.lstm_service import LSTM_USER_PERCENTIL_PISO, SEQUENCE_LENGTH, _score_chunk  # noqa: E402
 from app.scoring.paths import REPO_ROOT  # noqa: E402
 
+import integridad_artefactos as integridad  # noqa: E402  (hermano; sys.path[0] = scripts/benchmark)
 import joblib  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -252,7 +253,10 @@ def main() -> None:
     NEUTRAL = args.neutralizar_pais
     run = REPO / "data" / "benchmark" / args.run
     t0 = time.time()
-    a = cargar_artefactos(args.artifacts_dir.resolve())
+    raiz = args.artifacts_dir.resolve()
+    rutas = {k: raiz / v.relative_to(REPO_ROOT) for k, v in ARTIFACT_PATHS.items()}
+    hash_antes = integridad.hashes(rutas)  # la evaluacion no debe modificar los artefactos
+    a = cargar_artefactos(raiz)
     FS = feature_set_de(a.config)
     TZ = a.config.get("zona_horaria_datos")
     assert FS == "v1" or TZ, "config v2 sin zona_horaria_datos"
@@ -385,6 +389,7 @@ def main() -> None:
     seq.to_parquet(run / f"secuencias_{args.tag}.parquet", index=False)
     pd.concat([ch_o.assign(world_id=-1), ch_m.assign(uid=ch_m["world_id"].map(mundos["victima"]))],
               ignore_index=True).to_parquet(run / f"chunks_{args.tag}.parquet", index=False)
+    integridad.verificar(hash_antes, rutas, run / f"integridad_{args.tag}.json")
     print(f"[{time.time()-t0:.0f}s] escrito scores_{args.tag}.parquet ({len(out)} filas) y "
           f"secuencias_{args.tag}.parquet ({len(seq)})")
 
