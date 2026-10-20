@@ -1,0 +1,10 @@
+medida,valor
+"train_loss reportado por Keras .fit() (running avg intra-epoca, mejor epoca)",0.1474
+"val_loss reportado por Keras .fit() (mejor epoca, pesos restaurados)",0.0753
+"train_loss recalculado, set completo, pesos finales fijos",0.14179062793503433
+"val_loss recalculado, set completo, pesos finales fijos",0.07001119640153247
+"train_loss recalculado, UNA submuestra n=20741 (sensible a outliers, solo ilustrativo)",0.3739231600581232
+"train_loss recalculado, MEDIANA de 300 submuestras n=20741 (bootstrap)",0.13143183113427598
+"train_loss recalculado, MEDIA de 300 submuestras n=20741 (bootstrap)",0.1436722129733396
+IC95% inferior del bootstrap de submuestras de train,0.06411248478199999
+IC95% superior del bootstrap de submuestras de train,0.3266504809586741
