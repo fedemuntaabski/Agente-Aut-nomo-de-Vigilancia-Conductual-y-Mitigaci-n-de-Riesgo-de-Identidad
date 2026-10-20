@@ -7,6 +7,7 @@ import asyncio
 import hashlib
 import sys
 from pathlib import Path
+from datetime import datetime
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -37,6 +38,7 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.setattr(scoring_pkg, "history_store", SimpleNamespace(
         contar_eventos_crudos=lambda: 0,
         write_reentrenamiento_log=lambda **kw: 1,
+        update_variacion_metrica=lambda *a: None,
     ), raising=False)
     return tmp_path
 
@@ -126,3 +128,103 @@ def test_referencias_se_regeneran_y_se_respaldan_con_el_modelo():
         assert f"models/score_hibrido/{ref}" in sched.ARCHIVOS_RESPALDO
     scripts = [Path(cmd[-1]).name for cmd in sched.construir_comandos_pipeline()]
     assert scripts[-2:] == ["Fase6_score_hibrido.ipynb", "export_train_references.py"]
+
+
+# --- E75 C6: fallido / excepcion / tiempo maximo ---------------------------
+
+class _Historial:
+    """history_store falso que guarda las filas como Postgres: el insert es la
+    fila que _tick lee para la periodicidad, update_variacion_metrica la pisa."""
+
+    def __init__(self):
+        self.filas = []
+
+    def contar_eventos_crudos(self):
+        return 0
+
+    def write_reentrenamiento_log(self, **kw):
+        self.filas.append({"id": len(self.filas) + 1, "created_at": datetime.now(), **kw})
+        return len(self.filas)
+
+    def update_variacion_metrica(self, reentrenamiento_id, variacion_metrica):
+        self.filas[reentrenamiento_id - 1]["variacion_metrica"] = variacion_metrica
+
+    def get_ultimo_reentrenamiento(self):
+        return self.filas[-1] if self.filas else None
+
+
+@pytest.fixture
+def historial(repo, monkeypatch):
+    h = _Historial()
+    monkeypatch.setattr(scoring_pkg, "history_store", h, raising=False)
+    return h
+
+
+def test_paso_fallido_registra_fallido_con_motivo(repo, historial, monkeypatch):
+    antes = _hashes(repo)
+    monkeypatch.setattr(sched, "ejecutar_pipeline_reentrenamiento", _pipeline_que_pisa(repo, exito=False))
+
+    assert asyncio.run(sched.correr_reentrenamiento("test", "2026-10-20")) == (False, False)
+
+    assert len(historial.filas) == 1
+    assert historial.filas[0]["variacion_metrica"] == "fallido: fake"
+    assert _hashes(repo) == antes
+
+
+def test_excepcion_registra_fallido_antes_de_relanzar(repo, historial, monkeypatch):
+    antes = _hashes(repo)
+    monkeypatch.setattr(sched, "ejecutar_pipeline_reentrenamiento",
+                        _pipeline_que_pisa(repo, exc=RuntimeError("jupyter no encontrado")))
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(sched.correr_reentrenamiento("test", "2026-10-20"))
+
+    assert len(historial.filas) == 1
+    assert historial.filas[0]["variacion_metrica"].startswith("fallido: excepción")
+    assert "jupyter no encontrado" in historial.filas[0]["variacion_metrica"]
+    assert _hashes(repo) == antes
+
+
+def test_excepcion_respeta_la_periodicidad_configurada(repo, historial, monkeypatch):
+    monkeypatch.setattr(sched, "ejecutar_pipeline_reentrenamiento",
+                        _pipeline_que_pisa(repo, exc=RuntimeError("boom")))
+    monkeypatch.setattr(scoring_pkg, "config_store", SimpleNamespace(
+        get_reentrenamiento_automatico=lambda: True,
+        get_periodo_reentrenamiento=lambda: 7,
+        get_ventana_horaria=lambda: None,
+    ), raising=False)
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(sched._tick())
+    # el tick siguiente (5 min despues en el loop real) no vuelve a disparar
+    asyncio.run(sched._tick())
+    assert len(historial.filas) == 1
+
+
+def test_tiempo_maximo_corta_registra_fallido_y_restaura(repo, historial, monkeypatch):
+    antes = _hashes(repo)
+    monkeypatch.setenv("SCORING_REENTRENAMIENTO_TIMEOUT_SEC", "0.2")
+    cancelado = []
+
+    async def _colgado():
+        for rel in sched.ARCHIVOS_RESPALDO:
+            (repo / rel).write_bytes(f"modelo a medias {rel}".encode())
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            cancelado.append(True)
+            raise
+        return True, "no deberia terminar"
+
+    monkeypatch.setattr(sched, "ejecutar_pipeline_reentrenamiento", _colgado)
+
+    assert asyncio.run(sched.correr_reentrenamiento("test", "2026-10-20")) == (False, False)
+
+    assert cancelado == [True]
+    assert historial.filas[0]["variacion_metrica"].startswith("fallido: tiempo máximo excedido")
+    assert _hashes(repo) == antes
+
+
+def test_tiempo_maximo_por_defecto_es_4_horas(monkeypatch):
+    monkeypatch.delenv("SCORING_REENTRENAMIENTO_TIMEOUT_SEC", raising=False)
+    assert sched._timeout_pipeline() == 4 * 3600
