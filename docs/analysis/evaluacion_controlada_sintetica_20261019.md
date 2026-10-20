@@ -19,7 +19,7 @@ Brechas encontradas:
 | Verificación de hash de artefactos | Agregado (`integridad_artefactos.py`) |
 | Secuencia inusual, volumen en ventana corta, controles negativos | Agregado (S4 a S7) |
 | IP o ubicación inusual | Solo país (`RU`, ya en `*_con_pais`); los datos no traen IP |
-| Recurso/archivo inusual | **No representable**: los modelos solo leen `time`, `type` y `countryCode`; se cubre únicamente con tipos `file_*` (S2_archivos) |
+| Recurso/archivo inusual | **No representable**: los modelos solo leen `time`, `type` y `countryCode`; se cubre únicamente con tipos `file/_*` (S2_archivos) |
 
 Cómo deciden los modelos (leído del código):
 
