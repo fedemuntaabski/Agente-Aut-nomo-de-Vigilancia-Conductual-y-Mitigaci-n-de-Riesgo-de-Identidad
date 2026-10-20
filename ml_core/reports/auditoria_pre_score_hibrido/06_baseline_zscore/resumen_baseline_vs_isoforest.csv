@@ -1,2 +1,0 @@
-feature,z_threshold,baseline_anomalias,isoforest_anomalias,ambos,solo_baseline,solo_isoforest,ninguno,jaccard
-n_events,2.5,35,97,35,0,62,12138,0.36082474226804123
