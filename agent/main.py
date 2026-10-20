@@ -4,8 +4,7 @@ Cierra el ciclo PDP->PEP: recolecta señales de la máquina, las envía a la API
 scoring (Policy Decision Point) y ejecuta acciones de mitigación reales sobre el
 endpoint cuando el nivel de riesgo devuelto lo justifica.
 
-El disparo se decide por `accion_id` (con `nivel_sugerido` como fallback si la
-respuesta no lo trae), no por un score numérico: así, bajar los umbrales desde
+El disparo se decide por `accion_id` (sin él no se ejecuta nada), no por un score numérico: así, bajar los umbrales desde
 el dashboard (PUT /config/umbrales) cambia el comportamiento del agente en
 caliente, sin tocar código.
 
@@ -238,7 +237,7 @@ def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
                 signal.event_type, verdict.get("risk_score_hibrido"), nivel,
                 verdict.get("cobertura"), accion_id, event.get("isLocalIP"))
 
-    if nivel is None and accion_id is None:
+    if accion_id is None:
         return
     actions = enforcer.apply(nivel, accion_id)
     for action in actions:

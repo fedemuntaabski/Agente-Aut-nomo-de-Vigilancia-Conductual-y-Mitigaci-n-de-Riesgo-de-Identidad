@@ -178,3 +178,19 @@ def test_suspender_con_fallo_al_guardar_estado_no_es_ejecutado(tmp_path, monkeyp
     monkeypatch.setattr(Enforcer, "_save_suspended_state", lambda self, entradas: False)
     assert _estado(enf, "suspender_proceso") == "parcial"
     assert any("SIN registro recuperable" in f for f in enf.ultimos_fallos)
+
+
+# --- E75 ronda 2 (A2): sin mapeo de respaldo nivel -> accion ------------------
+
+@pytest.mark.parametrize("nivel", ["bajo", "alto", "critico", "extremo"])
+def test_sin_accion_id_no_se_ejecuta_nada_aunque_el_nivel_sea_alto(tmp_path, monkeypatch, nivel):
+    enforcer = _enforcer(tmp_path, procs=[_FakeProc()], protected_existe=True, monkeypatch=monkeypatch)
+    assert enforcer.apply(nivel) == []
+    assert enforcer.apply(nivel, None) == []
+    assert enforcer.ultimos_fallos == []
+
+
+def test_accion_id_desconocida_no_se_ejecuta(tmp_path, monkeypatch, caplog):
+    enforcer = _enforcer(tmp_path, procs=[_FakeProc()], protected_existe=True, monkeypatch=monkeypatch)
+    assert enforcer.apply("critico", "formatear_disco") == []
+    assert "desconocida" in caplog.text

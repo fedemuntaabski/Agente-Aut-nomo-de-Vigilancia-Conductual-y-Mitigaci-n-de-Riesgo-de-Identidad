@@ -112,11 +112,11 @@ def test_respuesta_sin_nivel_ni_accion_no_ejecuta_nada(tmp_path):
     assert enforcer.llamadas == []
 
 
-def test_solo_nivel_usa_el_fallback_del_enforcer(tmp_path):
+def test_solo_nivel_sin_accion_no_ejecuta_nada(tmp_path):
     enforcer = _Enforcer()
     client = _Client({"nivel_sugerido": "alto"})
     agent_main.handle_signal(SIGNAL, _Factory(), client, enforcer, _cfg(tmp_path))
-    assert enforcer.llamadas == [("alto", None)]
+    assert enforcer.llamadas == []
     assert client.confirmaciones == []
 
 

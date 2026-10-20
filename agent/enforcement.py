@@ -12,14 +12,9 @@ espejo de `ACCION_ID` en `api/app/scoring/hybrid_service.py`):
     accion_id='suspender_proceso'   -> pausa (no termina) los procesos marcados, reversible
     accion_id='notificar_admin'     -> sin acción concreta (se resuelve del lado de la API)
 
-Si la respuesta no trae `accion_id` (API vieja o degradada), se cae a un fallback
-por `nivel_sugerido` que replica el mapeo de arriba (alto->terminar_procesos,
-critico->terminar_y_denegar) usando `NIVEL_ORDEN` local. Desde RF-13 la API
-soporta 3 a 6 niveles configurables con nombres arbitrarios (ver
-`api/app/scoring/config_store.py`) — este fallback sigue asumiendo los 4
-nombres fijos historicos, path de degradacion de baja prioridad que no se
-generalizo: si `nivel_sugerido` no es uno de esos 4 nombres, `_alcanza`
-devuelve `False` y no aplica ninguna accion (fail-safe), en vez de romper.
+Sin `accion_id` en la respuesta (o con uno desconocido) no se ejecuta nada
+(fail-safe): no hay mapeo de respaldo por `nivel_sugerido`; la API siempre
+devuelve la acción en `POST /eventos`.
 
 RESTRICCIONES DE SEGURIDAD (son parte del diseño, no recomendaciones):
 
@@ -68,10 +63,6 @@ from agent.process_filter import _normalized_account_name, matches_process_filte
 
 logger = logging.getLogger("agent.enforcement")
 
-NIVEL_ORDEN = ["bajo", "medio", "alto", "critico"]
-NIVEL_TERMINAR_PROCESO = "alto"
-NIVEL_DENEGAR_CARPETA = "critico"
-
 # Valores canonicos de `accion_id` (espejo de ACCION_ID en
 # api/app/scoring/hybrid_service.py). Cualquier otro string es fail-safe: no
 # ejecuta nada.
@@ -104,12 +95,6 @@ class RevertOutcome:
     ok: bool = True
     respaldo_remove_d: bool = False
     detalle: str = ""
-
-
-def _alcanza(nivel: str, nivel_minimo: str) -> bool:
-    if nivel not in NIVEL_ORDEN:
-        return False
-    return NIVEL_ORDEN.index(nivel) >= NIVEL_ORDEN.index(nivel_minimo)
 
 
 def _current_principal() -> str:
@@ -153,24 +138,14 @@ class Enforcer:
         return self._dry_run
 
     def apply(self, nivel: str | None, accion_id: str | None = None) -> list[str]:
-        """Ejecuta la acción que indica `accion_id`. Sin `accion_id` (API vieja o
-        degradada) cae a un fallback por `nivel_sugerido`. Sin ninguno de los dos,
-        no hace nada (fail-safe: no hay veredicto que ejecutar)."""
+        """Ejecuta la acción que indica `accion_id`. Sin `accion_id` no hace nada
+        (fail-safe: `nivel` solo se loguea, no hay mapeo de respaldo)."""
         self.ultimos_fallos = []
         if accion_id is not None:
             return self._apply_accion(accion_id)
         if nivel is not None:
-            logger.warning("accion_id ausente en la respuesta; fallback por nivel (%s)", nivel)
-            return self._apply_nivel(nivel)
+            logger.warning("accion_id ausente en la respuesta (nivel=%s); no se ejecuta nada", nivel)
         return []
-
-    def _apply_nivel(self, nivel: str) -> list[str]:
-        applied: list[str] = []
-        if _alcanza(nivel, NIVEL_TERMINAR_PROCESO):
-            applied += self._do_terminate()
-        if _alcanza(nivel, NIVEL_DENEGAR_CARPETA):
-            applied += self._do_deny()
-        return applied
 
     def _apply_accion(self, accion_id: str) -> list[str]:
         if accion_id == ACCION_ALERTAR:
