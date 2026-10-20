@@ -382,8 +382,9 @@ class Enforcer:
             estado.extend(nuevas_entradas)
             if not self._save_suspended_state(estado):
                 detalle = ", ".join(e["exe"] for e in nuevas_entradas)
-                suspended.append(
-                    f"ADVERTENCIA: suspendido(s) SIN registro recuperable ({detalle}): "
+                # Fallo, no accion: con esto la confirmacion sale 'parcial', no 'ejecutado'.
+                self.ultimos_fallos.append(
+                    f"suspendido(s) SIN registro recuperable ({detalle}): "
                     "fallo al guardar estado, requiere intervencion manual"
                 )
 

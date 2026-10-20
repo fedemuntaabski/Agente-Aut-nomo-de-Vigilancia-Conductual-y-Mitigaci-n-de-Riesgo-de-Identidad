@@ -118,7 +118,9 @@ def test_suspend_marca_advertencia_si_save_falla(tmp_path, monkeypatch):
     resultado = enforcer._suspend_marked_processes()
 
     assert fake_proc.suspended is True
-    assert any("SIN registro recuperable" in accion for accion in resultado)
+    assert any("proceso suspendido" in accion for accion in resultado)
+    # E75 C3: la advertencia va a ultimos_fallos (confirmacion 'parcial'), no a las acciones.
+    assert any("SIN registro recuperable" in fallo for fallo in enforcer.ultimos_fallos)
 
 
 def _argv_revert(tmp_path, monkeypatch, protected: Path | None = None) -> list[str]:
