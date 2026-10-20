@@ -201,6 +201,11 @@ def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
     (400/413/422...) se descarta con log: reenviarlo daria el mismo rechazo
     y bloquearia el flush del buffer."""
     event = factory.build(signal)
+    if client.breaker_open:
+        # E75 C4: key muerta, sin HTTP; lo reenvia el sondeo del breaker (flush_pending).
+        logger.debug("Breaker abierto: evento %s directo al buffer", signal.event_type)
+        append_event(cfg.event_buffer_path, event, cfg.buffer_max_events)
+        return
     try:
         verdict = client.post_event(event)
     except requests.RequestException as exc:
