@@ -177,6 +177,13 @@ def require_agent_key(x_api_key: str | None = Header(default=None)) -> dict | No
     fail-open (sin restriccion de agent_id/uid)."""
     admin = _configured("SCORING_ADMIN_KEY")
     if admin and x_api_key and _eq(x_api_key, admin):
+        # E75 C2: en modo estricto (EC2) la admin key saltearia autorizar_agente
+        # y permitiria actuar por cualquier uid; local la siguen usando los scripts.
+        if strict_auth_enabled():
+            raise HTTPException(
+                status_code=403,
+                detail="Modo estricto: los endpoints del agente no aceptan la clave de administración",
+            )
         return None
     if x_api_key:
         entry = _agent_key_lookup(x_api_key)

@@ -138,3 +138,31 @@ def test_evento_con_key_vieja_sin_uids_da_403(client):
     resp = _post(client, AGENT_VIEJA, _evento())
     assert resp.status_code == 403
     assert "--uid" in resp.json()["detail"]
+
+
+# --- Modo estricto (SCORING_STRICT_AUTH=1, el de la EC2): la admin key no
+# sirve en los endpoints del agente; en modo local sigue aceptada (arriba).
+
+def test_estricto_admin_key_da_403_en_eventos(client, monkeypatch):
+    monkeypatch.setenv("SCORING_STRICT_AUTH", "1")
+    resp = _post(client, ADMIN, _evento())
+    assert resp.status_code == 403
+    assert "administración" in resp.json()["detail"]
+
+
+def test_estricto_admin_key_da_403_en_confirmar_accion(client, monkeypatch):
+    monkeypatch.setenv("SCORING_STRICT_AUTH", "1")
+    resp = _confirmar(client, ADMIN)
+    assert resp.status_code == 403
+    assert "administración" in resp.json()["detail"]
+
+
+def test_estricto_agent_key_ligada_al_uid_pasa(client, monkeypatch):
+    monkeypatch.setenv("SCORING_STRICT_AUTH", "1")
+    assert _confirmar(client, AGENT).status_code == 200
+
+
+def test_estricto_agent_key_con_uid_ajeno_sigue_dando_403(client, monkeypatch):
+    monkeypatch.setenv("SCORING_STRICT_AUTH", "1")
+    assert _confirmar(client, AGENT, uid="otro-usuario").status_code == 403
+    assert _post(client, AGENT, _evento(uid="otro-usuario")).status_code == 403
