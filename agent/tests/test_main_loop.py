@@ -6,6 +6,7 @@ Nada toca la red ni el SO: ScoringClient, flush_pending y psutil.process_iter
 se reemplazan, DEMO_ROOT apunta a tmp_path y el enforcement corre en dry-run
 o con un Enforcer falso."""
 import dataclasses
+import json
 import logging
 import sys
 from pathlib import Path
@@ -185,10 +186,14 @@ def test_run_envia_inicio_eventos_de_archivo_y_cierre_y_espacia_el_flush_con_bre
     assert agent_main.run(cfg) == 0
 
     tipos = [e["type"] for e in _ClienteRun.instancia.enviados]
-    assert tipos == [SESSION_STARTED, FILE_CREATED, SESSION_ENDED]
-    eventos = _ClienteRun.instancia.enviados
+    assert tipos == [SESSION_STARTED]
+    # E75 C4: con el breaker abierto los eventos nuevos van al buffer sin HTTP
+    bufferizados = [json.loads(linea)["event"]
+                    for linea in cfg.event_buffer_path.read_text(encoding="utf-8").splitlines()]
+    assert [e["type"] for e in bufferizados] == [FILE_CREATED, SESSION_ENDED]
+    eventos = _ClienteRun.instancia.enviados + bufferizados
     assert all(e["uid"] == "u-run" and e["params"]["agent_id"] == "agente-test" for e in eventos)
-    assert eventos[1]["params"]["file"] == "nuevo.txt"
+    assert bufferizados[0]["params"]["file"] == "nuevo.txt"
     # arranque + primer ciclo; en el segundo el breaker esta abierto y no pasaron 300 s
     assert len(flushes) == 2
     assert sleeps == [cfg.poll_interval_sec, cfg.poll_interval_sec]
@@ -234,3 +239,16 @@ def test_configure_logging_agrega_archivo_rotado_solo_si_se_pide(tmp_path, monke
     finally:
         for h in handlers:
             h.close()
+
+
+def test_breaker_abierto_evento_nuevo_va_al_buffer_sin_http(tmp_path):
+    # E75 C4: con la key muerta, el evento espera al sondeo del breaker (flush_pending).
+    client = _Client({"nivel_sugerido": "alto", "accion_id": "terminar_procesos"})
+    client.breaker_open = True
+    enforcer = _Enforcer()
+    cfg = _cfg(tmp_path)
+    agent_main.handle_signal(SIGNAL, _Factory(), client, enforcer, cfg)
+    assert client.enviados == []
+    assert enforcer.llamadas == []
+    lineas = cfg.event_buffer_path.read_text(encoding="utf-8").splitlines()
+    assert len(lineas) == 1 and '"u-test"' in lineas[0]
