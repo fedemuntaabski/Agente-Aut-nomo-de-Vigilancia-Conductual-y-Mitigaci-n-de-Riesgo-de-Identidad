@@ -144,3 +144,37 @@ def test_confirmar_accion_manda_estado_y_causa_en_el_detalle():
                                  ["proceso terminado a"], ["no se pudo denegar X"])
     assert enviados == [("u1", "terminar_y_denegar", "parcial",
                          ["proceso terminado a", "FALLO: no se pudo denegar X"])]
+
+
+class _FakeProcSuspendible(_FakeProc):
+    def __init__(self, suspend_exc=None):
+        super().__init__()
+        self._suspend_exc = suspend_exc
+
+    def status(self):
+        return psutil.STATUS_RUNNING
+
+    def exe(self):
+        return "C:/fake/demo_exfil.exe"
+
+    def suspend(self):
+        if self._suspend_exc:
+            raise self._suspend_exc
+
+
+def test_suspender_proceso_ok_es_ejecutado(tmp_path, monkeypatch):
+    enf = _enforcer(tmp_path, procs=[_FakeProcSuspendible()], monkeypatch=monkeypatch)
+    assert _estado(enf, "suspender_proceso") == "ejecutado"
+
+
+def test_suspender_con_error_de_psutil_es_fallido(tmp_path, monkeypatch):
+    enf = _enforcer(tmp_path, procs=[_FakeProcSuspendible(psutil.AccessDenied())], monkeypatch=monkeypatch)
+    assert _estado(enf, "suspender_proceso") == "fallido"
+
+
+def test_suspender_con_fallo_al_guardar_estado_no_es_ejecutado(tmp_path, monkeypatch):
+    # E75 C3 (M7): suspendido pero sin registro recuperable para reanudarlo.
+    enf = _enforcer(tmp_path, procs=[_FakeProcSuspendible()], monkeypatch=monkeypatch)
+    monkeypatch.setattr(Enforcer, "_save_suspended_state", lambda self, entradas: False)
+    assert _estado(enf, "suspender_proceso") == "parcial"
+    assert any("SIN registro recuperable" in f for f in enf.ultimos_fallos)
