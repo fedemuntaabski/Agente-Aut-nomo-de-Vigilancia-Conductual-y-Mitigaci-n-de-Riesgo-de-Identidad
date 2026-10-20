@@ -1,3 +1,0 @@
-modelo,n_filas,n_uids,risk_medio_anomalos,risk_medio_normales
-isoforest,61283,908,99.02058950090617,48.91022004400206
-lstm,169737,234,97.75609627039917,46.30113276644168
