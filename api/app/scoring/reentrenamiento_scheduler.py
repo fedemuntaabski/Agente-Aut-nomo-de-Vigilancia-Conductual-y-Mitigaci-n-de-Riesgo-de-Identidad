@@ -167,7 +167,11 @@ async def correr_reentrenamiento(actor: str, fecha: str) -> tuple[bool, bool]:
         if exito:
             from app.scoring import metricas_service
 
-            promovio, detalle_metricas = await metricas_service.comparar_y_promover(reentrenamiento_id, respaldo)
+            try:
+                promovio, detalle_metricas = await metricas_service.comparar_y_promover(reentrenamiento_id, respaldo)
+            except Exception as exc:
+                _registrar_fallo(f"excepción en la comparación {exc!r}")
+                raise
             logger.info(
                 "comparar_y_promover terminado promovio=%s detalle=%s",
                 promovio,
