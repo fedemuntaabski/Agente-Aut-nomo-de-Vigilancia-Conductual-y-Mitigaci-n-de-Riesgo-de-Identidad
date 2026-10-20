@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { getDashboardKey } from '../lib/dashboardAuth'
+import { getDashboardKey, marcarSesionVencida } from '../lib/dashboardAuth'
 
 const API_URL = (import.meta.env.VITE_API_URL as string).replace(/\/+$/, '')
 
@@ -23,6 +23,16 @@ function detailToMessage(detail: unknown, fallback: string): string {
   return fallback
 }
 
+// Único punto para el 401 del dashboard: con token enviado, el 401 es sesión
+// vencida o cerrada (no credenciales: /auth/login va sin X-API-Key). Recarga a
+// /login, que también descarta la caché de React Query.
+function verificarSesion(res: Response, conKey: boolean): void {
+  if (res.status === 401 && conKey) {
+    marcarSesionVencida()
+    window.location.replace('/login')
+  }
+}
+
 async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
@@ -32,6 +42,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
     },
   })
   if (!res.ok) {
+    verificarSesion(res, Boolean((init?.headers as Record<string, string> | undefined)?.['X-API-Key']))
     const detail = await res.json().catch(() => null)
     throw new ApiError(res.status, detailToMessage(detail?.detail, res.statusText))
   }
@@ -48,6 +59,7 @@ export async function del(path: string): Promise<void> {
     headers: key ? { 'X-API-Key': key } : {},
   })
   if (!res.ok) {
+    verificarSesion(res, Boolean(key))
     const detail = await res.json().catch(() => null)
     throw new ApiError(res.status, detailToMessage(detail?.detail, res.statusText))
   }
