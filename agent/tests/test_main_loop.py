@@ -252,3 +252,30 @@ def test_breaker_abierto_evento_nuevo_va_al_buffer_sin_http(tmp_path):
     assert enforcer.llamadas == []
     lineas = cfg.event_buffer_path.read_text(encoding="utf-8").splitlines()
     assert len(lineas) == 1 and '"u-test"' in lineas[0]
+
+
+@pytest.mark.parametrize("horas, se_envia", [(2.9, True), (3.1, False)])
+def test_breaker_abierto_session_ended_se_bufferiza_y_vence_con_la_vigencia_de_3_horas(
+        tmp_path, monkeypatch, caplog, horas, se_envia):
+    # E75 ronda 2 (A3): el cierre de sesion no tiene trato especial; con la key
+    # muerta va al buffer y, como cualquier evento, se descarta pasadas 3 h.
+    from agent import event_buffer
+
+    client = _Client()
+    client.breaker_open = True
+    cfg = _cfg(tmp_path)
+    cierre = Signal(SESSION_ENDED, {}, "session:end")
+    agent_main.handle_signal(cierre, _Factory(), client, _Enforcer(), cfg)
+    assert client.enviados == []
+
+    registro = json.loads(cfg.event_buffer_path.read_text(encoding="utf-8"))
+    assert registro["event"]["type"] == SESSION_ENDED
+    registro["buffered_at"] -= horas * 3600
+    cfg.event_buffer_path.write_text(json.dumps(registro) + "\n", encoding="utf-8")
+
+    client.breaker_open = False
+    with caplog.at_level(logging.WARNING, logger="agent"):
+        event_buffer.flush_pending(cfg.event_buffer_path, client,
+                                   ttl_hours=agent_config.DEFAULT_BUFFER_TTL_HOURS)
+    assert [e["type"] for e in client.enviados] == ([SESSION_ENDED] if se_envia else [])
+    assert ("TTL vencido" in caplog.text) is (not se_envia)
