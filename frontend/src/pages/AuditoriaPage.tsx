@@ -76,7 +76,10 @@ function formatValor(form: AuditEntry['form'], v: unknown): string {
     return `${v[0]} a ${Math.min(v[1], 100)}`
   }
   if (form === 'acciones' && typeof v === 'string') return accionLabel(v)
-  if (Array.isArray(v)) return v.length ? v.join(', ') : '(ninguno)'
+  if (Array.isArray(v)) {
+    // proveedores IAM: lista de objetos; se muestra nombre (tipo), nunca secret_env ni URL.
+    return v.length ? v.map((x) => (esObjetoPlano(x) ? `${x.nombre} (${x.tipo})` : String(x))).join(', ') : '(ninguno)'
+  }
   if (typeof v === 'string' || typeof v === 'number') return String(v)
   return JSON.stringify(v)
 }
