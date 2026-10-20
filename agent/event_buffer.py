@@ -23,18 +23,20 @@ logger = logging.getLogger("agent.event_buffer")
 
 def append_event(path: Path, event: dict, max_events: int) -> None:
     """Persiste `event` en el buffer JSONL. Si ya alcanzo `max_events`
-    lineas, descarta el evento nuevo con un log explicito en vez de crecer
-    sin limite."""
+    lineas, descarta las mas antiguas (orden de escritura) con un log
+    explicito: para deteccion importa conservar la actividad reciente (E75 C5)."""
     try:
         if path.exists():
             with path.open("r", encoding="utf-8") as fh:
-                count = sum(1 for _ in fh)
-            if count >= max_events:
+                lineas = fh.readlines()
+            if len(lineas) >= max_events:
+                conservar = lineas[len(lineas) - max(max_events - 1, 0):]
                 logger.warning(
-                    "Buffer lleno (%d/%d eventos), se descarta evento %s sin bufferizar",
-                    count, max_events, event.get("type"),
+                    "Buffer lleno (%d/%d eventos), se descartan los %d mas antiguos para bufferizar %s",
+                    len(lineas), max_events, len(lineas) - len(conservar), event.get("type"),
                 )
-                return
+                with path.open("w", encoding="utf-8") as fh:
+                    fh.writelines(conservar)
 
         path.parent.mkdir(parents=True, exist_ok=True)
         record = {"buffered_at": time.time(), "event": event}
