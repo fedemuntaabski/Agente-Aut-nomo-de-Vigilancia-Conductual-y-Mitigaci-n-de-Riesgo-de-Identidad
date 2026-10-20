@@ -201,6 +201,33 @@ def test_excepcion_respeta_la_periodicidad_configurada(repo, historial, monkeypa
     assert len(historial.filas) == 1
 
 
+def test_excepcion_en_la_comparacion_registra_fallido_restaura_y_respeta_la_periodicidad(
+        repo, historial, monkeypatch):
+    antes = _hashes(repo)
+    monkeypatch.setattr(sched, "ejecutar_pipeline_reentrenamiento", _pipeline_que_pisa(repo))
+
+    async def _explota(_id, _respaldo):
+        raise RuntimeError("benchmark roto")
+
+    monkeypatch.setattr(scoring_pkg, "metricas_service",
+                        SimpleNamespace(comparar_y_promover=_explota), raising=False)
+    monkeypatch.setattr(scoring_pkg, "config_store", SimpleNamespace(
+        get_reentrenamiento_automatico=lambda: True,
+        get_periodo_reentrenamiento=lambda: 7,
+        get_ventana_horaria=lambda: None,
+    ), raising=False)
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(sched._tick())
+
+    assert len(historial.filas) == 1
+    vm = historial.filas[0]["variacion_metrica"]
+    assert vm.startswith("fallido: excepción") and "benchmark roto" in vm
+    assert _hashes(repo) == antes
+    asyncio.run(sched._tick())
+    assert len(historial.filas) == 1
+
+
 def test_tiempo_maximo_corta_registra_fallido_y_restaura(repo, historial, monkeypatch):
     antes = _hashes(repo)
     monkeypatch.setenv("SCORING_REENTRENAMIENTO_TIMEOUT_SEC", "0.2")
