@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import shutil
 import sys
 from datetime import date, datetime, time, timedelta
@@ -34,6 +35,13 @@ from app.scoring.paths import REPO_ROOT as _REPO_ROOT
 logger = logging.getLogger(__name__)
 
 INTERVALO_CHEQUEO_SEGUNDOS = 300  # fijo, no runtime-editable (ver CLAUDE.md)
+# E75 C6: tiempo maximo del pipeline completo (una corrida real ~1 h 50 min).
+TIMEOUT_PIPELINE_DEFAULT_SEGUNDOS = 4 * 3600
+
+
+def _timeout_pipeline() -> float:
+    """SCORING_REENTRENAMIENTO_TIMEOUT_SEC (env var del proceso), default 4 h."""
+    return float(os.getenv("SCORING_REENTRENAMIENTO_TIMEOUT_SEC") or TIMEOUT_PIPELINE_DEFAULT_SEGUNDOS)
 
 _NOTEBOOKS_ORDEN = [
     "Fase1_analisis.ipynb",
@@ -118,18 +126,38 @@ async def correr_reentrenamiento(actor: str, fecha: str) -> tuple[bool, bool]:
 
     respaldo = respaldar_artefactos()
     promovio = False
+    # E75 C6: la fila se inserta antes del pipeline, asi una excepcion o un
+    # corte por tiempo quedan registrados y _tick respeta periodo_dias (lee
+    # created_at de la ultima fila). Sin columna de estado (no se toca el
+    # schema): el resultado va como prefijo "fallido: " en variacion_metrica.
+    cantidad_eventos = history_store.contar_eventos_crudos()
+    reentrenamiento_id = history_store.write_reentrenamiento_log(
+        fecha=fecha,
+        cantidad_eventos=cantidad_eventos,
+        variacion_metrica=(
+            "pipeline en curso — comparar_y_promover() actualiza este valor "
+            "si el paso de comparacion corre"
+        ),
+        actor=actor,
+    )
+
+    def _registrar_fallo(motivo: str) -> None:
+        if reentrenamiento_id is not None:
+            history_store.update_variacion_metrica(reentrenamiento_id, f"fallido: {motivo}")
+
     try:
-        exito, detalle = await ejecutar_pipeline_reentrenamiento()
-        cantidad_eventos = history_store.contar_eventos_crudos()
-        reentrenamiento_id = history_store.write_reentrenamiento_log(
-            fecha=fecha,
-            cantidad_eventos=cantidad_eventos,
-            variacion_metrica=(
-                "pipeline en curso — comparar_y_promover() actualiza este valor "
-                "si el paso de comparacion corre"
-            ),
-            actor=actor,
-        )
+        timeout = _timeout_pipeline()
+        try:
+            exito, detalle = await asyncio.wait_for(ejecutar_pipeline_reentrenamiento(), timeout=timeout)
+        except asyncio.TimeoutError:
+            logger.error("Pipeline de reentrenamiento cortado: supero el tiempo maximo de %ss", timeout)
+            _registrar_fallo(f"tiempo máximo excedido ({timeout:g} s)")
+            return False, False
+        except Exception as exc:
+            _registrar_fallo(f"excepción {exc!r}")
+            raise
+        if not exito:
+            _registrar_fallo(detalle)
         logger.info(
             "Pipeline de reentrenamiento terminado exito=%s detalle=%s cantidad_eventos=%s",
             exito,
