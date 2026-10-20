@@ -30,3 +30,18 @@ export function setDashboardRole(role: string): void {
 export function hasDashboardRole(): boolean {
   return Boolean(getDashboardRole())
 }
+
+const SESION_VENCIDA_KEY = 'ueba-sesion-vencida'
+
+// 401 con token (vencido o cerrado en otra pestaña): se borra la sesión local y
+// LoginPage muestra el aviso una sola vez.
+export function marcarSesionVencida(): void {
+  clearDashboardKey()
+  sessionStorage.setItem(SESION_VENCIDA_KEY, '1')
+}
+
+export function consumirSesionVencida(): boolean {
+  const vencida = sessionStorage.getItem(SESION_VENCIDA_KEY) === '1'
+  sessionStorage.removeItem(SESION_VENCIDA_KEY)
+  return vencida
+}

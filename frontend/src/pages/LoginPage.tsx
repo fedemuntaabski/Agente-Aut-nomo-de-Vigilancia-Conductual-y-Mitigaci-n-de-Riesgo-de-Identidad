@@ -1,13 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AdminKeyForm from '../components/AdminKeyForm'
 import { useLogin } from '../hooks/useLogin'
 import { ApiError } from '../api/client'
-import { hasDashboardRole, setDashboardKey, setDashboardRole } from '../lib/dashboardAuth'
+import { consumirSesionVencida, hasDashboardRole, setDashboardKey, setDashboardRole } from '../lib/dashboardAuth'
 
 function LoginPage() {
   const navigate = useNavigate()
   const { mutate, isPending, error } = useLogin()
+  const [sesionVencida] = useState(consumirSesionVencida)
   // Solo un 401 es "credenciales": un fallo de red/CORS (fetch rechazado) o un
   // 5xx no tiene nada que ver con la password y antes se mostraba igual.
   const mensajeError = !error
@@ -39,7 +40,11 @@ function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg px-4">
-      <AdminKeyForm error={mensajeError} pending={isPending} onSubmit={handleSubmit} />
+      <AdminKeyForm
+        error={mensajeError ?? (sesionVencida ? 'La sesión venció; volvé a iniciar sesión.' : null)}
+        pending={isPending}
+        onSubmit={handleSubmit}
+      />
     </div>
   )
 }
