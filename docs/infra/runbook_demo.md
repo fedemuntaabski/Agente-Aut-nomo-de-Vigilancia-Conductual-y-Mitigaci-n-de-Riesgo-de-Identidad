@@ -63,6 +63,7 @@ En ambos casos los scripts `desplegar_*.ps1`, `estado.ps1` y `verificar_bootstra
 - `prender.ps1` y cronometrar el tiempo hasta `/health/ready`.
 - Abrir el dashboard (`https://<cloudfront>`), iniciar sesión, ver usuarios.
 - **Agente desde otra red** (por ejemplo hotspot del celular; la facultad solo deja pasar el 443): ver §6.
+- **Red de la facultad: su DNS bloquea `sslip.io`** (resuelve a 208.91.112.55, página de bloqueo; medido 2026-10-21): el dashboard y el agente no conectan aunque la EC2 esté sana. Fix permanente: línea en `C:\Windows\System32\drivers\etc\hosts` (PowerShell como admin) `3.147.149.208 3-147-149-208.sslip.io` y `ipconfig /flushdns`. Vale mientras la Elastic IP (`aws_eip.api`) no se destruya; si cambia, actualizar la línea.
 - Correr el guion de la demo completo, revertir (§7) y `apagar.ps1`.
 - Revisar la factura y el gasto contra el presupuesto (hay un Budget de USD 20).
 - Renovar lo que caduque (Supabase pausa el plan gratuito por inactividad: si estaba pausado, restaurarlo y probar de nuevo).
