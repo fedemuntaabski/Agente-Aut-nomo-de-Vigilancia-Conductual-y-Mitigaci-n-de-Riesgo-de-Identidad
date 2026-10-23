@@ -1,0 +1,16 @@
+# Datasets
+
+Los datos no se incluyen en este repositorio (`/data/` está en `.gitignore`).
+
+## CLUE-LDS (entrenamiento y benchmark)
+Landauer, M.; Skopik, F.; Höld, G.; Wurzenberger, M. (2022). *Cloud-based User Entity Behavior Analytics Log Data Set*. Zenodo. https://doi.org/10.5281/zenodo.7119953
+Licencia: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Datos reales de la plataforma hBOX (Huemer Group, Viena), 2017-2022, identificadores seudonimizados, sin etiquetas de ataque.
+Cambios: limpieza y clasificación por uid, agregado usuario-día y secuencias de 50 eventos. Los modelos de `scripts/models/` y `models/` derivan de estos datos.
+
+## DARPA OpTC (solo evaluación, piloto de transferencia)
+Operationally Transparent Cyber (OpTC). Publicado por DARPA en dominio público (Distribution A, "as-is"). https://ieee-dataport.org/open-access/operationally-transparent-cyber-optc · https://github.com/FiveDirections/OpTC-data
+Uso: subconjunto del host rango AIA-501-525, eCAR del 24/09/2019 (día de ataque, ground truth `OpTCRedTeamGroundTruth.pdf`, Day 2) y tres trozos benignos (19, 21 y 22/09). No se usa para entrenar ni se redistribuye.
+Cambios: `scripts/optc/extraer_ecar.py` traduce los eventos al vocabulario de CLUE-LDS y descarta cuentas de sistema; salidas en `data/optc/`. Resultados en `docs/analysis/piloto_optc_20261023.md`.
+
+## Evaluados y no usados
+LANL (anonimización excesiva), RUU (acuerdo de uso, sitio sin respuesta), TWOS (disponibilidad sin confirmar), WUIL (masqueraders por scripts), DARPA TC E3/E5 (grafos de procedencia), OTRF Security Datasets, IBM Cloud Console. Detalle en `Datasets reales complementarios a CLUE-LDS.md`.
