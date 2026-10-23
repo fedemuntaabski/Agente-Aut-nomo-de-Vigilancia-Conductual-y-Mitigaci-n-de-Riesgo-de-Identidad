@@ -38,3 +38,50 @@
 
 ## Qué no se hizo
 Reentrenar o recalibrar con OpTC, deduplicar escrituras, y ningún cambio a los modelos de producción.
+
+---
+
+# Controles A y B (2026-10-23, rama `analysis/piloto-optc-controles`)
+
+Pregunta: ¿la brecha del piloto es de escala (volumen de eventos eCAR) o de semántica? Mismos 163 usuario-días y mismos 3 positivos; mismo puntuado (`scripts/benchmark/puntuar.py`); modelos sin cambios (SHA-256 de los 9 artefactos igual antes y después: `data/sandbox/20261023/controles/integridad_controles.json`, `"iguales": true`). Cifras [V] salvo marca [I]; fuente: `data/sandbox/20261023/controles/resultados_controles.json` y `scores_*.parquet` (corrida `scripts/optc/controles_optc.py`).
+
+## Método
+- Re-extracción de los eCAR crudos con `scripts/optc/extraer_ecar_detalle.py`, que conserva archivo, pid, destino y puerto. Control de reproducibilidad [V]: filtrando `flow_primero`, los 6 parquets recuperan exactamente los mismos `id` que `data/optc/*.parquet` (2.694.272 eventos en total; 0 diferencias).
+- **A (volumen a la tasa del agente)**: FILE WRITE/MODIFY únicos por (uid, archivo, minuto) y FLOW únicos por (uid, pid, destino, puerto, minuto).
+- **B (línea base propia)**: z de cada una de las 8 features ISO del usuario-día contra los *otros* días no-ataque del mismo uid (Welford, n ≥ 2, varianza > 0, RMS → percentil de dos colas; funciones importadas de `personal_baseline_service.py`). `n_distinct_countries` es constante (`unknown`) y queda sin z: 6 de 8 features califican. Solo 30 de 32 uids tienen ≥ 2 días; `sysadmin` y `administrator` no tienen otros días benignos en SysClient0501, así que B solo se puede medir para `bantonio`.
+- **Normalizado**: `n_events`, `n_file_events` y `n_login_events` divididos por las horas activas del uid-día (horas con ≥ 1 evento) y llevados a la mediana (10 h). El LSTM no se reescala.
+
+## Resultados (percentil = % de los 160 negativos con score menor; empates cuentan como no menores)
+| Condición | mediana eventos/uid-día (neg.) | FPR ≥ alto | FPR crítico | híbrido admin / **bantonio** / sysadmin (nivel) | percentil admin / **bantonio** / sysadmin |
+|---|---|---|---|---|---|
+| Base | 3.780 | 75,0 % | 2,5 % | 54,2 medio / **68,6 alto** / 62,4 alto | 6,9 / **96,9** / 28,1 |
+| A | 2.052 (mediana total 3.810 → 2.201) | 56,9 % | 2,5 % | 48,4 medio / **69,8 alto** / 67,5 alto | 5,6 / **95,0** / 44,4 |
+| Base + normalizado | 3.813 | 86,3 % | 2,5 % | 62,9 medio / **68,6 alto** / 62,5 alto | 26,9 / **96,9** / 26,9 |
+| A + normalizado | 2.136 | 66,9 % | 3,1 % | 55,5 medio / **69,8 alto** / 67,6 alto | 3,8 / **95,0** / 44,4 |
+| Base, día cortado en hora local (-04:00) | 3.909 | 81,5 % | 0,5 % | 39,3 bajo / **68,6 alto** / 62,1 alto | 0,5 / **96,7** / 26,6 |
+
+Control B, solo `bantonio` (score personal 0-100 contra sus otros días):
+| Condición | 24/09 (ataque) | 22/09 | 23/09 | percentil de 24/09 entre los 159 negativos con baseline | negativos con score ≥ el del 24/09 |
+|---|---|---|---|---|---|
+| B (base) | 77,8 | 96,6 | 61,0 | 56,0 | 70 de 159 |
+| A + B | 78,7 | 96,4 | 61,5 | 54,7 | 72 de 159 |
+| B, baseline sin el 25/09 (post-ataque) | 71,5 | — | — | — | — |
+| B normalizado (base / A) | 78,4 / 79,6 | | | 61,6 / 62,3 | |
+
+Hechos del día de ataque de `bantonio` [V]: 14.384 eventos el 24/09 contra 59.349 el 22/09 y 32.277 el 23/09; es decir, el día del ataque no es el de mayor volumen. Todas las features ISO de ese uid ya están en la cola extrema (`risk_iso` 99,6-99,8 los días 19, 20, 22, 23 y 24).
+
+Control C (agregado por hora, ventana del ataque 17:00-19:59 UTC del 24/09, `risk_iso` de la hora y percentil frente a las otras horas del mismo uid): `bantonio` 99,4 / 99,2 / 97,0 (percentiles 84 / 79 / 33 de 63 horas), `sysadmin` 99,6 / 98,8 / 73,9 (percentiles 100 / 100 / 25 de 12 horas). El modelo está entrenado sobre agregados diarios, así que esto es solo una exploración [I].
+
+Zona horaria [V]: todos los eventos eCAR vienen con offset `-04:00`; el ataque (10:28-15:28 locales) cae entre 14:28 y 19:28 UTC, dentro de un único día UTC (24/09) y también dentro de un único día local, por lo que el corte diario no lo parte. Cortar el día en hora local cambia el número de usuario-días (187) y baja el híbrido de `administrator` a nivel bajo porque sus 53 eventos se reparten, sin cambiar la conclusión sobre `bantonio` (68,6 → 68,55).
+
+## Lectura
+- **A reduce el volumen y la FPR (75 % → 57 % de ≥ alto) pero no la brecha.** Deduplicar escrituras y flujos por minuto baja la mediana de 3.810 a 2.201 eventos por usuario-día, aún mucho más que lo que ve CLUE; `bantonio` sigue en nivel alto con el mismo híbrido (68,6 → 69,8) y no se separa de sus días 22 y 23 (mismo nivel). La escala sola no explica la saturación [I].
+- **B no separa el ataque.** El 24/09 queda en 77,8, por debajo del 22/09 (96,6) y por encima del 23/09 (61,0); en el percentil 56 de los negativos (70 de 159 negativos puntúan igual o más). Pesa el baseline: sus otros días tienen variabilidad enorme (1.821 a 59.349 eventos), así que casi nada es extremo contra sí mismo, y el sesgo estructural del RMS de dos colas documentado en CLAUDE.md (mediana ~75 en los 159 negativos) sube el nivel base. No es evidencia a favor ni en contra del componente personal: con un único uid medible y 4-5 días de historial, B tiene poco poder [I].
+- **Normalizar por horas activas no ayuda** (la FPR sube a 86 %): los trozos benignos cubren pocas horas y reescalar a 10 h los lleva a la cola.
+- **Conclusión**: ni bajar el volumen, ni comparar contra el propio usuario, ni normalizar la cobertura hace que el modelo vigente separe el 24/09 de bantonio. "No transfiere sin reentrenar" queda más firme; no se ajustaron umbrales ni features. Con 3 positivos no hay ROC ni recall.
+
+## Limitaciones de estos controles
+- 3 positivos en 1 host y 1 día; B solo evaluable en 1 de los 3.
+- Los días 19, 20 y 25/09 de `bantonio` son parciales (horas sueltas); el 25/09 es posterior al ataque y podría no ser benigno (sensibilidad: sin él, B baja a 71,5).
+- La deduplicación de A es una aproximación al agente (que sondea por diff cada pocos segundos), no una réplica de `collectors.py`.
+- Ejecución local: `.venv` (Python 3.12.3, TF 2.16.1 solo CPU).
