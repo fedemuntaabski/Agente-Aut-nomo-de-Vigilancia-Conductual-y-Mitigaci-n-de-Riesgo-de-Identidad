@@ -17,6 +17,8 @@ tocó `hybrid_service.py`, ninguna constante de negocio (`w_iso`,
 
 ---
 
+> **Ajuste 2026-10-26 (corrida contra AWS y local, mismo resultado):** con los modelos actuales el score sube con el volumen de eventos del día, y la `regla_piso` fija `alto` si un modelo marca anomalía. Por eso los defaults bajaron a `--ciclos 3` (escena 1, max ~60 `medio`) y `--ciclos 5` (escena 5, max ~69 `medio`, margen corto), y los agentes de las escenas 3 y 5 llevan `--hora-simulada 11`. Con los defaults anteriores (8 y 25 ciclos) las escenas 1, 3 y 5 llegaban a `alto`. Los scores de esta escena también dependen de lo que haga la PC mientras corre: no usarla durante la toma.
+
 ## 0. Advertencia de concurrencia — leer antes de todo
 
 - `/config/acciones` y `/config/notificaciones` son namespaces **globales**
@@ -286,7 +288,7 @@ curl.exe -X POST -H "X-API-Key: TU_SCORING_ADMIN_KEY" http://127.0.0.1:8001/usua
 
 **Terminal 1 (agente):**
 ```powershell
-.\.venv\Scripts\python.exe -m agent.main --uid demo-canal-no-monitoreado --app-marker notepad.exe --dry-run-enforcement --api-url http://127.0.0.1:8001
+.\.venv\Scripts\python.exe -m agent.main --uid demo-canal-no-monitoreado --app-marker notepad.exe --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
 ```
 
 **Terminal 2 (script):**
@@ -377,7 +379,7 @@ curl.exe -X POST -H "X-API-Key: TU_SCORING_ADMIN_KEY" http://127.0.0.1:8001/usua
 
 **Terminal 1 (agente):**
 ```powershell
-.\.venv\Scripts\python.exe -m agent.main --uid demo-conexion-red --process-marker caso_conexion_red.py --dry-run-enforcement --api-url http://127.0.0.1:8001
+.\.venv\Scripts\python.exe -m agent.main --uid demo-conexion-red --process-marker caso_conexion_red.py --country AR --hora-simulada 11 --dry-run-enforcement --api-url http://127.0.0.1:8001
 ```
 
 **Terminal 2 (script, default — sin VPN, recomendado para grabar):**

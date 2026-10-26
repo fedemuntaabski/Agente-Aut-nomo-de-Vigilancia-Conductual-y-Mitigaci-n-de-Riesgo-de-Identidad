@@ -217,9 +217,12 @@ def resetear_uid(api_url: str, uid: str) -> None:
     if not admin_key:
         print("  (sin SCORING_ADMIN_KEY en el entorno: se omite el reset)", flush=True)
         return
-    resp = requests.post(f"{api_url}/usuarios/{uid}/reset", headers={"X-API-Key": admin_key}, timeout=10)
-    resp.raise_for_status()
-    print(f"  uid={uid} reseteado (estado limpio en Redis).", flush=True)
+    # DELETE y no POST /reset: este ultimo no limpia la lista de eventos-recientes (tope 30), y
+    # con el uid saturado el conteo antes/despues del reporte queda plano (falsa anomalia).
+    resp = requests.delete(f"{api_url}/usuarios/{uid}", headers={"X-API-Key": admin_key}, timeout=10)
+    if resp.status_code not in (204, 404):
+        resp.raise_for_status()
+    print(f"  uid={uid} reseteado (score + eventos-recientes + historial Postgres limpios).", flush=True)
 
 
 def consultar_score(api_url: str, uid: str) -> dict | None:
