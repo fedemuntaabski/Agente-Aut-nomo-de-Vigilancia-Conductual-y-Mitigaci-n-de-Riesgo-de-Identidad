@@ -205,3 +205,53 @@ def test_hashes_artefactos_en_las_metricas(entorno, monkeypatch):
 def test_gate_real_sin_s1_es_fail_safe():
     ok, motivo = ms.decidir_real({**VIG_R, "auc_media_s1": None}, VIG_R)
     assert not ok and "no trae S1" in motivo
+
+
+# --- SCORING_GATE=solo_real (tercer /goal, H1, docs/revision_modelos_20261028/36_revision_escenarios.md) ---
+
+def _sr(fpr, p90):
+    return {"auc_media": 0.5, "fpr_alto": fpr, "fpr_alto_semana_p90": p90, "n_neg": 100}
+
+
+@pytest.mark.parametrize("cand,pasa,falla", [
+    (_sr(0.059, 0.089), True, None),
+    (_sr(0.065, 0.080), False, "(1)"),
+    (_sr(0.050, 0.095), False, "(2)"),
+])
+def test_decidir_solo_real(cand, pasa, falla):
+    ok, motivo = ms.decidir_solo_real(cand, _sr(0.050, 0.080))
+    assert ok is pasa and "[gate solo_real]" in motivo
+    if falla:
+        assert motivo.split(falla)[1].split(";")[0].endswith("NO")
+
+
+def test_gate_solo_real_solo_con_flag(entorno, monkeypatch):
+    entorno["metricas"]["gate_vigente"] = {**VIG, "fpr_alto_semana_p90": 0.08}
+    entorno["metricas"]["gate_candidato"] = {**VIG, "auc_media": 0.50, "fpr_alto_semana_p90": 0.08}  # S2/S3 caen, FPR igual
+    monkeypatch.delenv("SCORING_GATE", raising=False)
+    assert not _gate(entorno)["pasa"]  # el gate de RF-21 rechaza por (a)
+    monkeypatch.setenv("SCORING_GATE", "solo_real")
+    r = _gate(entorno)
+    assert r["pasa"] and "[gate solo_real]" in r["motivo"]
+
+
+def _scores_bench(tmp_path):
+    s = pd.DataFrame({"uid": ["v"] * 4 + ["v"], "date": ["2021-09-01", "2021-09-02", "2021-09-08", "2021-09-09", "2021-09-01"],
+                      "world_id": [-1, -1, -1, -1, 0], "victima": [True] * 5,
+                      "escenario": [None] * 4 + ["S2_k2"], "pais": [None] * 4 + ["sin_pais"],
+                      "hibrido_decay": [10.0, 80.0, 10.0, 10.0, 90.0], "nivel_decay": ["bajo", "alto", "bajo", "bajo", "critico"]})
+    for e in ("S2_k5", "S2_k10", "S3"):
+        s = pd.concat([s, s.iloc[[4]].assign(escenario=e)], ignore_index=True)
+    s.to_parquet(tmp_path / "scores_t.parquet")
+
+
+def test_metricas_benchmark_flag_apagado_identico(tmp_path, monkeypatch):
+    _scores_bench(tmp_path)
+    monkeypatch.setattr(ms, "BENCH_DIR", tmp_path)
+    monkeypatch.delenv("SCORING_GATE", raising=False)
+    apagado = ms.metricas_benchmark("t")
+    assert "fpr_alto_semana_p90" not in apagado and apagado["fpr_alto"] == 0.25
+    monkeypatch.setenv("SCORING_GATE", "solo_real")
+    encendido = ms.metricas_benchmark("t")
+    assert {k: v for k, v in encendido.items() if k in apagado} == apagado
+    assert encendido["n_semanas"] == 2 and encendido["fpr_alto_semana_p90"] == pytest.approx(0.45)  # semanas 0,5 y 0
