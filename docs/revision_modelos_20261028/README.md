@@ -21,6 +21,7 @@ Rama `analysis/piloto-optc-controles`. Esta carpeta junta todo lo de la revisió
 | `08_datasets_reales.md` | Cómo conseguir métricas con ataques reales |
 | `09_ideas_y_riesgos.md` | Ideas sueltas y riesgos |
 | `10_plan_goal.md` | Prompt `/goal` listo para pegar |
+| `13_ecod_y_umbral_movil.md` | Segunda alternativa medida (ECOD, redundante con ISO) y umbral por cuantil móvil (FPR 5,3 % sin etiquetas) |
 | `12_resultados_markov.md` | **Medición del tercer modelo (Markov en línea)**: iteraciones, S1, OpTC, decisión |
 
 ## Conclusión en cinco líneas
