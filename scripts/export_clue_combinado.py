@@ -205,9 +205,24 @@ def validar_muestra_eventos_nuevos(offset: int, expected_count: int) -> None:
     print(f"Validadas {len(muestra)} líneas de muestra del bloque nuevo ({len(lineas)} líneas totales agregadas).")
 
 
+def origen_reentrenamiento() -> str:
+    """R-6 (docs/revision_modelos_20261028/32_promocion_real.md): PFI_ORIGEN_REENTRENAMIENTO=clue entrena solo con
+    CLUE (dominio nube) sin mezclar la telemetria de host del agente; default "combinado" = comportamiento de siempre.
+    Un pipeline propio para el dominio host (otro set de artefactos) es decision de arquitectura del autor (P-03)."""
+    origen = os.environ.get("PFI_ORIGEN_REENTRENAMIENTO", "combinado").strip().lower() or "combinado"
+    if origen not in ("combinado", "clue"):
+        raise ValueError(f"PFI_ORIGEN_REENTRENAMIENTO invalido: {origen!r} (combinado|clue)")
+    return origen
+
+
 def main() -> None:
-    engine = get_engine()
-    leidos = fetch_eventos_crudos_payloads(engine)
+    engine = None
+    if origen_reentrenamiento() == "clue":
+        leidos = []
+        print("PFI_ORIGEN_REENTRENAMIENTO=clue: no se suman eventos_crudos (solo dominio CLUE).")
+    else:
+        engine = get_engine()
+        leidos = fetch_eventos_crudos_payloads(engine)
     print(f"eventos_crudos: {len(leidos)} filas leídas.")
     payloads = filtrar_payloads(leidos)
     print(f"eventos_crudos: {len(payloads)} filas conservadas tras el filtro de fixtures/replays.")
@@ -240,7 +255,8 @@ def main() -> None:
     print("  DATA_PATH = Path('../data/clue_combinado.json')")
     print("y correr Fase1-6 completo (minutos-horas de cómputo) — no se ejecuta en esta sesión, queda a criterio del autor.")
 
-    engine.dispose()
+    if engine is not None:
+        engine.dispose()
 
 
 if __name__ == "__main__":
