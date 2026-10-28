@@ -204,7 +204,7 @@ def clue():
     print(json.dumps(res, indent=2))
 
 
-def clue_online(tag="s1"):
+def clue_online(tag="s1", bench="DEV"):
     """tag s1 (S1_similar/disimil) o s2s3 (S2_*, S3: sensibilidad, sinteticos, rotulados)."""
     ESC = ["S1_similar", "S1_disimil"] if tag == "s1" else ["S2_k2", "S2_k5", "S2_k10", "S2_archivos_k10", "S3"]
     """Iteracion 3: perfil en linea (como el Welford de produccion). El dia d se puntua con el perfil de TODOS los dias
@@ -221,7 +221,7 @@ def clue_online(tag="s1"):
     todos = dias_de(ev.copy())
     POP = Perfil(K, q).ajustar([x for ds in todos.values() for d, x in ds if d <= CORTE])
     mundos = pd.read_parquet("data/benchmark/ampliado/mundos.parquet")
-    dev = mundos[(mundos.bench == "DEV") & mundos.escenario.isin(ESC) & (mundos.pais == "sin_pais")]
+    dev = mundos[(mundos.bench == bench) & mundos.escenario.isin(ESC) & (mundos.pais == "sin_pais")]
     pos = dias_de(esc[esc.world_id.isin(dev.world_id)].assign(uid=lambda d: d.world_id.astype(str) + "|" + d.uid))
     T = dict(zip(dev.world_id, dev["T"].dt.date))
     pos_por_uid = {}  # (T del mundo, fecha, world, eventos): todos los dias del mundo se puntuan con el perfil real < T
@@ -250,12 +250,12 @@ def clue_online(tag="s1"):
     res = {"umbral_p95_train": dict(zip(cols, thr.round(4).tolist())),
            "fpr_proxy_test": dict(zip(cols, (negt[cols].to_numpy() > thr).mean(0).round(4).tolist())),
            "test_dias": int(len(negt)), "test_uids": int(negt.uid.nunique()), "s1": {}}
-    sc = pd.read_parquet("data/benchmark/ampliado/scores_v1.parquet")
+    sc = pd.read_parquet("data/benchmark/ampliado/" + ("scores_v1.parquet" if bench == "DEV" else "scores_v1_holdout.parquet"))
     sc = sc[sc["pais"].isin(["sin_pais", "original"])]
     base = sc[["world_id", "uid", "date", "label", "escenario", "risk_iso", "risk_lstm", "hibrido", "hibrido_decay"]]
     m = r.merge(base.assign(date=base["date"].astype(str)), on=["world_id", "uid", "date", "label"], how="inner")
     m = m.rename(columns={"uid": "victima"}); m["risk_lstm"] = m["risk_lstm"].fillna(0.0)
-    m = m[(m.label == 1) | m.victima.isin(set(mundos.loc[mundos.bench == "DEV", "victima"]))]
+    m = m[(m.label == 1) | m.victima.isin(set(mundos.loc[mundos.bench == bench, "victima"]))]
     for nmin in (1, 10):
         for esc_n in ESC:
             x = pd.concat([m[(m.escenario == esc_n)], m[m.label == 0]]); x = x[x.n >= nmin]
@@ -266,8 +266,39 @@ def clue_online(tag="s1"):
                 res["s1"][k][col] = [round(a, 3), round(lo, 3), round(hi, 3)]
             for a_, b_ in [("llr_markov", "hibrido_decay"), ("llr_markov", "llr_sin_orden"), ("llr_markov", "risk_iso")]:
                 res["s1"][k][f"dif_{a_}-{b_}"] = boot_dif(x, a_, b_)
-    m.to_parquet(OUT / f"{tag}_dev_online.parquet")
-    (OUT / f"resultados_clue_online_{tag}.json" if tag != "s1" else "resultados_clue_online.json").write_text(json.dumps(res, indent=2))
+    suf = tag if bench == "DEV" else f"{tag}_holdout"
+    m.to_parquet(OUT / f"{suf}_dev_online.parquet" if bench == "DEV" else OUT / f"{tag}_holdout_online.parquet")
+    (OUT / ("resultados_clue_online.json" if suf == "s1" else f"resultados_clue_online_{suf}.json")).write_text(json.dumps(res, indent=2))
+    print(json.dumps(res, indent=2))
+
+
+def holdout_or():
+    """Pasada UNICA por HOLDOUT (protocolo: docs/revision_modelos_20261028/11_protocolo_holdout_markov.md).
+    Umbrales fijados en DEV (umbrales_or_fijados_dev.json); no se recalibra nada con HOLDOUT."""
+    marca = OUT / "HOLDOUT_USADO.json"
+    if marca.exists():
+        sys.exit(f"HOLDOUT ya usado: {marca.read_text()}")
+    u = json.loads((OUT / "umbrales_or_fijados_dev.json").read_text())
+    inicio = pd.Timestamp.now(tz="America/Argentina/Buenos_Aires").isoformat()
+    clue_online("s1", "HOLDOUT"); clue_online("s2s3", "HOLDOUT")
+    m = pd.concat([pd.read_parquet(OUT / "s1_holdout_online.parquet"), pd.read_parquet(OUT / "s2s3_holdout_online.parquet")])
+    m = m.drop_duplicates(["world_id", "victima", "date", "label"])
+    m["or_iso_markov"] = ((m.risk_iso > u["umbral_risk_iso"]) | (m.llr_markov > u["umbral_llr_markov"])).astype(float)
+    m["hib_alto"] = (m.hibrido_decay >= 70).astype(float)
+    rng = np.random.default_rng(42); vs = m.victima.unique(); g = {v: x for v, x in m.groupby("victima")}
+    def ic(fn):
+        est = [fn(pd.concat([g[v] for v in rng.choice(vs, len(vs))])) for _ in range(1000)]
+        return [round(float(fn(m)), 3), *np.nanpercentile(est, [2.5, 97.5]).round(3).tolist()]
+    res = {"inicio": inicio, "umbrales": u, "victimas": int(len(vs)), "negativos": int((m.label == 0).sum()),
+           "fpr": {c: ic(lambda x, c=c: x.loc[x.label == 0, c].mean()) for c in ["or_iso_markov", "hib_alto"]}, "recall": {}}
+    for esc in sorted(m.loc[m.label == 1, "escenario"].unique()):
+        res["recall"][esc] = {c: ic(lambda x, c=c, e=esc: x.loc[(x.label == 1) & (x.escenario == e), c].mean())
+                              for c in ["or_iso_markov", "hib_alto"]}
+        x = pd.concat([m[m.escenario == esc], m[m.label == 0]])
+        res["recall"][esc]["auc_markov"] = [round(v, 3) for v in boot_auc(x, "llr_markov")]
+        res["recall"][esc]["auc_hibrido_decay"] = [round(v, 3) for v in boot_auc(x, "hibrido_decay")]
+    (OUT / "resultados_holdout_or.json").write_text(json.dumps(res, indent=2))
+    marca.write_text(json.dumps({"inicio": inicio, "fin": pd.Timestamp.now(tz="America/Argentina/Buenos_Aires").isoformat()}))
     print(json.dumps(res, indent=2))
 
 
@@ -330,4 +361,4 @@ def selftest():
 
 
 if __name__ == "__main__":
-    {"selftest": selftest, "clue": clue, "clue_online": clue_online, "clue_online_s2s3": lambda: clue_online("s2s3"), "optc": optc}[sys.argv[1]]()
+    {"selftest": selftest, "clue": clue, "clue_online": clue_online, "clue_online_s2s3": lambda: clue_online("s2s3"), "holdout_or": holdout_or, "optc": optc}[sys.argv[1]]()
