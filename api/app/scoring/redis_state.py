@@ -348,6 +348,8 @@ IAM_KEYCLOAK_TOKEN_KEY_PREFIX = "iam_keycloak_token:"
 # app.scoring.auth.crear_sesion): token de sesion del dashboard. Misma razon
 # que los de arriba para excluirlo de list_uids().
 SESSION_KEY_PREFIX = "session:"
+# Umbral por cuantil movil (umbral_movil_service.py): lista global de scores de dias cerrados, no es un uid.
+UMBRAL_MOVIL_KEY_PREFIX = "umbral_movil:"
 
 
 def list_uids() -> list[str]:
@@ -371,6 +373,8 @@ def list_uids() -> list[str]:
         if suffix.startswith(IAM_KEYCLOAK_TOKEN_KEY_PREFIX):
             continue
         if suffix.startswith(SESSION_KEY_PREFIX):
+            continue
+        if suffix.startswith(UMBRAL_MOVIL_KEY_PREFIX):
             continue
         uids.append(suffix)
     return uids

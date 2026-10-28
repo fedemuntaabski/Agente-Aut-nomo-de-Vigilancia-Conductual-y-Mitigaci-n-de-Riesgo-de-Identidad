@@ -10,7 +10,7 @@ import redis
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.scoring import iam_providers
+from app.scoring import iam_providers, umbral_movil_service
 from app.scoring.artifacts import ARTIFACT_PATHS, get_artifacts, reload_artifacts, score_common
 from app.scoring.auth import (
     _rol_de_sesion,
@@ -264,6 +264,11 @@ def get_score(uid: str) -> EventoScoreOut:
             tercer_modelo=artifacts.markov is not None,
         )
     n_personal = personal_baseline_n(state.personal_baseline)
+    movil = {}
+    if umbral_movil_service.umbral_movil_activo() and state.iso_day.date:
+        um, cold = umbral_movil_service.umbral(state.iso_day.date)
+        movil = {"umbral_movil": um, "umbral_movil_cold_start": cold,
+                 "supera_umbral_movil": state.last_risk_score_hibrido is not None and state.last_risk_score_hibrido >= um}
 
     return EventoScoreOut(
         uid=uid,
@@ -291,6 +296,7 @@ def get_score(uid: str) -> EventoScoreOut:
         last_confirmacion_timestamp=state.last_confirmacion_timestamp,
         # El detalle lleva rutas locales del host: se acota al exponerlo.
         last_confirmacion_detalle=[l[:DETALLE_CONFIRMACION_MAX] for l in state.last_confirmacion_detalle] or None,
+        **movil,
     )
 
 
