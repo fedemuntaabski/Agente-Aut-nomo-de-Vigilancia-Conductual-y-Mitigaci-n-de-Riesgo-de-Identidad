@@ -264,10 +264,12 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
     response: dict = {}
     closed_day: dict = {}
     drift_findings: list = []
+    novedad_cerrada: list = []  # (fecha, destinos nuevos) a registrar fuera de _mutate (SCORING_DETECTOR_NOVEDAD=nivel)
 
     def _mutate(state: UserScoringState) -> UserScoringState:
         closed_day.clear()
         drift_findings.clear()
+        novedad_cerrada.clear()
         state.total_events += 1
         state.last_event_epoch = time.time()
         umbral_aprendizaje = get_umbral_aprendizaje()
@@ -420,9 +422,24 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         )
         risk_score_hibrido = provisional_anchor.score
 
+        nov = None
+        if novedad_service.detector_novedad():
+            # informativo (novedad_service.py): no cambia score, nivel ni accion, salvo el modo "nivel" de abajo
+            state.novedad, nov = novedad_service.actualizar(state.novedad, event, event_date)
+            if nov.es_nuevo:
+                explicacion = explicacion + [FeatureContribucion(
+                    feature=f"primer acceso a {nov.recurso}", z_score=float(nov.nuevos_hoy), direccion=DIRECCION_ENCIMA)]
+        escala_novedad = False
+        if nov is not None and novedad_service.novedad_al_nivel():
+            if nov.dia_cerrado is not None:
+                novedad_cerrada.append(nov.dia_cerrado)
+            if nov.es_nuevo and nov.recurso.startswith("destino:"):
+                umbral_nov = novedad_service.umbral_destinos(event_date)
+                escala_novedad = umbral_nov is not None and nov.destinos_nuevos_hoy > umbral_nov  # empate no alerta (11c_)
+
         umbrales = get_umbrales(artifacts)
         nivel_sugerido = score_common.assign_nivel_con_piso(
-            risk_score_hibrido, iso_result.is_anomaly, is_anomaly_lstm_user,
+            risk_score_hibrido, iso_result.is_anomaly or escala_novedad, is_anomaly_lstm_user,
             thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
         )
         accion_sugerida = ACCION_SUGERIDA.get(nivel_sugerido, "Sin descripcion configurada para este nivel.")
@@ -437,12 +454,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         piso_aplicado = regla_piso_aplicada(risk_score_hibrido, nivel_sugerido, umbrales)
         n_personal = personal_baseline_n(state.personal_baseline)
         motivo = construir_motivo(piso_aplicado, w_iso_ef, atenuada, tercer_modelo=markov_on)
-        if novedad_service.detector_novedad():
-            # informativo (novedad_service.py): no cambia score, nivel ni accion
-            state.novedad, nov = novedad_service.actualizar(state.novedad, event, event_date)
-            if nov.es_nuevo:
-                explicacion = explicacion + [FeatureContribucion(
-                    feature=f"primer acceso a {nov.recurso}", z_score=float(nov.nuevos_hoy), direccion=DIRECCION_ENCIMA)]
+        if escala_novedad:
+            motivo += " Nivel elevado por primer acceso a destino de red (novedad sobre el cuantil movil)."
         if mk is not None:
             explicacion = explicacion + [
                 FeatureContribucion(feature=f"secuencia: {txt}", z_score=valor, direccion=DIRECCION_ENCIMA)
@@ -497,6 +510,11 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
                 umbral_movil_service.registrar_dia(closed_day["fecha"], closed_day["risk_score_hibrido"])
             except Exception:
                 logger.exception("No se pudo registrar el dia para el umbral movil uid=%r", uid)
+    for fecha_nov, n_nov in novedad_cerrada:
+        try:
+            novedad_service.registrar_destinos(fecha_nov, n_nov)
+        except Exception:
+            logger.exception("No se pudo registrar la novedad de destino del dia uid=%r", uid)
     if drift_findings:
         write_drift_alerts(uid, event_date, drift_findings)
     if get_notif_niveles().get(response.get("nivel_sugerido"), False):

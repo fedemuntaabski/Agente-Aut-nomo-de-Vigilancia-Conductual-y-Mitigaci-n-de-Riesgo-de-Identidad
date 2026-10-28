@@ -42,18 +42,23 @@ def parametros() -> dict:
             "cold_start": _env_float("SCORING_UMBRAL_MOVIL_COLD_START", 60.88)}
 
 
-def registrar_dia(fecha: str, score: float) -> None:
+def registrar_dia(fecha: str, score: float, clave: str = UMBRAL_MOVIL_KEY) -> None:
     cliente = get_redis_client()
-    cliente.lpush(UMBRAL_MOVIL_KEY, json.dumps([fecha, float(score)]))
-    cliente.ltrim(UMBRAL_MOVIL_KEY, 0, MAX_MUESTRAS - 1)
+    cliente.lpush(clave, json.dumps([fecha, float(score)]))
+    cliente.ltrim(clave, 0, MAX_MUESTRAS - 1)
+
+
+def cuantil(clave: str, hoy: str, ventana_dias: int, fpr: float, min_muestras: int) -> float | None:
+    """Cuantil (1 - fpr) de los valores de `clave` en los `ventana_dias` días previos a `hoy`; None si hay menos de
+    `min_muestras`. Lo usan este umbral y la novedad de destino al nivel (novedad_service, SCORING_DETECTOR_NOVEDAD=nivel)."""
+    d = date.fromisoformat(hoy)
+    vals = [s for f, s in (json.loads(x) for x in get_redis_client().lrange(clave, 0, -1))
+            if 0 < (d - date.fromisoformat(f)).days <= ventana_dias]
+    return float(np.quantile(vals, 1 - fpr)) if len(vals) >= min_muestras else None
 
 
 def umbral(hoy: str) -> tuple[float, bool]:
     """(umbral, es_cold_start) para el día `hoy` (YYYY-MM-DD)."""
     p = parametros()
-    d = date.fromisoformat(hoy)
-    scores = [s for f, s in (json.loads(x) for x in get_redis_client().lrange(UMBRAL_MOVIL_KEY, 0, -1))
-              if 0 < (d - date.fromisoformat(f)).days <= p["ventana_dias"]]
-    if len(scores) < p["min_muestras"]:
-        return p["cold_start"], True
-    return float(np.quantile(scores, 1 - p["fpr"])), False
+    q = cuantil(UMBRAL_MOVIL_KEY, hoy, p["ventana_dias"], p["fpr"], p["min_muestras"])
+    return (p["cold_start"], True) if q is None else (q, False)
