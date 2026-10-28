@@ -154,3 +154,54 @@ def test_comparar_y_promover_failsafe_registra_solo_motivo(entorno, monkeypatch)
     assert not promovio and recargas == [] and "faltan los mundos" in detalle
     (a, kw), = filas
     assert a[1] is None and kw["rol"] == "candidato" and "faltan los mundos" in kw["motivo"]
+
+
+# --- R-4 (SCORING_GATE=real) y R-10 (hashes), docs/revision_modelos_20261028/17_reentrenamiento_corregido.md ---
+
+def _r(s1, fpr, sens):
+    return {"auc_media_s1": s1, "fpr_alto": fpr, "auc_media": sens, "n_neg": 100}
+
+
+VIG_R = _r(0.60, 0.050, 0.78)
+
+
+@pytest.mark.parametrize("cand,pasa,falla", [
+    (_r(0.585, 0.059, 0.735), True, None),        # dentro de los tres margenes
+    (_r(0.575, 0.040, 0.90), False, "(1)"),       # pierde identidad (S1) aunque gane S2/S3
+    (_r(0.70, 0.065, 0.90), False, "(2)"),        # FPR real fuera de margen
+    (_r(0.70, 0.040, 0.72), False, "(3)"),        # regresion de sensibilidad > 0,05
+])
+def test_decidir_real(cand, pasa, falla):
+    ok, motivo = ms.decidir_real(cand, VIG_R)
+    assert ok is pasa and motivo.startswith("promueve" if pasa else "rechaza") and "[gate real]" in motivo
+    if falla:
+        assert f"{falla} " in motivo and motivo.split(falla)[1].split(";")[0].endswith("NO")
+
+
+def test_gate_real_solo_con_flag(entorno, monkeypatch):
+    entorno["metricas"]["gate_vigente"] = {**VIG, **VIG_R}
+    entorno["metricas"]["gate_candidato"] = {**VIG, **_r(0.50, 0.050, 0.80)}  # S1 cae 0,10, S2/S3 igual
+    monkeypatch.delenv("SCORING_GATE", raising=False)
+    assert _gate(entorno)["pasa"]  # el gate de RF-21 no mira S1
+    monkeypatch.setenv("SCORING_GATE", "real")
+    r = _gate(entorno)
+    assert not r["pasa"] and "[gate real]" in r["motivo"]
+
+
+def test_hashes_artefactos_en_las_metricas(entorno, monkeypatch):
+    raiz = entorno["tmp"] / "raiz"
+    rel = ms.ARTIFACT_PATHS["config_score_hibrido"].relative_to(ms._RAIZ_ARTEFACTOS)
+    (raiz / rel).parent.mkdir(parents=True)
+    (raiz / rel).write_bytes(b"{}")
+    h = ms.hashes_artefactos(raiz)
+    assert h["config_score_hibrido"] == "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    assert h["isolation_forest"] is None and "markov_reference" in h
+    entorno["metricas"]["gate_candidato"] = dict(VIG)
+    entorno["metricas"]["gate_vigente"] = dict(VIG)
+    r = _gate(entorno)
+    assert set(r["candidato"]["sha256"]) == set(h) and set(r["vigente"]["sha256"]) == set(h)
+
+
+def test_gate_real_sin_s1_es_fail_safe():
+    ok, motivo = ms.decidir_real({**VIG_R, "auc_media_s1": None}, VIG_R)
+    assert not ok and "no trae S1" in motivo

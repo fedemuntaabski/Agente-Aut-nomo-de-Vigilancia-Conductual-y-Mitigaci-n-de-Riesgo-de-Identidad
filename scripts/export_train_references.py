@@ -26,7 +26,7 @@ OUTPUT_DIR = sc.OUTPUT_MODEL_DIR  # models/score_hibrido
 
 def export_iso_train_reference() -> None:
     df = pd.read_parquet(SCORE_HIBRIDO_DATA_DIR / "isoforest_risk_full.parquet")
-    split_date = df["date"].quantile(0.8)
+    split_date = sc.corte_para(df["date"])  # R-5: corte fijo (antes p80, igual con los datos actuales)
     train_reference = df.loc[df["date"] <= split_date, "decision_function_raw"].to_numpy()
 
     out_path = OUTPUT_DIR / "iso_train_reference.pkl"

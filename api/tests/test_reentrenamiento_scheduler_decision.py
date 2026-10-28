@@ -70,16 +70,33 @@ def test_a_naive_local_quita_tz_sin_correr_la_hora_local():
 
 # --- pipeline -----------------------------------------------------------------------------
 
-def test_construir_comandos_pipeline_adapter_primero_y_notebooks_en_orden():
-    comandos = sched.construir_comandos_pipeline()
+def test_construir_comandos_pipeline_adapter_primero_y_notebooks_en_orden(tmp_path):
+    """R-2 (--output-dir, no --inplace), R-3 (Auditoria2 antes de Fase6) y la referencia Markov al final
+    (docs/revision_modelos_20261028/17_reentrenamiento_corregido.md)."""
+    comandos = sched.construir_comandos_pipeline(tmp_path)
     assert comandos[0] == [sys.executable, str(sched._REPO_ROOT / "scripts" / "export_clue_combinado.py")]
-    notebooks = [Path(c[-1]).name for c in comandos[1:-1]]
-    assert notebooks == [f"Fase{i}_{n}.ipynb" for i, n in
-                         enumerate(["analisis", "limpieza", "engineering", "forest", "autoencoders",
-                                    "score_hibrido"], start=1)]
-    assert all(c[:7] == ["jupyter", "nbconvert", "--to", "notebook", "--execute", "--inplace",
-                         "--ExecutePreprocessor.timeout=-1"] for c in comandos[1:-1])
-    assert comandos[-1] == [sys.executable, str(sched._REPO_ROOT / "scripts" / "export_train_references.py")]
+    notebooks = [Path(c[-1]).name for c in comandos[1:-2]]
+    assert notebooks == ["Fase1_analisis.ipynb", "Fase2_limpieza.ipynb", "Fase3_engineering.ipynb",
+                         "Fase4_forest.ipynb", "Fase5_autoencoders.ipynb", "Auditoria2_cobertura_cruzada.ipynb",
+                         "Fase6_score_hibrido.ipynb"]
+    assert all(c[:7] == ["jupyter", "nbconvert", "--to", "notebook", "--execute", f"--output-dir={tmp_path}",
+                         "--ExecutePreprocessor.timeout=-1"] for c in comandos[1:-2])
+    assert not any("--inplace" in c for c in comandos)
+    assert comandos[-2] == [sys.executable, str(sched._REPO_ROOT / "scripts" / "export_train_references.py")]
+    assert comandos[-1] == [sys.executable, str(sched._REPO_ROOT / "scripts" / "export_markov_reference.py")]
+
+
+def test_construir_comandos_salida_por_defecto_en_reports_reentrenamiento():
+    salida = sched.construir_comandos_pipeline()[1][5].split("=", 1)[1]
+    assert Path(salida).parent == sched._REPO_ROOT / "reports" / "reentrenamiento"
+
+
+def test_ejecutar_pipeline_pasa_low_mem_y_determinismo(tmp_path):
+    """R-1/R-7: cada paso recibe PFI_LOW_MEM=1 y PFI_DETERMINISTA=1 ademas del entorno heredado."""
+    marca = tmp_path / "env.txt"
+    paso = f"import os; open(r'{marca}', 'w').write(os.environ['PFI_LOW_MEM'] + os.environ['PFI_DETERMINISTA'])"
+    assert asyncio.run(sched.ejecutar_pipeline_reentrenamiento([[sys.executable, "-c", paso]]))[0]
+    assert marca.read_text() == "11"
 
 
 def test_ejecutar_pipeline_corre_todos_los_pasos_si_salen_bien(tmp_path):

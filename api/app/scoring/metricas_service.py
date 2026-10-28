@@ -17,10 +17,16 @@ pipeline. Los dos se puntuan con `scripts/benchmark/puntuar.py --artifacts-dir`
       candidato <= vigente + MARGEN_FPR.
 Fail-safe (no promueve, con motivo): faltan los mundos, el corte temporal del
 candidato no es CORTE_TEMPORAL (dias DEV podrian haber pasado a train), o el
-puntuado falla. Ver docs/analysis/sesion_cierre_modelos_20261008.md."""
+puntuado falla. Ver docs/analysis/sesion_cierre_modelos_20261008.md.
+
+R-4, solo con SCORING_GATE=real (docs/revision_modelos_20261028/17_reentrenamiento_corregido.md): los primarios
+pasan a ser datos reales (S1, intercambio de historiales reales, y la FPR en dias reales) y S2/S3, sinteticos,
+quedan como chequeo secundario de no regresion. R-10: el SHA-256 de los artefactos de cada rol va en `metricas`."""
 from __future__ import annotations
 
+import hashlib
 import logging
+import os
 import sys
 import time
 from pathlib import Path
@@ -29,8 +35,9 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from app.scoring import history_store
-from app.scoring.artifacts import reload_artifacts
+from app.scoring.artifacts import ARTIFACT_PATHS, SCORE_HIBRIDO_MODEL_DIR, reload_artifacts
 from app.scoring.paths import REPO_ROOT
+from app.scoring.paths import REPO_ROOT as _RAIZ_ARTEFACTOS  # ARTIFACT_PATHS son absolutas bajo esta raiz
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +46,8 @@ PUNTUAR = REPO_ROOT / "scripts" / "benchmark" / "puntuar.py"
 CORTE_TEMPORAL = "2021-08-02"  # Fase4 entrena con date <= corte
 PRIMER_DIA_TEST = "2021-08-03"
 PRIMARIOS = ("S2_k2", "S2_k5", "S2_k10", "S3")
+S1 = ("S1_similar", "S1_disimil")  # primarios del gate real (R-4)
+MARGEN_SENSIBILIDAD = 0.05  # no regresion en S2/S3 con el gate real (mismo margen que 11_protocolo_holdout_markov.md)
 NIVELES_ALTO = {"alto", "critico"}  # niveles de config_score_hibrido.json (40/70/90)
 # Margenes fijados antes de correr nada, del orden de la variacion entre
 # corridas/seeds observada en modelos_v2_20261008.md §4.6; sin calibracion propia.
@@ -69,13 +78,17 @@ def metricas_benchmark(tag: str) -> dict:
                         columns=["uid", "world_id", "victima", "escenario", "pais", "hibrido_decay", "nivel_decay"])
     neg = s[(s["world_id"] == -1) & s["victima"]]
     auc = {}
-    for esc in PRIMARIOS:
+    for esc in PRIMARIOS + S1:
         pos = s[(s["escenario"] == esc) & (s["pais"] == "sin_pais")]
+        if esc in S1 and pos.empty:  # benchmark sin S1: el gate real lo trata como fail-safe
+            continue
         y = [1] * len(pos) + [0] * len(neg)
         auc[esc] = float(roc_auc_score(y, pd.concat([pos["hibrido_decay"], neg["hibrido_decay"]])))
     return {
-        "auc_primarios": auc,
-        "auc_media": sum(auc.values()) / len(auc),
+        "auc_primarios": {e: auc[e] for e in PRIMARIOS},
+        "auc_media": sum(auc[e] for e in PRIMARIOS) / len(PRIMARIOS),
+        "auc_s1": {e: auc.get(e) for e in S1},
+        "auc_media_s1": sum(auc[e] for e in S1) / len(S1) if all(e in auc for e in S1) else None,
         "fpr_alto": float(neg["nivel_decay"].isin(NIVELES_ALTO).mean()),
         "n_neg": int(len(neg)),
         "n_victimas": int(s.loc[s["world_id"] >= 0, "uid"].nunique()),
@@ -90,6 +103,39 @@ def decidir(cand: dict, vig: dict) -> tuple[bool, str]:
              f"(b) FPR >=alto negativos DEV {cand['fpr_alto']:.4f} vs vigente {vig['fpr_alto']:.4f} "
              f"(maximo {vig['fpr_alto'] + MARGEN_FPR:.4f}): {'ok' if ok_b else 'NO'}")
     return ok_a and ok_b, ("promueve: " if ok_a and ok_b else "rechaza: ") + texto
+
+
+def gate_real() -> bool:
+    return os.environ.get("SCORING_GATE", "").strip().lower() == "real"
+
+
+def decidir_real(cand: dict, vig: dict) -> tuple[bool, str]:
+    """R-4: (1) AUC media S1 sin pais >= vigente - MARGEN_AUC; (2) FPR >= alto en dias reales <= vigente +
+    MARGEN_FPR; (3) no regresion en S2/S3 (sensibilidad): AUC media >= vigente - MARGEN_SENSIBILIDAD."""
+    if cand.get("auc_media_s1") is None or vig.get("auc_media_s1") is None:
+        return False, "rechaza: [gate real] el benchmark no trae S1 sin pais para los dos roles"
+    ok1 = cand["auc_media_s1"] >= vig["auc_media_s1"] - MARGEN_AUC
+    ok2 = cand["fpr_alto"] <= vig["fpr_alto"] + MARGEN_FPR
+    ok3 = cand["auc_media"] >= vig["auc_media"] - MARGEN_SENSIBILIDAD
+    pasa = ok1 and ok2 and ok3
+    texto = (f"[gate real] (1) AUC media S1 sin pais {cand['auc_media_s1']:.4f} vs vigente {vig['auc_media_s1']:.4f} "
+             f"(minimo {vig['auc_media_s1'] - MARGEN_AUC:.4f}): {'ok' if ok1 else 'NO'}; "
+             f"(2) FPR >=alto dias reales {cand['fpr_alto']:.4f} vs vigente {vig['fpr_alto']:.4f} "
+             f"(maximo {vig['fpr_alto'] + MARGEN_FPR:.4f}): {'ok' if ok2 else 'NO'}; "
+             f"(3) sensibilidad S2/S3 {cand['auc_media']:.4f} vs vigente {vig['auc_media']:.4f} "
+             f"(minimo {vig['auc_media'] - MARGEN_SENSIBILIDAD:.4f}): {'ok' if ok3 else 'NO'}")
+    return pasa, ("promueve: " if pasa else "rechaza: ") + texto
+
+
+def hashes_artefactos(raiz: Path) -> dict[str, str | None]:
+    """R-10: SHA-256 de los artefactos que carga la API (y la referencia Markov), bajo `raiz` con el layout del
+    repo. None si el archivo no existe."""
+    rutas = {**ARTIFACT_PATHS, "markov_reference": SCORE_HIBRIDO_MODEL_DIR / "markov_reference.json"}
+    out = {}
+    for nombre, p in rutas.items():
+        f = raiz / p.relative_to(_RAIZ_ARTEFACTOS)
+        out[nombre] = hashlib.sha256(f.read_bytes()).hexdigest() if f.exists() else None
+    return out
 
 
 async def evaluar_gate(candidato: Path, vigente: Path) -> dict:
@@ -113,7 +159,8 @@ async def evaluar_gate(candidato: Path, vigente: Path) -> dict:
                 motivo = f"fallo el puntuado del benchmark: {detalle}"
             else:
                 r["candidato"], r["vigente"] = metricas_benchmark("gate_candidato"), metricas_benchmark("gate_vigente")
-                r["pasa"], motivo = decidir(r["candidato"], r["vigente"])
+                r["candidato"]["sha256"], r["vigente"]["sha256"] = hashes_artefactos(candidato), hashes_artefactos(vigente)
+                r["pasa"], motivo = (decidir_real if gate_real() else decidir)(r["candidato"], r["vigente"])
         except Exception as exc:
             logger.exception("Gate de promocion: fallo el puntuado o el calculo de metricas")
             motivo = f"fallo el puntuado del benchmark: {exc!r}"
