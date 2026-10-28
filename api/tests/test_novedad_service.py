@@ -74,9 +74,32 @@ def test_blob_viejo_sin_novedad_y_roundtrip():
 
 def test_flag_apagado_por_defecto(monkeypatch):
     monkeypatch.delenv("SCORING_DETECTOR_NOVEDAD", raising=False)
-    assert not ns.detector_novedad()
+    assert not ns.detector_novedad() and not ns.novedad_al_nivel()
     monkeypatch.setenv("SCORING_DETECTOR_NOVEDAD", "1")
-    assert ns.detector_novedad()
+    assert ns.detector_novedad() and not ns.novedad_al_nivel()
+    monkeypatch.setenv("SCORING_DETECTOR_NOVEDAD", "nivel")
+    assert ns.detector_novedad() and ns.novedad_al_nivel()
+
+
+def test_destinos_nuevos_y_dia_cerrado():
+    e = _historia()
+    e, r = ns.actualizar(e, _ev("public_share_accessed", ip_remota="9.9.9.9"), _f(3))
+    e, r = ns.actualizar(e, _ev("app_enabled", process="nuevo.exe"), _f(3))
+    assert r.destinos_nuevos_hoy == 1 and r.nuevos_hoy == 2 and r.dia_cerrado is None
+    e, r = ns.actualizar(e, _ev("app_enabled", process="code.exe"), _f(4))
+    assert r.dia_cerrado == (_f(3), 1) and r.destinos_nuevos_hoy == 0
+    e, r = ns.actualizar(_historia(2), _ev("app_enabled", process="code.exe"), _f(5))
+    assert r.dia_cerrado is None  # el día anterior no tenía historia suficiente: no se registra
+
+
+def test_umbral_destinos_cold_start_y_cuantil(monkeypatch):
+    from app.scoring.redis_state import get_redis_client
+    get_redis_client().delete(ns.NOVEDAD_DESTINO_KEY)
+    assert ns.umbral_destinos(_f(40)) is None
+    for i in range(60):
+        ns.registrar_destinos(_f(30 + i % 5), 0 if i < 58 else 4)
+    assert ns.umbral_destinos(_f(40)) == 0.0  # p95 (interpolación lineal) de 58 ceros y 2 cuatros
+    get_redis_client().delete(ns.NOVEDAD_DESTINO_KEY)
 
 
 from conftest import _artefactos_reales  # noqa: E402
@@ -94,12 +117,12 @@ def _evento(uid, i, t, tipo="app_enabled", **params):
             "params": params}
 
 
-def _correr(monkeypatch, uid, flag):
+def _correr(monkeypatch, uid, flag, eventos=None):
     # uids distintos por corrida: con el mismo uid y los mismos eventos, el dedup devolveria la respuesta cacheada
     os.environ["SCORING_API_KEY"] = ""
     os.environ["SCORING_ADMIN_KEY"] = ""
     if flag:
-        monkeypatch.setenv("SCORING_DETECTOR_NOVEDAD", "1")
+        monkeypatch.setenv("SCORING_DETECTOR_NOVEDAD", "1" if flag is True else flag)
     else:
         monkeypatch.delenv("SCORING_DETECTOR_NOVEDAD", raising=False)
     from fastapi.testclient import TestClient
@@ -108,14 +131,13 @@ def _correr(monkeypatch, uid, flag):
     reset_state(uid)
     salidas = []
     with TestClient(app) as client:
-        i = 0
-        for d in range(4):
-            for m in range(3):
-                proc = "rclone.exe" if (d, m) == (3, 2) else "code.exe"
-                r = client.post("/eventos", json=_evento(uid, i, _tr(d, 9, m), process=proc))
-                assert r.status_code == 200
-                salidas.append(r.json())
-                i += 1
+        if eventos is None:
+            eventos = [_evento(uid, d * 3 + m, _tr(d, 9, m), process="rclone.exe" if (d, m) == (3, 2) else "code.exe")
+                       for d in range(4) for m in range(3)]
+        for ev in eventos:
+            r = client.post("/eventos", json=ev)
+            assert r.status_code == 200
+            salidas.append(r.json())
         estado = load_state(uid)
     return salidas, estado
 
@@ -140,3 +162,28 @@ def test_flag_prendido_explica_primer_acceso_sin_cambiar_score(monkeypatch):
                (b["risk_score_hibrido"], b["nivel_sugerido"], b.get("accion_id"))
     feats = [c["feature"] for c in on[-1].get("explicacion") or []]
     assert "primer acceso a proceso:rclone.exe" in feats
+
+
+def _eventos_destino(uid):
+    """3 días al mismo destino y, el día 3, un destino nuevo en el último evento."""
+    return [_evento(uid, d * 3 + m, _tr(d, 9, m), tipo="public_share_accessed",
+                    ip_remota="10.0.0.9" if (d, m) == (3, 2) else "10.0.0.1") for d in range(4) for m in range(3)]
+
+
+@reales
+def test_novedad_al_nivel_sube_a_alto_y_cold_start_no(monkeypatch):
+    from app.scoring.redis_state import get_redis_client
+    r = get_redis_client()
+    r.delete(ns.NOVEDAD_DESTINO_KEY)
+    info, _ = _correr(monkeypatch, "test-nov-nivel-a", True, _eventos_destino("test-nov-nivel-a"))
+    frio, _ = _correr(monkeypatch, "test-nov-nivel-b", "nivel", _eventos_destino("test-nov-nivel-b"))
+    claves = ("risk_score_hibrido", "nivel_sugerido", "accion_id")
+    assert [[o[k] for k in claves] for o in info] == [[o[k] for k in claves] for o in frio]  # cold start: igual a =1
+    hoy = _tr(3).date()
+    for i in range(60):
+        ns.registrar_destinos((hoy - timedelta(days=1 + i % 5)).isoformat(), 0)
+    caliente, _ = _correr(monkeypatch, "test-nov-nivel-c", "nivel", _eventos_destino("test-nov-nivel-c"))
+    r.delete(ns.NOVEDAD_DESTINO_KEY)
+    assert [[o[k] for k in claves] for o in caliente[:-1]] == [[o[k] for k in claves] for o in info[:-1]]
+    assert caliente[-1]["nivel_sugerido"] in ("alto", "critico") and "primer acceso a destino" in caliente[-1]["motivo"]
+    assert caliente[-1]["risk_score_hibrido"] == info[-1]["risk_score_hibrido"]  # sube el nivel, no el score
