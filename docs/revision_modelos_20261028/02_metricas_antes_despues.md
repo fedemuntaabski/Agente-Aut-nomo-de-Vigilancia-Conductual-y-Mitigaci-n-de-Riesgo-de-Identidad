@@ -62,6 +62,14 @@ Fuente: `informe_final_modelos.md` Tabla 5.3.
 | FPR | negativos HOLDOUT (5.894 días) | 0,31 | 0,08 | 0,04 | 0,00 | proxy | |
 | FPR | período test ISO (12.236 días, 262 usuarios) | 0,26 | 0,09 | 0,05 | 0,00 | proxy | |
 
+### 2b. FPR por patrón de usuario (U-3, `15b_usuarios_clue.md`), período de test de ISO
+
+| patrón | usuario-días | FPR híbrido ≥ 70 (antes) | FPR candidato máx. percentiles ISO/Markov (después) |
+|---|---|---|---|
+| humano | 10.601 | 5,12 % | 4,90 % |
+| automático | 1.635 | 0,0 % | 2,20 % |
+| todos | 12.236 | 4,44 % (5,09 % con regla de piso) | 4,54 % |
+
 ## 3. OpTC (telemetría Windows real, red team humano) — etiquetas reales
 
 Fuente: `docs/analysis/piloto_optc_20261023.md`. 163 usuario-días, **3 positivos** (no hay ROC ni recall con eso).
