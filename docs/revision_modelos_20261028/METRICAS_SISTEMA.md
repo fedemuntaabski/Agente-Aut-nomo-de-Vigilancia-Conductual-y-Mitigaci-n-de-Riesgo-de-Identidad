@@ -20,6 +20,24 @@
 
 **Lectura de una línea:** con datos reales, el sistema mantiene la FPR cerca del 5 % y el umbral móvil la calibra solo, pero **detecta poco**: la mejor señal medida contra ataques reales (novedad de destino, recall 0,47 con FPR 5 %) todavía no decide el nivel.
 
+### 1.1 Matriz de confusión, precision, recall y F1 (solo donde hay etiquetas reales)
+
+Solo LANL 2015 tiene ataques reales etiquetados (red team humano). CLUE y LANL 2017 no tienen ataques: ahí solo hay **especificidad / FPR**, no precision ni F1. Unidad: usuario-día. LANL 2015 HOLDOUT U (pasada única): 254.632 usuario-días con umbral, **77 positivos (prevalencia 0,030 %)**, 45 usuarios atacados. Detector: OR (ISO + Markov + rareza de destino) con umbral por cuantil móvil. TP/FP/FN/TN **derivados** de la recall y la FPR medidas (`data/sandbox/20261028/lanl/resultados_U_HOLDOUT.json`) [I: cálculo sobre cifras V, redondeado].
+
+| objetivo de FPR | TP | FN | FP | TN | precision | recall | F1 | especificidad | juicio |
+|---|---|---|---|---|---|---|---|---|---|
+| 5 % | 29 | 48 | 11.735 | 242.820 | 0,0025 | 0,377 | 0,005 | 0,954 | 🔴 precision |
+| 1 % | 14 | 63 | 2.596 | 251.959 | 0,0054 | 0,182 | 0,010 | 0,990 | 🔴 precision |
+
+Contexto: rareza de destino sola, PR-AUC 0,0205 (**69 veces la prevalencia**) y recall 0,47 con FPR 5 %.
+
+**Lectura.** Con un ataque cada ~3.300 usuario-días, incluso un detector bueno da precision baja por día: ~1 de cada 400 alertas es un ataque. Por eso precision y F1 por usuario-día no sirven solas para juzgar al sistema; hay que mirarlas junto a:
+- la **prevalencia** (siempre al lado);
+- la **detección por usuario**: 43 de 45 usuarios atacados reciben al menos una alerta (`18b_` §3);
+- la **carga de alertas por analista y día**: FP / días, a calcular en el tercer `/goal`.
+
+**Qué haría falta para mejorar:** subir la precision sin perder recall, por ejemplo con alertas por usuario agregadas en la semana o con más de un detector de acuerdo, y reportar **precision@k** (de las k alertas más altas del día, cuántas son ataque). El tercer `/goal` calcula la matriz exacta desde los scores, no derivada, por día y por usuario (`34_` H1).
+
 ## 2. Funcionamiento y calidad
 
 | métrica | valor | juicio | fuente | qué haría falta |
