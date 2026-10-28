@@ -81,3 +81,7 @@ Es explicable en lenguaje de analista ("hizo X a una hora/secuencia que nunca ha
 - Combinación con ISO: **OR con presupuesto repartido**, implementado como **máximo de percentiles calibrados** (b): un solo umbral, más simple de calibrar por cuantil móvil y equivalente a (a′).
 - No contradice `12_resultados_markov.md`: mejora S1 similar, mantiene S1 disímil dentro del IC, y reafirma que el promedio diluye.
 - Cautela: todo es DEV con escenarios ya mirados; la elección de variante ya no es independiente de DEV. La validación va a datos nuevos (LANL, OpTC).
+
+## 7. Nota: referencia de producción con regla de piso
+
+En las tablas de arriba (y en `12_resultados_markov.md`), "híbrido de producción ≥ alto" es `hibrido_decay >= 70`, **sin** la regla de piso. El nivel real de producción (`nivel_decay`, con piso) en las mismas filas DEV da FPR **5,46 %** y recall S1 similar 0,125, S1 disímil 0,091, S2 k2/k5/k10 0,16/0,22/0,26, S2_archivos 0,11, S3 0,24 (`data/sandbox/20261028/f1/hibrido_con_piso_dev.json`) [V]. En el período de test de ISO (12.236 usuario-días) la FPR con piso es 5,09 % y sin piso 4,44 % [V]. La conclusión no cambia: con FPR menor (5,0 %) el candidato tiene 3 veces el recall en S1 similar y 7 veces en S1 disímil.

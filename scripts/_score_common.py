@@ -136,3 +136,31 @@ def assign_nivel_con_piso(
     if nivel_orden.index(nivel_base) < nivel_orden.index(nivel_piso):
         return nivel_piso
     return nivel_base
+
+
+# Clasificación de usuarios por comportamiento (U-1, docs/revision_modelos_20261028/15b_usuarios_clue.md).
+# Fase2 la usa solo con PFI_CLASIFICACION=comportamiento; sin el flag sigue el corte por volumen total.
+SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000
+LOW_ACTIVITY_THRESHOLD = 20
+
+
+def clasificar_comportamiento(total_events, dias, horas_dia_med, pct_fuera_horario, pct_fin_de_semana,
+                              tipo_top_pct) -> str:
+    """'low_activity' | 'service_account' (patrón de máquina) | 'valid' (patrón humano).
+
+    Máquina = al menos 30 días activos y alguna de: (a) mediana de horas distintas por día >= 18 (corre todo el día);
+    (b) >= 40 % de eventos fuera de horario y >= 20 % en fin de semana, con >= 4 horas por día (una persona que entra
+    1 hora de noche no es una tarea); (c) >= 10 horas por día con un único tipo de evento >= 90 % (sincronización o
+    polling); (d) >= 90 % fuera de horario (tarea nocturna); (e) >= 1.000 eventos por hora activa (volumen que una
+    persona no genera). Umbrales fijados revisando a mano los 32 uids de la frontera y los que cambian de categoría,
+    sin mirar scores ni etiquetas."""
+    if total_events < LOW_ACTIVITY_THRESHOLD:
+        return "low_activity"
+    maquina = dias >= 30 and (
+        horas_dia_med >= 18
+        or (pct_fuera_horario >= 0.4 and pct_fin_de_semana >= 0.2 and horas_dia_med >= 4)
+        or (horas_dia_med >= 10 and tipo_top_pct >= 0.9)
+        or pct_fuera_horario >= 0.9
+        or total_events / dias / max(horas_dia_med, 1) >= 1000
+    )
+    return "service_account" if maquina else "valid"
