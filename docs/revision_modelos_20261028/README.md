@@ -23,6 +23,7 @@ Rama `analysis/piloto-optc-controles`. Esta carpeta junta todo lo de la revisió
 | `10_plan_goal.md` | Prompt `/goal` listo para pegar |
 | `13_ecod_y_umbral_movil.md` | Segunda alternativa medida (ECOD, redundante con ISO) y umbral por cuantil móvil (FPR 5,3 % sin etiquetas) |
 | `14_eficiencia_cpu_gpu.md` | CPU vs GPU: por qué no conviene la GPU y dónde está la ganancia real |
+| `19_revision_usuarios_clue.md` | **Revisión de usuarios de CLUE**: 12 "cuentas de servicio" con 83 % de los eventos, clasificación por volumen y no por comportamiento, víctimas automáticas en el benchmark |
 | `12_resultados_markov.md` | **Medición del tercer modelo (Markov en línea)**: iteraciones, S1, OpTC, decisión |
 
 ## Conclusión en cinco líneas
