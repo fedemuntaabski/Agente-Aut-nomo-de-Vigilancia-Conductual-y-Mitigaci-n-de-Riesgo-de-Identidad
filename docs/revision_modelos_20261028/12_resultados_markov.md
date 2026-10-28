@@ -115,3 +115,17 @@ Salida: `data/sandbox/20261028/markov/resultados_holdout_or.json`, sha256 `dfb13
 ## 8. Integridad
 
 SHA-256 final de los 9 artefactos (`data/sandbox/20261028_hash_final.json`) **idéntico** al inicial (`cmp` sin diferencias) [V].
+
+## 9. Actualización del `/goal` de métricas reales (2026-10-28, rama `analysis/metricas-reales`)
+
+| pregunta | respuesta | fuente |
+|---|---|---|
+| ¿Se puede afinar el Markov? | Sí. Orden 2 + franja de 6 h + ventana de 90 días: AUC S1 similar 0,824 (+0,135 sobre el prototipo, IC sin 0), disímil 0,872 (−0,031, IC con 0); FPR proxy 3,1 % | `15_` |
+| ¿Cómo se combina con ISO? | Máximo de percentiles calibrados (OR con reparto parejo). El promedio diluye otra vez (S1 disímil 0,64 → 0,39) | `15_` §4 |
+| ¿Funciona dentro de la API? | Sí, detrás de `SCORING_TERCER_MODELO=markov`. Con el pipeline completo (calibración, decaimiento, piso) en DEV: FPR 4,4 % contra 5,6 %, S1 0,59/0,36 contra 0,11/0,12; S2 (sensibilidad) baja a la mitad | `16_` |
+| ¿Sigue valiendo sin cuentas automáticas? | Sí: 0,81/0,86 sin las 6 víctimas automáticas | `15b_` |
+| ¿Detecta otros ataques reales? | **No en general.** En LANL 2015 (credenciales robadas, red team real) no detecta: Markov − ISO −0,20 en HOLDOUT. La señal ahí es la novedad de destino | `18b_` |
+| ¿El umbral por cuantil móvil arregla la FPR que no confirmó HOLDOUT de CLUE (§7)? | Sí: validado en LANL HOLDOUT, FPR 4,61-4,64 % para objetivo 5 % y 0,99-1,02 % para 1 % | `23_` |
+| ¿Y en host Windows (OpTC)? | Pendiente: faltan el Día 1 y los días benignos de los rangos nuevos | `18_` |
+
+Ningún resultado contradice §1-§8: el Markov sigue siendo el componente de identidad, ahora con un alcance acotado (sustitución de cuenta) y con el umbral calibrado por cuantil móvil.
