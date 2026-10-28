@@ -22,3 +22,10 @@ Flujo: `reentrenamiento_scheduler.loop_reentrenamiento_periodico` → `correr_re
 R-8 (medir lo que hay) → R-1, R-2 (baratos, sin riesgo) → R-5 → R-4 (necesita datos reales, depende de OpTC) → R-6 (arquitectura, confirmar con el autor).
 
 Todas detrás de flag o en scripts nuevos hasta que el autor apruebe; el comportamiento por defecto de producción no cambia.
+
+## Actualización 2026-10-28: reentrenamiento completo en sandbox y primer gate real
+
+- `scripts/analysis/e2e_sandbox.sh` terminó (`TODO OK`, 10:11:48). Fase1→6 + referencias completo para `e2e` (v1 reentrenado tal cual) y `sct` (v1 con scalers ajustados solo con train). Fase5 de `sct`: 1.567 s, pico de RSS 4,91 GB, con `PFI_LOW_MEM=1`. **Con ese flag el pipeline completo entra en 16 GB** [V]. Fuente: `data/sandbox/20261023/e2e_logs/`.
+- **Primer ejercicio real del gate RF-21 con un modelo genuinamente reentrenado** (R-8): `gate_promocion.py --candidato data/sandbox/20261023/e2e --vigente .` da **promueve**. AUC media de los primarios sin país: 0,7733 del candidato contra 0,7726 del vigente (S2 k2/k5/k10/S3: 0,740/0,779/0,785/0,789 contra 0,741/0,778/0,781/0,791). FPR ≥ alto en negativos DEV: 0,0561 contra 0,0557. 62 víctimas, 6.127 negativos, 554 s [V, `data/sandbox/20261023/gate_control_vs_vigente.log`]. Mide el **ruido de reentrenar v1 sin determinismo**: +0,0007 de AUC y +0,0005 de FPR, muy por debajo de los márgenes del gate (0,02 y 0,01). El margen es holgado frente a este ruido.
+- **Cortado:** `post_e2e.sh` se detuvo durante el segundo gate (`sct` contra vigente) porque Claude Code liberó el proceso en segundo plano por poca memoria del sistema; no fue un fallo del script. Faltan `sct` contra vigente, `sct` contra control y los tiempos CPU/GPU. Para retomarlo, con la máquina libre: `bash scripts/analysis/post_e2e.sh` (repite los tres gates, ~30 min).
+- Nada de esto tocó producción: el gate se corrió sobre directorios de sandbox, sin `reload_artifacts`.
