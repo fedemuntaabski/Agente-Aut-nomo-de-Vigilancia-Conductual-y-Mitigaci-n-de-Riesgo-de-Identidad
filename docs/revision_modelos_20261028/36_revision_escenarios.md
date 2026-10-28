@@ -57,3 +57,13 @@ Medido sobre scores DEV ya puntuados (`data/benchmark/ampliado/scores_*.parquet`
 | g6_comp (candidato de `32_`) | 0,0630 | 0,1111 | **rechaza por (2)** |
 
 `g6_comp` pasaba el gate de RF-21 y el `real` (`32_`); con solo datos reales lo frena la estabilidad semanal (p90 0,111 contra máximo 0,108). No contradice `32_`: es otro criterio. Queda para el autor decidir si `solo_real` reemplaza al default (regla 9: no se cambia el default sin aprobación).
+
+## 5. Carga de alertas en CLUE, días reales (v1 en producción) [V]
+Fuente: `data/benchmark/ampliado/scores_v1.parquet`, filas sin escenario (`world_id = -1`), nivel con decaimiento; salida en `data/sandbox/20261028c/h1/carga_clue_v1.txt`. Todos los días son posteriores al corte (2021-08-03 a 2022-09-29); la columna `split` es el split de usuarios del LSTM, no temporal.
+
+| Conjunto | Usuario-días | Usuarios | FPR ≥ alto | Crítico | Alertas/día (media / mediana / p95 / máx) | Usuarios activos/día |
+|---|---|---|---|---|---|---|
+| Víctimas DEV (negativos del gate) | 6.127 | 62 | 5,57 % | 0,08 % | 0,81 / 1 / 2 / 6 | 14,5 |
+| Resto de la población de test | 215 | 143 | 13,49 % | 0,93 % | 0,25 / 0 / 1 / 3 | 1,8 |
+
+La población fuera de las víctimas tiene pocos días por usuario (1,5 de media): son usuarios inmaduros y su FPR es más del doble (coherente con el sesgo del RMS en usuarios inmaduros, CLAUDE.md). Con ~15 usuarios activos por día, la carga es menor a una alerta diaria; no escala a una organización sin el umbral móvil.

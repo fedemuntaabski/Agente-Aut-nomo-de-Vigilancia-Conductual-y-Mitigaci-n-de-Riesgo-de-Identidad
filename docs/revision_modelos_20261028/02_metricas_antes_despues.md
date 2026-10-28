@@ -4,6 +4,28 @@
 
 Columna **Válida sin sintéticos**: sí = la etiqueta o el dato es real; proxy = depende de suponer que días limpios son normales; no = etiqueta inyectada.
 
+## 0. Tabla principal, solo datos reales (tercer `/goal`, H1, desde 2026-10-28)
+
+Por decisión del autor (28/10) no cuentan S1, S2, S3, OpTC ni ningún dato construido (`11c_protocolo_goal3.md`). Las secciones 1 a 1f quedan como historial: **ya no son métricas válidas**. Detalle en `36_revision_escenarios.md`.
+
+| métrica | dato | v1 (producción) | mejor señal / flag | fuente |
+|---|---|---|---|---|
+| FPR ≥ alto, días reales | CLUE DEV, 6.127 días, 62 usuarios | 5,57 %; crítico 0,08 % | Markov 4,42 %; + umbral móvil 4,08 % | `16_`, `29_`, `36_` §5 [V] |
+| FPR ≥ alto, HOLDOUT | CLUE HOLDOUT / población test | 4 % / 5 % | — | CLAUDE.md [V] |
+| p90 FPR semanal (estabilidad) | CLUE DEV, 61 semanas | 9,78 % | — | `36_` §4 [V] |
+| Alertas por día | CLUE DEV (~15 usuarios activos/día) | 0,81 (p95 2) | — | `36_` §5 [V] |
+| Recall usuario-día, credenciales robadas | LANL 2015 HOLDOUT, prevalencia 0,030 % | ISO 0,18 (α 5 %) | rareza de destino 0,44 [0,32; 0,55]; OR 0,38 | `36_` §3 [V] |
+| Precision usuario-día | ídem | ISO 0,0011 | rareza 0,0029; OR 0,0025 | `36_` §3 [V] |
+| F1 usuario-día | ídem | ISO 0,002 | rareza 0,006 | `36_` §3 [V] |
+| Especificidad usuario-día | ídem | ISO 0,950 | rareza 0,954 | `36_` §3 [V] |
+| ROC-AUC / PR-AUC | ídem | ISO 0,807 / 0,0011 | rareza 0,783 / 0,0205 | `18b_` [V] |
+| Recall por usuario (≥ 1 alerta en días de ataque) | 45 atacados, prevalencia 0,43 % | ISO 0,22 | rareza 0,53, especificidad por usuario 0,48 | `36_` §3 [V] |
+| precision@10 diaria | 55 días, 11 con ataque | ISO 0,002 | rareza 0,018 (0,091 en días con ataque) | `36_` §3 [V] |
+| Alertas por día | LANL 2015, ~10.500 usuarios | ISO 242 (α 5 %), 46 (α 1 %) | rareza 223 / 47 | `36_` §3 [V] |
+| FPR y estabilidad, host Windows | LANL 2017 31-90 | pendiente (H2, descarga en curso) | — | `34b_` |
+
+Sin dato real disponible (límites de evaluación, no se reemplazan por nada construido): exfiltración, actividad fuera de horario, sustitución de cuenta en dominio CLUE.
+
 ## 1. Detección en CLUE-LDS (HOLDOUT, sin país) — escenarios inyectados
 
 Fuente: `docs/analysis/informe_final_modelos.md` Tablas 5.1 y 5.2 (`data/benchmark/ampliado/metricas_v1_holdout.csv`).

@@ -8,7 +8,7 @@
 
 | métrica | dato | valor actual (producción v1) | con flags propuestos | juicio | fuente | qué haría falta para mejorar |
 |---|---|---|---|---|---|---|
-| Falsos positivos (FPR ≥ alto) en días reales | CLUE DEV, 6.127 días limpios de 62 usuarios | 5,57 % | Markov: 4,42 %; + umbral móvil: 4,08 % | 🟡 en el orden del objetivo 5 %, pero en un solo dataset y en DEV | `16_`, `29_` [V] | validar en LANL 2017 (días ≥ 15 en este `/goal`, 31-90 en el próximo); prender el umbral móvil |
+| Falsos positivos (FPR ≥ alto) en días reales | CLUE DEV, 6.127 días limpios de 62 usuarios | 5,57 % | Markov: 4,42 %; + umbral móvil: 4,08 % | 🟡 en el orden del objetivo 5 %, pero en un solo dataset y en DEV | `16_`, `29_` [V] | validar en LANL 2017 (días 31-90); prender el umbral móvil. Carga: 0,81 alertas/día con ~15 usuarios activos (`36_` §5) |
 | FPR en HOLDOUT de CLUE | 4 % negativos HOLDOUT, 5 % población test; crítico ~0 % | — | — | 🟢 | CLAUDE.md "Estado final" [V] | — |
 | Umbral móvil con novedad, host Windows | LANL 2017, días 15-17 (descarga parcial) | — | 7,76 % para 5 %; 1,50 % para 1 % | ⚪ no concluyente (faltan días 11-13; fines de semana en la ventana) | `31_` [V] | 90 días sin huecos; ventana por días hábiles |
 | Umbral móvil: FPR observada vs pedida, sin etiquetas | LANL 2015 HOLDOUT (red real) | — | 4,61-4,64 % para 5 %; 0,99-1,02 % para 1 % | 🟢 calibra solo, en datos nuevos | `23_` [V] | confirmar en LANL 2017 (host Windows) |
