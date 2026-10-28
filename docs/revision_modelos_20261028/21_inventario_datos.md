@@ -47,7 +47,12 @@ Horas en hora local de OpTC (UTC−4). Extracción por archivo a `data/sandbox/2
 
 ### Cobertura extraída
 
-(pendiente: se completa al terminar `data/sandbox/20261028/f0/extraer_optc.sh`)
+Fuente: `data/sandbox/20261028/f0/cobertura_optc.json` (eventos humanos que el agente emitiría, tras `extraer_ecar_detalle.py`) [V].
+
+- Los 17 archivos/miembros nuevos cubren **125 hosts** (5 rangos × 25) **de forma continua del 24/09 09:59 al 25/09 14:38** (hora local). Ningún evento del 23/09 ni de 17-22/09.
+- Los 11 hosts objetivo del plan (0201, 0205, 0402, 0419, 0660, 0355, 0051, 0069, 0203, 0351, 0358) tienen eventos el 24/09 y el 25/09.
+- El segundo miembro del zip 651-675-001 (`ecar-2019-11-17T14-50-25.754`, 20 MB) no tiene eventos humanos.
+- Consecuencia: hay datos para el **Día 2 y el Día 3** de esos hosts, pero sin días benignos previos ni Día 1. El split del plan (entrenamiento ≤ 22/09, DEV = 23/09) no se puede armar todavía.
 
 ### Lo que falta descargar (pedido al autor)
 
