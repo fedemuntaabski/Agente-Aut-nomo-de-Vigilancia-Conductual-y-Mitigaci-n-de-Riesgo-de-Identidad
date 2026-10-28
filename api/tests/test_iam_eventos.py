@@ -128,7 +128,9 @@ def test_riesgo_se_sincroniza_con_iam_solo_en_transicion_y_reintenta_si_falla(cl
 
     monkeypatch.setattr(iam_service, "get_iam_provider", lambda: _Aplicador(result=("Analista", "Seguridad")))
 
-    base = datetime.now(timezone.utc)
+    # Reloj fijo (10:00 UTC de hace 2 dias): con la hora actual, avg_hour/off_hours_ratio cambiaban el nivel entre
+    # el primer y el tercer evento segun a que hora corria la suite (test intermitente, 16_markov_api.md §5).
+    base = datetime.now(timezone.utc).replace(hour=10, minute=0, second=0, microsecond=0) - timedelta(days=2)
     hora = lambda s: (base + timedelta(seconds=s)).isoformat()  # distintas: el dedup no los descarta
     primero = client.post("/eventos", json=_evento(uid, hora(0)))
     assert primero.status_code == 200  # IAM caido no rompe el evento
