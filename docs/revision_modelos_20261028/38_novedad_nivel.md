@@ -15,5 +15,12 @@ Estado: **implementado y testeado; medición pendiente** (ver §3). No se propon
 
 ## 3. Medición (pendiente)
 - **CLUE DEV**: los eventos `public_share_accessed` de CLUE no traen `ip_remota` (muestra de las primeras 200.000 líneas de `clue.json`: `params` = `token`, `uidOwner`, `itemSource`, `itemType`, `fileTarget`, `errorCode`) [V en la muestra, I para el resto]. Con este diseño el flag **no puede cambiar ningún nivel en CLUE**: FPR adicional 0 por construcción. Si se quisiera usar `uidOwner` o `token` como "destino" sería otro detector (cambio de diseño, decide el autor).
-- **LANL 2015 (DEV, solo referencia)**: falta reproducir offline la regla exacta (destinos nuevos del día > cuantil móvil poblacional) sobre `data/sandbox/20261028/lanl/` (auth del split T/U DEV). La señal relacionada, rareza de destino con umbral móvil, da recall 0,44 con especificidad 0,954 en HOLDOUT (`36_` §3).
+- **LANL 2015 (DEV, solo referencia)** [V]: la regla exacta de la API (destinos nuevos del usuario-día > cuantil 0,95 poblacional de los 30 días previos, ≥ 50 muestras, `>` estricto) reproducida offline con `scripts/lanl/clasificacion_lanl.py novedad_nivel <split>` sobre `dias.parquet` (n = rareza·D/(D+1), con selftest). Salida: `data/sandbox/20261028c/h3_novedad_nivel_lanl_dev.txt`. Es la misma señal de `18b_` pasada por la regla de la API, no un modelo nuevo; DEV ya se había mirado, así que es referencia, no confirmación.
+
+| Split DEV | Usuario-días con umbral | Positivos (prevalencia) | TP | FP | FN | TN | Recall | Precision | Especificidad | FPR observada | Alertas/día |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| U_DEV (usuarios) | 257.099 | 83 (0,032 %) | 33 | 5.573 | 50 | 251.443 | 0,398 [0,288; 0,500] | 0,0059 [0,0032; 0,0093] | 0,978 | 2,17 % | 104 |
+| T_DEV (días 4-28) | 206.219 | 155 (0,075 %) | 64 | 5.587 | 91 | 200.477 | 0,413 [0,328; 0,490] | 0,0113 [0,0073; 0,0155] | 0,973 | 2,71 % | 236 |
+
+Lectura: por los empates del conteo entero y el `>` estricto, la FPR real queda en 2-3 % aunque se pida 5 %; con eso la recall (~0,40) es parecida a la de la rareza continua con 5 % (0,44 en HOLDOUT, `36_` §3) y la precision es el doble. Sigue siendo 🔴 en precision (1 ataque cada ~170 alertas en U_DEV). Lo que suma el nivel es que la alerta deja de ser solo informativa.
 - **LANL 2017 31-90**: espera a H2 (descarga en curso).
