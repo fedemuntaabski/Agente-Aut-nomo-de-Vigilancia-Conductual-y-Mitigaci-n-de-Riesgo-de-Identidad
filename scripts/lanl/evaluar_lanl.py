@@ -163,14 +163,18 @@ def conjunto(x, split):
         return x[x.day <= 28]
     if split == "T_HOLDOUT":
         return x[x.day >= 29]
+    if split == "TODO":
+        return x
     return x[x.split_u == split.split("_")[1]]
 
 
-def umbral_movil(x, alfa):
-    """Para cada dia d, umbral de cada detector = cuantil 1 - alfa/3 de sus scores en [d-VENTANA, d). Sin etiquetas."""
+def umbral_movil(x, alfa, base=None):
+    """Para cada dia d, umbral de cada detector = cuantil 1 - alfa/3 de sus scores en [d-VENTANA, d) de `base`
+    (default: x). Sin etiquetas. En el split T, `base` es la linea de tiempo completa (enmienda 1 de 11_protocolo.md)."""
+    base = x if base is None else base
     al = np.zeros(len(x), bool); ok = np.zeros(len(x), bool)
     for d in sorted(x.day.unique()):
-        ref = x[(x.day >= d - VENTANA) & (x.day < d)]
+        ref = base[(base.day >= d - VENTANA) & (base.day < d)]
         sel = (x.day == d).to_numpy()
         if ref.day.nunique() < 2:
             continue
@@ -211,22 +215,26 @@ def metricas(x, rng_seed=42, n_boot=1000):
     return res, W, y
 
 
-def or_operativo(x, W, y, alfa):
-    al, ok = umbral_movil(x, alfa)
+def _ic(v):
+    return np.percentile(v, [2.5, 97.5]).round(4).tolist() if len(v) else [None, None]
+
+
+def or_operativo(x, W, y, alfa, base=None):
+    al, ok = umbral_movil(x, alfa, base)
     yy, aa = y[ok], al[ok]
     fpr = lambda w: float((w[ok][~yy] * aa[~yy]).sum() / w[ok][~yy].sum())  # noqa: E731
     rec = lambda w: float((w[ok][yy] * aa[yy]).sum() / max(w[ok][yy].sum(), 1e-12))  # noqa: E731
     one = np.ones(len(x))
     sem = pd.DataFrame({"sem": ((x.day.to_numpy()[ok] - 1) // 7 + 1), "a": aa, "y": yy})
     res = {"filas_con_umbral": int(ok.sum()), "fpr": [round(fpr(one), 4), *np.percentile([fpr(w) for w in W], [2.5, 97.5]).round(4).tolist()],
-           "recall": [round(rec(one), 4), *np.percentile([rec(w) for w in W if (w[ok][yy] > 0).any()], [2.5, 97.5]).round(4).tolist()],
+           "recall": [round(rec(one), 4) if yy.any() else None, *_ic([rec(w) for w in W if (w[ok][yy] > 0).any()])],
            "fpr_por_semana": sem[~sem.y].groupby("sem")["a"].mean().round(4).to_dict()}
     # recall del mejor detector individual con el mismo FPR observado, para "el OR aporta"
     return res, al, ok
 
 
-def tiempo_alerta(h, alfa):
-    al, ok = umbral_movil(h, alfa)
+def tiempo_alerta(h, alfa, base=None):
+    al, ok = umbral_movil(h, alfa, base)
     h = h.assign(al=al & ok, t=h.day * 24 + h.hour)
     out = []
     for u, g in h[h.user.isin(h.loc[h.label, "user"])].groupby("user"):
@@ -247,6 +255,10 @@ def evaluar(split):
     x = conjunto(pd.read_parquet(DIR / "dias.parquet"), split).reset_index(drop=True)
     h = conjunto(pd.read_parquet(DIR / "horas.parquet"), split).reset_index(drop=True)
     res, W, y = metricas(x)
+    # base del umbral movil: en U, los mismos usuarios (todos sus dias del split); en T, la linea de tiempo completa
+    # (enmienda 1 de 11_protocolo.md: con solo dias de HOLDOUT, los dias 29-30 no tenian ventana). Sin etiquetas.
+    base_d = x if split.startswith("U") else conjunto(pd.read_parquet(DIR / "dias.parquet"), "TODO").reset_index(drop=True)
+    base_h = h if split.startswith("U") else conjunto(pd.read_parquet(DIR / "horas.parquet"), "TODO").reset_index(drop=True)
     res["split"] = split; res["inicio"] = inicio
     res["iso_todos_los_dias"] = None
     todos = pd.read_parquet(DIR / "dias.parquet")
@@ -257,13 +269,13 @@ def evaluar(split):
         res["iso_todos_los_dias"] = {"filas": int(len(todos)), "positivos": int(todos.label.sum()),
                                      "roc_auc": round(float(roc_auc_score(todos.label, todos.iso)), 4)}
     for alfa in (0.05, 0.01):
-        o, al, ok = or_operativo(x, W, y, alfa)
+        o, al, ok = or_operativo(x, W, y, alfa, base_d)
         # recall de cada detector solo, con umbral movil al mismo presupuesto total (para comparar con el OR)
         o["recall_individual_mismo_presupuesto"] = {}
         for c in DET:
             a1 = np.zeros(len(x), bool)
             for d in sorted(x.day.unique()):
-                ref = x[(x.day >= d - VENTANA) & (x.day < d)]
+                ref = base_d[(base_d.day >= d - VENTANA) & (base_d.day < d)]
                 sel = (x.day == d).to_numpy()
                 if ref.day.nunique() >= 2:
                     a1[sel] = (x.loc[sel, c] > ref[c].quantile(1 - alfa)).to_numpy()
@@ -272,15 +284,15 @@ def evaluar(split):
         mejor = max(DET, key=lambda c: o["recall_individual_mismo_presupuesto"][c]["recall"])
         a_m = np.zeros(len(x), bool)
         for d in sorted(x.day.unique()):
-            ref = x[(x.day >= d - VENTANA) & (x.day < d)]
+            ref = base_d[(base_d.day >= d - VENTANA) & (base_d.day < d)]
             sel = (x.day == d).to_numpy()
             if ref.day.nunique() >= 2:
                 a_m[sel] = (x.loc[sel, mejor] > ref[mejor].quantile(1 - alfa)).to_numpy()
         est = [((w[ok & y] * al[ok & y]).sum() - (w[ok & y] * a_m[ok & y]).sum()) / w[ok & y].sum()
                for w in W if (w[ok & y] > 0).any()]
-        o["dif_recall_or-mejor_individual"] = {"mejor": mejor, "dif": [round(float(al[ok & y].mean() - a_m[ok & y].mean()), 4),
-                                                                      *np.percentile(est, [2.5, 97.5]).round(4).tolist()]}
-        o["tiempo_hasta_alerta"] = tiempo_alerta(h, alfa)
+        o["dif_recall_or-mejor_individual"] = {"mejor": mejor, "dif": [
+            round(float(al[ok & y].mean() - a_m[ok & y].mean()), 4) if (ok & y).any() else None, *_ic(est)]}
+        o["tiempo_hasta_alerta"] = tiempo_alerta(h, alfa, base_h)
         res[f"or_umbral_movil_fpr{int(alfa * 100)}"] = o
     out = DIR / f"resultados_{split}.json"
     out.write_text(json.dumps(res, indent=1, default=str))

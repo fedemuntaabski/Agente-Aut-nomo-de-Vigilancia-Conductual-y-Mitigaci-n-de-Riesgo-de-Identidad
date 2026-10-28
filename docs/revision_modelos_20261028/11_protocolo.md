@@ -87,3 +87,7 @@ Nuevo criterio, **solo con `SCORING_GATE=real`** (sin el flag sigue el gate actu
 2. **Primario, FPR real:** FPR ≥ alto en los días limpios post-corte de las víctimas DEV ≤ la del vigente + 0,01.
 3. **Secundario, no regresión (sensibilidad):** AUC media de S2 k2/k5/k10 y S3 sin país ≥ la del vigente − 0,05.
 Mismos fail-safes del gate actual. Márgenes 0,02 y 0,01 heredados del gate vigente (ruido de reentrenar medido: +0,0007 AUC, `07_reentrenamiento.md`); 0,05 del protocolo de HOLDOUT anterior.
+
+## Enmiendas
+
+**Enmienda 1 (2026-10-28 13:5x, antes de ver cualquier resultado de HOLDOUT de LANL).** La primera corrida de `evaluar T_HOLDOUT` cortó con `IndexError` en el cálculo del umbral móvil, **sin escribir resultados ni el candado** (log en `data/sandbox/20261028/lanl/evaluar_T_HOLDOUT.log`; no se vio ninguna métrica). Causa: §3 dice "cuantil sobre los usuario-días puntuados en [d − 7, d) del mismo split"; en el split T eso deja a los días 29-30 de HOLDOUT, donde están sus 5 positivos, sin ventana de referencia. Corrección: en el split T, la ventana del umbral móvil toma los 7 días previos de la **línea de tiempo completa** (todos los usuarios, días > 3), sin etiquetas, que es lo que haría el sistema en producción. En el split U no cambia nada (la base sigue siendo la población del split). En T DEV el resultado es el mismo, porque la ventana siempre mira hacia atrás dentro de los días 4-28. Además, los IC de un recall sin positivos con umbral se informan como `null` en vez de cortar.
