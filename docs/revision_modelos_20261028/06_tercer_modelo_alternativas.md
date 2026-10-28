@@ -24,6 +24,9 @@
 
 ## Recomendación
 
+**Medido (28/10):** Markov en `12_resultados_markov.md`, ECOD en `13_ecod_y_umbral_movil.md`. ECOD resultó redundante con ISO; Markov es el único que aporta en otro eje.
+
+
 **Modelo 1 (Markov por usuario)**, evaluado como **reemplazo** del LSTM (decisión P-04, delegada por el autor el 28/10).
 
 ### ¿Sumar o reemplazar? Por qué reemplazar
