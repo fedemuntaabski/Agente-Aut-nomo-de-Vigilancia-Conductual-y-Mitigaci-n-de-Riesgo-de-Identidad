@@ -62,6 +62,28 @@ S1 intercambia eventos **reales** de otro usuario en una ventana de 7 días, con
 3. **Requisito de diseño:** perfil en línea (actualización incremental por evento o por día, como el Welford) y estado por uid en Redis (matriz 45×44 de conteos). Sin cambio del contrato del evento: usa `type` y `time`, que ya llegan.
 4. **Cold start:** con menos de 3 días no hay perfil. Para cuentas nuevas conviene un perfil de host o de grupo (§4) [I].
 
-## 6. Integridad
+## 6. Combinación ISO + Markov por OR, con todos los escenarios DEV (iteración 4)
+
+`markov_usuario.py clue_online_s2s3` puntúa S2/S3 igual que S1. S2/S3 son **sensibilidad** (sintéticos, rotulados): se miran solo para verificar que la combinación no pierda lo que ISO ya detectaba. Fuentes: `resultados_clue_online_s2s3.json`, `resultados_or_iso_markov.json`, `or_reparto_presupuesto.csv`.
+
+**ROC-AUC por componente** (DEV, sin país): Markov S2 k=2/5/10 0,55/0,60/0,61 y S3 0,53, contra ISO 0,81/0,90/0,91 y 0,93. **Markov no ve volumen ni horario; ISO no ve identidad. Son complementarios.** Excepción: S2_archivos k=10, donde Markov da 0,92 contra 0,66 de ISO, porque la ráfaga de archivos introduce transiciones raras para el usuario.
+
+**OR de detectores** (alerta si ISO o Markov superan su umbral; umbrales repartidos para que la FPR de la unión sea 5 % en los 6.039 negativos DEV). Recall:
+
+| % del presupuesto para ISO | FPR unión | S1 disímil | S1 similar | S2 arch. k10 | S2 k10 | S2 k2 | S2 k5 | S3 |
+|---|---|---|---|---|---|---|---|---|
+| 20 % | 5,0 % | 0,614 | 0,317 | 0,824 | 0,288 | 0,179 | 0,252 | 0,066 |
+| 50 % | 5,0 % | 0,560 | 0,270 | 0,790 | 0,361 | 0,234 | 0,304 | 0,174 |
+| **65 %** | 5,0 % | **0,526** | **0,247** | **0,744** | **0,388** | **0,241** | **0,315** | **0,253** |
+| 80 % | 5,0 % | 0,459 | 0,200 | 0,630 | 0,391 | 0,239 | 0,332 | 0,334 |
+| híbrido de producción, nivel ≥ alto | 4,6 % | 0,100 | 0,122 | 0,082 | 0,190 | 0,142 | 0,182 | 0,228 |
+
+**Lectura.**
+- Con 65 % del presupuesto para ISO, el OR **supera al sistema actual en los siete escenarios** con casi la misma FPR (5,0 % contra 4,6 %). En sustitución de cuenta lo multiplica por 2 a 5; en S2 sube entre 1,7 y 2 veces; en S3 queda apenas arriba (0,253 contra 0,228).
+- El reparto es una perilla de negocio: más presupuesto para Markov favorece la detección de identidad y más para ISO, la de volumen y horario.
+- **Cautela:** el 65 % se eligió mirando DEV (incluidos S2/S3), así que estas cifras son optimistas. Hace falta una pasada única por HOLDOUT con el reparto fijado de antemano (F5 del `/goal`). La diferencia de FPR (+0,4 puntos) también hay que verla en HOLDOUT.
+- **Decisión P-12 confirmada:** OR con presupuesto repartido, no promedio. El promedio daba 0,445 en S1 disímil y el OR al 65 %, 0,526; además el OR conserva lo que ISO detecta en S2/S3.
+
+## 7. Integridad
 
 SHA-256 final de los 9 artefactos (`data/sandbox/20261028_hash_final.json`) **idéntico** al inicial (`cmp` sin diferencias) [V].

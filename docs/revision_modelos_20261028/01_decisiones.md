@@ -28,7 +28,7 @@ Formato: ID, fecha, estado (**tomada** = vigente en el repo; **propuesta** = rec
 | P-10 | Regla explícita de **ubicación** en el motor de decisión, separada de los modelos | País dentro de features (v1) | El país decide la detección operativa, no el comportamiento | `informe_final_modelos.md` §9.1 |
 
 | P-11 | **Tomada (28/10):** el perfil Markov debe ser **en línea** (actualización incremental), no congelado al entrenar | Perfil fijo al corte | Con perfil fijo: AUC S1 disímil 0,34 y FPR 38 %; en línea: 0,90 y 2,7 % | `12_resultados_markov.md` §2 |
-| P-12 | Combinar ISO y Markov como **detectores independientes con OR y presupuesto de FPR repartido**, no por promedio | Promedio (diluye: recall 0,65 → 0,45), máximo de rangos | Promedio con un componente débil ya dañó al híbrido actual | `12_resultados_markov.md` §3, §5 |
+| P-12 | **Tomada en DEV (28/10), falta HOLDOUT:** combinar ISO y Markov como **detectores independientes con OR**, 65 % del presupuesto de FPR para ISO; supera al híbrido actual en los 7 escenarios con FPR 5,0 % contra 4,6 % | Promedio (diluye: recall 0,65 → 0,45), máximo de rangos | Promedio con un componente débil ya dañó al híbrido actual | `12_resultados_markov.md` §3, §5 |
 | P-13 | El autor autoriza (28/10) a ampliar el `/goal` con todo lo que mejore el modelo, documentando cada cambio y con commit + push tras cada avance | — | — | mensaje del autor |
 
 Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja en CLAUDE.md en el mismo cambio que la implemente (regla 7 del flujo de trabajo de CLAUDE.md).
