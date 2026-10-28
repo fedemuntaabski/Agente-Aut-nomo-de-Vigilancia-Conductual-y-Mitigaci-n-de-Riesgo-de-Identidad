@@ -12,6 +12,7 @@ Variante y razones: docs/revision_modelos_20261028/15_markov_afinado.md y 16_mar
 """
 import glob
 import json
+import os
 import sys
 from collections import deque
 from pathlib import Path
@@ -22,7 +23,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 import _score_common as sc  # noqa: E402
 
-PROCESSED = Path(sc.REPO_DIR / "data" / "processed")
+PROCESSED = Path(os.environ.get("PFI_PROCESSED_DIR") or sc.REPO_DIR / "data" / "processed")  # sandbox: salida de Fase2
 
 
 def cargar(corte):
