@@ -13,7 +13,7 @@ Estado: **implementado y testeado; medición pendiente** (ver §3). No se propon
 ## 2. Tests [V]
 `api/tests/test_novedad_service.py`: modos del flag; conteo de destinos y cierre de día; cuantil y cold start; end-to-end con artefactos reales: con cold start `=nivel` da exactamente lo mismo que `=1`, y con la lista sembrada en ceros el último evento (destino nuevo) sube a ≥ alto sin cambiar el score ni los eventos anteriores. Flag apagado: tests existentes ("servicio no se llama", idéntico). Suite API: **526 passed, 4 skipped**.
 
-## 3. Medición (pendiente)
+## 3. Medición (LANL 2017 pendiente)
 - **CLUE DEV**: los eventos `public_share_accessed` de CLUE no traen `ip_remota` (muestra de las primeras 200.000 líneas de `clue.json`: `params` = `token`, `uidOwner`, `itemSource`, `itemType`, `fileTarget`, `errorCode`) [V en la muestra, I para el resto]. Con este diseño el flag **no puede cambiar ningún nivel en CLUE**: FPR adicional 0 por construcción. Si se quisiera usar `uidOwner` o `token` como "destino" sería otro detector (cambio de diseño, decide el autor).
 - **LANL 2015 (DEV, solo referencia)** [V]: la regla exacta de la API (destinos nuevos del usuario-día > cuantil 0,95 poblacional de los 30 días previos, ≥ 50 muestras, `>` estricto) reproducida offline con `scripts/lanl/clasificacion_lanl.py novedad_nivel <split>` sobre `dias.parquet` (n = rareza·D/(D+1), con selftest). Salida: `data/sandbox/20261028c/h3_novedad_nivel_lanl_dev.txt`. Es la misma señal de `18b_` pasada por la regla de la API, no un modelo nuevo; DEV ya se había mirado, así que es referencia, no confirmación.
 
