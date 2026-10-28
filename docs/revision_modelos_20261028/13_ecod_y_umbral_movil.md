@@ -42,3 +42,10 @@ En HOLDOUT, el OR con umbrales absolutos fijados en DEV dio una FPR de 6,7 % con
 
 - P-15: ECOD descartado como tercer modelo (redundante con ISO); queda anotado como reemplazo explicable de ISO a futuro.
 - P-16: el OR ISO/Markov se calibra con **cuantil móvil de 30-90 días** y FPR objetivo, no con umbral absoluto. Falta validarlo en datos nuevos.
+
+## 4. Protocolo de validación de FPR en usuarios nunca usados (fijado antes de medir, 2026-10-28)
+
+- **Datos nuevos:** usuario-días posteriores a 2021-08-02 de los usuarios de CLUE que **no** son víctimas DEV ni HOLDOUT (`mundos.parquet`). Ninguna decisión de esta revisión los miró. Son días reales, sin etiquetas: la medida es FPR proxy.
+- **Candidato fijo:** OR de `risk_iso` (v1, de `dias_v1.parquet`) y `llr_markov` (en línea, α = 1, mínimo 3 días, población ≤ corte), umbral por cuantil móvil de **90 días** sobre los días de esos mismos usuarios anteriores a *d*, FPR objetivo 5 % con 65 % para ISO. Mínimo 200 días en la ventana.
+- **Criterio:** confirma si la FPR total está en [4 %, 6 %] y ningún trimestre supera el 8 % salvo el primero (ventana corta). Referencia: FPR del híbrido de producción ≥ alto en los mismos días.
+- Script: `alternativas_tercer_modelo.py validar_fpr`.

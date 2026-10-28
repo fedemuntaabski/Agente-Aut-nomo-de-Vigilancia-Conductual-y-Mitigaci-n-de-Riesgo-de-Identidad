@@ -92,6 +92,45 @@ def umbral(ventana_dias=90, fpr=0.05, frac_iso=0.65):
     print(json.dumps(res, indent=2))
 
 
+def validar_fpr(ventana_dias=90, fpr=0.05, frac_iso=0.65):
+    """Validacion de FPR en usuarios nunca usados (protocolo: 13_ecod_y_umbral_movil.md §4)."""
+    import markov_usuario as mu
+    OUT.mkdir(parents=True, exist_ok=True)
+    ev = mu.leer_clue(); K = mu.codificar(ev)
+    todos = mu.dias_de(ev.copy())
+    q = np.bincount(ev.loc[ev["time"].dt.date <= mu.CORTE, "type_id"], minlength=K) + 1.0; q /= q.sum()
+    mu.POP = mu.Perfil(K, q).ajustar([x for ds in todos.values() for d, x in ds if d <= mu.CORTE])
+    usados = set(pd.read_parquet("data/benchmark/ampliado/mundos.parquet")["victima"])
+    filas = []
+    for uid, ds in todos.items():
+        if uid in usados:
+            continue
+        p, nd = mu.Perfil(K, q), 0
+        for d, s in ds:
+            if nd >= mu.MIN_DIAS_FIT and d > mu.CORTE:
+                filas.append((uid, str(d), mu.Perfil.llr(p, s, mu.POP)[0]))
+            p.ajustar([s]); nd += 1
+    r = pd.DataFrame(filas, columns=["uid", "date", "llr_markov"])
+    dias = pd.read_parquet("data/benchmark/ampliado/dias_v1.parquet", columns=["uid", "date", "risk_iso", "hibrido_decay"])
+    r = r.merge(dias.assign(date=dias["date"].astype(str)), on=["uid", "date"], how="inner")
+    r["d"] = pd.to_datetime(r["date"]); r = r.sort_values("d")
+    qa, qb = 1 - frac_iso * fpr, 1 - (1 - frac_iso) * fpr
+    th = {}
+    for d in r["d"].unique():
+        w = r[(r.d < d) & (r.d >= d - np.timedelta64(ventana_dias, "D"))]
+        th[d] = (w.risk_iso.quantile(qa), w.llr_markov.quantile(qb)) if len(w) >= 200 else (np.nan, np.nan)
+    t = r["d"].map(th); r["ta"], r["tb"] = t.str[0], t.str[1]; r = r.dropna(subset=["ta"])
+    r["alerta"] = (r.risk_iso > r.ta) | (r.llr_markov > r.tb); r["hib"] = r.hibrido_decay >= 70
+    tri = r.groupby(r.d.dt.to_period("Q"))
+    res = {"usuarios": int(r.uid.nunique()), "dias": int(len(r)), "fpr_total": round(float(r.alerta.mean()), 4),
+           "fpr_hibrido_total": round(float(r.hib.mean()), 4),
+           "fpr_por_trimestre": {str(k): round(float(v), 4) for k, v in tri.alerta.mean().items()},
+           "fpr_hibrido_por_trimestre": {str(k): round(float(v), 4) for k, v in tri.hib.mean().items()},
+           "dias_por_trimestre": {str(k): int(v) for k, v in tri.size().items()}}
+    (OUT / "resultados_validar_fpr.json").write_text(json.dumps(res, indent=2))
+    print(json.dumps(res, indent=2))
+
+
 def selftest():
     rng = np.random.default_rng(0)
     ref = ecod_fit(rng.normal(size=(1000, 2)))
@@ -102,4 +141,4 @@ def selftest():
 
 
 if __name__ == "__main__":
-    {"selftest": selftest, "ecod": ecod, "umbral": umbral}[sys.argv[1]]()
+    {"selftest": selftest, "ecod": ecod, "umbral": umbral, "validar_fpr": validar_fpr}[sys.argv[1]]()
