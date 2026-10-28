@@ -1,6 +1,6 @@
 # Revisión de modelos, tercer modelo, reentrenamiento y datasets reales (2026-10-28)
 
-Rama `analysis/piloto-optc-controles`. Esta carpeta junta todo lo de la revisión pedida el 28/10: si IsolationForest y el autoencoder LSTM están bien planteados, qué tercer modelo conviene, cómo está el reentrenamiento, qué limita las métricas (ROC-AUC, recall) y cómo avanzar con datasets **reales, nunca sintéticos**.
+Rama `analysis/piloto-optc-controles` (revisión) y `analysis/metricas-reales` (`/goal`). Esta carpeta junta todo lo de la revisión pedida el 28/10: si IsolationForest y el autoencoder LSTM están bien planteados, qué tercer modelo conviene, cómo está el reentrenamiento, qué limita las métricas (ROC-AUC, recall) y cómo avanzar con datasets **reales, nunca sintéticos**.
 
 **Alcance:** análisis, documentos y un prototipo medido del tercer modelo (`12_resultados_markov.md`, solo lectura). No se reentrenó nada, no se tocaron artefactos de producción (`scripts/models/*`, `models/score_hibrido/*`, `data/feature/*`, `data/processed/*`). Los experimentos quedan planificados en `10_plan_goal.md` para correr con `/goal`.
 
@@ -26,6 +26,22 @@ Rama `analysis/piloto-optc-controles`. Esta carpeta junta todo lo de la revisió
 | `19_revision_usuarios_clue.md` | **Revisión de usuarios de CLUE**: 12 "cuentas de servicio" con 83 % de los eventos, clasificación por volumen y no por comportamiento, víctimas automáticas en el benchmark |
 | `20_datasets_alternativos_livianos.md` | **Otro dataset real y liviano**: LANL 2015 (CC0, red team real, 7,2 GB) y SEA de Schonlau |
 | `12_resultados_markov.md` | **Medición del tercer modelo (Markov en línea)**: iteraciones, S1, OpTC, decisión |
+
+### `/goal` de métricas reales (rama `analysis/metricas-reales`, 28/10)
+
+| archivo | contenido |
+|---|---|
+| `11_protocolo.md` | Protocolo fijado antes de medir (F1, F1b, F3, F4, F4b, F5) y su enmienda 1 |
+| `21_inventario_datos.md` | Inventario con SHA-256 de OpTC, LANL y SEA; qué falta descargar de OpTC |
+| `15_markov_afinado.md` | F1: grilla de 48 variantes; gana orden 2 + franja + 90 días (AUC S1 0,85); máximo de percentiles con ISO |
+| `15b_usuarios_clue.md` | F1b: clasificación por comportamiento detrás de flag, métricas sin víctimas automáticas, FPR por patrón |
+| `16_markov_api.md` | F2: Markov en la API detrás de `SCORING_TERCER_MODELO=markov`; pipeline completo en DEV, tests, regresión y demos |
+| `17_reentrenamiento_corregido.md` | F3: pipeline en 16 GB, corte fijo, determinismo, gate real detrás de flag |
+| `18_optc_ampliado.md` | F4: extracción y ground truth hechos; comparación en espera de Día 1 y benignos |
+| `18b_lanl.md` | F4b: LANL 2015, red team real; Markov no detecta credenciales robadas, la rareza de destino sí |
+| `18c_sea.md` | F4c: SEA salteado (etiquetas construidas, sin licencia) |
+| `23_validacion_umbral_movil.md` | F5: umbral por cuantil móvil confirmado en LANL HOLDOUT |
+| `22_revision_iso_lstm.md` | Respuesta al pedido del autor: ¿ISO y LSTM están bien planteados? |
 
 ## Conclusión en cinco líneas
 
