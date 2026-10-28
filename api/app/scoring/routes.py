@@ -260,7 +260,8 @@ def get_score(uid: str) -> EventoScoreOut:
             state.last_risk_score_hibrido, state.last_nivel_sugerido, get_umbrales(artifacts)
         )
         motivo = construir_motivo(
-            piso_aplicado, w_iso_ef, accion_atenuada(en_aprendizaje, state.continuity.last_type)
+            piso_aplicado, w_iso_ef, accion_atenuada(en_aprendizaje, state.continuity.last_type),
+            tercer_modelo=artifacts.markov is not None,
         )
     n_personal = personal_baseline_n(state.personal_baseline)
 

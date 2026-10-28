@@ -270,6 +270,9 @@ class UserScoringState:
     last_confirmacion_estado: str | None = None
     last_confirmacion_timestamp: str | None = None
     last_confirmacion_detalle: list[str] = field(default_factory=list)
+    # Tercer modelo (markov_service.py, solo con SCORING_TERCER_MODELO=markov): perfil Markov en linea del uid,
+    # dict JSON-nativo. None con el flag apagado o en blobs viejos.
+    markov: dict | None = None
 
     def en_aprendizaje(self, umbral: int) -> bool:
         """Estado derivado (no persistido): CU-04, RF-24. Depende solo del
@@ -415,6 +418,7 @@ def _deserialize(raw: str | None) -> UserScoringState:
         last_confirmacion_estado=data.get("last_confirmacion_estado"),
         last_confirmacion_timestamp=data.get("last_confirmacion_timestamp"),
         last_confirmacion_detalle=data.get("last_confirmacion_detalle", []),
+        markov=data.get("markov"),
     )
 
 

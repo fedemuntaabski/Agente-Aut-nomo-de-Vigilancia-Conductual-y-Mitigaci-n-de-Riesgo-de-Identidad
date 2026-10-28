@@ -57,6 +57,9 @@ class Artifacts:
     config: dict
     iso_train_reference: np.ndarray
     lstm_user_mean_error_train_reference: np.ndarray
+    # Referencia del tercer modelo (markov_service.MarkovReferencia); solo se carga con SCORING_TERCER_MODELO=markov.
+    # No esta en ARTIFACT_PATHS: con el flag apagado la API no la necesita ni la verifica.
+    markov: object | None = None
 
 
 _artifacts: Artifacts | None = None
@@ -106,7 +109,13 @@ def _build_artifacts() -> Artifacts:
         config=config,
         iso_train_reference=iso_train_reference,
         lstm_user_mean_error_train_reference=lstm_user_mean_error_train_reference,
+        markov=_cargar_markov(),
     )
+
+
+def _cargar_markov():
+    from app.scoring import markov_service  # import diferido: markov_service importa este modulo
+    return markov_service.cargar_referencia() if markov_service.tercer_modelo_markov() else None
 
 
 def load_artifacts() -> Artifacts:
