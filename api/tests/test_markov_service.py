@@ -213,3 +213,25 @@ def test_flag_prendido_markov_reemplaza_al_lstm(monkeypatch):
     assert "Markov" in r["motivo"]
     s = load_state(uid)
     assert s.lstm.chunks_completed == 0 and not s.lstm.buffer and len(s.markov["dias"]) == 4
+
+
+def test_cache_del_perfil_da_el_mismo_score(monkeypatch):
+    """33_costo_flag.md: con y sin cache, mismo score exacto; el cache se invalida al cerrar el dia."""
+    ref = _ref([HABITUAL, RARO])
+    secuencia = [(d, HABITUAL if d % 3 else RARO) for d in range(8)]
+
+    def correr():
+        e, salida = None, []
+        for d, tipos in secuencia:
+            for i, tipo in enumerate(tipos):
+                e, r = ms.actualizar(e, tipo, _t(d, 10, i), ref)
+                salida.append((r.risk_markov, r.llr))
+        return salida
+
+    monkeypatch.setattr(ms, "CACHE_MAX", 0)
+    sin = correr()
+    monkeypatch.setattr(ms, "CACHE_MAX", 4096)
+    ms._cache.clear()
+    con = correr()
+    assert sin == con and any(x[0] is not None for x in con)
+    assert len(ms._cache) == 8 - sc.MARKOV_MIN_DIAS
