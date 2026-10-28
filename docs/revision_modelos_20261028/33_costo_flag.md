@@ -24,5 +24,6 @@
 ## 3. Verificación de este `/goal`
 
 - Suite de la API (`SUPABASE_DB_URL=` vacío, FakeRedis): **518 passed, 4 skipped** (`data/sandbox/20261028b/pytest_api.log`), incluido `test_iam_eventos` con el reloj fijo.
+- `ensayo_demo_pep.py` con los flags apagados: primer alto en el evento 15, crítico en el 44, `terminar_y_denegar` confirmado por el agente; igual que `16_` (`data/sandbox/20261028b/demo_pep_flags_off.txt`) [V].
 - `run_regression_test.py` con todos los flags apagados: REGRESION_PENDIENTE.
 - SHA-256 de los 9 artefactos al final (`data/sandbox/20261028b/hash_final.json`): **idéntico** al inicial y al cierre del primer `/goal` (`cmp` sin diferencias) [V].
