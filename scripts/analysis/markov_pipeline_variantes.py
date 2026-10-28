@@ -10,7 +10,10 @@ Parte de markov_api_offline.py (16_ §3, mismo calculo que la API) y mide, con e
 Variante (b) "sin blend del baseline personal": el benchmark ya es dia cerrado sin Fase 2a, asi que coincide con base.
 Solo lectura. Salida: data/sandbox/20261028b/g3/variantes_dev.json
 
-    python scripts/analysis/markov_pipeline_variantes.py
+    python scripts/analysis/markov_pipeline_variantes.py [TAG]
+
+TAG (default v1) elige los scores ISO de data/benchmark/ampliado/{dias,scores}_TAG.parquet: con `g6_comp` mide el
+camino del flag sobre el candidato reentrenado `comp` (G6, 32_promocion_real.md).
 """
 import json
 import sys
@@ -30,7 +33,7 @@ VENTANA_MOVIL = 30
 P_MOVIL = 0.05
 
 
-def main():
+def main(tag="v1"):
     OUT.mkdir(parents=True, exist_ok=True)
     ref = json.loads(REF.read_text())
     llr_ref, nudos = np.array(ref["llr_ref"]), ref["nudos"]
@@ -39,7 +42,7 @@ def main():
     pct = lambda x: np.where(np.isnan(x), 0.0, sc.to_risk_percentile(np.nan_to_num(x), llr_ref, True))  # noqa: E731
     dia_score = lambda d: np.where(d.llr.isna(), d.risk_iso, sc.markov_calibrar(np.maximum(d.risk_iso, d.pmk), nudos))  # noqa: E731
 
-    real = pd.read_parquet("data/benchmark/ampliado/dias_v1.parquet", columns=["uid", "date", "risk_iso", "anom_iso"])
+    real = pd.read_parquet(f"data/benchmark/ampliado/dias_{tag}.parquet", columns=["uid", "date", "risk_iso", "anom_iso"])
     real["date"] = real["date"].astype(str)
     real = real.merge(mk[mk.label == 0][["uid", "date", "llr"]], on=["uid", "date"], how="left")
     real["pmk"] = pct(real["llr"].to_numpy())
@@ -60,7 +63,7 @@ def main():
         v = np.concatenate(v) if v else np.array([])
         umbral[f.date().isoformat()] = float(np.quantile(v, 1 - P_MOVIL)) if len(v) >= 50 else q_train
 
-    sv = pd.read_parquet("data/benchmark/ampliado/scores_v1.parquet")
+    sv = pd.read_parquet(f"data/benchmark/ampliado/scores_{tag}.parquet")
     sv = sv[sv.pais.isin(["sin_pais", "original"])].assign(date=lambda d: d.date.astype(str))
     mundos = pd.read_parquet("data/benchmark/ampliado/mundos.parquet")
     dev = mundos[(mundos.bench == "DEV") & (mundos.pais == "sin_pais")]
@@ -93,7 +96,7 @@ def main():
             "movil_30d_con_piso": (d.dec >= um) | piso,
         }
 
-    res = {"protocolo": "11b_protocolo_goal2.md G2/G3", "negativos": int(len(neg)), "victimas": int(neg.uid.nunique()),
+    res = {"tag": tag, "protocolo": "11b_protocolo_goal2.md G2/G3", "negativos": int(len(neg)), "victimas": int(neg.uid.nunique()),
            "umbral_movil_cold_start": round(q_train, 2),
            "umbral_movil_rango": [round(min(umbral.values()), 2), round(max(umbral.values()), 2)],
            "variantes": {}}
@@ -101,9 +104,9 @@ def main():
     for nom, d in grupos:
         for var, alto in variantes(d).items():
             res["variantes"].setdefault(var, {})[nom] = round(float(alto.mean()), 4)
-    (OUT / "variantes_dev.json").write_text(json.dumps(res, indent=1))
+    (OUT / ("variantes_dev.json" if tag == "v1" else f"variantes_dev_{tag}.json")).write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:])
