@@ -75,8 +75,13 @@ def metricas_benchmark(tag: str) -> dict:
     """AUC del hibrido con decay por primario sin pais y FPR >= alto en los
     negativos DEV, desde data/benchmark/ampliado/scores_<tag>.parquet."""
     s = pd.read_parquet(BENCH_DIR / f"scores_{tag}.parquet",
-                        columns=["uid", "world_id", "victima", "escenario", "pais", "hibrido_decay", "nivel_decay"])
+                        columns=["uid", "world_id", "victima", "escenario", "pais", "hibrido_decay", "nivel_decay"]
+                        + (["date"] if gate_solo_real() else []))
     neg = s[(s["world_id"] == -1) & s["victima"]]
+    extra = {}
+    if gate_solo_real():  # solo con el flag: apagado, el dict (y lo que se registra) queda igual que antes
+        sem = neg.assign(a=neg["nivel_decay"].isin(NIVELES_ALTO)).groupby(pd.to_datetime(neg["date"]).dt.to_period("W"))["a"].mean()
+        extra = {"fpr_alto_semana_p90": float(sem.quantile(0.9)), "n_semanas": int(len(sem))}
     auc = {}
     for esc in PRIMARIOS + S1:
         pos = s[(s["escenario"] == esc) & (s["pais"] == "sin_pais")]
@@ -92,6 +97,7 @@ def metricas_benchmark(tag: str) -> dict:
         "fpr_alto": float(neg["nivel_decay"].isin(NIVELES_ALTO).mean()),
         "n_neg": int(len(neg)),
         "n_victimas": int(s.loc[s["world_id"] >= 0, "uid"].nunique()),
+        **extra,
     }
 
 
@@ -124,6 +130,24 @@ def decidir_real(cand: dict, vig: dict) -> tuple[bool, str]:
              f"(maximo {vig['fpr_alto'] + MARGEN_FPR:.4f}): {'ok' if ok2 else 'NO'}; "
              f"(3) sensibilidad S2/S3 {cand['auc_media']:.4f} vs vigente {vig['auc_media']:.4f} "
              f"(minimo {vig['auc_media'] - MARGEN_SENSIBILIDAD:.4f}): {'ok' if ok3 else 'NO'}")
+    return pasa, ("promueve: " if pasa else "rechaza: ") + texto
+
+
+def gate_solo_real() -> bool:
+    return os.environ.get("SCORING_GATE", "").strip().lower() == "solo_real"
+
+
+def decidir_solo_real(cand: dict, vig: dict) -> tuple[bool, str]:
+    """Tercer /goal, H1 (docs/revision_modelos_20261028/36_revision_escenarios.md): sin S1/S2/S3 (construidos).
+    (1) FPR >= alto en dias reales DEV <= vigente + MARGEN_FPR; (2) estabilidad: p90 de la FPR semanal <=
+    vigente + MARGEN_FPR. La deteccion con red team real (LANL 2015) no aplica: el candidato es de dominio CLUE."""
+    ok1 = cand["fpr_alto"] <= vig["fpr_alto"] + MARGEN_FPR
+    ok2 = cand["fpr_alto_semana_p90"] <= vig["fpr_alto_semana_p90"] + MARGEN_FPR
+    pasa = ok1 and ok2
+    texto = (f"[gate solo_real] (1) FPR >=alto dias reales {cand['fpr_alto']:.4f} vs vigente {vig['fpr_alto']:.4f} "
+             f"(maximo {vig['fpr_alto'] + MARGEN_FPR:.4f}): {'ok' if ok1 else 'NO'}; "
+             f"(2) p90 FPR semanal {cand['fpr_alto_semana_p90']:.4f} vs vigente {vig['fpr_alto_semana_p90']:.4f} "
+             f"(maximo {vig['fpr_alto_semana_p90'] + MARGEN_FPR:.4f}): {'ok' if ok2 else 'NO'}")
     return pasa, ("promueve: " if pasa else "rechaza: ") + texto
 
 
@@ -160,7 +184,8 @@ async def evaluar_gate(candidato: Path, vigente: Path) -> dict:
             else:
                 r["candidato"], r["vigente"] = metricas_benchmark("gate_candidato"), metricas_benchmark("gate_vigente")
                 r["candidato"]["sha256"], r["vigente"]["sha256"] = hashes_artefactos(candidato), hashes_artefactos(vigente)
-                r["pasa"], motivo = (decidir_real if gate_real() else decidir)(r["candidato"], r["vigente"])
+                decide = decidir_real if gate_real() else decidir_solo_real if gate_solo_real() else decidir
+                r["pasa"], motivo = decide(r["candidato"], r["vigente"])
         except Exception as exc:
             logger.exception("Gate de promocion: fallo el puntuado o el calculo de metricas")
             motivo = f"fallo el puntuado del benchmark: {exc!r}"
