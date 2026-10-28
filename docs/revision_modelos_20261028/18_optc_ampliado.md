@@ -27,3 +27,7 @@ Bajar lo que lista `21_inventario_datos.md` ("Lo que falta descargar"): el **23/
 ## 4. Decisión provisional sobre un modelo o dos
 
 Sin OpTC DEV no se decide con datos de host Windows. La evidencia de otro dominio está en LANL (`18b_lanl.md`): mismo Markov en línea y el mismo esquema de OR con cuantil móvil sobre autenticaciones, sin tocar el código del modelo, solo el vocabulario de símbolos y la referencia.
+
+## 5. Segundo `/goal` (G4, 2026-10-28)
+
+Inventario (`27_inventario_goal2.md`): `data/Dataset/optc_ampliado/` tiene los mismos 16 archivos ya extraídos en el primer `/goal` (SHA-256 en `data/sandbox/20261028b/inventario_optc_sha256.txt`), que cubren solo 24-25/09 (HOLDOUT). **El 23/09 (DEV) y los benignos 17-22/09 siguen sin descargar**, así que G4 no se puede correr: no hay DEV donde elegir, y el HOLDOUT de OpTC (una sola pasada) no se toca hasta tener una variante elegida en DEV. Sin cambios en la decisión provisional de §4.
