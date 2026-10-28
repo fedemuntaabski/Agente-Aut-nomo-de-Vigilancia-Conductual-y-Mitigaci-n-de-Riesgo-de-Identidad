@@ -2,7 +2,7 @@
 
 Rama `analysis/piloto-optc-controles`. Esta carpeta junta todo lo de la revisión pedida el 28/10: si IsolationForest y el autoencoder LSTM están bien planteados, qué tercer modelo conviene, cómo está el reentrenamiento, qué limita las métricas (ROC-AUC, recall) y cómo avanzar con datasets **reales, nunca sintéticos**.
 
-**Alcance de esta tanda:** solo análisis y documentos. No se ejecutó ni se reentrenó nada, no se tocaron artefactos de producción (`scripts/models/*`, `models/score_hibrido/*`, `data/feature/*`, `data/processed/*`). Los experimentos quedan planificados en `10_plan_goal.md` para correr con `/goal`.
+**Alcance:** análisis, documentos y un prototipo medido del tercer modelo (`12_resultados_markov.md`, solo lectura). No se reentrenó nada, no se tocaron artefactos de producción (`scripts/models/*`, `models/score_hibrido/*`, `data/feature/*`, `data/processed/*`). Los experimentos quedan planificados en `10_plan_goal.md` para correr con `/goal`.
 
 **Marcas:** [V] = cifra verificada en una corrida anterior, con su fuente; [I] = inferencia o propuesta sin medir.
 
@@ -21,11 +21,12 @@ Rama `analysis/piloto-optc-controles`. Esta carpeta junta todo lo de la revisió
 | `08_datasets_reales.md` | Cómo conseguir métricas con ataques reales |
 | `09_ideas_y_riesgos.md` | Ideas sueltas y riesgos |
 | `10_plan_goal.md` | Prompt `/goal` listo para pegar |
+| `12_resultados_markov.md` | **Medición del tercer modelo (Markov en línea)**: iteraciones, S1, OpTC, decisión |
 
 ## Conclusión en cinco líneas
 
 1. **IsolationForest está bien planteado** para el dominio CLUE; tiene defectos corregibles (zona horaria, scaler, país como interruptor, corte temporal dinámico) pero es el que sostiene la detección.
 2. **El LSTM no cumple su función:** no usa el orden de los eventos, depende del país y del volumen, y sin país rinde cerca del azar. Promediarlo con ISO baja el AUC.
-3. **Tercer modelo recomendado:** un perfil de identidad por usuario (cadena de Markov sobre tipos de evento y hora, verosimilitud contra el propio historial). Ataca la sustitución de cuenta, donde todo falla, es explicable y barato. Conviene evaluarlo como **reemplazo** del LSTM, no como suma.
-4. **Con la regla "nada sintético", hoy no existe ninguna ROC/recall válida**: todas salen de escenarios inyectados. Mejorar "las métricas" exige primero tener etiquetas reales: OpTC ampliado (red team humano, ~40 hosts atacados) es el camino inmediato; RUU y TWOS, a mediano plazo.
+3. **Tercer modelo medido:** perfil de identidad por usuario (Markov en línea sobre tipos de evento, razón de verosimilitud contra la población). En sustitución de cuenta con historiales reales (S1 DEV) llega a ROC-AUC 0,69/0,90 contra 0,58/0,69 del híbrido de producción, y a recall 0,33/0,65 contra 0,13/0,11 con la misma FPR del 5 %. Diferencias significativas. **Reemplaza al LSTM**; se combina con ISO como detector independiente, no promediando.
+4. **Métricas válidas sin sintéticos:** en CLUE, S1 (intercambio de historiales reales, aceptado por el autor) y la FPR sobre días reales. S2/S3 quedan como sensibilidad. Para ataques reales del dominio Windows hace falta OpTC ampliado (red team humano, ~40 hosts atacados).
 5. **El reentrenamiento automático tiene problemas concretos**: probablemente no entra en 16 GB (no activa `PFI_LOW_MEM`), reescribe los notebooks versionados, su gate se apoya en escenarios sintéticos y se bloquea con cualquier dato nuevo.

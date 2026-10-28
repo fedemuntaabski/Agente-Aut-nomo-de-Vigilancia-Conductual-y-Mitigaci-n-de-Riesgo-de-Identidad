@@ -10,14 +10,22 @@ Fuente: `docs/analysis/informe_final_modelos.md` Tablas 5.1 y 5.2 (`data/benchma
 
 | métrica | escenario | ISO | LSTM | híbrido | válida sin sintéticos | después |
 |---|---|---|---|---|---|---|
-| ROC-AUC | S1 similar | 0,46 | 0,56 | 0,58 | no (etiqueta construida, eventos reales) | |
-| ROC-AUC | S1 disímil | 0,62 | 0,62 | 0,68 | no (ídem) | |
+| ROC-AUC | S1 similar | 0,46 | 0,56 | 0,58 | sí (historiales reales; criterio del autor, P-01) | |
+| ROC-AUC | S1 disímil | 0,62 | 0,62 | 0,68 | sí (ídem) | |
 | ROC-AUC | S2 k=2 / 5 / 10 | 0,76 / 0,85 / 0,88 | 0,57 / 0,61 / 0,62 | 0,75 / 0,79 / 0,80 | no (ráfagas inyectadas) | |
 | ROC-AUC | S3 | 0,90 | 0,56 | 0,80 | no (horario reubicado) | |
 | recall ≥ alto | S1 / S2 k=10 / S3 | — | — | 0,12-0,18 / 0,30 / 0,29 | no | |
 | recall ≥ alto con país | S2 k=10 | — | — | 0,99 | no (país inyectado) | |
 
-Lectura: estas cifras quedan como **sensibilidad ante perturbaciones conocidas**, no como desempeño del sistema.
+Lectura: S2/S3 quedan como **sensibilidad ante perturbaciones conocidas**. S1 (intercambio de historiales reales) cuenta como métrica con datos reales por criterio del autor (P-01).
+
+### 1b. Después: tercer modelo (Markov en línea), S1 DEV sin país (`12_resultados_markov.md`)
+
+| métrica | S1 similar | S1 disímil | antes (híbrido prod., mismas filas) |
+|---|---|---|---|
+| ROC-AUC Markov | **0,686** [0,611–0,751] | **0,904** [0,865–0,937] | 0,582 / 0,691 |
+| recall con FPR 5 % | **0,334** | **0,648** | 0,133 / 0,107 |
+| FPR proxy en días reales de test (umbral p95 de train) | 2,65 % (11.868 días, 125 usuarios) | | híbrido ≥ alto 5 % |
 
 ## 2. Falsos positivos y carga en CLUE-LDS — datos reales
 

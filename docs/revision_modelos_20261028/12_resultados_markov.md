@@ -1,0 +1,67 @@
+# Tercer modelo: medición del prototipo Markov por usuario (2026-10-28)
+
+Script: `scripts/analysis/markov_usuario.py` (`selftest`, `clue`, `clue_online`, `optc`). Solo lectura; salidas en `data/sandbox/20261028/markov/` (gitignorado). SHA-256 de los 9 artefactos registrado antes (`data/sandbox/20261028_hash_inicial.json`) y verificado al final (§6). Todas las cifras [V] salvo marca.
+
+## 1. Modelo
+
+- Por usuario: cadena de Markov de orden 1 sobre los 44 tipos de evento de CLUE, estado inicial por día, suavizado `p(b|a) = (c_ab + α·q_b)/(c_a + α)`, α = 1, `q` = distribución poblacional de tipos de train.
+- **Score final (iteración 3): `llr_markov`** = razón de log-verosimilitud media por transición entre el modelo poblacional (todos los usuarios, días ≤ 2021-08-02) y el perfil propio. Si es > 0, el día se explica peor con el perfil propio que con la población.
+- **Perfil en línea:** el día *d* se puntúa con todos los días reales anteriores del usuario (mínimo 3), igual que el Welford de producción. Los días de un mundo S1 se puntúan con el perfil **anterior al inicio del ataque T**, así que no ven días reales de la ventana atacada (control de fuga).
+- **Control sin orden:** `llr_sin_orden`, la misma razón con la distribución de tipos sin transiciones. Sirve para saber si el orden aporta.
+
+## 2. Iteraciones (qué falló y por qué)
+
+| iteración | score | S1 similar AUC | S1 disímil AUC | FPR proxy | qué pasó |
+|---|---|---|---|---|---|
+| 1 | z de la NLL media contra la calibración propia (perfil fijo al corte, 20 % final de train para calibrar) | 0,574 | **0,340** | 38,5 % | Invertido en disímil: los donantes disímiles tienen una mediana de **3 eventos/día** contra 65 de los negativos, y los días cortos (login) tienen NLL baja trivial. La FPR es enorme porque el perfil fijo al corte se desactualiza: las ventanas de test llegan hasta 1 año después. |
+| 2 | LLR contra la población, perfil fijo | 0,468 | 0,335 | 42,8 % | El LLR corrige la longitud, pero no el envejecimiento del perfil. |
+| 3 | **LLR, perfil en línea** | **0,686** | **0,904** | **2,65 %** | Funciona. |
+| 3b | ídem, sin fuga de ventana (perfil < T) | 0,686 | 0,904 | 2,65 % | Mismo resultado: no había fuga apreciable. |
+
+Lección: el perfil por usuario tiene que actualizarse en línea. Un perfil congelado en el entrenamiento no sirve para identidad.
+
+## 3. S1 DEV, sin país, mismas filas que el benchmark (`resultados_clue_online.json`)
+
+S1 intercambia eventos **reales** de otro usuario en una ventana de 7 días, con el método de los autores de CLUE-LDS (ver `00_supuestos_y_dudas.md`). El autor lo considera dato real. Víctimas DEV con ≥ 3 días de historia: 60 de 62. Negativos: días limpios post-corte de víctimas DEV (6.039). IC 95 % por bootstrap de víctimas; diferencias pareadas con el mismo remuestreo.
+
+| escenario | Markov (llr) | sin orden | ISO | LSTM | híbrido (decay, prod.) | Markov − híbrido | Markov − sin orden |
+|---|---|---|---|---|---|---|---|
+| S1 similar | **0,686** [0,611–0,751] | 0,614 | 0,530 | 0,561 | 0,582 [0,510–0,658] | **+0,103** [0,011; 0,200] | +0,072 [−0,036; 0,176] |
+| S1 disímil | **0,904** [0,865–0,937] | 0,907 | 0,674 | 0,592 | 0,691 [0,613–0,768] | **+0,213** [0,134; 0,295] | −0,004 [−0,042; 0,042] |
+| S1 similar, días ≥ 10 eventos | **0,750** [0,675–0,819] | 0,636 | 0,528 | 0,548 | 0,563 | **+0,187** [0,070; 0,311] | **+0,114** [0,008; 0,211] |
+| S1 disímil, días ≥ 10 eventos | **0,901** [0,803–0,969] | 0,916 | 0,475 | 0,738 | 0,754 | +0,147 [0,021; 0,302] | −0,016 |
+
+**Recall con FPR igualada al 5 %** (umbral = p95 de los negativos de cada score; `resultados_recall_combinaciones.json`):
+
+| escenario | Markov | híbrido (decay) | ISO | rango medio ISO + Markov | máx. ISO, Markov | rango medio híbrido + Markov | híbrido en nivel ≥ alto (prod., FPR 4,6 %) |
+|---|---|---|---|---|---|---|---|
+| S1 similar | **0,334** | 0,133 | 0,048 | 0,168 | 0,148 | 0,173 | 0,122 |
+| S1 disímil | **0,648** | 0,107 | 0,037 | 0,445 | 0,349 | 0,411 | 0,100 |
+
+**Lectura.**
+- En sustitución de cuenta, el Markov en línea **multiplica el recall por 2,5 a 6** con la misma FPR, y la diferencia de AUC contra el híbrido de producción es significativa en los cuatro cortes.
+- **El orden aporta** cuando el donante se parece a la víctima y el día tiene volumen (+0,11, IC sin el 0); cuando el donante es muy distinto, alcanza con la distribución de tipos.
+- **Combinar con ISO por promedio diluye** la señal (0,648 → 0,445): repite el problema del híbrido actual. Combinar exige un esquema que no promedie a ciegas (ver §5).
+
+## 4. OpTC (etiquetas reales, 3 positivos; `resultados_optc.json`)
+
+| positivo | Markov z | Markov llr | perfil de host (otras cuentas del equipo) | híbrido | ISO |
+|---|---|---|---|---|---|
+| 0501\|bantonio 24/09 (11.253 eventos tras deduplicar) | percentil 76,7 | 24,5 | 94,1 | 96,9 | 90,6 |
+| 0501\|sysadmin 24/09 | sin historia | sin historia | 44,1 | 28,1 | 75,0 |
+| 0501\|administrator 24/09 | sin historia | sin historia | **100** | 6,9 | 0,6 |
+
+- El día de ataque de bantonio queda **por encima de todos sus días benignos** en `z_markov` (0,91 contra un máximo benigno de 0,53), cosa que ISO no logra (99,8 en todos). Pero frente a la población de OpTC queda en el percentil 77 (z) o 24 (llr). Con 4-5 días de historia y 32 usuarios, la población no es una buena referencia.
+- Las cuentas sin historia (sysadmin y administrator, las del RDP del atacante) no tienen perfil. El perfil del host pone a administrator en el percentil 100: **una cuenta nueva en el equipo con comportamiento raro** es una señal que hoy ningún modelo usa [I].
+- Con n = 3, ninguna cifra de OpTC es concluyente. Hace falta OpTC ampliado (`08_datasets_reales.md`).
+
+## 5. Conclusiones y decisión
+
+1. **El tercer modelo es viable** y cubre el hueco que ISO y el LSTM dejan abierto (sustitución de cuenta).
+2. **Se confirma la decisión P-04 (reemplazar al LSTM, no sumar), refinada.** El LSTM aporta poco en S1 (0,56-0,59) y Markov le gana en todos los cortes. Sumar promediando diluye. Propuesta para medir en el `/goal`: **ISO y Markov como dos detectores independientes, cada uno con su umbral calibrado a la FPR objetivo, con alerta si cualquiera dispara** (un OR con presupuesto de FPR repartido), en vez de un promedio. Hay que verificar que no se pierda lo que ISO detecta en S2/S3 (sensibilidad) y medir la FPR combinada en días reales.
+3. **Requisito de diseño:** perfil en línea (actualización incremental por evento o por día, como el Welford) y estado por uid en Redis (matriz 45×44 de conteos). Sin cambio del contrato del evento: usa `type` y `time`, que ya llegan.
+4. **Cold start:** con menos de 3 días no hay perfil. Para cuentas nuevas conviene un perfil de host o de grupo (§4) [I].
+
+## 6. Integridad
+
+SHA-256 final de los 9 artefactos (`data/sandbox/20261028_hash_final.json`) **idéntico** al inicial (`cmp` sin diferencias) [V].
