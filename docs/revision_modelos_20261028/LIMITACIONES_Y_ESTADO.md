@@ -356,7 +356,7 @@ Producción por defecto **no cambió** (flags nuevos apagados; regresión y SHA-
 | limitación | por qué | fuente |
 |---|---|---|
 | OpTC en host Windows | Sin el 23/09 (DEV) ni los benignos 17-22/09: no hay DEV | `18_` §5 |
-| LANL 2017 | No descargado | `31_` |
+| LANL 2017 | Descarga parcial (días 1-10 y 14-17); primera medición del umbral móvil con novedad no concluyente (7,8 % para 5 %, por huecos de días y fines de semana en la ventana) | `31_` |
 | Promoción desde el planificador (RF-21, objetivo 6) | Fase1-6 con determinismo > 2 h; no entró | `32_` §3 |
 | Gate que puntúe el camino del flag | Medible con `markov_pipeline_variantes.py TAG`; integrarlo al gate depende de prender el flag | `32_` §2 |
 | Efecto del blend del baseline personal con el flag | El benchmark es día cerrado sin Fase 2a; requiere reproducir la API evento a evento | `30_` |

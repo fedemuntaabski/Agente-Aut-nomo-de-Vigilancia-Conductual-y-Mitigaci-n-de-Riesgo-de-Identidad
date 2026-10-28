@@ -10,6 +10,7 @@
 |---|---|---|---|---|---|---|
 | Falsos positivos (FPR ≥ alto) en días reales | CLUE DEV, 6.127 días limpios de 62 usuarios | 5,57 % | Markov: 4,42 %; + umbral móvil: 4,08 % | 🟡 en el orden del objetivo 5 %, pero en un solo dataset y en DEV | `16_`, `29_` [V] | validar en LANL 2017 (días ≥ 15 en este `/goal`, 31-90 en el próximo); prender el umbral móvil |
 | FPR en HOLDOUT de CLUE | 4 % negativos HOLDOUT, 5 % población test; crítico ~0 % | — | — | 🟢 | CLAUDE.md "Estado final" [V] | — |
+| Umbral móvil con novedad, host Windows | LANL 2017, días 15-17 (descarga parcial) | — | 7,76 % para 5 %; 1,50 % para 1 % | ⚪ no concluyente (faltan días 11-13; fines de semana en la ventana) | `31_` [V] | 90 días sin huecos; ventana por días hábiles |
 | Umbral móvil: FPR observada vs pedida, sin etiquetas | LANL 2015 HOLDOUT (red real) | — | 4,61-4,64 % para 5 %; 0,99-1,02 % para 1 % | 🟢 calibra solo, en datos nuevos | `23_` [V] | confirmar en LANL 2017 (host Windows) |
 | Detección de credenciales robadas (red team humano real) | LANL 2015 HOLDOUT U, 45 usuarios atacados | ISO ROC-AUC 0,807; recall 0,17 con FPR 5 % | rareza de destino: AUC 0,783, recall **0,47** con FPR 5 %; OR con umbral móvil: recall 0,38, 43/45 atacados alertados | 🟡 ISO ordena bien pero alerta poco; la novedad de destino es la señal útil | `18b_` [V] | sumar la novedad de destino al nivel (hoy solo informativa, P-24); medir en host Windows |
 | Markov contra credenciales robadas | LANL 2015 HOLDOUT | — | ROC-AUC 0,606 (por debajo de ISO) | 🔴 no detecta este ataque | `18b_` [V] | no usarlo como detector general: es para sustitución de cuenta |
@@ -55,4 +56,4 @@ Contexto: rareza de destino sola, PR-AUC 0,0205 (**69 veces la prevalencia**) y 
 | fecha | `/goal` | cambio principal en las métricas |
 |---|---|---|
 | 2026-10-28 | primero (`analysis/metricas-reales`) | Markov detrás de flag (S1 0,11 → 0,59), LANL 2015 con red team real, umbral móvil validado |
-| 2026-10-28 | segundo (`analysis/limitaciones-2`) | umbral móvil y novedad en la API (informativos); novedad de proceso descartada; LANL 2017 empezado (ver `31_`) |
+| 2026-10-28 | segundo (`analysis/limitaciones-2`) | umbral móvil y novedad en la API (informativos); novedad de proceso descartada; precision/recall/F1 derivados en LANL 2015; LANL 2017 parcial (días 1-10 y 14-17), primera medición no concluyente (`31_`) |
