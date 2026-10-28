@@ -44,6 +44,15 @@ Lectura: S2/S3 quedan como **sensibilidad ante perturbaciones conocidas**. S1 (i
 
 Detalle y post hoc en `12_resultados_markov.md` §7.
 
+### 1e. Después: Markov afinado (F1, `15_markov_afinado.md`), DEV sin país, mismas filas
+
+| | S1 similar | S1 disímil | S2 k2/k5/k10 (sens.) | S3 (sens.) | FPR |
+|---|---|---|---|---|---|
+| ROC-AUC Markov afinado | **0,824** [0,772–0,872] | **0,872** [0,825–0,918] | 0,32 / 0,25 / 0,21 | 0,87 | proxy 3,1 % |
+| ROC-AUC prototipo (mismas filas) | 0,688 | 0,904 | 0,55 / 0,60 / 0,61 | 0,52 | proxy 2,7 % |
+| recall, máx. percentiles ISO/Markov | **0,363** | **0,634** | 0,14 / 0,22 / 0,26 | 0,66 | 5,0 % |
+| recall, híbrido de producción ≥ alto | 0,121 | 0,085 | 0,13 / 0,17 / 0,18 | 0,22 | 4,6 % |
+
 ## 2. Falsos positivos y carga en CLUE-LDS — datos reales
 
 Fuente: `informe_final_modelos.md` Tabla 5.3.
