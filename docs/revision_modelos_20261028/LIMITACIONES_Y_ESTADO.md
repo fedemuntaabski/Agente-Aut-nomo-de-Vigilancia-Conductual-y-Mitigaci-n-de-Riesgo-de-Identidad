@@ -332,3 +332,32 @@ Producción por defecto **no cambió**: todo lo nuevo está detrás de flags y l
 ### 7.3 Siguiente paso
 
 Plan para el próximo `/goal`: `26_plan_goal_2.md` (detector de novedad, umbral móvil en la API, pipeline con el flag, OpTC y LANL 2017 si hay datos, promoción real, costo del flag, limitaciones baratas de pruebas).
+
+## 8. Estado después del segundo `/goal` (2026-10-28, rama `analysis/limitaciones-2`, ~1 h 45)
+
+Producción por defecto **no cambió** (flags nuevos apagados; regresión y SHA-256 de los 9 artefactos al cierre en `33_` §3). Plan: `26_plan_goal_2.md`; protocolo: `11b_protocolo_goal2.md`.
+
+### 8.1 Qué se resolvió o se acotó
+
+| limitación (§7.2 / §2) | qué se hizo | estado | fuente |
+|---|---|---|---|
+| Falta un detector de novedad | `novedad_service.py` detrás de `SCORING_DETECTOR_NOVEDAD=1` (destino, proceso, carpeta; "primer acceso a X"), informativo. LANL DEV: la novedad de proceso no aporta sobre la de destino | implementado, sin efecto en el nivel | `28_` |
+| Umbral móvil fuera de la API | `umbral_movil_service.py` detrás de `SCORING_UMBRAL_MOVIL=1`, expuesto en `GET /score`; CLUE DEV: FPR 4,08 % para objetivo 5 % | implementado, informativo | `29_` |
+| S2 baja con el flag | Medido: sin decaimiento S2 k5 0,12 → 0,15 sin perder S1/FPR; el reparto fijo ISO/Markov no sirve | decisión del autor (`vida_media_dias`) | `30_` |
+| Costo por evento del Markov | Cache en proceso del perfil por día (paridad exacta) y medición de latencia/RAM | ver `33_` | `33_` |
+| FPR del candidato `comp` | Los +0,7 puntos son humanos; con el flag Markov desaparecen (4,59 %) | explicado | `32_` |
+| Mezcla de dominios en el reentrenamiento (R-6) | `PFI_ORIGEN_REENTRENAMIENTO=clue` | flag, default sin cambio | `32_` §4 |
+| Test dependiente de la hora | `test_iam_eventos` con reloj fijo | resuelto | — |
+| Sin pruebas de hash chain (RNF-09) y concurrencia (RNF-14) | `test_hash_chain_verificacion.py` (ruptura y no verificable) y `test_concurrencia_update_state.py` (Redis de juguete con conflictos WATCH: 8 hilos × 25, sin pérdidas) | resuelto (sin Postgres ni Redis real) | — |
+| `historial_scores` sin RLS | Migración `011_enable_rls_historial_scores.sql` + test de RLS en todas las tablas | **sin aplicar a Supabase** (requiere aprobación) | — |
+
+### 8.2 Sigue abierto
+
+| limitación | por qué | fuente |
+|---|---|---|
+| OpTC en host Windows | Sin el 23/09 (DEV) ni los benignos 17-22/09: no hay DEV | `18_` §5 |
+| LANL 2017 | No descargado | `31_` |
+| Promoción desde el planificador (RF-21, objetivo 6) | Fase1-6 con determinismo > 2 h; no entró | `32_` §3 |
+| Gate que puntúe el camino del flag | Medible con `markov_pipeline_variantes.py TAG`; integrarlo al gate depende de prender el flag | `32_` §2 |
+| Efecto del blend del baseline personal con el flag | El benchmark es día cerrado sin Fase 2a; requiere reproducir la API evento a evento | `30_` |
+| Indicador de aprendizaje (RF-26) | El frontend no tiene runner de tests | — |

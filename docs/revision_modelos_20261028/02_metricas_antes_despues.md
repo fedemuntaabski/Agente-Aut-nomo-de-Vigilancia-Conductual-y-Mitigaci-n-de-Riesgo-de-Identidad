@@ -117,3 +117,16 @@ Todas con etiquetas reales. IC 95 % por bootstrap **sobre hosts/usuarios**, no s
 - No hay recall ni precisión del sistema frente a ataques reales en el dominio CLUE: el dataset no trae ataques.
 - Precisión, F1 y PR-AUC dependen de la prevalencia; con etiquetas reales de OpTC la prevalencia es ínfima (malicioso ≈ 0,0016 % de los eventos según la literatura), así que PR-AUC será bajo aunque el modelo sea bueno: reportar siempre junto a la prevalencia.
 - Una cifra en OpTC no se transfiere a CLUE ni viceversa (dominios distintos).
+
+## 6. Segundo `/goal` (2026-10-28, rama `analysis/limitaciones-2`)
+
+Métricas válidas solamente (S1 de CLUE, FPR sobre días reales, red team humano); S2/S3 aparte como sensibilidad. Todo DEV.
+
+| qué | antes | después | fuente |
+|---|---|---|---|
+| FPR ≥ alto, CLUE DEV, flag Markov, umbral fijo 70 + piso | 4,42 % | igual (sin cambio de default) | `30_` |
+| ídem, umbral por cuantil móvil 30 d (objetivo 5 %) | — | **4,08 %** (S1 0,56/0,33) | `29_` |
+| ídem, sin decaimiento (medido, no aplicado) | 4,42 % / S1 0,589 | 4,37 % / S1 0,601 (S2 k5 0,12 → 0,15, sens.) | `30_` |
+| candidato `comp`: FPR humano / máquina | vigente 6,09 % / 0 % | 6,89 % / 0 % | `32_` §1 |
+| candidato `comp` con flag Markov: FPR / S1 | 4,42 % / 0,589-0,359 (ISO vigente) | 4,59 % / 0,593-0,372 | `32_` §2 |
+| LANL T DEV, AUC rareza de destino | 0,785 | combinada con novedad de proceso 0,803 (+0,017 [−0,013; 0,051], no aporta) | `28_` |

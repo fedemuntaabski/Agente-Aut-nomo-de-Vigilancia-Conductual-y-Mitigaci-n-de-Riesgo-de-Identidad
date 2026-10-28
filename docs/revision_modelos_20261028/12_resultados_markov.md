@@ -131,3 +131,15 @@ SHA-256 final de los 9 artefactos (`data/sandbox/20261028_hash_final.json`) **id
 Ningún resultado contradice §1-§8: el Markov sigue siendo el componente de identidad, ahora con un alcance acotado (sustitución de cuenta) y con el umbral calibrado por cuantil móvil.
 
 **Integridad del `/goal`:** SHA-256 de los 9 artefactos de producción al final (`data/sandbox/20261028/hash_goal_final.json`) idéntico al inicial (`hash_goal_inicial.json`, a su vez igual al cierre de la sesión anterior), verificado también al final de cada fase (`hash_f0_fin` … `hash_f4b_fin`) [V]. Pendiente fuera de este `/goal`: OpTC (F4), que espera la descarga del 23/09 y de los benignos 17-22/09 (`21_`, `18_`).
+
+## 10. Actualización del segundo `/goal` (2026-10-28, rama `analysis/limitaciones-2`)
+
+| pregunta | respuesta | fuente |
+|---|---|---|
+| ¿Se recupera S2 con el flag? | En parte, quitando el decaimiento: S2 k5 0,12 → 0,15 con FPR 4,37 % y S1 0,60/0,36. El reparto fijo del presupuesto (50/50, 65/35) no: pierde S1. No aplicado (constante de negocio) | `30_` |
+| ¿Umbral móvil en la API? | Sí, detrás de `SCORING_UMBRAL_MOVIL=1`, informativo. CLUE DEV con el flag: FPR 4,08 % para objetivo 5 % | `29_` |
+| ¿Detector de novedad? | En la API detrás de `SCORING_DETECTOR_NOVEDAD=1`, informativo. En LANL DEV la novedad de proceso no aporta sobre la de destino | `28_` |
+| ¿El Markov sobre el candidato reentrenado? | Igual que sobre el ISO vigente (FPR 4,59 %, S1 0,59/0,37) | `32_` §2 |
+| ¿Costo del flag? | Ver `33_` | `33_` |
+
+Ningún resultado contradice `15_`, `16_`, `18b_` ni `23_`.
