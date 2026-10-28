@@ -129,3 +129,5 @@ SHA-256 final de los 9 artefactos (`data/sandbox/20261028_hash_final.json`) **id
 | ¿Y en host Windows (OpTC)? | Pendiente: faltan el Día 1 y los días benignos de los rangos nuevos | `18_` |
 
 Ningún resultado contradice §1-§8: el Markov sigue siendo el componente de identidad, ahora con un alcance acotado (sustitución de cuenta) y con el umbral calibrado por cuantil móvil.
+
+**Integridad del `/goal`:** SHA-256 de los 9 artefactos de producción al final (`data/sandbox/20261028/hash_goal_final.json`) idéntico al inicial (`hash_goal_inicial.json`, a su vez igual al cierre de la sesión anterior), verificado también al final de cada fase (`hash_f0_fin` … `hash_f4b_fin`) [V]. Pendiente fuera de este `/goal`: OpTC (F4), que espera la descarga del 23/09 y de los benignos 17-22/09 (`21_`, `18_`).
