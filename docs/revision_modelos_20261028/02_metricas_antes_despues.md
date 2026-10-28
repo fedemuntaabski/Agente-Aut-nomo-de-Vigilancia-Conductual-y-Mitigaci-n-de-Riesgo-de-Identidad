@@ -1,0 +1,59 @@
+# Métricas: antes y después
+
+"Antes" = sistema vigente (v1), cifras ya medidas [V] con su fuente. "Después" = a completar por las fases de `10_plan_goal.md`; queda vacío a propósito (no se inventan cifras).
+
+Columna **Válida sin sintéticos**: sí = la etiqueta o el dato es real; proxy = depende de suponer que días limpios son normales; no = etiqueta inyectada.
+
+## 1. Detección en CLUE-LDS (HOLDOUT, sin país) — escenarios inyectados
+
+Fuente: `docs/analysis/informe_final_modelos.md` Tablas 5.1 y 5.2 (`data/benchmark/ampliado/metricas_v1_holdout.csv`).
+
+| métrica | escenario | ISO | LSTM | híbrido | válida sin sintéticos | después |
+|---|---|---|---|---|---|---|
+| ROC-AUC | S1 similar | 0,46 | 0,56 | 0,58 | no (etiqueta construida, eventos reales) | |
+| ROC-AUC | S1 disímil | 0,62 | 0,62 | 0,68 | no (ídem) | |
+| ROC-AUC | S2 k=2 / 5 / 10 | 0,76 / 0,85 / 0,88 | 0,57 / 0,61 / 0,62 | 0,75 / 0,79 / 0,80 | no (ráfagas inyectadas) | |
+| ROC-AUC | S3 | 0,90 | 0,56 | 0,80 | no (horario reubicado) | |
+| recall ≥ alto | S1 / S2 k=10 / S3 | — | — | 0,12-0,18 / 0,30 / 0,29 | no | |
+| recall ≥ alto con país | S2 k=10 | — | — | 0,99 | no (país inyectado) | |
+
+Lectura: estas cifras quedan como **sensibilidad ante perturbaciones conocidas**, no como desempeño del sistema.
+
+## 2. Falsos positivos y carga en CLUE-LDS — datos reales
+
+Fuente: `informe_final_modelos.md` Tabla 5.3.
+
+| métrica | base | ISO ≥70 | LSTM ≥70 | híbrido ≥ alto | híbrido crítico | válida | después |
+|---|---|---|---|---|---|---|---|
+| FPR | negativos HOLDOUT (5.894 días) | 0,31 | 0,08 | 0,04 | 0,00 | proxy | |
+| FPR | período test ISO (12.236 días, 262 usuarios) | 0,26 | 0,09 | 0,05 | 0,00 | proxy | |
+
+## 3. OpTC (telemetría Windows real, red team humano) — etiquetas reales
+
+Fuente: `docs/analysis/piloto_optc_20261023.md`. 163 usuario-días, **3 positivos** (no hay ROC ni recall con eso).
+
+| condición | FPR ≥ alto | FPR crítico | percentil bantonio 24/09 | nivel bantonio | válida | después |
+|---|---|---|---|---|---|---|
+| base (modelo CLUE sin reentrenar) | 75,0 % | 2,5 % | 96,9 | alto | sí (etiquetas reales; n mínimo) | |
+| A: dedup por minuto | 56,9 % | 2,5 % | 95,0 | alto | sí | |
+| B: baseline propio (score personal) | — | — | 56,0 | — | sí | |
+| día 22/09 sin ataque de bantonio | — | — | — | alto (igual que el ataque) | sí | |
+
+## 4. Métricas objetivo del "después" (a completar)
+
+Todas con etiquetas reales. IC 95 % por bootstrap **sobre hosts/usuarios**, no sobre días (mismo criterio que `informe_final_modelos.md` §4.5).
+
+| métrica | dataset | unidad | modelos a comparar | después |
+|---|---|---|---|---|
+| ROC-AUC, PR-AUC | OpTC ampliado (hosts atacados del ground truth vs resto) | host-día y host-hora | ISO-CLUE (transferido), ISO-host (reentrenado en benignos OpTC), Markov, ECOD | |
+| recall ≥ alto / crítico, FPR ≥ alto | OpTC ampliado | host-día | ídem + híbrido | |
+| tiempo hasta la primera alerta | OpTC ampliado | minutos desde el primer evento malicioso del ground truth | ídem | |
+| ROC-AUC masquerade | RUU / TWOS (si se consigue) | sesión | Markov vs ISO | |
+| precision@k (k = 50) + kappa entre 2 revisores | alertas reales de CLUE período test | alerta | híbrido vigente vs candidato | |
+| FPR proxy | CLUE período test | usuario-día | todos | |
+
+## 5. Lo que no se puede afirmar
+
+- No hay recall ni precisión del sistema frente a ataques reales en el dominio CLUE: el dataset no trae ataques.
+- Precisión, F1 y PR-AUC dependen de la prevalencia; con etiquetas reales de OpTC la prevalencia es ínfima (malicioso ≈ 0,0016 % de los eventos según la literatura), así que PR-AUC será bajo aunque el modelo sea bueno: reportar siempre junto a la prevalencia.
+- Una cifra en OpTC no se transfiere a CLUE ni viceversa (dominios distintos).
