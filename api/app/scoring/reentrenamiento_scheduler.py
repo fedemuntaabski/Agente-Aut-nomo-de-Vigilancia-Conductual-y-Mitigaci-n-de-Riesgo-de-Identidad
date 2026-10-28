@@ -49,8 +49,16 @@ _NOTEBOOKS_ORDEN = [
     "Fase3_engineering.ipynb",
     "Fase4_forest.ipynb",
     "Fase5_autoencoders.ipynb",
+    # R-3: Fase6 (celda 37) lee tabla_cobertura.csv que produce Auditoria2; sin esto usaba la tabla vieja
+    "Auditoria2_cobertura_cruzada.ipynb",
     "Fase6_score_hibrido.ipynb",
 ]
+
+# R-1 y R-7 (docs/revision_modelos_20261028/17_reentrenamiento_corregido.md): sin PFI_LOW_MEM, Fase3 supera los
+# 16 GB de la maquina (con el flag la salida es identica bit a bit); PFI_DETERMINISTA activa enable_op_determinism
+# en Fase5 v1. Se suman al entorno heredado: PFI_CLASIFICACION, PFI_CORTE_TEMPORAL o PFI_SCALER_TRAIN_ONLY se
+# respetan si el proceso de la API los tiene definidos.
+ENTORNO_PIPELINE = {"PFI_LOW_MEM": "1", "PFI_DETERMINISTA": "1"}
 
 # Rutas relativas a la raiz del repo que el pipeline pisa y que forman el set
 # vigente: lo que lee load_artifacts() (artifacts.py) o comparar_y_promover()
@@ -70,6 +78,7 @@ ARCHIVOS_RESPALDO = (
     "models/score_hibrido/config_score_hibrido.json",
     "models/score_hibrido/iso_train_reference.pkl",
     "models/score_hibrido/lstm_user_mean_error_train_reference.pkl",
+    "models/score_hibrido/markov_reference.json",
     "data/processed/score_hibrido/isoforest_risk_full.parquet",
     "data/processed/score_hibrido/lstm_risk_full.parquet",
     "data/processed/score_hibrido/score_hibrido_final.parquet",
@@ -233,7 +242,7 @@ def debe_reentrenar(
     return _periodo_vencido(ahora, ultima_fecha, periodo_dias)
 
 
-def construir_comandos_pipeline() -> list[list[str]]:
+def construir_comandos_pipeline(salida_notebooks=None) -> list[list[str]]:
     """Ensambla, sin ejecutar, la cadena ordenada de comandos: primero el
     adapter RF-19, despues nbconvert --execute sobre Fase1-6 en orden, y al
     final export_train_references.py (lee las salidas de Fase6 y regenera las
@@ -242,7 +251,12 @@ def construir_comandos_pipeline() -> list[list[str]]:
     un notebook inesperado si aparece uno nuevo en scripts/.
     --ExecutePreprocessor.timeout=-1 por precedente documentado de Fase5
     (docs/agente/ronda2_agente_cambios.md): el timeout default de nbconvert
-    (1800s) no alcanza."""
+    (1800s) no alcanza.
+    R-2: los notebooks ejecutados van a `salida_notebooks` (default reports/reentrenamiento/<timestamp>/) con
+    --output-dir, no --inplace: el reentrenamiento ya no reescribe los .ipynb versionados. Al final, la referencia
+    del tercer modelo (export_markov_reference.py), que se usa solo con SCORING_TERCER_MODELO=markov."""
+    if salida_notebooks is None:
+        salida_notebooks = _REPO_ROOT / "reports" / "reentrenamiento" / datetime.now().strftime("%Y%m%dT%H%M%S")
     comandos = [[sys.executable, str(_REPO_ROOT / "scripts" / "export_clue_combinado.py")]]
     for nb in _NOTEBOOKS_ORDEN:
         comandos.append(
@@ -252,12 +266,13 @@ def construir_comandos_pipeline() -> list[list[str]]:
                 "--to",
                 "notebook",
                 "--execute",
-                "--inplace",
+                f"--output-dir={salida_notebooks}",
                 "--ExecutePreprocessor.timeout=-1",
                 str(_REPO_ROOT / "scripts" / nb),
             ]
         )
     comandos.append([sys.executable, str(_REPO_ROOT / "scripts" / "export_train_references.py")])
+    comandos.append([sys.executable, str(_REPO_ROOT / "scripts" / "export_markov_reference.py")])
     return comandos
 
 
@@ -276,7 +291,7 @@ async def ejecutar_pipeline_reentrenamiento(
     if comandos is None:
         comandos = construir_comandos_pipeline()
     for cmd in comandos:
-        proc = await asyncio.create_subprocess_exec(*cmd, cwd=str(_REPO_ROOT))
+        proc = await asyncio.create_subprocess_exec(*cmd, cwd=str(_REPO_ROOT), env={**os.environ, **ENTORNO_PIPELINE})
         try:
             returncode = await proc.wait()
         except asyncio.CancelledError:

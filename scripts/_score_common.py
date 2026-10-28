@@ -28,7 +28,7 @@ OUTPUT_REPORT_DIR = OUTPUT_ROOT / "reports" / "score_hibrido"
 
 # Feature set v2 (docs/analysis/modelos_v2_20261008.md). Fuente única: los
 # notebooks y api/app/scoring/features.py leen estas constantes.
-CORTE_TEMPORAL = "2021-08-02"  # último día de train (p80 de Fase4), inclusive
+CORTE_TEMPORAL = os.environ.get("PFI_CORTE_TEMPORAL", "2021-08-02")  # último día de train, inclusive (R-5)
 TZ_DATOS = "Europe/Vienna"     # CLUE-LDS: hora local para avg_hour/off_hours_ratio
 FILE_TYPES_V2 = frozenset({
     "file_accessed", "file_copied", "file_created", "file_deleted",
@@ -208,3 +208,11 @@ def markov_calibrar(score_max: np.ndarray | float, nudos: list) -> np.ndarray:
     los días reales (presupuesto de FPR de 11_protocolo.md)."""
     xp = np.maximum.accumulate(np.array([0.0, *nudos, 100.0]) + np.arange(5) * 1e-9)
     return np.interp(score_max, xp, [0.0, 40.0, 70.0, 90.0, 100.0])
+
+
+def corte_para(fechas: pd.Series):
+    """CORTE_TEMPORAL en el tipo de la columna de fechas (date de Python o Timestamp). Reemplaza el percentil 80
+    dinámico de Fase3/4/6 (R-5, docs/revision_modelos_20261028/17_reentrenamiento_corregido.md): con los datos
+    actuales el p80 era exactamente 2021-08-02; con datos nuevos el p80 se mueve y el gate rechazaba todo."""
+    c = pd.Timestamp(CORTE_TEMPORAL)
+    return c if pd.api.types.is_datetime64_any_dtype(fechas) else c.date()
