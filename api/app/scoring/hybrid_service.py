@@ -20,8 +20,8 @@ from datetime import datetime
 
 from app.scoring.artifacts import Artifacts, score_common
 from app.scoring.config_store import get_acciones, get_notif_niveles, get_umbral_aprendizaje, get_umbrales
-from app.scoring.coverage import COBERTURA_COMPLETA, COBERTURA_SIN_SCORE, determine_coverage
-from app.scoring.explainability import explicar_features
+from app.scoring.coverage import COBERTURA_COMPLETA, COBERTURA_PARCIAL, COBERTURA_SIN_SCORE, determine_coverage
+from app.scoring.explainability import DIRECCION_ENCIMA, FeatureContribucion, explicar_features
 from app.scoring.features import (
     ISOFOREST_FEATURE_COLS,
     columnas,
@@ -35,7 +35,8 @@ from app.scoring.drift_service import check_and_rotate_anchor
 from app.scoring.history_store import write_closed_day, write_drift_alerts, write_evento_crudo
 from app.scoring.iam_service import resolver_rol_departamento, sincronizar_riesgo_iam
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
-from app.scoring.lstm_service import compute_lstm_user_risk, update_lstm_buffer
+from app.scoring.lstm_service import LstmUserRisk, compute_lstm_user_risk, update_lstm_buffer
+from app.scoring import markov_service
 from app.scoring.notifications import notificar_admin_si_corresponde
 from app.scoring.personal_baseline_service import blend_con_personal, personal_risk_percentile, update_personal_baseline
 from app.scoring.redis_state import (
@@ -155,11 +156,15 @@ def personal_baseline_n(personal_baseline) -> int | None:
     return n if n > 0 else None
 
 
-def construir_motivo(regla_piso_aplicada: bool, w_iso_efectivo: float, accion_atenuada: bool) -> str:
+def construir_motivo(regla_piso_aplicada: bool, w_iso_efectivo: float, accion_atenuada: bool,
+                     tercer_modelo: bool = False) -> str:
     partes = []
     if regla_piso_aplicada:
         partes.append("Piso aplicado")
-    if w_iso_efectivo == 1.0:
+    if tercer_modelo:
+        partes.append("Score ISO/Markov (maximo calibrado)" if w_iso_efectivo != 1.0
+                      else "Score 100% ISO: perfil Markov sin historia suficiente")
+    elif w_iso_efectivo == 1.0:
         partes.append("Score ajustado 100% a ISO por cobertura parcial")
     else:
         partes.append("Score combinado ISO/LSTM")
@@ -313,7 +318,11 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             last_time, state.continuity.last_country, state.continuity.last_type,
             artifacts.type_encoding, feature_set,
         )
-        state.lstm, _chunk_result = update_lstm_buffer(state.lstm, lstm_features, artifacts)
+        # Tercer modelo (SCORING_TERCER_MODELO=markov, ver markov_service.py): el LSTM no corre; el componente de
+        # secuencia es el perfil Markov. Con el flag apagado artifacts.markov es None y todo sigue igual que v1.
+        markov_on = artifacts.markov is not None
+        if not markov_on:
+            state.lstm, _chunk_result = update_lstm_buffer(state.lstm, lstm_features, artifacts)
         state.continuity = ContinuityState(last_time=event_time.isoformat(), last_country=country, last_type=event["type"])
 
         # is_backdated: update_daily_aggregate tambien resetea el acumulado
@@ -335,7 +344,17 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         # da 'parcial' (coverage.py). Llamarlo aca, incondicional, adelanta el
         # calculo sin cambiar el valor que antes solo se resolvia dentro de la
         # rama COBERTURA_COMPLETA de abajo.
-        lstm_risk = compute_lstm_user_risk(state.lstm, artifacts)
+        mk = None
+        if markov_on:
+            state.markov, mk = markov_service.actualizar(
+                state.markov, event["type"], event_time, artifacts.markov, zona_horaria())
+            coverage = COBERTURA_COMPLETA if mk.risk_markov is not None else COBERTURA_PARCIAL
+            # el anomalo de "secuencia" que ven el congelamiento del baseline y la regla de piso pasa a ser el Markov
+            lstm_risk = LstmUserRisk(lstm_risk_user=None, is_anomaly_lstm_user=mk.is_anomaly)
+            if iso_result.is_anomaly or mk.is_anomaly:
+                markov_service.congelar(state.markov)
+        else:
+            lstm_risk = compute_lstm_user_risk(state.lstm, artifacts)
 
         lstm_feature_dict = None
         if lstm_features.type_encoded is not None:
@@ -375,7 +394,16 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         state.personal_baseline, findings = check_and_rotate_anchor(state.personal_baseline, event_date, iso_cols, lstm_cols)
         drift_findings.extend(findings)
 
-        if coverage == COBERTURA_COMPLETA:
+        if markov_on and coverage == COBERTURA_COMPLETA:
+            # max de percentiles calibrado (15_markov_afinado.md): OR de ISO y Markov con un solo umbral
+            risk_score_hibrido_dia = float(score_common.markov_calibrar(
+                max(risk_score_iso_ajustado, mk.risk_markov), artifacts.markov.nudos))
+            is_anomaly_lstm_user = mk.is_anomaly
+        elif markov_on:
+            # sin perfil Markov todavia (< 3 dias): ISO solo, igual que la cobertura parcial de v1
+            risk_score_hibrido_dia = risk_score_iso_ajustado
+            is_anomaly_lstm_user = False
+        elif coverage == COBERTURA_COMPLETA:
             lstm_risk_ajustado = blend_con_personal(lstm_risk.lstm_risk_user, personal_risk_lstm, w_personal)
             risk_score_hibrido_dia = score_common.combine_weighted_average(
                 risk_score_iso_ajustado, lstm_risk_ajustado, artifacts.config["w_iso"]
@@ -408,7 +436,11 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         w_iso_ef = w_iso_efectivo(coverage, artifacts)
         piso_aplicado = regla_piso_aplicada(risk_score_hibrido, nivel_sugerido, umbrales)
         n_personal = personal_baseline_n(state.personal_baseline)
-        motivo = construir_motivo(piso_aplicado, w_iso_ef, atenuada)
+        motivo = construir_motivo(piso_aplicado, w_iso_ef, atenuada, tercer_modelo=markov_on)
+        if mk is not None:
+            explicacion = explicacion + [
+                FeatureContribucion(feature=f"secuencia: {txt}", z_score=valor, direccion=DIRECCION_ENCIMA)
+                for txt, valor in mk.explicacion]
 
         state.last_risk_score_hibrido = risk_score_hibrido
         state.last_nivel_sugerido = nivel_sugerido

@@ -53,6 +53,13 @@ Detalle y post hoc en `12_resultados_markov.md` §7.
 | recall, máx. percentiles ISO/Markov | **0,363** | **0,634** | 0,14 / 0,22 / 0,26 | 0,66 | 5,0 % |
 | recall, híbrido de producción ≥ alto | 0,121 | 0,085 | 0,13 / 0,17 / 0,18 | 0,22 | 4,6 % |
 
+### 1f. Después: pipeline de la API con el flag Markov (F2, `16_markov_api.md`), DEV sin país, nivel ≥ alto con decaimiento y piso
+
+| | FPR días limpios | S1 disímil | S1 similar | S2 k2/k5/k10 (sens.) | S3 (sens.) |
+|---|---|---|---|---|---|
+| antes: producción v1 (`nivel_decay`) | 5,57 % | 0,113 | 0,122 | 0,18 / 0,25 / 0,28 | 0,285 |
+| después: `SCORING_TERCER_MODELO=markov` | **4,42 %** | **0,589** | **0,359** | 0,09 / 0,12 / 0,16 | 0,613 |
+
 ## 2. Falsos positivos y carga en CLUE-LDS — datos reales
 
 Fuente: `informe_final_modelos.md` Tabla 5.3.

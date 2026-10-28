@@ -164,3 +164,47 @@ def clasificar_comportamiento(total_events, dias, horas_dia_med, pct_fuera_horar
         or total_events / dias / max(horas_dia_med, 1) >= 1000
     )
     return "service_account" if maquina else "valid"
+
+
+# Perfil de identidad por usuario: cadena de Markov en línea (tercer modelo, reemplazo del LSTM detrás de
+# SCORING_TERCER_MODELO=markov). Variante elegida en docs/revision_modelos_20261028/15_markov_afinado.md: orden 2
+# con backoff a orden 1 y a la distribución poblacional, símbolo = tipo x franja de 6 h (hora local), perfil con los
+# días de los últimos 90 (mínimo 3). Score de un día = LLR media por transición, población - usuario (> 0 = el día
+# se explica peor con el perfil propio que con el de todos). Una sola definición para el pipeline
+# (export_markov_reference.py) y la API (app/scoring/markov_service.py).
+MARKOV_ALPHA = 1.0
+MARKOV_VENTANA_DIAS = 90
+MARKOV_MIN_DIAS = 3
+MARKOV_FRANJAS = 4
+MARKOV_INICIO = -1  # estado de inicio de día (contexto de las dos primeras transiciones)
+MARKOV_OTRO = "__otro__"  # tipo no visto en el entrenamiento
+
+
+def markov_simbolo(tipo_idx: int, hora_local: int) -> int:
+    return tipo_idx * MARKOV_FRANJAS + hora_local * MARKOV_FRANJAS // 24
+
+
+def markov_conteos(transiciones: dict) -> tuple[dict, dict, dict, dict]:
+    """{(a, b, c): n} -> (n2, r2, n1, r1): conteos de orden 2 y 1 y sus totales por contexto."""
+    n2, r2, n1, r1 = {}, {}, {}, {}
+    for (a, b, c), n in transiciones.items():
+        n2[(a, b, c)] = n
+        r2[(a, b)] = r2.get((a, b), 0) + n
+        n1[(b, c)] = n1.get((b, c), 0) + n
+        r1[b] = r1.get(b, 0) + n
+    return n2, r2, n1, r1
+
+
+def markov_logp(conteos: tuple, q: np.ndarray, a: int, b: int, c: int, alpha: float = MARKOV_ALPHA) -> float:
+    """log p(c | a, b) con backoff: orden 2 -> orden 1 -> q (distribución poblacional de símbolos)."""
+    n2, r2, n1, r1 = conteos
+    p1 = (n1.get((b, c), 0) + alpha * q[c]) / (r1.get(b, 0) + alpha)
+    return float(np.log((n2.get((a, b, c), 0) + alpha * p1) / (r2.get((a, b), 0) + alpha)))
+
+
+def markov_calibrar(score_max: np.ndarray | float, nudos: list) -> np.ndarray:
+    """Mapea max(percentil ISO, percentil Markov) a la escala 0-100 de los umbrales: los nudos son los cuantiles
+    0,80 / 0,95 / 0,99 de ese máximo en días reales de entrenamiento, así medio/alto/crítico = 20 % / 5 % / 1 % de
+    los días reales (presupuesto de FPR de 11_protocolo.md)."""
+    xp = np.maximum.accumulate(np.array([0.0, *nudos, 100.0]) + np.arange(5) * 1e-9)
+    return np.interp(score_max, xp, [0.0, 40.0, 70.0, 90.0, 100.0])
