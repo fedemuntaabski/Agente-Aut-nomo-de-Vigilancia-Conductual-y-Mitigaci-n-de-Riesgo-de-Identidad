@@ -70,6 +70,10 @@ El pipeline entero entra en 16 GB (pico 5,9 GB). **Costo de R-7:** el determinis
 
 **Lectura.** Es la **primera vez que un modelo genuinamente nuevo pasa el gate** (en sandbox, sin hot-swap). Es el v1 de siempre (ISO + LSTM): cambiar qué usuarios entrenan y cómo se escala no cambia la capacidad de detección (S1 +0,007, del orden del ruido). Lo que sí mueve la detección es el componente (Markov, `16_`). La FPR sube 0,7 puntos: está dentro del margen, pero conviene mirarla junto con la FPR por patrón (`15b_` U-3), porque las cuentas automáticas que salieron del entrenamiento eran las que menos falsos positivos daban. El SHA-256 de los 10 artefactos de cada rol queda en el log (R-10).
 
-### 4.3 `post_e2e.sh` (control contra vigente, `sct`, tiempos CPU/GPU)
+### 4.3 `post_e2e.sh` (control contra vigente, `sct`, tiempos CPU/GPU), re-ejecutado el 28/10 15:00-15:37
 
-(se completa al terminar)
+- `e2e_sandbox.sh` reanudado: salta todos los pasos (`TODO OK` del 28/10 10:11), el sandbox estaba cerrado.
+- **Gates reproducibles:** los tres dan exactamente las mismas cifras que a la mañana (`07_` actualización) [V, `data/sandbox/20261023/gate_*.log`]:
+  - **ruido de reentrenar** (control v1 reentrenado contra vigente): AUC media de primarios +0,0007 (0,7733 contra 0,7726), FPR +0,0004 (5,61 % contra 5,57 %): unas 30 veces por debajo del margen de 0,02;
+  - **efecto de la corrección de scalers** (`sct` contra control): −0,0091 (0,7642 contra 0,7733), FPR −0,0003; 13 veces el ruido. Los tres promueven con el gate de RF-21.
+- **Tiempos del LSTM:** CPU Windows, 1 época 68,9 s y puntuado del test 7,3 s (TF 2.16.1) [V, `tiempos_cpu_win.log`]. En WSL2 (CPU y GPU) el entorno `/root/tf` no puede cargar `lstm_autoencoder.keras`: su Keras rechaza `quantization_config` (versión distinta a la que guardó el modelo), así que no hay comparación CPU/GPU [V, `tiempos_wsl_*.log`]. No se arregla: la GPU solo serviría al LSTM, que se reemplaza (P-17).
