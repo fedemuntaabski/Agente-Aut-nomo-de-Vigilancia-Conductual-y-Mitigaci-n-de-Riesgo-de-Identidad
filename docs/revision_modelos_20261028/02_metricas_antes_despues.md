@@ -34,6 +34,16 @@ Lectura: S2/S3 quedan como **sensibilidad ante perturbaciones conocidas**. S1 (i
 | antes: híbrido de producción ≥ alto | 0,122 | 0,100 | 0,142 / 0,182 / 0,190 | 0,228 | 4,6 % |
 | después: ISO OR Markov | **0,247** | **0,526** | **0,241 / 0,315 / 0,388** | **0,253** | 5,0 % |
 
+### 1d. HOLDOUT (pasada única, umbrales de DEV): no confirma por FPR
+
+| | S1 similar | S1 disímil | FPR |
+|---|---|---|---|
+| híbrido de producción ≥ alto | 0,115 | 0,170 | 3,7 % |
+| ISO OR Markov | 0,187 | 0,492 | **6,7 %** (supera el +0,01 permitido) |
+| ROC-AUC Markov / híbrido | 0,705 / 0,585 | 0,913 / 0,700 | — |
+
+Detalle y post hoc en `12_resultados_markov.md` §7.
+
 ## 2. Falsos positivos y carga en CLUE-LDS — datos reales
 
 Fuente: `informe_final_modelos.md` Tabla 5.3.

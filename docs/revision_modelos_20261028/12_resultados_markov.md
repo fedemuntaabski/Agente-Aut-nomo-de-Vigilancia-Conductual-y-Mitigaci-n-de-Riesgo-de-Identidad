@@ -84,6 +84,34 @@ S1 intercambia eventos **reales** de otro usuario en una ventana de 7 días, con
 - **Cautela:** el 65 % se eligió mirando DEV (incluidos S2/S3), así que estas cifras son optimistas. Hace falta una pasada única por HOLDOUT con el reparto fijado de antemano (F5 del `/goal`). La diferencia de FPR (+0,4 puntos) también hay que verla en HOLDOUT.
 - **Decisión P-12 confirmada:** OR con presupuesto repartido, no promedio. El promedio daba 0,445 en S1 disímil y el OR al 65 %, 0,526; además el OR conserva lo que ISO detecta en S2/S3.
 
-## 7. Integridad
+## 7. Pasada única por HOLDOUT (2026-10-28 09:51-09:59, protocolo `11_protocolo_holdout_markov.md`, commit `9d8a59a`)
+
+Salida: `data/sandbox/20261028/markov/resultados_holdout_or.json`, sha256 `dfb131632f87cba595c23c236f52bb0386c58e2b050aeb2ca92757d9cfe780ee`. Marca de uso único: `HOLDOUT_USADO.json`. 49 víctimas HOLDOUT con al menos 3 días de historia (de 57), 5.796 negativos. IC 95 % por bootstrap sobre víctimas.
+
+**Confirmatorio (umbrales fijados en DEV):**
+
+| | ISO OR Markov | híbrido de producción ≥ alto |
+|---|---|---|
+| **FPR en negativos HOLDOUT** | **6,7 %** [2,5–11,8] | 3,7 % [0,9–8,2] |
+| recall S1 disímil | **0,492** [0,382–0,604] | 0,170 [0,084–0,265] |
+| recall S1 similar | 0,187 [0,121–0,265] | 0,115 [0,051–0,191] |
+| recall S2 k2/k5/k10 (sens.) | 0,29 / 0,37 / 0,45 | 0,14 / 0,19 / 0,20 |
+| recall S2_archivos k10 (sens.) | 0,82 | 0,06 |
+| recall S3 (sens.) | 0,199 | 0,227 |
+
+| ROC-AUC (sin umbral) | Markov | híbrido |
+|---|---|---|
+| S1 disímil | **0,913** [0,869–0,947] | 0,700 [0,652–0,752] |
+| S1 similar | **0,705** [0,640–0,780] | 0,585 [0,514–0,649] |
+
+**Veredicto según el criterio fijado: NO CONFIRMA.** El recall sube en S1, pero la FPR del OR (6,7 %) supera a la del híbrido (3,7 %) en más de 0,01. Los umbrales absolutos calibrados en DEV no se trasladan: los negativos HOLDOUT tienen una FPR propia distinta (el híbrido también pasó de 4,6 % en DEV a 3,7 %). En S3 (sensibilidad) el OR pierde 0,03, dentro del margen de 0,05.
+
+**Lo que sí se confirma:** la ventaja de **ordenamiento** del Markov en sustitución de cuenta, que no depende del umbral: AUC 0,91 contra 0,70 y 0,71 contra 0,59. Repite lo visto en DEV (0,90 y 0,69).
+
+**Post hoc, exploratorio, NO confirmatorio** (`holdout_posthoc_fpr_igualada.json`): recalibrando los umbrales del OR en los negativos HOLDOUT a la misma FPR del híbrido (3,7 %), el recall queda en S1 disímil 0,43 contra 0,17, S1 similar 0,15 contra 0,12, S2 0,23-0,38 contra 0,14-0,20 y S3 0,18 contra 0,23. Sugiere que la ganancia no es solo "más alertas", pero se eligió mirando HOLDOUT y no vale como evidencia.
+
+**Consecuencia de diseño:** el umbral del OR no puede ser un valor absoluto fijo. Hay que calibrarlo por **cuantil sobre una ventana reciente de días reales** (FPR objetivo), como propone `09_ideas_y_riesgos.md` #6, y recalibrarlo en cada reentrenamiento. Ese esquema hay que validarlo en otro conjunto, porque HOLDOUT de CLUE ya está usado para este candidato: puede ser OpTC ampliado o un split temporal nuevo de CLUE.
+
+## 8. Integridad
 
 SHA-256 final de los 9 artefactos (`data/sandbox/20261028_hash_final.json`) **idéntico** al inicial (`cmp` sin diferencias) [V].
