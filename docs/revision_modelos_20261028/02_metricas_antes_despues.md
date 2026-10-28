@@ -27,6 +27,13 @@ Lectura: S2/S3 quedan como **sensibilidad ante perturbaciones conocidas**. S1 (i
 | recall con FPR 5 % | **0,334** | **0,648** | 0,133 / 0,107 |
 | FPR proxy en días reales de test (umbral p95 de train) | 2,65 % (11.868 días, 125 usuarios) | | híbrido ≥ alto 5 % |
 
+### 1c. Después: ISO OR Markov (65 % del presupuesto para ISO), DEV, recall con FPR 5,0 % (elegido en DEV: optimista, falta HOLDOUT)
+
+| | S1 similar | S1 disímil | S2 k2/k5/k10 (sens.) | S3 (sens.) | FPR |
+|---|---|---|---|---|---|
+| antes: híbrido de producción ≥ alto | 0,122 | 0,100 | 0,142 / 0,182 / 0,190 | 0,228 | 4,6 % |
+| después: ISO OR Markov | **0,247** | **0,526** | **0,241 / 0,315 / 0,388** | **0,253** | 5,0 % |
+
 ## 2. Falsos positivos y carga en CLUE-LDS — datos reales
 
 Fuente: `informe_final_modelos.md` Tabla 5.3.

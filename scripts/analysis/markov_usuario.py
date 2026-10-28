@@ -204,7 +204,9 @@ def clue():
     print(json.dumps(res, indent=2))
 
 
-def clue_online():
+def clue_online(tag="s1"):
+    """tag s1 (S1_similar/disimil) o s2s3 (S2_*, S3: sensibilidad, sinteticos, rotulados)."""
+    ESC = ["S1_similar", "S1_disimil"] if tag == "s1" else ["S2_k2", "S2_k5", "S2_k10", "S2_archivos_k10", "S3"]
     """Iteracion 3: perfil en linea (como el Welford de produccion). El dia d se puntua con el perfil de TODOS los dias
     reales del uid anteriores a d (expanding window, minimo MIN_DIAS_FIT), sin z por usuario: score = LLR contra el
     modelo poblacional de train. Umbral de FPR = p95 de los dias <= corte. S1 DEV (sensibilidad rotulada): los dias
@@ -219,7 +221,7 @@ def clue_online():
     todos = dias_de(ev.copy())
     POP = Perfil(K, q).ajustar([x for ds in todos.values() for d, x in ds if d <= CORTE])
     mundos = pd.read_parquet("data/benchmark/ampliado/mundos.parquet")
-    dev = mundos[(mundos.bench == "DEV") & mundos.escenario.str.startswith("S1") & (mundos.pais == "sin_pais")]
+    dev = mundos[(mundos.bench == "DEV") & mundos.escenario.isin(ESC) & (mundos.pais == "sin_pais")]
     pos = dias_de(esc[esc.world_id.isin(dev.world_id)].assign(uid=lambda d: d.world_id.astype(str) + "|" + d.uid))
     T = dict(zip(dev.world_id, dev["T"].dt.date))
     pos_por_uid = {}  # (T del mundo, fecha, world, eventos): todos los dias del mundo se puntuan con el perfil real < T
@@ -255,7 +257,7 @@ def clue_online():
     m = m.rename(columns={"uid": "victima"}); m["risk_lstm"] = m["risk_lstm"].fillna(0.0)
     m = m[(m.label == 1) | m.victima.isin(set(mundos.loc[mundos.bench == "DEV", "victima"]))]
     for nmin in (1, 10):
-        for esc_n in ["S1_similar", "S1_disimil"]:
+        for esc_n in ESC:
             x = pd.concat([m[(m.escenario == esc_n)], m[m.label == 0]]); x = x[x.n >= nmin]
             k = f"{esc_n}_n>={nmin}"
             res["s1"][k] = {"n_pos": int((x.label == 1).sum()), "n_neg": int((x.label == 0).sum()), "victimas": int(x.victima.nunique())}
@@ -264,8 +266,8 @@ def clue_online():
                 res["s1"][k][col] = [round(a, 3), round(lo, 3), round(hi, 3)]
             for a_, b_ in [("llr_markov", "hibrido_decay"), ("llr_markov", "llr_sin_orden"), ("llr_markov", "risk_iso")]:
                 res["s1"][k][f"dif_{a_}-{b_}"] = boot_dif(x, a_, b_)
-    m.to_parquet(OUT / "s1_dev_online.parquet")
-    (OUT / "resultados_clue_online.json").write_text(json.dumps(res, indent=2))
+    m.to_parquet(OUT / f"{tag}_dev_online.parquet")
+    (OUT / f"resultados_clue_online_{tag}.json" if tag != "s1" else "resultados_clue_online.json").write_text(json.dumps(res, indent=2))
     print(json.dumps(res, indent=2))
 
 
@@ -328,4 +330,4 @@ def selftest():
 
 
 if __name__ == "__main__":
-    {"selftest": selftest, "clue": clue, "clue_online": clue_online, "optc": optc}[sys.argv[1]]()
+    {"selftest": selftest, "clue": clue, "clue_online": clue_online, "clue_online_s2s3": lambda: clue_online("s2s3"), "optc": optc}[sys.argv[1]]()
