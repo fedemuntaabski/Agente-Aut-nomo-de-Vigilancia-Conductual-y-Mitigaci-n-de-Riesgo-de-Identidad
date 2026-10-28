@@ -109,6 +109,11 @@ class EventoScoreOut(BaseModel):
     # sesiones (iam_service.NIVELES_REVOCAN_SESION). None si nunca se escribio.
     iam_nivel: str | None = None
     iam_sesiones_revocadas: bool | None = None
+    # Umbral por cuantil movil (umbral_movil_service.py, solo con SCORING_UMBRAL_MOVIL=1): informativo, no cambia
+    # nivel_sugerido. None con el flag apagado.
+    umbral_movil: float | None = None
+    umbral_movil_cold_start: bool | None = None
+    supera_umbral_movil: bool | None = None
     # RF-10: ultima confirmacion de accion reportada por el agente (solo GET
     # /score; se pisa en cada confirmacion). None si nunca confirmo nada.
     last_confirmacion_accion_id: str | None = None

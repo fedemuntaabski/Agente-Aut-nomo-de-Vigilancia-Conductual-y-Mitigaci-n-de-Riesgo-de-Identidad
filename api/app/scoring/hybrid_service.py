@@ -36,7 +36,7 @@ from app.scoring.history_store import write_closed_day, write_drift_alerts, writ
 from app.scoring.iam_service import resolver_rol_departamento, sincronizar_riesgo_iam
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import LstmUserRisk, compute_lstm_user_risk, update_lstm_buffer
-from app.scoring import markov_service, novedad_service
+from app.scoring import markov_service, novedad_service, umbral_movil_service
 from app.scoring.notifications import notificar_admin_si_corresponde
 from app.scoring.personal_baseline_service import blend_con_personal, personal_risk_percentile, update_personal_baseline
 from app.scoring.redis_state import (
@@ -492,6 +492,11 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
     write_evento_crudo(uid, event_time, event["type"], event)
     if closed_day:
         write_closed_day(**closed_day)
+        if umbral_movil_service.umbral_movil_activo():
+            try:
+                umbral_movil_service.registrar_dia(closed_day["fecha"], closed_day["risk_score_hibrido"])
+            except Exception:
+                logger.exception("No se pudo registrar el dia para el umbral movil uid=%r", uid)
     if drift_findings:
         write_drift_alerts(uid, event_date, drift_findings)
     if get_notif_niveles().get(response.get("nivel_sugerido"), False):
