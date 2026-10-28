@@ -54,6 +54,10 @@ Complementa `03_analisis_isolation_forest.md` y `04_analisis_lstm_autoencoder.md
 
 **Decisión P-04 (condicionada):** en CLUE se cumple (Markov supera al LSTM en S1 con IC sin el 0 y la FPR del pipeline baja: 4,4 % contra 5,6 %, `16_` §3). Falta la mitad de OpTC (DEV de OpTC no descargado, `21_`). Mientras tanto queda el flag; el LSTM no se borra.
 
-## 3. En otro dominio: LANL 2015 (red team real)
+## 3. En otro dominio: LANL 2015 (red team real, `18b_lanl.md`)
 
-(se completa con `18b_lanl.md`)
+- **ISO con variables por tasa** (mismo algoritmo, features de autenticación) da AUC 0,79-0,81 en DEV y HOLDOUT: el planteo de ISO **transfiere** si las variables son por tasa y del dominio (I-5).
+- Su debilidad es la precisión: recall 0,17-0,20 con FPR 5 %, contra 0,45-0,47 de la rareza de destino. ISO mira "un día raro frente a la población"; el red team se nota más como "algo nuevo para esta cuenta".
+- El Markov, que reemplaza al LSTM, **no** detecta el red team de LANL (0,47-0,61). El reemplazo sigue justificado frente al LSTM (que en CLUE está en el azar y además depende del país), pero su alcance es la sustitución de cuenta.
+
+**Recomendación final [I]:** ISO por tasa + Markov (identidad) + rareza de destino (novedad), combinados por OR con umbral por cuantil móvil y presupuesto por dominio. Sumar la rareza es una decisión del autor (es un componente nuevo).
