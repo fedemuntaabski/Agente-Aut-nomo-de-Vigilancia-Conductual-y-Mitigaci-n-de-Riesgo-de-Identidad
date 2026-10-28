@@ -19,9 +19,18 @@ Se tomaron estos supuestos para no frenar el trabajo. Si alguno es incorrecto, c
 - **Tercer modelo: decide la revisión** si suma o reemplaza al LSTM → decisión en `01_decisiones.md` (P-04) y `06_tercer_modelo_alternativas.md`.
 - Sobre "OpTC no es sintético": la **telemetría** es real (500 hosts Windows instrumentados, eCAR) y los **ataques** los ejecutó un red team humano. Matiz a declarar en la tesis: el origen de la actividad **benigna** de fondo no está documentado en una fuente primaria (puede incluir emulación de usuarios automatizada) [no verificado, ver `Datasets reales complementarios a CLUE-LDS.md`]. No hay inyección de eventos ni etiquetas fabricadas: cumple la regla.
 
+## Respuestas a las dos preguntas del autor (2026-10-28)
+
+**¿S1 (swap de eventos reales) cuenta como real?** Sí, con un matiz. Todos los eventos son reales: el día "atacado" son días verdaderos de otra persona, sin eventos ni horarios fabricados. Lo construido es la *situación*: nadie tomó la cuenta de verdad, se reemplazó la historia. Es el método estándar de la literatura de masquerade (Schonlau et al. 2001 hace lo mismo con comandos de otros usuarios) y el que proponen los autores de CLUE-LDS. **Se adopta el criterio del autor: S1 cuenta como métrica con datos reales**, rotulada "masquerade por intercambio de historiales reales". **S2 y S3 siguen fuera**, porque fabrican eventos (ráfagas) o los mueven de hora. Con esto, S1 pasa a ser la métrica principal en CLUE (ver `12_resultados_markov.md`).
+
+**¿Para qué sirven dos modelos (CLUE y Windows)?**
+- El agente que corre en producción ve **telemetría de host Windows**, no la nube de CLUE. Hoy el modelo que decide en producción está entrenado en otro dominio. En OpTC marca como alto riesgo al 75 % de los días normales: un SOC real lo apagaría.
+- Las variables cuentan eventos en valores absolutos. Un usuario de Windows genera miles de eventos por día y uno de CLUE, decenas. Un único modelo entrenado con las dos mezclas aprende "Windows = muchos eventos" y nada útil sobre cada usuario.
+- Con dos modelos, el de CLUE sigue sosteniendo las métricas de la tesis (datos reales de 5 años) y el de Windows es el que tiene sentido para el agente, con métricas reales del red team de OpTC.
+- **Alternativa de un solo modelo** (preferible si funciona) [I]: modelos que comparan a cada usuario **contra sí mismo**, como el Markov en línea, son casi independientes de la escala del dominio. Si el `/goal` muestra que el Markov en línea más un ISO con variables por tasa funcionan en los dos dominios con el mismo código, alcanza con **un modelo y dos calibraciones** (umbrales por dominio). Se decide con datos en el `/goal` (F4).
+
 ## Dudas que siguen abiertas
 
-1. ¿S1 (swap de eventos reales entre usuarios, método de los autores de CLUE-LDS) cuenta como no sintético? Recomendación: no como métrica principal; sí como sensibilidad rotulada.
-2. ¿Hay fecha límite nueva? La defensa del 27/10 ya pasó; este plan asume margen de semanas.
-3. ¿Vale la pena pedir RUU (acuerdo de uso firmado) y escribir a los autores de TWOS? Son los únicos con masquerade humano.
-4. Si se entrena un modelo de dominio host con OpTC, ¿se acepta que conviva con el de CLUE (un modelo por dominio) en vez de uno único? Implica cambiar artefactos y la API (decisión de arquitectura).
+1. ¿Hay fecha límite nueva? La defensa del 27/10 ya pasó; este plan asume margen de semanas.
+2. ¿Vale la pena pedir RUU (acuerdo de uso firmado) y escribir a los autores de TWOS? Son los únicos con masquerade humano.
+3. (Resuelta con autorización general del autor, 28/10: la decide el `/goal` con datos, ver arriba.)
