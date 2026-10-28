@@ -88,6 +88,17 @@ Fuente: `docs/analysis/piloto_optc_20261023.md`. 163 usuario-días, **3 positivo
 | B: baseline propio (score personal) | — | — | 56,0 | — | sí | |
 | día 22/09 sin ataque de bantonio | — | — | — | alto (igual que el ataque) | sí | |
 
+## 3b. LANL 2015 (red team real, autenticación), HOLDOUT por usuario, pasada única (`18b_lanl.md`)
+
+77 usuario-días positivos de 45 usuarios en 259.160 (prevalencia 0,030 %). No hay "antes" de producción en este dominio (el modelo de producción es de CLUE); se comparan componentes con variables del dominio.
+
+| detector | ROC-AUC | PR-AUC | recall FPR 1 % | recall FPR 5 % |
+|---|---|---|---|---|
+| ISO por tasa | 0,807 | 0,0011 | 0,078 | 0,169 |
+| Markov en línea | 0,606 | 0,0004 | 0,000 | 0,000 |
+| rareza de PC destino | 0,783 | 0,0205 | 0,351 | 0,468 |
+| OR, umbral móvil (FPR observada 4,61 % / 1,02 %) | — | — | 0,182 | 0,377 |
+
 ## 4. Métricas objetivo del "después" (a completar)
 
 Todas con etiquetas reales. IC 95 % por bootstrap **sobre hosts/usuarios**, no sobre días (mismo criterio que `informe_final_modelos.md` §4.5).

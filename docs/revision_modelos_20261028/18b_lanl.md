@@ -42,8 +42,31 @@ FPR semanal del OR (objetivo 5 %): 4,1-5,4 % salvo la primera semana (7,2-7,4 %,
 
 ## 3. HOLDOUT (pasada única)
 
-(se completa al terminar)
+Una sola pasada por split, con los detectores y criterios del protocolo sin cambios, más la enmienda 1 (umbral móvil del split T con la línea de tiempo completa; commit `488e430`, antes de ver ningún resultado de HOLDOUT; con esa enmienda T DEV da idéntico). Candados `HOLDOUT_LANL_USADO_{U,T}_HOLDOUT.json`: U 13:44-13:59, sha256 de la salida `5eb13b21…602c9f`; T 13:58-14:14, `2ac1c69f…d1dc7a`.
+
+**U HOLDOUT (confirmatorio):** 259.160 usuario-días, 77 positivos (prevalencia 0,030 %), 45 usuarios atacados (`resultados_U_HOLDOUT.json`):
+
+| detector | ROC-AUC | PR-AUC | recall FPR 1 % | recall FPR 5 % |
+|---|---|---|---|---|
+| ISO autenticación | 0,807 [0,763–0,849] | 0,0011 | 0,078 | 0,169 |
+| Markov en línea | 0,606 [0,538–0,669] | 0,0004 | 0,000 | 0,000 |
+| Rareza de PC destino | 0,783 [0,717–0,847] | **0,0205** (69 × prevalencia) | **0,351** | **0,468** |
+
+| OR con cuantil móvil | FPR observada | recall | atacados alertados | mediana horas a la 1.ª alerta |
+|---|---|---|---|---|
+| objetivo 5 % | **4,61 %** [4,35–4,89] | 0,377 [0,255–0,507] | 43 de 45 | 0 h (p75 50,5 h) |
+| objetivo 1 % | **1,02 %** [0,89–1,14] | 0,182 | 38 de 45 | 30 h |
+
+- **"Markov aporta" no se confirma; se confirma lo contrario:** Markov − ISO = −0,20 [−0,30; −0,11].
+- **"El OR aporta" no se confirma:** OR − rareza = −0,065 [−0,163; 0,043] (5 %) y −0,052 [−0,114; 0,013] (1 %).
+- Rareza − ISO en AUC: −0,025 [−0,098; 0,049] (empate); en recall con FPR fija la rareza casi triplica a ISO.
+
+**T HOLDOUT (días 29-58, descriptivo):** 5 positivos de 4 usuarios en 307.808 usuario-días. Con n = 5 los IC de AUC van de 0,40 a 0,91: no se lee nada sobre detección. Sí sirve para FPR (`23_validacion_umbral_movil.md`): 4,64 % y 0,99 %.
 
 ## 4. Qué significa para el proyecto
 
-(se completa con HOLDOUT)
+1. **El perfil Markov no es un detector general.** Funciona para **sustitución de cuenta** (otra persona usa la cuenta: CLUE S1, AUC 0,82-0,87) y no para **credenciales robadas usadas por un atacante junto con el dueño** (LANL, AUC 0,47-0,61): ahí las transiciones del atacante son una fracción mínima del día y la LLR media se diluye. Esto acota P-04: el reemplazo del LSTM se justifica por identidad, no por "detección de ataques" en general.
+2. **La señal que sí sirve en autenticación es la novedad:** "esta cuenta se autenticó contra un equipo que nunca había usado" (rareza de destino) casi triplica el recall de ISO con la misma FPR y tiene una PR-AUC de 36 a 114 veces la prevalencia. En el dominio del agente, el análogo es "proceso, carpeta o destino de red nunca vistos por este usuario" [I]: un detector simple, explicable ("primer acceso a X") y en línea, candidato natural a sumarse al OR (decisión del autor).
+3. **El OR en tercios desperdicia presupuesto** en un detector que no aporta en ese dominio. El reparto tiene que fijarse por dominio: un modelo, calibraciones distintas (`00_supuestos_y_dudas.md`).
+4. **El umbral por cuantil móvil queda validado en datos nuevos** (`23_`): sin etiquetas, la FPR observada cae donde se pide.
+5. Limitación: parte de la señal de LANL es volumen (los atacados son cuentas activas; PC destino distintos solo da AUC 0,84 en DEV). LANL es autenticación de una red de 2015, no telemetría de host del agente: ninguna cifra se transfiere sin más.
