@@ -37,4 +37,4 @@ Con el flag, el candidato nuevo da lo mismo que el ISO vigente (diferencias ≤ 
 
 - `scripts/export_clue_combinado.py`: `PFI_ORIGEN_REENTRENAMIENTO=clue` arma el archivo de entrenamiento **solo con CLUE** (no lee `eventos_crudos`, no mezcla telemetría de host con logs de nube); default `combinado` = comportamiento de siempre. Valor inválido → error explícito.
 - Tests (`api/tests/test_export_clue_filtro.py`): default combinado; con `clue` no abre Postgres y el archivo es byte a byte `clue.json`.
-- Lo que **no** se hizo, por ser decisión de arquitectura (P-03): un segundo pipeline para el dominio host con su propio set de artefactos y la elección del set por `uidType`/origen en la API. Hoy no hay datos de host con volumen para entrenarlo (LANL 2017 no está; OpTC sin extraer).
+- Lo que **no** se hizo, por ser decisión de arquitectura (P-03): un segundo pipeline para el dominio host con su propio set de artefactos y la elección del set por `uidType`/origen en la API. Hoy no hay datos de host con volumen para entrenarlo (LANL 2017 no está; OpTC sin el 23/09 ni los benignos).

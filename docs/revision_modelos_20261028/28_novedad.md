@@ -22,7 +22,7 @@ Protocolo: `11b_protocolo_goal2.md` §G1 (commiteado antes de medir). Cifras [V]
 
 **Lectura.** En LANL el ataque es movimiento lateral con credenciales robadas: lo que cambia es **a qué equipos** se autentica la cuenta, no **qué programas** corre (los procesos de LANL están anonimizados como `P<n>` y los del atacante en el equipo destino se registran con otra cuenta o no aparecen). La novedad sirve cuando el recurso nuevo es el canal del ataque. Para el agente, los análogos directos son destino de red nuevo y herramienta de exfiltración nueva [I]; la evidencia de proceso de LANL no se transfiere sin más (P-23 sigue en pie como diseño, no como evidencia de proceso).
 
-Validación externa pendiente: LANL 2017 (no está en disco) u OpTC DEV (descargado, sin extraer) (`27_inventario_goal2.md`).
+Validación externa pendiente: LANL 2017 (no está en disco) u OpTC DEV (el 23/09 no está descargado) (`27_inventario_goal2.md`).
 
 ## 2. En la API, detrás de `SCORING_DETECTOR_NOVEDAD=1`
 
