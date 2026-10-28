@@ -38,4 +38,38 @@ Sigue siendo "iguala o mejora" (no inferioridad con margen), así que respeta la
 
 ## 4. Resultados en sandbox
 
-(se completa con las corridas de `post_e2e.sh` y `e2e_comp.sh`)
+### 4.1 Reentrenamiento completo con los cambios juntos (`scripts/analysis/e2e_comp.sh`)
+
+Fase2→6 + referencias + referencia Markov en `data/sandbox/20261028/comp/`, con `PFI_CLASIFICACION=comportamiento` (U-1), `PFI_SCALER_TRAIN_ONLY=1` (P-14), `PFI_DETERMINISTA=1` (R-7) y `PFI_LOW_MEM=1` (R-1); Fase1 se reusó del e2e del 23/10. Tiempos y pico de RSS [V, `comp/logs/ram_*.json`]:
+
+| paso | segundos | pico RSS | nota |
+|---|---|---|---|
+| Fase2 | 1.112 | 2,36 GB | 283 valid / 20 service / 618 low_activity |
+| Fase3 | 138 | 5,90 GB | |
+| Fase4 | 22 | 0,35 GB | |
+| Fase5 | **4.172** | 5,60 GB | con determinismo: **1,8-2,7 veces más lento** que sin él (1.567-2.280 s el 23/10) |
+| Fase6 | 60 | 4,76 GB | 226 usuarios con cobertura completa, 675 parcial |
+| referencias + Markov | 97 | — | Markov: 46 tipos, 7.202 transiciones, 43.427 días, nudos 89,0 / 97,4 / 99,5 |
+
+El pipeline entero entra en 16 GB (pico 5,9 GB). **Costo de R-7:** el determinismo agrega ~30-45 min a Fase5; con el reentrenamiento automático en una ventana nocturna es aceptable, pero queda anotado.
+
+**Errores encontrados y corregidos en esta corrida:**
+- `scripts/analysis/medir_ram.py` no propagaba el código de salida del proceso medido: un paso fallido figuraba "OK" en `progreso.log`. Corregido (`sys.exit(p.returncode)`). Se revisaron las corridas e2e/sct del 23/10: todas con `exit 0`, sus resultados siguen valiendo [V].
+- Fase6 reclasificaba los usuarios con la regla por volumen y chocaba con las secuencias de Fase3 (`assert sequence_uid_map <= valid_uids`) cuando Fase2 usaba la regla por comportamiento. Ahora las dos usan `_score_common.clasificar_usuarios()` (una sola definición; sin el flag, idéntico a antes: 291/12/617).
+- Una celda ilustrativa de Fase6 (el usuario "sostenido" del ejemplo de decaimiento) suponía que existe un usuario con ≥ 30 % de días anómalos. Con la clasificación nueva no queda ninguno: eran las cuentas automáticas. Ahora cae al de mayor proporción; con los datos de siempre, igual que antes.
+
+### 4.2 Gate sobre ese candidato (`SCORING_GATE=real`, `data/sandbox/20261028/gate_real_comp_vs_vigente.log`, 575 s)
+
+| | candidato (comportamiento + scalers solo-train + determinismo) | vigente v1 |
+|---|---|---|
+| AUC media S1 sin país (similar / disímil) | **0,636** (0,576 / 0,695) | 0,629 (0,575 / 0,682) |
+| FPR ≥ alto, días limpios DEV | 6,30 % | 5,57 % |
+| AUC media S2/S3 (sensibilidad) | 0,767 | 0,773 |
+| **gate real** | **promueve** (S1 +0,007; FPR +0,007, dentro de +0,01; S2/S3 −0,006, dentro de −0,05) | |
+| gate RF-21 (S2/S3 primarios) | también promueve (0,767 ≥ 0,753; FPR ≤ 0,066) | |
+
+**Lectura.** Es la **primera vez que un modelo genuinamente nuevo pasa el gate** (en sandbox, sin hot-swap). Es el v1 de siempre (ISO + LSTM): cambiar qué usuarios entrenan y cómo se escala no cambia la capacidad de detección (S1 +0,007, del orden del ruido). Lo que sí mueve la detección es el componente (Markov, `16_`). La FPR sube 0,7 puntos: está dentro del margen, pero conviene mirarla junto con la FPR por patrón (`15b_` U-3), porque las cuentas automáticas que salieron del entrenamiento eran las que menos falsos positivos daban. El SHA-256 de los 10 artefactos de cada rol queda en el log (R-10).
+
+### 4.3 `post_e2e.sh` (control contra vigente, `sct`, tiempos CPU/GPU)
+
+(se completa al terminar)
