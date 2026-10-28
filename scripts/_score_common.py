@@ -166,6 +166,34 @@ def clasificar_comportamiento(total_events, dias, horas_dia_med, pct_fuera_horar
     return "service_account" if maquina else "valid"
 
 
+def clasificar_por_volumen(total_events) -> str:
+    """Regla historica de Fase1/Fase2/Fase6 (default sin PFI_CLASIFICACION)."""
+    if total_events > SERVICE_ACCOUNT_VOLUME_THRESHOLD:
+        return "service_account"
+    if total_events < LOW_ACTIVITY_THRESHOLD:
+        return "low_activity"
+    return "valid"
+
+
+def clasificar_usuarios(profile: pd.DataFrame) -> pd.Series:
+    """Categoria por uid de `profile` (columnas uid, total_events). Con PFI_CLASIFICACION=comportamiento usa
+    clasificar_comportamiento sobre el perfil de PFI_PERFIL_COMPORTAMIENTO; un uid sin perfil cae a la regla por
+    volumen. Una sola definicion para Fase2 y Fase6 (antes Fase6 reclasificaba por volumen y chocaba con Fase2)."""
+    if os.environ.get("PFI_CLASIFICACION") != "comportamiento":
+        return profile["total_events"].map(clasificar_por_volumen)
+    ruta = os.environ.get("PFI_PERFIL_COMPORTAMIENTO") or REPO_DIR / "data/sandbox/20261028/f1b/perfil_comportamiento.csv"
+    perfil = pd.read_csv(ruta).set_index("uid")
+
+    def una(uid, total):
+        if uid not in perfil.index:
+            return clasificar_por_volumen(total)
+        r = perfil.loc[uid]
+        return clasificar_comportamiento(total, r.dias, r.horas_dia_med, r.pct_fuera_horario, r.pct_fin_de_semana,
+                                         r.tipo_top_pct)
+
+    return pd.Series([una(u, t) for u, t in zip(profile["uid"], profile["total_events"])], index=profile.index)
+
+
 # Perfil de identidad por usuario: cadena de Markov en línea (tercer modelo, reemplazo del LSTM detrás de
 # SCORING_TERCER_MODELO=markov). Variante elegida en docs/revision_modelos_20261028/15_markov_afinado.md: orden 2
 # con backoff a orden 1 y a la distribución poblacional, símbolo = tipo x franja de 6 h (hora local), perfil con los

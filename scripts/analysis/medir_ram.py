@@ -29,3 +29,4 @@ while p.poll() is None:
 res = {"cmd": sys.argv[i + 1:], "exit": p.returncode, "cortado_por_timeout": time.time() - t0 > limite, "pico_rss_gb": round(pico / 2**30, 2), "segundos": round(time.time() - t0, 1)}
 open(sys.argv[1], "w").write(json.dumps(res, indent=1))
 print(res)
+sys.exit(p.returncode or 0)
