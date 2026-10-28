@@ -27,5 +27,13 @@ Todas detrás de flag o en scripts nuevos hasta que el autor apruebe; el comport
 
 - `scripts/analysis/e2e_sandbox.sh` terminó (`TODO OK`, 10:11:48). Fase1→6 + referencias completo para `e2e` (v1 reentrenado tal cual) y `sct` (v1 con scalers ajustados solo con train). Fase5 de `sct`: 1.567 s, pico de RSS 4,91 GB, con `PFI_LOW_MEM=1`. **Con ese flag el pipeline completo entra en 16 GB** [V]. Fuente: `data/sandbox/20261023/e2e_logs/`.
 - **Primer ejercicio real del gate RF-21 con un modelo genuinamente reentrenado** (R-8): `gate_promocion.py --candidato data/sandbox/20261023/e2e --vigente .` da **promueve**. AUC media de los primarios sin país: 0,7733 del candidato contra 0,7726 del vigente (S2 k2/k5/k10/S3: 0,740/0,779/0,785/0,789 contra 0,741/0,778/0,781/0,791). FPR ≥ alto en negativos DEV: 0,0561 contra 0,0557. 62 víctimas, 6.127 negativos, 554 s [V, `data/sandbox/20261023/gate_control_vs_vigente.log`]. Mide el **ruido de reentrenar v1 sin determinismo**: +0,0007 de AUC y +0,0005 de FPR, muy por debajo de los márgenes del gate (0,02 y 0,01). El margen es holgado frente a este ruido.
-- **Cortado:** `post_e2e.sh` se detuvo durante el segundo gate (`sct` contra vigente) porque Claude Code liberó el proceso en segundo plano por poca memoria del sistema; no fue un fallo del script. Faltan `sct` contra vigente, `sct` contra control y los tiempos CPU/GPU. Para retomarlo, con la máquina libre: `bash scripts/analysis/post_e2e.sh` (repite los tres gates, ~30 min).
+- **Gates de `sct`, relanzados a pedido del autor el 28/10** [V, `data/sandbox/20261023/gate_sct_vs_vigente.log` y `gate_sct_vs_control.log`]:
+
+| comparación | AUC media primarios (S2 k2/k5/k10, S3) | FPR ≥ alto DEV | decisión |
+|---|---|---|---|
+| control (v1 reentrenado) contra vigente | 0,7733 contra 0,7726 (+0,0007) | 0,0561 contra 0,0557 | promueve |
+| `sct` contra vigente | 0,7642 contra 0,7726 (−0,0084) | 0,0558 contra 0,0557 | promueve |
+| `sct` contra control | 0,7642 contra 0,7733 (**−0,0091**) | 0,0558 contra 0,0561 | promueve |
+
+  Corregir la fuga de los scalers (R-hallazgos 1 y 2 de la auditoría) **no mejora**: baja la AUC 0,009 frente al control, unas 13 veces el ruido de reentrenar (0,0007), en los cuatro primarios (S2 k2 0,731 contra 0,740; S3 0,784 contra 0,789). La FPR no cambia. Los primarios son escenarios sintéticos (sensibilidad), así que esto no dice cuál es "mejor" frente a ataques reales. **Decisión:** la corrección es metodológicamente correcta (no ver test al escalar), pero no hay evidencia de ganancia. Se adopta solo junto con el próximo cambio de modelo que haya que reentrenar igual (Markov o modelo de dominio host), no como cambio aislado. Los tiempos CPU/GPU de `post_e2e.sh` quedan sin medir (prioridad baja, `auditoria_notebooks_20261023.md` §5).
 - Nada de esto tocó producción: el gate se corrió sobre directorios de sandbox, sin `reload_artifacts`.
