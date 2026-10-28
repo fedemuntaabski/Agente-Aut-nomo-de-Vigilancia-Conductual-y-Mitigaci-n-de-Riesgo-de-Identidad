@@ -50,3 +50,15 @@ Pedido del autor: revisar lo realizado con CLUE-LDS, sobre todo los usuarios, y 
 | U-5 | En producción, el agente representa a un humano (supuesto de diseño de CLAUDE.md): las cuentas de servicio reales del host deberían filtrarse en el agente (denylist de cuentas `NT AUTHORITY`, como ya hace el extractor de OpTC) | `agent/` (PEP), ya parcialmente | — | coherencia con el entrenamiento |
 
 U-1 cambia el conjunto de entrenamiento: se hace dentro del `/goal`, en el mismo reentrenamiento que incorpore Markov y la corrección de scalers (P-14), nunca aislado.
+
+## 5. U-2 hecho: S1 DEV sin las víctimas automáticas (2026-10-28)
+
+Fuente: `data/sandbox/20261028/clue_usuarios/s1_sin_automaticas.json`. ROC-AUC [IC 95 %, bootstrap sobre víctimas].
+
+| subconjunto | víctimas | Markov S1 similar | híbrido S1 similar | Markov S1 disímil | híbrido S1 disímil | FPR híbrido ≥ alto |
+|---|---|---|---|---|---|---|
+| todas | 60 | 0,686 | 0,582 | 0,904 | 0,691 | 4,6 % |
+| **sin automáticas** | 54 | **0,675** [0,598–0,748] | 0,569 [0,502–0,624] | **0,894** [0,852–0,934] | 0,684 [0,607–0,755] | **5,1 %** |
+| solo automáticas | 6 | 0,744 | 0,783 | 0,984 | 0,894 | 0,0 % |
+
+**Lectura.** Sacar las 6 víctimas automáticas casi no cambia nada: Markov pierde 0,01 y el híbrido otro tanto, y la ventaja de Markov se mantiene (+0,11 y +0,21). La sospecha de H-2 de que las cuentas automáticas inflaban el AUC de Markov **no se confirma** en su magnitud. Con 6 víctimas, los IC del subconjunto automático son muy amplios. La FPR del híbrido en víctimas humanas sube de 4,6 % a 5,1 %, consistente con H-3.
