@@ -14,12 +14,12 @@
 | Markov con cache | 50 × 6 × 20 | 35,3 | 32,8 | 48,6 | 3,1 MB |
 | Markov sin cache | 50 × 6 × 20 | 34,2 | 33,3 | 41,3 | 2,2 MB |
 | Markov con cache | 1.000 × 4 × 3 | 31,4 | 30,6 | 35,3 | 11,5 MB |
-| v1 (LSTM) | 1.000 × 4 × 3 | PENDIENTE_OFF_1000 |
+| v1 (LSTM) | 1.000 × 4 × 3 | 31,7 | 30,6 | 38,7 | 8,8 MB |
 
 **Lectura.**
 - Con el volumen de CLUE/demo (decenas de eventos por uid y día, 3-5 días de perfil) el flag **no cambia la latencia**: las tres configuraciones quedan en 31-38 ms por evento en este entorno, dominadas por lo común (ISO, baseline personal, serialización del estado). Apagar el LSTM no se nota porque con el flag apagado el LSTM solo infiere al cerrar un chunk de 50 eventos.
 - El cache **no aporta** a este volumen (perfil de pocos días; la diferencia está dentro del ruido) y suma ~1 MB por cada 50 uids en el proceso. Se justifica para el dominio host (miles de eventos por día y 90 días de perfil), donde la re-suma por evento crece con la ventana [I, no medido: no hay datos de host con ese volumen].
-- RAM: 11,5 MB de pico con 1.000 uids y el flag; despreciable frente a los ~33 MB de la API (RNF-02).
+- RAM: 11,5 MB de pico con 1.000 uids y el flag contra 8,8 MB de v1 (+2,7 MB: estado Markov + cache); despreciable frente a los ~33 MB de la API (RNF-02).
 
 ## 3. Verificación de este `/goal`
 
