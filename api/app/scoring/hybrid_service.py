@@ -36,7 +36,7 @@ from app.scoring.history_store import write_closed_day, write_drift_alerts, writ
 from app.scoring.iam_service import resolver_rol_departamento, sincronizar_riesgo_iam
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import LstmUserRisk, compute_lstm_user_risk, update_lstm_buffer
-from app.scoring import markov_service
+from app.scoring import markov_service, novedad_service
 from app.scoring.notifications import notificar_admin_si_corresponde
 from app.scoring.personal_baseline_service import blend_con_personal, personal_risk_percentile, update_personal_baseline
 from app.scoring.redis_state import (
@@ -437,6 +437,12 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         piso_aplicado = regla_piso_aplicada(risk_score_hibrido, nivel_sugerido, umbrales)
         n_personal = personal_baseline_n(state.personal_baseline)
         motivo = construir_motivo(piso_aplicado, w_iso_ef, atenuada, tercer_modelo=markov_on)
+        if novedad_service.detector_novedad():
+            # informativo (novedad_service.py): no cambia score, nivel ni accion
+            state.novedad, nov = novedad_service.actualizar(state.novedad, event, event_date)
+            if nov.es_nuevo:
+                explicacion = explicacion + [FeatureContribucion(
+                    feature=f"primer acceso a {nov.recurso}", z_score=float(nov.nuevos_hoy), direccion=DIRECCION_ENCIMA)]
         if mk is not None:
             explicacion = explicacion + [
                 FeatureContribucion(feature=f"secuencia: {txt}", z_score=valor, direccion=DIRECCION_ENCIMA)
