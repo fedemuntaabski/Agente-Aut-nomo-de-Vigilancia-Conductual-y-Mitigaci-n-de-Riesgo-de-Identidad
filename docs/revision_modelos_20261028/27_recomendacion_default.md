@@ -20,3 +20,10 @@ Nada de esto está activado. Estado por defecto = v1 exacto (regresión con las 
 ## Actualización del segundo `/goal` (2026-10-28, `analysis/limitaciones-2`)
 
 Orden propuesto: 2 (`SCORING_GATE=real`) → 1 + 3 juntos en el próximo reentrenamiento (Markov + comportamiento) → 4 y 5 (informativos, sin riesgo sobre el nivel). La única decisión de negocio abierta para el 1 es S2: aceptarla o quitar el decaimiento con el flag (`30_`). Siguen sin medir en este `/goal`: OpTC (sin 23/09) y LANL 2017 (no descargado), y la promoción por el planificador (> 2 h de cómputo, `32_` §3).
+
+
+## Actualización del tercer `/goal` (2026-10-29, `analysis/datos-reales`)
+- **Solo datos reales** (decisión del autor): S1/S2/S3 se retiraron como métricas y del código; las columnas S1/S2 de la tabla de arriba quedan como historial.
+- **1 (Markov) prendido en producción local por el autor el 29/10**: medido como la API sobre días reales DEV, con la corrección del congelamiento (`43_`): FPR ≥ alto 4,48 % contra 5,59 % de v1, p90 semanal 7,26 % contra 10,09 %. La demo no cambia. EC2 pendiente de aprobación.
+- **2 (`SCORING_GATE`)**: ya no existe; el gate único es el de días reales (`36_` §6).
+- **Blend personal**: medido en días reales (`40_`): sube el score ~11 puntos y casi no mueve la FPR; sin cambios.

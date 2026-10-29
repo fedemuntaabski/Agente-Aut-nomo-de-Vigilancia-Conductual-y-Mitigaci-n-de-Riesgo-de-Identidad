@@ -61,6 +61,8 @@ from pathlib import Path
 
 os.environ.setdefault("SCORING_FAKE_REDIS", "1")
 os.environ.setdefault("SCORING_DISABLE_TIME_WINDOW", "1")
+# La referencia offline (Fase6) es el camino v1: el flag del Markov del .env de la raiz (29/10) no aplica aca.
+os.environ["SCORING_TERCER_MODELO"] = ""
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 API_DIR = REPO_DIR / "api"
