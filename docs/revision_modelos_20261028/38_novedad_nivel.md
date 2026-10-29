@@ -24,3 +24,8 @@ Estado: **implementado y testeado; medición pendiente** (ver §3). No se propon
 
 Lectura: por los empates del conteo entero y el `>` estricto, la FPR real queda en 2-3 % aunque se pida 5 %; con eso la recall (~0,40) es parecida a la de la rareza continua con 5 % (0,44 en HOLDOUT, `36_` §3) y la precision es el doble. Sigue siendo 🔴 en precision (1 ataque cada ~170 alertas en U_DEV). Lo que suma el nivel es que la alerta deja de ser solo informativa.
 - **LANL 2017 31-90**: espera a H2 (descarga en curso).
+
+## LANL 2017 días 31-90 (pasada única, 29/10) [V]
+Misma regla (destinos nuevos del usuario-día > cuantil 0,95 poblacional de los 30 días previos, ≥ 50 muestras), sobre `nov_destino` de `evaluar_lanl2017.py completo()` (`data/sandbox/20261029/h2/completo.json`, `37_`): **FPR 2,18 %** en evaluación (472.534 usuario-días; DEV 2,40 %), 172 alertas/día. Sin red team en LANL 2017: no hay recall. En CLUE no puede actuar (sin `ip_remota`).
+
+**Recomendación (no aplicada, decide el autor)**: la regla es estable entre DEV y evaluación y queda bajo el 5 % pedido en los dos datasets de host (LANL 2015 DEV 2,2 %, LANL 2017 2,2 %), con recall real 0,40 en LANL 2015. Prenderla (`SCORING_DETECTOR_NOVEDAD=nivel`) sumaría ~2 % de usuario-días en `alto` en telemetría de host; en CLUE no cambia nada. Razonable de prender para el agente de host, junto con un tope de alertas por analista.
