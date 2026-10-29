@@ -79,15 +79,16 @@ def test_construir_comandos_pipeline_adapter_primero_y_notebooks_en_orden(tmp_pa
     assert notebooks == ["Fase1_analisis.ipynb", "Fase2_limpieza.ipynb", "Fase3_engineering.ipynb",
                          "Fase4_forest.ipynb", "Fase5_autoencoders.ipynb", "Auditoria2_cobertura_cruzada.ipynb",
                          "Fase6_score_hibrido.ipynb"]
-    assert all(c[:7] == ["jupyter", "nbconvert", "--to", "notebook", "--execute", f"--output-dir={tmp_path}",
-                         "--ExecutePreprocessor.timeout=-1"] for c in comandos[1:-2])
+    assert all(c[:10] == [sys.executable, "-m", "jupyter", "nbconvert", "--to", "notebook", "--execute",
+                          f"--output-dir={tmp_path}", "--ExecutePreprocessor.timeout=-1",
+                          "--ExecutePreprocessor.kernel_name=python3"] for c in comandos[1:-2])
     assert not any("--inplace" in c for c in comandos)
     assert comandos[-2] == [sys.executable, str(sched._REPO_ROOT / "scripts" / "export_train_references.py")]
     assert comandos[-1] == [sys.executable, str(sched._REPO_ROOT / "scripts" / "export_markov_reference.py")]
 
 
 def test_construir_comandos_salida_por_defecto_en_reports_reentrenamiento():
-    salida = sched.construir_comandos_pipeline()[1][5].split("=", 1)[1]
+    salida = sched.construir_comandos_pipeline()[1][7].split("=", 1)[1]
     assert Path(salida).parent == sched._REPO_ROOT / "reports" / "reentrenamiento"
 
 
