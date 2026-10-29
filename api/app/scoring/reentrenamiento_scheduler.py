@@ -261,6 +261,11 @@ def construir_comandos_pipeline(salida_notebooks=None) -> list[list[str]]:
     for nb in _NOTEBOOKS_ORDEN:
         comandos.append(
             [
+                # sys.executable -m jupyter + kernel python3: el Python del mismo .venv de la API, sin depender del PATH
+                # ni del kernelspec guardado en el notebook (Fase2-6 declaran "pfi-venv", que no existe en todas las
+                # maquinas: el pipeline fallaba en Fase2, docs/revision_modelos_20261028/39_promocion_planificador.md)
+                sys.executable,
+                "-m",
                 "jupyter",
                 "nbconvert",
                 "--to",
@@ -268,6 +273,7 @@ def construir_comandos_pipeline(salida_notebooks=None) -> list[list[str]]:
                 "--execute",
                 f"--output-dir={salida_notebooks}",
                 "--ExecutePreprocessor.timeout=-1",
+                "--ExecutePreprocessor.kernel_name=python3",
                 str(_REPO_ROOT / "scripts" / nb),
             ]
         )
