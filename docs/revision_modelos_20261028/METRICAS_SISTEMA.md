@@ -16,7 +16,7 @@
 | Novedad de destino al nivel (`SCORING_DETECTOR_NOVEDAD=nivel`), regla exacta de la API | LANL 2015 DEV (referencia) / LANL 2017 31-90 | — | recall 0,40 [0,29; 0,50] con FPR 2,2 % (LANL 2015); FPR 2,18 %, 172 alertas/día (LANL 2017) | 🟡 estable y útil en host; en CLUE no actúa (sin `ip_remota`) | `38_` [V] | decidir el default para el agente de host (autor), con tope de alertas por analista |
 | Markov contra credenciales robadas | LANL 2015 HOLDOUT | — | ROC-AUC 0,606 (por debajo de ISO) | 🔴 no detecta este ataque | `18b_` [V] | no usarlo como detector general: es para sustitución de cuenta |
 | Novedad de proceso sobre rareza de destino | LANL 2015 T DEV | — | +0,017 [−0,013; 0,051] | 🔴 no aporta | `28_` [V] | — (descartar en ese dominio) |
-| Gate de promoción RF-21 (único criterio desde el 29/10) | CLUE DEV, días reales | vigente contra sí mismo: promueve (FPR 5,59 %, p90 10,09 %) | con el flag Markov puntúa el camino Markov | 🟡 funciona; promoción real desde el planificador: ver H4 | `36_` §6, `43_` [V] | — |
+| Gate de promoción RF-21 (único criterio desde el 29/10) | CLUE DEV, días reales | vigente contra sí mismo: promueve (FPR 5,59 %, p90 10,09 %) | con el flag Markov puntúa el camino Markov | 🟡 funciona; nunca evaluó un candidato real desde el planificador | `36_` §6, `43_` [V] | reintentar H4 (primer paso del cuarto `/goal`) |
 | LSTM sin país | CLUE | ROC-AUC 0,52-0,63; permutar la secuencia no cambia nada (Spearman 0,989) | reemplazado por Markov con el flag | 🔴 | CLAUDE.md, `22_` [V] | prender el flag Markov |
 
 **Lectura de una línea:** con datos reales, el sistema mantiene la FPR cerca del 5 % y el umbral móvil la calibra solo, pero **detecta poco**: la mejor señal medida contra ataques reales (novedad de destino, recall 0,47 con FPR 5 %) todavía no decide el nivel.
@@ -52,6 +52,7 @@ ROC-AUC / PR-AUC (`18b_`, sin recalcular): ISO 0,807 / 0,0011; rareza 0,783 / 0,
 | Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 3.110 ms (meta 500 ms) | 🔴 | `mediciones_aws_20261018.md` [V] | con `SCORING_CONFIG_CACHE_SEG` (flag): 16 → 11 viajes a Redis por evento, ≈ −620 ms estimados (`42_`); acercar la API a los datos |
 | Costo del flag Markov | 31-35 ms/evento como v1; +2,7 MB con 1.000 uids | 🟢 | `33_` [V] | — |
 | Regresión offline vs online | convergencia en verde (diff 0,31; antes 16,5); 6 fechas de cobertura parcial por oráculo desactualizado (online = offline sin duplicados, exacto) | 🟡 el sistema coincide; falta regenerar el oráculo (Fase6) | `41_` [V] | próximo reentrenamiento, o cambiar el oráculo a `puntuar.py` (autor) |
+| Reentrenamiento automático (RF-20) de punta a punta | 4 intentos el 29/10: Fase1-5 completas 2 veces (~1 h 50); cortó antes del gate por 3 bugs (kernelspec, 2 asserts de `Auditoria2`), ya corregidos | 🔴 todavía no terminó nunca con el código actual | `39_` [V] | reintentar con Claude Code sin corte por memoria (`35_`) |
 | Tests API / agente | 515 / 190 passed | 🟢 | sesión 29/10 [V] | — |
 | Cobertura de tests | API 94,76 % / agente 90,20 % (líneas) | 🟢 | CLAUDE.md [V] | frontend sin tests (RF-26) |
 | Demo PEP (alto / crítico) | evento 15 / 44, ciclo cerrado; idéntica con el Markov | 🟢 | `34b_` [V] | la demo no ejercita el Markov (un solo día) |

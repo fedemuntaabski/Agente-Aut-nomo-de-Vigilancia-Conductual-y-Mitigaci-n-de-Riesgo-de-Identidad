@@ -390,3 +390,13 @@ Plan `34_plan_goal_3.md`, avance `34b_`, protocolo `11c_`. **Producción cambió
 | Indicador de aprendizaje (RF-26) | sin runner de tests en el frontend (autor: no agregar dependencia) | — |
 | `contar_eventos_crudos()` | levanta sin Postgres (no es best-effort como el resto de `history_store`) | `34b_` |
 | Markov en la EC2 | requiere aprobación aparte | — |
+| Promoción de punta a punta desde el planificador (RF-20/21) | 3 bugs corregidos pero nunca terminó; primer paso del cuarto `/goal` | `39_`, `35_` |
+| Detección del Markov en CLUE | solo hay evidencia de FPR (4,48 %); sin etiquetas reales en CLUE no hay recall; en LANL 2015 (procesos) el Markov no detecta credenciales robadas (AUC 0,61) | `43_`, `18b_` |
+| Novedad de destino al nivel | estable en host (FPR 2,2 % en LANL 2015 y 2017, recall 0,40 en LANL 2015) pero apagada | `38_` (decide el autor) |
+| Blend personal | medido solo en 43 usuarios chicos; falta medir los 20 grandes antes de decidir `W_PERSONAL_MAX` | `40_` |
+| Oráculo de la regresión | `ejemplos_decaimiento.csv` (Fase6 del 02/09) desactualizado: 6 fechas fallan aunque el sistema coincide | `41_` |
+| Umbral móvil a α 5 % | conservador (3,7 % observado): reparto α/3 entre detectores y empates enteros | `37_` |
+| Markov sobre procesos en host | la extracción de LANL 2017 no guarda el orden de eventos dentro del día | `37_` |
+| Cache de config en la EC2 | `SCORING_CONFIG_CACHE_SEG` medido en local (16 → 11 viajes), no en la nube | `42_` |
+| Operativo: corridas largas | Claude Code corta procesos de background por presión de memoria (mató H4, descarga y extracción); evitar con `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1` al iniciar | `35_` |
+| Operativo: token de LANL | vence en horas; se renueva con el formulario (mail + uso) y va solo en `data/Dataset/lanl2017/bajar3.sh` (gitignorado) | `34b_` |
