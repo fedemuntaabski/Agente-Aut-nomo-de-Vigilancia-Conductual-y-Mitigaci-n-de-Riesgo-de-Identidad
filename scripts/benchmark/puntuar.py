@@ -1,5 +1,5 @@
-"""Benchmark de deteccion, paso 2: puntua offline la poblacion original y los mundos
-generados por generar_escenarios.py, a la granularidad nativa de cada modelo.
+"""Puntua offline la poblacion real de CLUE-LDS (dias reales, sin escenarios construidos)
+a la granularidad nativa de cada modelo.
 
 Reusa las funciones de produccion para no meter skew nuevo:
 - features.DailyAggregateAccumulator (agregado usuario-dia, dia cerrado) y
@@ -15,18 +15,18 @@ Reusa las funciones de produccion para no meter skew nuevo:
   assign_nivel_con_piso con umbrales y piso de config_score_hibrido.json;
   variante "decay": apply_temporal_decay sobre la serie diaria (= ancla de produccion
   en el ultimo evento del dia). El blend personal NO se reproduce (requiere replay
-  evento a evento; ver el doc del benchmark).
+  evento a evento).
 
-    python scripts/benchmark/puntuar.py --run base [--artifacts-dir RAIZ] [--tag vigente]
+    python scripts/benchmark/puntuar.py --run ampliado [--artifacts-dir RAIZ] [--tag vigente] [--holdout]
 
 --artifacts-dir: raiz con el mismo layout que el repo (scripts/models/,
 data/feature/, models/score_hibrido/) para evaluar modelos candidatos sin tocar los
-vigentes. Salidas: data/benchmark/<run>/scores_<tag>.parquet y secuencias_<tag>.parquet.
+vigentes. Salida: data/benchmark/<run>/scores_<tag>.parquet = dias post-corte de los
+usuarios DEV (columna `dev`) del manifest.json de generar_split.py; los HOLDOUT solo
+con --holdout (columna `holdout`).
 
 Feature set: el que diga `feature_set` en el config_score_hibrido.json de esa raiz
 (sin la clave = v1); en v2 la hora local sale de `zona_horaria_datos`.
-Run ampliado: solo se puntuan los mundos y se reportan las victimas DEV; HOLDOUT
-requiere --holdout explicito.
 """
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ sys.path.insert(0, str(REPO / "api"))
 from app.scoring import artifacts as art_mod  # noqa: E402
 from app.scoring.artifacts import ARTIFACT_PATHS, Artifacts, audit_common, score_common  # noqa: E402
 from app.scoring.features import (  # noqa: E402
-    LSTM_SEQUENCE_FEATURES, DailyAggregateAccumulator, columnas, compute_lstm_event_features, feature_set_de,
+    DailyAggregateAccumulator, columnas, compute_lstm_event_features, feature_set_de,
 )
 from app.scoring.isoforest_service import score_isoforest  # noqa: E402
 from app.scoring.lstm_service import LSTM_USER_PERCENTIL_PISO, SEQUENCE_LENGTH, _score_chunk  # noqa: E402
@@ -64,10 +64,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from tensorflow.keras.models import load_model  # noqa: E402
 
-CORTE = pd.Timestamp("2021-08-03", tz="UTC")  # 1er dia de test: Fase4 entrena con date <= p80 (2021-08-02)
-# --neutralizar-pais (candidato D1, scripts/benchmark/candidatos.py): la ubicacion no entra a los modelos.
-NEUTRAL = False
-IDX_COUNTRY_CHANGED = LSTM_SEQUENCE_FEATURES.index("country_changed")
+CORTE = pd.Timestamp("2021-08-03", tz="UTC")  # 1er dia de test: IsoForest se entrena con date <= 2021-08-02
 FS = "v1"  # feature set de los artefactos cargados (main)
 TZ: str | None = None  # zona horaria de los datos (v2)
 
@@ -112,8 +109,6 @@ class FlujoLstm:
         if f.type_encoded is None:
             return
         v = f.as_vector(FS)
-        if NEUTRAL:
-            v[IDX_COUNTRY_CHANGED] = 0.0  # escalado por scaler_lstm = valor de "sin cambio"
         self.buffer.append(v)
         self.mod_en_buffer |= bool(modificado)
         if len(self.buffer) == SEQUENCE_LENGTH:
@@ -124,14 +119,12 @@ class FlujoLstm:
 def _fila_dia(acc: DailyAggregateAccumulator) -> dict:
     f = {"date": acc.date, **acc.as_feature_dict(FS),
          "paises": ",".join(sorted(p for p in acc.distinct_countries if p and p != "unknown"))}
-    if NEUTRAL:
-        f["n_distinct_countries"] = 1.0  # valor de "un solo pais"
     return f
 
 
 def agregados_diarios(ev: pd.DataFrame) -> list[dict]:
     """Un DailyAggregateAccumulator por dia UTC (dia cerrado). `paises` = paises
-    conocidos (no 'unknown') del dia, para la regla de pais nuevo de D1."""
+    conocidos (no 'unknown') del dia."""
     filas, acc = [], None
     for s, tipo, pais in zip(ev["time_str"], ev["type"], ev["location_country"]):
         d = s[:10]
@@ -241,16 +234,12 @@ def chequeo_offline(raiz: Path, orig: pd.DataFrame, ch_o: pd.DataFrame) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default="base")
+    ap.add_argument("--run", default="ampliado")
     ap.add_argument("--artifacts-dir", type=Path, default=REPO)
     ap.add_argument("--tag", default="vigente")
-    ap.add_argument("--neutralizar-pais", action="store_true",
-                    help="n_distinct_countries=1 (ISO) y country_changed=0 (LSTM) en la inferencia")
-    ap.add_argument("--holdout", action="store_true",
-                    help="incluir las victimas HOLDOUT del run ampliado (bloqueadas por defecto)")
+    ap.add_argument("--holdout", action="store_true", help="incluir los usuarios HOLDOUT (bloqueados por defecto)")
     args = ap.parse_args()
-    global NEUTRAL, FS, TZ
-    NEUTRAL = args.neutralizar_pais
+    global FS, TZ
     run = REPO / "data" / "benchmark" / args.run
     t0 = time.time()
     raiz = args.artifacts_dir.resolve()
@@ -260,66 +249,34 @@ def main() -> None:
     FS = feature_set_de(a.config)
     TZ = a.config.get("zona_horaria_datos")
     assert FS == "v1" or TZ, "config v2 sin zona_horaria_datos"
-    if NEUTRAL and FS != "v1":
-        raise SystemExit("--neutralizar-pais solo aplica a v1 (v2 no tiene features de pais)")
     print(f"feature_set={FS} zona_horaria_datos={TZ}")
     vida = a.config["vida_media_dias"]
-    mundos = pd.read_parquet(run / "mundos.parquet")
-    esc = pd.read_parquet(run / "escenarios.parquet")
-    holdout_uids: set = set()
-    if "bench" in mundos.columns and not args.holdout:
-        holdout_uids = set(mundos.loc[mundos["bench"] == "HOLDOUT", "victima"])
-        mundos = mundos[mundos["bench"] == "DEV"]
-        esc = esc[esc["world_id"].isin(mundos["world_id"])]
-        print(f"HOLDOUT bloqueado: {len(holdout_uids)} victimas fuera (usar --holdout para incluirlas)")
+    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    dev, hold = set(manifest["dev"]), set(manifest["holdout"])
+    usuarios = dev | hold if args.holdout else dev
+    print(f"usuarios DEV={len(dev)} HOLDOUT={len(hold)} ({'incluidos' if args.holdout else 'bloqueados'})")
 
     cols = ["uid", "time", "type", "id", "uidType", "location_country"]
-    files = sorted(glob.glob(str(REPO / "data/processed/clean_valid_*.parquet"))) + \
-        sorted(glob.glob(str(REPO / "data/processed/clean_low_activity_*.parquet")))
+    files = sorted(glob.glob(str(REPO / "data/processed/clean_valid_*.parquet"))) +         sorted(glob.glob(str(REPO / "data/processed/clean_low_activity_*.parquet")))
     pobl = pd.concat([pd.read_parquet(f, columns=cols) for f in files], ignore_index=True)
     pobl = preparar(pobl.sort_values(["uid", "time", "id"], kind="mergesort").reset_index(drop=True))
     print(f"[{time.time()-t0:.0f}s] poblacion: {len(pobl)} eventos, {pobl.uid.nunique()} uids")
 
-    # --- mundo original de toda la poblacion (+ snapshots LSTM en cada T de las victimas) ---
-    Ts = mundos.groupby("victima")["T"].apply(lambda s: sorted(set(s))).to_dict()
-    snap: dict[tuple, FlujoLstm] = {}
-    dias_rows, chunks_orig = [], []  # chunks: (uid, fin_iso, array, mod)
+    dias_rows, chunks_orig = [], []  # chunks: (uid, fin_iso, array)
     for uid, g in pobl.groupby("uid", sort=True):
         for r in agregados_diarios(g):
             dias_rows.append({"uid": uid, **r})
         flujo, ch = FlujoLstm(a.type_encoding), []
-        pend = list(Ts.get(uid, []))
-        for t, tipo, pais, tt in zip(g["time_py"], g["type"], g["location_country"], g["time"]):
-            while pend and tt >= pend[0]:
-                snap[(uid, pend.pop(0))] = flujo.copia()
+        for t, tipo, pais in zip(g["time_py"], g["type"], g["location_country"]):
             flujo.evento(t, tipo, pais, False, ch)
-        for T in pend:
-            snap[(uid, T)] = flujo.copia()
-        chunks_orig += [(uid, c[0].isoformat(), c[1], c[2]) for c in ch]
-    print(f"[{time.time()-t0:.0f}s] features originales: {len(dias_rows)} dias, {len(chunks_orig)} chunks")
-
-    # --- mundos: solo la ventana (antes de T es identico al original) ---
-    esc = preparar(esc)
-    dias_mundo, chunks_mundo = [], []  # chunks: (world_id, fin_iso, array, mod)
-    for wid, g in esc.groupby("world_id", sort=True):
-        m = mundos.loc[wid]
-        for r in agregados_diarios(g):
-            dias_mundo.append({"world_id": wid, "uid": m.victima, **r})
-        flujo, ch = snap[(m.victima, m["T"])].copia(), []
-        for t, tipo, pais, mod in zip(g["time_py"], g["type"], g["location_country"], g["modificado"]):
-            flujo.evento(t, tipo, pais, mod, ch)
-        chunks_mundo += [(wid, c[0].isoformat(), c[1], c[2]) for c in ch]
-    print(f"[{time.time()-t0:.0f}s] features mundos: {len(dias_mundo)} dias, {len(chunks_mundo)} chunks")
+        chunks_orig += [(uid, c[0].isoformat(), c[1]) for c in ch]
+    print(f"[{time.time()-t0:.0f}s] features: {len(dias_rows)} dias, {len(chunks_orig)} chunks")
 
     err_o = errores_chunks([c[2] for c in chunks_orig], a)
-    err_m = errores_chunks([c[2] for c in chunks_mundo], a)
     print(f"[{time.time()-t0:.0f}s] inferencia LSTM")
-
-    # chequeo de equivalencia con los servicios de produccion (muestra)
     for c, e in list(zip(chunks_orig, err_o))[:: max(len(chunks_orig) // 5, 1)][:5]:
         assert abs(_score_chunk(list(c[2]), a) - e) < 1e-6, "batch LSTM != _score_chunk"
 
-    # --- original: ISO + LSTM acumulado + hibrido + decay ---
     orig = puntuar_iso(pd.DataFrame(dias_rows), a)
     ch_o = pd.DataFrame({"uid": [c[0] for c in chunks_orig], "fin": [c[1] for c in chunks_orig], "err": err_o})
     por_uid_ch = {u: g for u, g in ch_o.groupby("uid")}
@@ -337,61 +294,14 @@ def main() -> None:
     for _, f in orig.sample(5, random_state=0).iterrows():
         r = score_isoforest({c: f[c] for c in columnas(FS)[0]}, a)
         assert abs(r.risk_score_iso - f.risk_iso) < 1e-9 and r.is_anomaly == f.anom_iso, "batch ISO != score_isoforest"
-    print(f"[{time.time()-t0:.0f}s] original puntuado")
-    if not NEUTRAL:
-        chequeo_offline(args.artifacts_dir.resolve(), orig, ch_o)
-    # salidas para candidatos.py: poblacion completa (incl. pre-corte) y errores por chunk
-    orig.to_parquet(run / f"dias_{args.tag}.parquet", index=False)
+    print(f"[{time.time()-t0:.0f}s] puntuado")
+    chequeo_offline(raiz, orig, ch_o)
 
-    # --- mundos ---
-    mun = puntuar_iso(pd.DataFrame(dias_mundo), a)
-    ch_m = pd.DataFrame({"world_id": [c[0] for c in chunks_mundo], "fin": [c[1] for c in chunks_mundo], "err": err_m})
-    ch_m_por = {w: g for w, g in ch_m.groupby("world_id")}
-    mun["chunks_cum"], mun["risk_lstm"], mun["hibrido_decay"] = 0, np.nan, np.nan
-    orig_idx = {u: g for u, g in orig.groupby("uid")}
-    for wid, idx in mun.groupby("world_id").groups.items():
-        m = mundos.loc[wid]
-        T_iso = m["T"].isoformat()
-        g0 = por_uid_ch.get(m.victima, ch_o.iloc[:0])
-        g0 = g0[g0["fin"] < T_iso]
-        g1 = ch_m_por.get(wid, ch_m.iloc[:0])
-        n, r = lstm_por_dia(list(mun.loc[idx, "date"]), list(g0["fin"]) + list(g1["fin"]),
-                            np.concatenate([g0["err"].to_numpy(), g1["err"].to_numpy()]), a)
-        mun.loc[idx, "chunks_cum"], mun.loc[idx, "risk_lstm"] = n, r
-    mun = hibrido(mun, a)
-    for wid, idx in mun.groupby("world_id").groups.items():
-        m = mundos.loc[wid]
-        prev = orig_idx[m.victima]
-        prev = prev[prev["date"] < str(m["T"].date())]
-        ancla = (prev["date"].iloc[-1], prev["hibrido_decay"].iloc[-1]) if len(prev) else None
-        mun.loc[idx, "hibrido_decay"] = decay(list(mun.loc[idx, "date"]), list(mun.loc[idx, "hibrido"]), vida, ancla)
-    mun["nivel_decay"] = niveles(mun, "hibrido_decay", a)
-    print(f"[{time.time()-t0:.0f}s] mundos puntuados")
-
-    # --- salida ---
-    victimas = set(mundos["victima"])
-    split = mundos.drop_duplicates("victima").set_index("victima")["split"]
-    o = orig[orig["date"] >= str(CORTE.date())].copy()
-    o["world_id"], o["label"], o["escenario"], o["pais"] = -1, 0, "original", "original"
-    o["victima"] = o["uid"].isin(victimas)
-    mun = mun.merge(mundos[["world_id", "escenario", "pais", "ventana"]], on="world_id")
-    mun["label"], mun["victima"] = 1, True
-    out = pd.concat([o, mun], ignore_index=True)
-    out = out[~out["uid"].isin(holdout_uids)]  # ni negativos de HOLDOUT salvo --holdout
-    out["split"] = out["uid"].map(split)
+    out = orig[(orig["date"] >= str(CORTE.date())) & orig["uid"].isin(usuarios)].copy()
+    out["dev"], out["holdout"] = out["uid"].isin(dev), out["uid"].isin(hold)
     out.to_parquet(run / f"scores_{args.tag}.parquet", index=False)
-
-    seq_o = ch_o[ch_o["uid"].isin(victimas) & (ch_o["fin"] >= CORTE.isoformat())].assign(world_id=-1, label=0)
-    seq_m = ch_m.assign(uid=ch_m["world_id"].map(mundos["victima"]),
-                        label=[int(c[3]) for c in chunks_mundo])
-    seq = pd.concat([seq_o, seq_m], ignore_index=True).merge(
-        mundos[["world_id", "escenario", "pais"]], on="world_id", how="left").fillna({"escenario": "original", "pais": "original"})
-    seq.to_parquet(run / f"secuencias_{args.tag}.parquet", index=False)
-    pd.concat([ch_o.assign(world_id=-1), ch_m.assign(uid=ch_m["world_id"].map(mundos["victima"]))],
-              ignore_index=True).to_parquet(run / f"chunks_{args.tag}.parquet", index=False)
     integridad.verificar(hash_antes, rutas, run / f"integridad_{args.tag}.json")
-    print(f"[{time.time()-t0:.0f}s] escrito scores_{args.tag}.parquet ({len(out)} filas) y "
-          f"secuencias_{args.tag}.parquet ({len(seq)})")
+    print(f"[{time.time()-t0:.0f}s] escrito scores_{args.tag}.parquet ({len(out)} filas)")
 
 
 if __name__ == "__main__":

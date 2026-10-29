@@ -16,13 +16,12 @@ B = Path("data/benchmark/ampliado")
 U = Path("data/sandbox/20261028/clue_usuarios")
 rec = json.loads((U / "reclasificacion.json").read_text())
 perfil = pd.read_parquet(U / "perfil_usuarios.parquet")[["uid", "cat"]]
-mundos = pd.read_parquet(B / "mundos.parquet")
-vict = set(mundos[(mundos.bench == "DEV") & (mundos.pais == "sin_pais")].victima)
+vict = set(json.loads((B / "manifest.json").read_text(encoding="utf-8"))["dev"])
 maq = set(rec["valid_maquina"]) | (set(perfil.uid[perfil.cat == "service_account"]) - set(rec["service_humanos"]))
 res = {}
 for rol, tag in (("candidato_comp", "g6_comp"), ("vigente", "v1")):
     s = pd.read_parquet(B / f"scores_{tag}.parquet")
-    neg = s[(s.label == 0) & s.uid.isin(vict) & (pd.to_datetime(s.date) > pd.Timestamp("2021-08-02"))]
+    neg = s[s.dev] if "dev" in s else s[(s.label == 0) & s.uid.isin(vict) & (pd.to_datetime(s.date) > pd.Timestamp("2021-08-02"))]
     neg = neg.drop_duplicates(["uid", "date"])
     neg = neg.assign(patron=neg.uid.map(lambda u: "maquina" if u in maq else "humano"),
                      alto=neg.nivel_decay.isin(["alto", "critico"]))
