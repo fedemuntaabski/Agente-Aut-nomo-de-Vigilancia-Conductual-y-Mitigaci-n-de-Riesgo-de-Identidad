@@ -72,3 +72,6 @@ Suite completa después de F3 (§ en `17_`): 493 passed, 4 skipped, 1 failed: `t
 - **Cold start:** < 3 días = solo ISO. El perfil de host para cuentas nuevas (`12_` §4) no está implementado.
 - **Reentrenamiento:** la referencia hay que regenerarla con el pipeline (F3 la suma después de Fase6).
 - La calibración por nudos usa el ISO crudo de train, mientras que la API usa el ISO mezclado con el baseline personal (Fase 2a): mismo desajuste que ya tiene v1 con sus referencias.
+
+
+> **Nota 29/10 (`43_markov_congelamiento.md`)**: la API congelaba el perfil también por la anomalía del propio Markov, cosa que la medición offline de este documento no hacía; puntuada como la API daba FPR 11,3 

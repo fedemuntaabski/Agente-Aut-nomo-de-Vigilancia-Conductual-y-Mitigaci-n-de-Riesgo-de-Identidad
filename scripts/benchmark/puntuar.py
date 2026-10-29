@@ -196,8 +196,7 @@ def hibrido(df: pd.DataFrame, a: Artifacts) -> pd.DataFrame:
 
 def markov_por_dia(ev: pd.DataFrame, a: Artifacts, ref, zona: str) -> pd.DataFrame:
     """Camino del flag SCORING_TERCER_MODELO=markov evento a evento, como hybrid_service: markov_service.actualizar
-    con la hora en `zona` y congelamiento si el evento es anomalo para ISO (agregado parcial del dia hasta ese evento)
-    o para el Markov. Devuelve, por dia, el resultado del ultimo evento (risk_markov None = sin perfil todavia)."""
+    con la hora en `zona` y congelamiento si el evento es anomalo para ISO (agregado parcial del dia hasta ese evento). Devuelve, por dia, el resultado del ultimo evento (risk_markov None = sin perfil todavia)."""
     feats, acc = [], None
     for s, tipo, pais in zip(ev["time_str"], ev["type"], ev["location_country"]):
         if acc is None or acc.date != s[:10]:
@@ -208,7 +207,7 @@ def markov_por_dia(ev: pd.DataFrame, a: Artifacts, ref, zona: str) -> pd.DataFra
     estado, filas = None, {}
     for t, tipo, an in zip(ev["time_py"], ev["type"], anom_iso):
         estado, mk = markov_service.actualizar(estado, tipo, t.replace(tzinfo=timezone.utc), ref, zona)
-        if an or mk.is_anomaly:
+        if an:  # como hybrid_service: solo ISO congela (43_markov_congelamiento.md)
             markov_service.congelar(estado)
         filas[t.date().isoformat()] = (mk.risk_markov, mk.is_anomaly)
     return pd.DataFrame([(d, r, x) for d, (r, x) in filas.items()], columns=["date", "risk_markov", "anom_markov"])
