@@ -378,7 +378,8 @@ Plan `34_plan_goal_3.md`, avance `34b_`, protocolo `11c_`. **Producción cambió
 | Efecto del blend personal | replay evento a evento, 43 usuarios: +11,7 puntos, FPR casi igual | medido (parcial) | `40_` |
 | Latencia en la nube | cache de config detrás de `SCORING_CONFIG_CACHE_SEG`: 16 → 11 viajes a Redis por evento | flag, EC2 sin tocar | `42_` |
 | `historial_scores` sin RLS | migración 011 aplicada con aprobación | resuelto | — |
-| Reentrenamiento automático (RF-20) en esta máquina | fallaba: kernelspec `pfi-venv` inexistente y conteos fijos en `Auditoria2` | corregido (`760049f`, `cf72210`) | `39_` |
+| Reentrenamiento automático (RF-20) en esta máquina | fallaba: kernelspec `pfi-venv` inexistente y asserts de `Auditoria2` atados a la clasificación por volumen | corregido (`760049f`, `cf72210`, `9e4cbae`); la promoción de punta a punta queda para el cuarto `/goal` | `39_` |
+| LANL 2017 incompleto | 90 días verificados; umbral móvil estable en 31-90 (3,7 % para 5 %, 0,7 % para 1 %) | resuelto | `37_` |
 
 ### 9.2 Sigue abierto
 

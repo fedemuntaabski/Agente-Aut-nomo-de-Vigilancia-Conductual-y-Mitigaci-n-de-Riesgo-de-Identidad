@@ -22,7 +22,7 @@ Por decisión del autor (28-29/10) no cuentan S1-S7, OpTC ni ningún dato constr
 | Recall por usuario (≥ 1 alerta en días de ataque) | 45 atacados, prevalencia 0,43 % | ISO 0,22 | rareza 0,53, especificidad por usuario 0,48 | `36_` §3 [V] |
 | precision@10 diaria | 55 días, 11 con ataque | ISO 0,002 | rareza 0,018 (0,091 en días con ataque) | `36_` §3 [V] |
 | Alertas por día | LANL 2015, ~10.500 usuarios | ISO 242 (α 5 %), 46 (α 1 %) | rareza 223 / 47 | `36_` §3 [V] |
-| FPR y estabilidad, host Windows | LANL 2017 31-90 | pendiente (H2, descarga en curso) | — | `34b_` |
+| FPR y estabilidad, host Windows (umbral móvil, sin etiquetas) | LANL 2017 31-90, 465.605 usuario-días | — | 3,73 % para 5 %; 0,71 % para 1 %; 9 de 9 semanas estables; novedad al nivel 2,18 % | `37_`, `38_` [V] |
 
 Sin dato real disponible (límites de evaluación, no se reemplazan por nada construido): exfiltración, actividad fuera de horario, sustitución de cuenta en dominio CLUE.
 
