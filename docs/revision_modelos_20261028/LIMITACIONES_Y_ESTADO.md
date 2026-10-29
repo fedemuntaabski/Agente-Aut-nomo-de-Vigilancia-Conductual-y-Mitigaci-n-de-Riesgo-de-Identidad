@@ -361,3 +361,31 @@ Producción por defecto **no cambió** (flags nuevos apagados; regresión y SHA-
 | Gate que puntúe el camino del flag | Medible con `markov_pipeline_variantes.py TAG`; integrarlo al gate depende de prender el flag | `32_` §2 |
 | Efecto del blend del baseline personal con el flag | El benchmark es día cerrado sin Fase 2a; requiere reproducir la API evento a evento | `30_` |
 | Indicador de aprendizaje (RF-26) | El frontend no tiene runner de tests | — |
+
+## 9. Estado después del tercer `/goal` (2026-10-29, rama `analysis/datos-reales`)
+
+Plan `34_plan_goal_3.md`, avance `34b_`, protocolo `11c_`. **Producción cambió en un punto, por decisión del autor**: el Markov reemplaza al LSTM en la API local (`.env` de la raíz + `models/score_hibrido/markov_reference.json`); default de código y EC2 sin cambios. SHA-256 de los 9 artefactos iguales al inicio [V].
+
+### 9.1 Qué se resolvió o se acotó
+
+| limitación | qué se hizo | estado | fuente |
+|---|---|---|---|
+| Métricas con datos construidos (S1/S2/S3, S4-S7) | retiradas y su código borrado; gate RF-21 único sobre días reales (FPR ≥ alto y p90 semanal) | resuelto | `36_` §6 |
+| Exfiltración real etiquetada | búsqueda: no existe libre (CERT sintético, OpTC laboratorio, Enron sin etiquetas) | límite de evaluación declarado | `36_` §6 |
+| Markov: FPR del camino de la API | puntuado como la API daba 11,3 %: el perfil se congelaba por la anomalía del propio Markov (se realimentaba). Ahora solo ISO congela: 4,48 % (v1 5,59 %) | corregido y prendido en producción local | `43_` |
+| Gate que puntúe el camino del flag | `puntuar.py` y el gate puntúan el Markov con el flag (precondición: referencia del candidato) | resuelto | `43_` |
+| 6 discrepancias de regresión | cache de dedup entre replays del test + blend personal; convergencia ahora en verde; 6 fechas por oráculo desactualizado (Fase6 del 02/09 con 27 eventos duplicados de replays del test) | causa raíz; falta regenerar el oráculo | `41_` |
+| Efecto del blend personal | replay evento a evento, 43 usuarios: +11,7 puntos, FPR casi igual | medido (parcial) | `40_` |
+| Latencia en la nube | cache de config detrás de `SCORING_CONFIG_CACHE_SEG`: 16 → 11 viajes a Redis por evento | flag, EC2 sin tocar | `42_` |
+| `historial_scores` sin RLS | migración 011 aplicada con aprobación | resuelto | — |
+| Reentrenamiento automático (RF-20) en esta máquina | fallaba: kernelspec `pfi-venv` inexistente y conteos fijos en `Auditoria2` | corregido (`760049f`, `cf72210`) | `39_` |
+
+### 9.2 Sigue abierto
+
+| limitación | por qué | fuente |
+|---|---|---|
+| Falta de datos etiquetados reales | la carencia de fondo del sistema (acordado con el autor); sin etiquetas no se demuestra detección de un modelo nuevo | `35_` |
+| Arranque en frío | LSTM 50 eventos / Markov 3 días: usuario nuevo solo con ISO poblacional | `35_` (modo poblacional del Markov) |
+| Indicador de aprendizaje (RF-26) | sin runner de tests en el frontend (autor: no agregar dependencia) | — |
+| `contar_eventos_crudos()` | levanta sin Postgres (no es best-effort como el resto de `history_store`) | `34b_` |
+| Markov en la EC2 | requiere aprobación aparte | — |

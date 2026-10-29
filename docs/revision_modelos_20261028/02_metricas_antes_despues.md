@@ -6,13 +6,13 @@ Columna **Válida sin sintéticos**: sí = la etiqueta o el dato es real; proxy 
 
 ## 0. Tabla principal, solo datos reales (tercer `/goal`, H1, desde 2026-10-28)
 
-Por decisión del autor (28/10) no cuentan S1, S2, S3, OpTC ni ningún dato construido (`11c_protocolo_goal3.md`). Las secciones 1 a 1f quedan como historial: **ya no son métricas válidas**. Detalle en `36_revision_escenarios.md`.
+Por decisión del autor (28-29/10) no cuentan S1-S7, OpTC ni ningún dato construido; su código se borró el 29/10. Las secciones 1 a 1f quedan como historial: **ya no son métricas válidas**. Detalle en `36_revision_escenarios.md`.
 
-| métrica | dato | v1 (producción) | mejor señal / flag | fuente |
+| métrica | dato | v1 (LSTM) | Markov (producción local desde 29/10) / mejor señal | fuente |
 |---|---|---|---|---|
-| FPR ≥ alto, días reales | CLUE DEV, 6.127 días, 62 usuarios | 5,57 %; crítico 0,08 % | Markov 4,42 %; + umbral móvil 4,08 % | `16_`, `29_`, `36_` §5 [V] |
+| FPR ≥ alto, días reales, puntuado como la API | CLUE DEV, 6.132 días, 63 usuarios | 5,59 %; crítico 0,08 % | Markov 4,48 %, crítico 0,08 % (antes de corregir el congelamiento: 11,29 %) | `36_` §6, `43_` [V] |
 | FPR ≥ alto, HOLDOUT | CLUE HOLDOUT / población test | 4 % / 5 % | — | CLAUDE.md [V] |
-| p90 FPR semanal (estabilidad) | CLUE DEV, 61 semanas | 9,78 % | — | `36_` §4 [V] |
+| p90 FPR semanal (estabilidad) | CLUE DEV, 61 semanas | 10,09 % | Markov 7,26 % | `36_` §6, `43_` [V] |
 | Alertas por día | CLUE DEV (~15 usuarios activos/día) | 0,81 (p95 2) | — | `36_` §5 [V] |
 | Recall usuario-día, credenciales robadas | LANL 2015 HOLDOUT, prevalencia 0,030 % | ISO 0,18 (α 5 %) | rareza de destino 0,44 [0,32; 0,55]; OR 0,38 | `36_` §3 [V] |
 | Precision usuario-día | ídem | ISO 0,0011 | rareza 0,0029; OR 0,0025 | `36_` §3 [V] |

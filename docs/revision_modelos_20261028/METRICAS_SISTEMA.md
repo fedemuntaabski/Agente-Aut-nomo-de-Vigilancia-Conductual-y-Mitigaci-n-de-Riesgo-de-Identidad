@@ -1,14 +1,14 @@
 # Métricas del sistema — documento vivo
 
-**Se actualiza al cierre de cada `/goal`** (regla dura del plan). Cada cifra con su fuente; [V] verificado, [I] inferido. Juicio: 🟢 bueno, 🟡 aceptable / con salvedades, 🔴 malo. Las cifras con **datos construidos** (S1 armado con cuentas reales intercambiadas; S2/S3 inyectados) se marcan como tales: por decisión del autor (28/10) dejan de ser métricas válidas y se reemplazan en el tercer `/goal` (`34_plan_goal_3.md`, G1).
+**Se actualiza al cierre de cada `/goal`** (regla dura del plan). Cada cifra con su fuente; [V] verificado, [I] inferido. Juicio: 🟢 bueno, 🟡 aceptable / con salvedades, 🔴 malo. **Solo datos reales** (decisión del autor, 28-29/10): las métricas con escenarios construidos (S1-S7) se retiraron y su código se borró (`36_` §6).
 
-Última actualización: **2026-10-28, cierre del segundo `/goal`** (rama `analysis/limitaciones-2`).
+Última actualización: **2026-10-29, cierre del tercer `/goal`** (rama `analysis/datos-reales`). En producción local desde el 29/10: **Markov** (`SCORING_TERCER_MODELO=markov`).
 
 ## 1. Detección (lo que importa)
 
-| métrica | dato | valor actual (producción v1) | con flags propuestos | juicio | fuente | qué haría falta para mejorar |
+| métrica | dato | v1 (LSTM) | Markov (producción local desde 29/10) / otros flags | juicio | fuente | qué haría falta para mejorar |
 |---|---|---|---|---|---|---|
-| Falsos positivos (FPR ≥ alto) en días reales | CLUE DEV, 6.127 días limpios de 62 usuarios | 5,57 % | Markov: 4,42 %; + umbral móvil: 4,08 % | 🟡 en el orden del objetivo 5 %, pero en un solo dataset y en DEV | `16_`, `29_` [V] | validar en LANL 2017 (días 31-90); prender el umbral móvil. Carga: 0,81 alertas/día con ~15 usuarios activos (`36_` §5) |
+| Falsos positivos (FPR ≥ alto) en días reales, puntuado como la API | CLUE DEV, 6.132 días de 63 usuarios, 61 semanas | 5,59 %; p90 semanal 10,09 % | Markov 4,48 %; p90 semanal 7,26 % (con el congelamiento corregido; antes 11,29 %) | 🟢 Markov por debajo del 5 % y más estable | `36_` §6, `43_` [V] | confirmar en LANL 2017 (host) y en más días; la carga es 0,81 alertas/día con ~15 usuarios activos (`36_` §5) |
 | FPR en HOLDOUT de CLUE | 4 % negativos HOLDOUT, 5 % población test; crítico ~0 % | — | — | 🟢 | CLAUDE.md "Estado final" [V] | — |
 | Umbral móvil con novedad, host Windows | LANL 2017, días 15-17 (descarga parcial) | — | 7,76 % para 5 %; 1,50 % para 1 % | ⚪ no concluyente (faltan días 11-13; fines de semana en la ventana) | `31_` [V] | 90 días sin huecos; ventana por días hábiles |
 | Umbral móvil: FPR observada vs pedida, sin etiquetas | LANL 2015 HOLDOUT (red real) | — | 4,61-4,64 % para 5 %; 0,99-1,02 % para 1 % | 🟢 calibra solo, en datos nuevos | `23_` [V] | confirmar en LANL 2017 (host Windows) |
@@ -16,10 +16,8 @@
 | Novedad de destino al nivel (`SCORING_DETECTOR_NOVEDAD=nivel`), regla exacta de la API | LANL 2015 DEV (referencia, ya mirado) | — | recall 0,40 [0,29; 0,50], FPR observada 2,2 % (pedida 5 %), precision 0,006 | 🟡 detrás de flag; en CLUE no actúa (sin `ip_remota`) | `38_` [V] | medir en LANL 2017 31-90; decidir default (autor) |
 | Markov contra credenciales robadas | LANL 2015 HOLDOUT | — | ROC-AUC 0,606 (por debajo de ISO) | 🔴 no detecta este ataque | `18b_` [V] | no usarlo como detector general: es para sustitución de cuenta |
 | Novedad de proceso sobre rareza de destino | LANL 2015 T DEV | — | +0,017 [−0,013; 0,051] | 🔴 no aporta | `28_` [V] | — (descartar en ese dominio) |
-| Gate de promoción solo con datos reales (`SCORING_GATE=solo_real`) | CLUE DEV, 6.127 días reales, 61 semanas | — | v1 FPR 5,57 %, p90 semanal 9,78 %; v2 y `g6_comp` rechazados (estabilidad) | 🟡 implementado detrás de flag; default lo decide el autor | `36_` §4 [V] | correr con un candidato nuevo (H4) |
-| Sustitución de cuenta (**construido**: días reales de otra cuenta) | CLUE DEV, S1 disímil / similar | 0,11 / 0,12 | Markov: 0,59 / 0,36 | 🔴 v1 / 🟡 flag; **dato construido**, deja de valer | `16_` [V] | reemplazar por un caso real (`34_` G1) |
+| Gate de promoción RF-21 (único criterio desde el 29/10) | CLUE DEV, días reales | vigente contra sí mismo: promueve (FPR 5,59 %, p90 10,09 %) | con el flag Markov puntúa el camino Markov | 🟡 funciona; promoción real desde el planificador: ver H4 | `36_` §6, `43_` [V] | — |
 | LSTM sin país | CLUE | ROC-AUC 0,52-0,63; permutar la secuencia no cambia nada (Spearman 0,989) | reemplazado por Markov con el flag | 🔴 | CLAUDE.md, `22_` [V] | prender el flag Markov |
-| S2 exfiltración / S3 fuera de horario (**inyectados**) | CLUE DEV | S2 k5 0,25; S3 0,29 | Markov: 0,12; 0,61 | ⚪ no válidas | `16_`, `30_` [V] | eliminarlas como métrica (`34_` G1) |
 
 **Lectura de una línea:** con datos reales, el sistema mantiene la FPR cerca del 5 % y el umbral móvil la calibra solo, pero **detecta poco**: la mejor señal medida contra ataques reales (novedad de destino, recall 0,47 con FPR 5 %) todavía no decide el nivel.
 
@@ -51,12 +49,13 @@ ROC-AUC / PR-AUC (`18b_`, sin recalcular): ISO 0,807 / 0,0011; rareza 0,783 / 0,
 | métrica | valor | juicio | fuente | qué haría falta |
 |---|---|---|---|---|
 | Latencia `POST /eventos`, local (RNF-01) | p95 14,9 ms | 🟢 | CLAUDE.md [V] | — |
-| Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 3.110 ms (meta 500 ms) | 🔴 | `mediciones_aws_20261018.md` [V] | acercar la API a Redis/Postgres o reducir los ~20 viajes por evento |
+| Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 3.110 ms (meta 500 ms) | 🔴 | `mediciones_aws_20261018.md` [V] | con `SCORING_CONFIG_CACHE_SEG` (flag): 16 → 11 viajes a Redis por evento, ≈ −620 ms estimados (`42_`); acercar la API a los datos |
 | Costo del flag Markov | 31-35 ms/evento como v1; +2,7 MB con 1.000 uids | 🟢 | `33_` [V] | — |
-| Regresión offline vs online | 6 discrepancias conocidas (cobertura parcial y convergencia), idénticas desde el 23/10 | 🟡 estable, no en verde | `33_` §3 [V] | resolver las 6 de raíz |
-| Tests API | 518 passed, 4 skipped | 🟢 | `33_` §3 [V] | — |
+| Regresión offline vs online | convergencia en verde (diff 0,31; antes 16,5); 6 fechas de cobertura parcial por oráculo desactualizado (online = offline sin duplicados, exacto) | 🟡 el sistema coincide; falta regenerar el oráculo (Fase6) | `41_` [V] | próximo reentrenamiento, o cambiar el oráculo a `puntuar.py` (autor) |
+| Tests API / agente | 515 / 190 passed | 🟢 | sesión 29/10 [V] | — |
 | Cobertura de tests | API 94,76 % / agente 90,20 % (líneas) | 🟢 | CLAUDE.md [V] | frontend sin tests (RF-26) |
-| Demo PEP (alto / crítico) | evento 15 / 44, ciclo cerrado | 🟢 | `33_` §3 [V] | — |
+| Demo PEP (alto / crítico) | evento 15 / 44, ciclo cerrado; idéntica con el Markov | 🟢 | `34b_` [V] | la demo no ejercita el Markov (un solo día) |
+| Blend del baseline personal | +11,7 puntos de score; FPR post-corte 7,4 % con / 8,6 % sin (43 usuarios chicos) | 🟡 no aporta de forma consistente | `40_` [V] | medir los 20 usuarios grandes; decidir `W_PERSONAL_MAX` (autor) |
 
 ## 3. Historial de actualizaciones
 
@@ -64,4 +63,4 @@ ROC-AUC / PR-AUC (`18b_`, sin recalcular): ISO 0,807 / 0,0011; rareza 0,783 / 0,
 |---|---|---|
 | 2026-10-28 | primero (`analysis/metricas-reales`) | Markov detrás de flag (S1 0,11 → 0,59), LANL 2015 con red team real, umbral móvil validado |
 | 2026-10-28 | segundo (`analysis/limitaciones-2`) | umbral móvil y novedad en la API (informativos); novedad de proceso descartada; precision/recall/F1 derivados en LANL 2015; LANL 2017 parcial (días 1-10 y 14-17), primera medición no concluyente (`31_`) |
-| 2026-10-28 | tercero, parcial (`analysis/datos-reales`) | matriz exacta LANL 2015 (por día, por usuario, precision@k, alertas/día); gate `solo_real` detrás de flag |
+| 2026-10-29 | tercero (`analysis/datos-reales`) | solo datos reales (S1-S7 borrados); gate único real; Markov corregido (11,3 % → 4,5 %) y prendido en producción local; regresión: convergencia en verde; RLS 011 aplicada; 2 bugs de RF-20 corregidos (H4) |
