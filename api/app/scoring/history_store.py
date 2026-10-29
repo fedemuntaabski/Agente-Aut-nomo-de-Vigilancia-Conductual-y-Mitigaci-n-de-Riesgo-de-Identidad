@@ -436,7 +436,7 @@ def write_metrica_modelo(
 ) -> None:
     """RF-21: registra una evaluacion del gate de promocion
     (`metricas_service.comparar_y_promover`): `modelo='benchmark_dev'`,
-    `rol` 'candidato'|'vigente', `metricas` (JSONB, AUC por escenario, FPR...)
+    `rol` 'candidato'|'vigente', `metricas` (JSONB, FPR en días reales DEV y su p90 semanal)
     y `motivo` de la decision. `metrica_valor`/`cantidad_muestras` NULL en un
     fail-safe sin puntuado. Requiere la migracion 010 (rol/metricas/motivo).
     Mismo criterio best-effort que el resto del modulo — Postgres caido no

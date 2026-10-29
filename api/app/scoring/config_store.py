@@ -46,10 +46,47 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
+import time
 
 from app.scoring.artifacts import Artifacts
 from app.scoring.redis_state import get_redis_client
+
+# H7 (tercer /goal): cache en proceso de las lecturas de config, detras de SCORING_CONFIG_CACHE_SEG (segundos;
+# 0 o sin definir = sin cache, identico a antes). Ahorra ~6 viajes a Redis por evento. Un PUT en este proceso
+# vacia el cache; un PUT en otra API que comparta Redis se ve recien al vencer el TTL.
+_cache: dict[str, tuple[float, object]] = {}
+
+
+def _cache_seg() -> float:
+    try:
+        return float(os.environ.get("SCORING_CONFIG_CACHE_SEG", "0") or 0)
+    except ValueError:
+        return 0.0
+
+
+def _get(key: str):
+    ttl = _cache_seg()
+    if ttl <= 0:
+        return get_redis_client().get(key)
+    hit = _cache.get(key)
+    if hit is not None and time.monotonic() - hit[0] < ttl:
+        return hit[1]
+    raw = get_redis_client().get(key)
+    _cache[key] = (time.monotonic(), raw)
+    return raw
+
+
+def _set(key: str, valor: str) -> None:
+    get_redis_client().set(key, valor)
+    _cache.clear()
+
+
+def _mset(valores: dict) -> None:
+    get_redis_client().mset(valores)
+    _cache.clear()
+
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -62,7 +99,7 @@ PERIODO_REENTRENAMIENTO_MAX_DIAS = 365
 
 
 def get_umbrales(artifacts: Artifacts) -> dict[str, tuple[float, float]]:
-    raw = get_redis_client().get(UMBRALES_REDIS_KEY)
+    raw = _get(UMBRALES_REDIS_KEY)
     data = json.loads(raw) if raw else artifacts.config["umbrales"]
     return {nivel: (float(rango[0]), float(rango[1])) for nivel, rango in data.items()}
 
@@ -93,7 +130,7 @@ def set_umbrales(
     if notif_niveles is not None:
         _validate_notif_niveles(notif_niveles, umbrales)
         escrituras[NOTIF_NIVELES_REDIS_KEY] = json.dumps(notif_niveles)
-    get_redis_client().mset(escrituras)
+    _mset(escrituras)
 
 
 def _validate_regla_piso(umbrales: dict[str, tuple[float, float]], nivel_minimo: str) -> None:
@@ -152,7 +189,7 @@ ACCIONES_DEFAULT = {
 
 
 def _get_dict_config(key: str, default: dict) -> dict:
-    raw = get_redis_client().get(key)
+    raw = _get(key)
     return json.loads(raw) if raw else dict(default)
 
 
@@ -162,7 +199,7 @@ def get_acciones() -> dict[str, str]:
 
 def set_acciones(acciones: dict[str, str], umbrales_actuales: dict[str, tuple[float, float]]) -> None:
     _validate_acciones(acciones, umbrales_actuales)
-    get_redis_client().set(ACCIONES_REDIS_KEY, json.dumps(acciones))
+    _set(ACCIONES_REDIS_KEY, json.dumps(acciones))
 
 
 def _sobrantes_y_faltantes(por_nivel: dict, umbrales_actuales: dict) -> str:
@@ -193,7 +230,7 @@ VENTANA_HORARIA_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0
 
 
 def _get_reentrenamiento_dict() -> dict:
-    raw = get_redis_client().get(REENTRENAMIENTO_REDIS_KEY)
+    raw = _get(REENTRENAMIENTO_REDIS_KEY)
     return json.loads(raw) if raw else {}
 
 
@@ -209,7 +246,7 @@ def set_reentrenamiento(dias: int, automatico: bool, ventana: str | None) -> Non
         _validate_ventana_horaria(ventana)
     data = _get_reentrenamiento_dict()
     data.update(periodo_dias=dias, reentrenamiento_automatico=automatico, ventana_horaria=ventana)
-    get_redis_client().set(REENTRENAMIENTO_REDIS_KEY, json.dumps(data))
+    _set(REENTRENAMIENTO_REDIS_KEY, json.dumps(data))
 
 
 def _validate_periodo_reentrenamiento(dias: int) -> None:
@@ -240,7 +277,7 @@ EMAILS_ADMIN_REDIS_KEY = "scoring:config:emails_admin"
 
 
 def get_emails_admin() -> list[str]:
-    raw = get_redis_client().get(EMAILS_ADMIN_REDIS_KEY)
+    raw = _get(EMAILS_ADMIN_REDIS_KEY)
     if raw is None:
         return []
     return json.loads(raw)["emails_admin"]
@@ -267,7 +304,7 @@ def set_notificaciones(
     solo MSET: un campo invalido no deja al otro aplicado."""
     _validate_emails_admin(emails)
     _validate_notif_niveles(niveles, umbrales_actuales)
-    get_redis_client().mset({
+    _mset({
         EMAILS_ADMIN_REDIS_KEY: json.dumps({"emails_admin": emails}),
         NOTIF_NIVELES_REDIS_KEY: json.dumps(niveles),
     })
@@ -292,7 +329,7 @@ EVENTOS_RECIENTES_LIMITE_MAX = 200
 
 
 def get_eventos_recientes_limite() -> int:
-    raw = get_redis_client().get(EVENTOS_RECIENTES_REDIS_KEY)
+    raw = _get(EVENTOS_RECIENTES_REDIS_KEY)
     if raw is None:
         return EVENTOS_RECIENTES_LIMITE_DEFAULT
     return int(json.loads(raw)["limite"])
@@ -300,7 +337,7 @@ def get_eventos_recientes_limite() -> int:
 
 def set_eventos_recientes_limite(limite: int) -> None:
     _validate_eventos_recientes_limite(limite)
-    get_redis_client().set(EVENTOS_RECIENTES_REDIS_KEY, json.dumps({"limite": limite}))
+    _set(EVENTOS_RECIENTES_REDIS_KEY, json.dumps({"limite": limite}))
 
 
 def _validate_eventos_recientes_limite(limite: int) -> None:
@@ -318,7 +355,7 @@ UMBRAL_APRENDIZAJE_MAX = 1000
 
 
 def get_umbral_aprendizaje() -> int:
-    raw = get_redis_client().get(UMBRAL_APRENDIZAJE_REDIS_KEY)
+    raw = _get(UMBRAL_APRENDIZAJE_REDIS_KEY)
     if raw is None:
         return UMBRAL_APRENDIZAJE_DEFAULT
     return int(json.loads(raw)["umbral"])
@@ -326,7 +363,7 @@ def get_umbral_aprendizaje() -> int:
 
 def set_umbral_aprendizaje(umbral: int) -> None:
     _validate_umbral_aprendizaje(umbral)
-    get_redis_client().set(UMBRAL_APRENDIZAJE_REDIS_KEY, json.dumps({"umbral": umbral}))
+    _set(UMBRAL_APRENDIZAJE_REDIS_KEY, json.dumps({"umbral": umbral}))
 
 
 def _validate_umbral_aprendizaje(umbral: int) -> None:
@@ -353,7 +390,7 @@ _IAM_CAMPOS = ("nombre", "tipo", "base_url", "realm", "client_id", "secret_env",
 
 
 def get_iam_config() -> list[dict]:
-    raw = get_redis_client().get(IAM_REDIS_KEY)
+    raw = _get(IAM_REDIS_KEY)
     if raw is None:
         return []
     return json.loads(raw)["proveedores"]
@@ -362,7 +399,7 @@ def get_iam_config() -> list[dict]:
 def set_iam_config(proveedores: list[dict]) -> None:
     """Lista vacia = volver a la config por entorno (`IAM_PROVIDER`)."""
     limpios = _validate_iam(proveedores)
-    get_redis_client().set(IAM_REDIS_KEY, json.dumps({"proveedores": limpios}))
+    _set(IAM_REDIS_KEY, json.dumps({"proveedores": limpios}))
 
 
 def _validate_iam(proveedores: list[dict]) -> list[dict]:
