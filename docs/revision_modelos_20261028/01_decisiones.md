@@ -47,3 +47,17 @@ Formato: ID, fecha, estado (**tomada** = vigente en el repo; **propuesta** = rec
 | P-28 | **Implementada detrás de flag (28/10, G6):** `PFI_ORIGEN_REENTRENAMIENTO=clue` reentrena sin mezclar `eventos_crudos` del agente (R-6) | pipeline por dominio (P-03, decide el autor) | — | `32_promocion_real.md` §4 |
 
 Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja en CLAUDE.md en el mismo cambio que la implemente (regla 7 del flujo de trabajo de CLAUDE.md).
+
+## Decisiones del tercer `/goal` (29/10, tomadas por el autor salvo indicación)
+
+| id | decisión | estado | fuente |
+|---|---|---|---|
+| P-29 | Solo datos reales: borrar todo lo construido (S1-S7, generadores y análisis); gate RF-21 único por FPR real | **tomada** e implementada | `36_` §6 |
+| P-30 | Aplicar la migración 011 (RLS en `historial_scores`) | **tomada**, aplicada en Supabase | `LIMITACIONES` §9 |
+| P-31 | No agregar runner de tests al frontend | **tomada** | — |
+| P-32 | Novedad de destino al nivel: solo medir y recomendar, queda apagada | **tomada** | `38_` |
+| P-33 | Markov: solo ISO congela el perfil (la autocongelación duplicaba la FPR) | implementada detrás del flag (corrección de bug) | `43_` |
+| P-34 | Markov a producción local (`SCORING_TERCER_MODELO=markov` en el `.env`) | **tomada** el 29/10; EC2 pendiente de aprobación | `34b_` |
+| P-35 | No sumar un cuarto modelo: la carencia es la falta de etiquetas; arranque en frío con el Markov en modo poblacional en el próximo `/goal` | **tomada** | `35_` |
+| P-36 | Blend personal: medido, sin cambios (decidir `W_PERSONAL_MAX` con los usuarios grandes) | abierta | `40_` |
+| P-37 | Oráculo de la regresión: esperar al próximo reentrenamiento o pasarlo a `puntuar.py` | abierta | `41_` |
