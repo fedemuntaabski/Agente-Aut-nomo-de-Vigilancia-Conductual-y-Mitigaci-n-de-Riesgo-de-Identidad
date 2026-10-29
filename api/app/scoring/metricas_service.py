@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from app.scoring import history_store
+from app.scoring import history_store, markov_service
 from app.scoring.artifacts import ARTIFACT_PATHS, SCORE_HIBRIDO_MODEL_DIR, reload_artifacts
 from app.scoring.paths import REPO_ROOT
 from app.scoring.paths import REPO_ROOT as _RAIZ_ARTEFACTOS  # ARTIFACT_PATHS son absolutas bajo esta raiz
@@ -49,6 +49,9 @@ def precondicion(candidato: Path) -> str | None:
     manifest = BENCH_DIR / "manifest.json"
     if not manifest.exists() or not json.loads(manifest.read_text(encoding="utf-8")).get("dev"):
         return f"falta la lista de usuarios DEV en {manifest}"
+    # H5: con SCORING_TERCER_MODELO=markov puntuar.py (subproceso, hereda el entorno) puntua el camino del flag
+    if markov_service.tercer_modelo_markov() and not (candidato / "models/score_hibrido/markov_reference.json").exists():
+        return "SCORING_TERCER_MODELO=markov sin markov_reference.json en el candidato"
     test = candidato / "scripts" / "models" / "isoforest_test_results.parquet"
     if not test.exists():
         return f"no se puede verificar el corte temporal: falta {test}"
@@ -126,6 +129,7 @@ async def evaluar_gate(candidato: Path, vigente: Path) -> dict:
     if not r["pasa"] and not motivo.startswith("rechaza"):
         motivo = f"no promueve (fail-safe): {motivo}"
     r["motivo"], r["segundos"] = motivo, round(time.monotonic() - t0, 1)
+    r["camino"] = "markov" if markov_service.tercer_modelo_markov() else "v1"
     return r
 
 

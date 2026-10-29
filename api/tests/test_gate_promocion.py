@@ -162,3 +162,15 @@ def test_hashes_artefactos_en_las_metricas(entorno):
     entorno["metricas"]["gate_vigente"] = dict(VIG)
     r = _gate(entorno)
     assert set(r["candidato"]["sha256"]) == set(h) and set(r["vigente"]["sha256"]) == set(h)
+
+
+def test_camino_markov_exige_referencia_del_candidato(entorno, monkeypatch):
+    monkeypatch.delenv("SCORING_TERCER_MODELO", raising=False)
+    assert _gate(entorno)["camino"] == "v1"  # flag apagado: igual que antes
+    monkeypatch.setenv("SCORING_TERCER_MODELO", "markov")
+    r = _gate(entorno)
+    assert not r["pasa"] and "markov_reference.json" in r["motivo"] and r["camino"] == "markov"
+    ref = entorno["cand"] / "models/score_hibrido/markov_reference.json"
+    ref.parent.mkdir(parents=True)
+    ref.write_text("{}")
+    assert _gate(entorno)["pasa"]
