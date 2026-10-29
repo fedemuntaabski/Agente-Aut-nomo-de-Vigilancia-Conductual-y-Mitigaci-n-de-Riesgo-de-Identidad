@@ -235,3 +235,35 @@ def test_cache_del_perfil_da_el_mismo_score(monkeypatch):
     con = correr()
     assert sin == con and any(x[0] is not None for x in con)
     assert len(ms._cache) == 8 - sc.MARKOV_MIN_DIAS
+
+
+@reales
+@pytest.mark.skipif(not REF_SANDBOX.exists(), reason="sin markov_reference.json de sandbox (export_markov_reference.py)")
+def test_la_anomalia_del_markov_no_congela_su_propio_perfil(monkeypatch):
+    """43_markov_congelamiento.md: congelar por la anomalia del propio Markov se realimentaba (FPR 11,3 % vs 4,5 %).
+    Solo la anomalia de ISO congela."""
+    os.environ["SCORING_API_KEY"] = ""
+    os.environ["SCORING_ADMIN_KEY"] = ""
+    from fastapi.testclient import TestClient
+    from app.scoring import hybrid_service as hs
+    from app.scoring.main import app
+    from app.scoring.redis_state import reset_state
+    from app.scoring.artifacts import get_artifacts
+
+    real = ms.actualizar
+    monkeypatch.setattr(ms, "actualizar", lambda *a, **k: (lambda e, r: (e, ms.ResultadoMarkov(99.0, True, 9.0, [])))(*real(*a, **k)))
+    congeladas = []
+    monkeypatch.setattr(ms, "congelar", lambda e: congeladas.append(1) or e)
+    iso = {"anomalo": False}
+    real_iso = hs.score_isoforest
+    monkeypatch.setattr(hs, "score_isoforest", lambda f, a: real_iso(f, a).__class__(
+        **{**real_iso(f, a).__dict__, "is_anomaly": iso["anomalo"]}))
+    uid = "test-markov-congelar"
+    reset_state(uid)
+    with TestClient(app) as client:
+        monkeypatch.setattr(get_artifacts(), "markov", ms.cargar_referencia(REF_SANDBOX))
+        client.post("/eventos", json=_evento(uid, 1, _tr(0, 9, 0)))
+        assert congeladas == []  # Markov anomalo, ISO normal: no congela
+        iso["anomalo"] = True
+        client.post("/eventos", json=_evento(uid, 2, _tr(0, 9, 1)))
+        assert congeladas == [1]  # ISO anomalo: congela

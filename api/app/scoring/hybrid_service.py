@@ -353,7 +353,10 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             coverage = COBERTURA_COMPLETA if mk.risk_markov is not None else COBERTURA_PARCIAL
             # el anomalo de "secuencia" que ven el congelamiento del baseline y la regla de piso pasa a ser el Markov
             lstm_risk = LstmUserRisk(lstm_risk_user=None, is_anomaly_lstm_user=mk.is_anomaly)
-            if iso_result.is_anomaly or mk.is_anomaly:
+            # Solo ISO congela el perfil Markov: congelar tambien por la anomalia del propio Markov se realimenta
+            # (lo nuevo nunca entra al perfil y los dias siguientes salen mas anomalos): FPR >= alto 11,3 % contra
+            # 4,5 % en dias reales DEV (docs/revision_modelos_20261028/43_markov_congelamiento.md).
+            if iso_result.is_anomaly:
                 markov_service.congelar(state.markov)
         else:
             lstm_risk = compute_lstm_user_risk(state.lstm, artifacts)
