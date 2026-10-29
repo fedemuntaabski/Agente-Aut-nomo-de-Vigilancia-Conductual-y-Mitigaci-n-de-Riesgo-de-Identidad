@@ -74,4 +74,4 @@ Suite completa después de F3 (§ en `17_`): 493 passed, 4 skipped, 1 failed: `t
 - La calibración por nudos usa el ISO crudo de train, mientras que la API usa el ISO mezclado con el baseline personal (Fase 2a): mismo desajuste que ya tiene v1 con sus referencias.
 
 
-> **Nota 29/10 (`43_markov_congelamiento.md`)**: la API congelaba el perfil también por la anomalía del propio Markov, cosa que la medición offline de este documento no hacía; puntuada como la API daba FPR 11,3 
+> **Nota 29/10 (`43_markov_congelamiento.md`)**: la API congelaba el perfil también por la anomalía del propio Markov, cosa que la medición offline de este documento no hacía; puntuada como la API daba FPR 11,3 %. Corregido (solo ISO congela): 4,48 %, en línea con el 4,42 % de arriba.
