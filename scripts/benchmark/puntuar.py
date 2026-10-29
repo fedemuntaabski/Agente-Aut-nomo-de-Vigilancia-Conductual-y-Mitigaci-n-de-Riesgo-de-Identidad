@@ -43,6 +43,7 @@ import pickle  # noqa: E402
 import sys  # noqa: E402
 import time  # noqa: E402
 from bisect import bisect_left  # noqa: E402
+from datetime import timezone  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
@@ -54,6 +55,7 @@ from app.scoring.artifacts import ARTIFACT_PATHS, Artifacts, audit_common, score
 from app.scoring.features import (  # noqa: E402
     DailyAggregateAccumulator, columnas, compute_lstm_event_features, feature_set_de,
 )
+from app.scoring import markov_service  # noqa: E402
 from app.scoring.isoforest_service import score_isoforest  # noqa: E402
 from app.scoring.lstm_service import LSTM_USER_PERCENTIL_PISO, SEQUENCE_LENGTH, _score_chunk  # noqa: E402
 from app.scoring.paths import REPO_ROOT  # noqa: E402
@@ -192,6 +194,39 @@ def hibrido(df: pd.DataFrame, a: Artifacts) -> pd.DataFrame:
     return df
 
 
+def markov_por_dia(ev: pd.DataFrame, a: Artifacts, ref, zona: str) -> pd.DataFrame:
+    """Camino del flag SCORING_TERCER_MODELO=markov evento a evento, como hybrid_service: markov_service.actualizar
+    con la hora en `zona` y congelamiento si el evento es anomalo para ISO (agregado parcial del dia hasta ese evento)
+    o para el Markov. Devuelve, por dia, el resultado del ultimo evento (risk_markov None = sin perfil todavia)."""
+    feats, acc = [], None
+    for s, tipo, pais in zip(ev["time_str"], ev["type"], ev["location_country"]):
+        if acc is None or acc.date != s[:10]:
+            acc = DailyAggregateAccumulator(date=s[:10])
+        acc.add_event({"time": s, "type": tipo, "location": {"countryCode": pais}}, FS, TZ)
+        feats.append([acc.as_feature_dict(FS)[c] for c in columnas(FS)[0]])
+    anom_iso = a.isolation_forest.predict(a.scaler_isoforest.transform(np.array(feats))) == -1
+    estado, filas = None, {}
+    for t, tipo, an in zip(ev["time_py"], ev["type"], anom_iso):
+        estado, mk = markov_service.actualizar(estado, tipo, t.replace(tzinfo=timezone.utc), ref, zona)
+        if an or mk.is_anomaly:
+            markov_service.congelar(estado)
+        filas[t.date().isoformat()] = (mk.risk_markov, mk.is_anomaly)
+    return pd.DataFrame([(d, r, x) for d, (r, x) in filas.items()], columns=["date", "risk_markov", "anom_markov"])
+
+
+def hibrido_markov(df: pd.DataFrame, a: Artifacts, nudos: list) -> pd.DataFrame:
+    """Con perfil: markov_calibrar(max(risk_iso, risk_markov)); sin perfil: ISO solo (como la API con el flag)."""
+    cfg = a.config
+    umbrales = {k: tuple(v) for k, v in cfg["umbrales"].items()}
+    con = df["risk_markov"].notna()
+    df["anom_lstm"] = con & df["anom_markov"].fillna(False).astype(bool)
+    df["hibrido"] = np.where(con, score_common.markov_calibrar(
+        np.maximum(df["risk_iso"], df["risk_markov"].fillna(0)), nudos), df["risk_iso"])
+    df["nivel"] = [score_common.assign_nivel_con_piso(s, i, l, umbrales, cfg["regla_piso"]["nivel_minimo"])
+                   for s, i, l in zip(df["hibrido"], df["anom_iso"], df["anom_lstm"])]
+    return df
+
+
 def decay(fechas, scores, vida, ancla=None) -> np.ndarray:
     if ancla is not None:
         return score_common.apply_temporal_decay([ancla[0], *fechas], [ancla[1], *scores], vida)[1:]
@@ -250,6 +285,14 @@ def main() -> None:
     TZ = a.config.get("zona_horaria_datos")
     assert FS == "v1" or TZ, "config v2 sin zona_horaria_datos"
     print(f"feature_set={FS} zona_horaria_datos={TZ}")
+    # H5: con SCORING_TERCER_MODELO=markov se puntua el camino del flag (la referencia de esta raiz de artefactos, o
+    # SCORING_MARKOV_REFERENCE). La hora del simbolo es la de los datos (Viena), como export_markov_reference.py.
+    markov = markov_service.tercer_modelo_markov()
+    if markov:
+        p_ref = raiz / "models" / "score_hibrido" / "markov_reference.json"
+        ref = markov_service.cargar_referencia(p_ref if p_ref.exists() else None)
+        zona = TZ or score_common.TZ_DATOS
+        print(f"camino Markov: referencia {p_ref if p_ref.exists() else 'SCORING_MARKOV_REFERENCE'}, zona {zona}")
     vida = a.config["vida_media_dias"]
     manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
     dev, hold = set(manifest["dev"]), set(manifest["holdout"])
@@ -286,7 +329,13 @@ def main() -> None:
             g = por_uid_ch[uid]
             n, r = lstm_por_dia(list(orig.loc[idx, "date"]), list(g["fin"]), g["err"].to_numpy(), a)
             orig.loc[idx, "chunks_cum"], orig.loc[idx, "risk_lstm"] = n, r
-    orig = hibrido(orig, a)
+    if markov:
+        orig = orig[orig["uid"].isin(usuarios)].copy()  # el Markov se recorre evento a evento: solo los evaluados
+        mk = pd.concat([markov_por_dia(g, a, ref, zona).assign(uid=u) for u, g in pobl[pobl["uid"].isin(usuarios)].groupby("uid")])
+        orig = hibrido_markov(orig.merge(mk, on=["uid", "date"], how="left"), a, ref.nudos)
+        print(f"[{time.time()-t0:.0f}s] camino Markov: {orig['risk_markov'].notna().mean():.1%} de dias con perfil")
+    else:
+        orig = hibrido(orig, a)
     orig["hibrido_decay"] = np.nan
     for uid, idx in orig.groupby("uid").groups.items():
         orig.loc[idx, "hibrido_decay"] = decay(orig.loc[idx, "date"], orig.loc[idx, "hibrido"], vida)

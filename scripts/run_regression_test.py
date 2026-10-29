@@ -25,16 +25,11 @@ CRITERIO DE ÉXITO (ver hallazgo documentado más abajo):
    2a: 8/8 fechas de 'digital-harlequin-possum-procuratorfiscal',
    diff=0.000000.)
 
-   Excepción agregada en Fase 2a (ver docs/general/fase2a_blend_personal_
-   por_usuario.md): el blend con personal_baseline (hybrid_service.py)
-   ajusta risk_score_iso en AMBAS ramas de cobertura, no solo 'completa' —
-   así que, con blend personal ya activo (total_events >= N_MIN =
-   UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS), una fecha en cobertura 'parcial'
-   diverge de la referencia offline (que nunca corre el blend) POR DISEÑO,
-   no por bug. Ese caso se clasifica '[WARMUP]' igual que el punto 3, no
-   cuenta como discrepancia real. Sigue exigiéndose match exacto en
-   'parcial' SIN blend activo (total_events < N_MIN): ahí el blend no
-   debería aportar nada significativo, así que divergir sí es sospechoso.
+   Fase 2a: el blend con personal_baseline (hybrid_service.py) ajusta
+   risk_score_iso desde el primer evento (rampa min(n/N_MIN,1)*W_PERSONAL_MAX),
+   y Fase6 nunca lo corre: este test lo apaga (W_PERSONAL_MAX=0) para comparar
+   el mismo calculo. Antes se exceptuaba solo con total_events >= N_MIN, lo que
+   dejaba 5 falsas discrepancias en usuarios inmaduros (41_regresion_diagnostico.md).
 2. Cobertura 'completa', al final de TODO el historial disponible del
    usuario: se exige que la brecha sea CHICA (tolerancia relajada, ver
    FULL_HISTORY_TOLERANCE) — no exactamente cero. Ver el "por qué" abajo.
@@ -77,9 +72,9 @@ from fastapi.testclient import TestClient  # noqa: E402
 # En Windows, si pandas/numpy cargan primero, su DLL de MKL/OpenMP pisa la
 # que tensorflow necesita y su init falla (0x45A) - hay que importar
 # tensorflow (indirectamente, acá) antes que pandas.
-from app.scoring.config_store import get_umbral_aprendizaje  # noqa: E402
+from app.scoring import hybrid_service  # noqa: E402
 from app.scoring.main import app  # noqa: E402
-from app.scoring.redis_state import reset_state  # noqa: E402
+from app.scoring.redis_state import DEDUP_KEY_PREFIX, get_redis_client, reset_state  # noqa: E402
 
 import pandas as pd  # noqa: E402
 
@@ -120,6 +115,12 @@ def replay(client: TestClient, uid: str, max_date: str | None = None) -> pd.Data
     vez truncado y otra con el historial completo) no arrastre estado de la
     corrida anterior."""
     reset_state(uid)
+    # Un evento ya enviado vuelve del cache de dedup_service sin procesarse (no muta el estado): sin esto, el
+    # segundo replay de un uid (truncado y despues completo) arranca con estado vacio y saltea esos eventos
+    # (docs/revision_modelos_20261028/41_regresion_diagnostico.md).
+    redis = get_redis_client()
+    for clave in list(redis.scan_iter(match=f"scoring:{DEDUP_KEY_PREFIX}*")):
+        redis.delete(clave)
     events = load_events(uid, max_date)
     total = len(events)
     rows = []
@@ -164,17 +165,9 @@ def compare_documented_dates(uid: str, actual: pd.DataFrame, expected: pd.DataFr
         diff = abs(actual_score - expected_score)
         is_match = diff <= TOLERANCE
         es_parcial_offline = offline_cobertura.get((uid, date)) == "parcial"
-        # Fase 2a: el blend con personal_baseline ajusta risk_score_iso en
-        # AMBAS ramas de cobertura (hybrid_service.py), asi que una fecha
-        # 'parcial' con blend ya activo diverge de la referencia offline (que
-        # nunca corre el blend) por diseno, no por bug -- mismo criterio que
-        # el WARMUP ya existente para 'completa' temprana. Ver docstring del
-        # modulo, punto 1.
-        blend_personal_activo = match.iloc[0]["total_events"] >= get_umbral_aprendizaje()
-
         if is_match:
             status = "OK"
-        elif es_parcial_offline and not blend_personal_activo:
+        elif es_parcial_offline:
             status = "MISMATCH"
         else:
             status = "WARMUP"  # esperado, ver docstring del modulo
@@ -183,7 +176,7 @@ def compare_documented_dates(uid: str, actual: pd.DataFrame, expected: pd.DataFr
             f"[{status}] {uid} {date} (online={online_cobertura}, offline={offline_cobertura.get((uid, date))}): "
             f"esperado={expected_score:.6f} actual={actual_score:.6f} diff={diff:.6f}"
         )
-        if not is_match and es_parcial_offline and not blend_personal_activo:
+        if not is_match and es_parcial_offline:
             errors.append(f"{uid} {date}: esperado={expected_score:.6f} actual={actual_score:.6f} diff={diff:.6f}")
     return errors
 
@@ -227,6 +220,9 @@ def main() -> None:
         (row["uid"], row["timestamp"]): row["cobertura"] for _, row in final_scores.iterrows()
     }
 
+    # Fase6 (la referencia offline) no corre el blend del baseline personal: se apaga solo en este test para
+    # comparar el mismo calculo. No cambia produccion (41_regresion_diagnostico.md).
+    hybrid_service.W_PERSONAL_MAX = 0.0
     with TestClient(app) as client:
         all_errors: list[str] = []
 
