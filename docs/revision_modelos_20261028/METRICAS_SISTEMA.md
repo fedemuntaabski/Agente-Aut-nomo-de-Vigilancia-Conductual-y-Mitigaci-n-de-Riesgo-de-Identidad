@@ -54,7 +54,7 @@ ROC-AUC / PR-AUC (`18b_`, sin recalcular): ISO 0,807 / 0,0011; rareza 0,783 / 0,
 | Latencia `POST /eventos`, local (RNF-01) | p95 14,9 ms | 🟢 | CLAUDE.md [V] | — |
 | Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 3.110 ms (meta 500 ms) | 🔴 | `mediciones_aws_20261018.md` [V] | con `SCORING_CONFIG_CACHE_SEG` (flag): 16 → 11 viajes a Redis por evento, ≈ −620 ms estimados (`42_`); acercar la API a los datos |
 | Costo del flag Markov | 31-35 ms/evento como v1; +2,7 MB con 1.000 uids | 🟢 | `33_` [V] | — |
-| Regresión offline vs online | convergencia en verde (diff 0,31; antes 16,5); 6 fechas de cobertura parcial por oráculo desactualizado (online = offline sin duplicados, exacto); 30/10: mismo resultado, diff 0,31 y 6 fechas (camino v1) | 🟡 el sistema coincide; falta regenerar el oráculo (Fase6) | `41_` [V] | próximo reentrenamiento, o cambiar el oráculo a `puntuar.py` (autor) |
+| Regresión offline vs online | convergencia en verde (diff 0,31; antes 16,5); 6 fechas de cobertura parcial por oráculo desactualizado (online = offline sin duplicados, exacto); 30/10: las 6 fechas idénticas valor por valor a las del 29/10, diff 0,31 (camino v1) | 🟡 el sistema coincide; falta regenerar el oráculo (Fase6) | `41_` [V] | próximo reentrenamiento, o cambiar el oráculo a `puntuar.py` (autor) |
 | Reentrenamiento automático (RF-20) de punta a punta | terminó el 30/10 en sandbox: 2 h 30 (pipeline 1 h 57, gate 32 min), tras 4 intentos fallidos el 29/10 | 🟢 | `39_` [V] | ejercitarlo con Postgres para registrar `metricas_modelo` |
 | Tests API / agente | 518 / 190 passed | 🟢 | sesión 30/10 [V] | — |
 | Cobertura de tests | API 94,76 % / agente 90,20 % (líneas) | 🟢 | CLAUDE.md [V] | frontend sin tests (RF-26) |
