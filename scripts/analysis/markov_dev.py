@@ -41,23 +41,34 @@ def main(salida, workers=4):
         i = int(carga.argmin())
         grupos[i].append(u)
         carga[i] += h.get(u, 0)
-    with Pool(workers) as p:
-        mk = pd.concat(p.map(worker, grupos, chunksize=1), ignore_index=True)
+    cache = Path(salida).with_suffix(".markov.parquet")
+    if cache.exists():
+        mk = pd.read_parquet(cache)
+    else:
+        with Pool(workers) as p:
+            mk = pd.concat(p.map(worker, grupos, chunksize=1), ignore_index=True)
+        mk.to_parquet(cache, index=False)
     import puntuar as P
     a = P.cargar_artefactos(REPO)
     nudos = json.loads((REPO / "models/score_hibrido/markov_reference.json").read_text(encoding="utf-8"))["nudos"]
-    full = pd.read_parquet(REPO / "data/processed/score_hibrido/isoforest_risk_full.parquet")
-    full = full[full.uid.isin(dev)].rename(columns={"is_anomaly": "anom_iso", "risk_score": "risk_iso"})
+    # de Fase6 solo el raw y la anomalia: su risk_score es de antes de regenerar la referencia y sus variables estan escaladas
+    full = pd.read_parquet(REPO / "data/processed/score_hibrido/isoforest_risk_full.parquet",
+                           columns=["uid", "date", "decision_function_raw", "is_anomaly"])
+    full = full[full.uid.isin(dev)].rename(columns={"is_anomaly": "anom_iso"})
     full["date"] = full["date"].astype(str)
-    v1 = pd.read_parquet(REPO / "data/benchmark/ampliado/scores_gate_vigente.parquet")[["uid", "date", "chunks_cum", "risk_lstm", "risk_iso", "anom_iso"]]
+    full["risk_iso"] = P.score_common.to_risk_percentile(full["decision_function_raw"].to_numpy(), a.iso_train_reference, False)
+    v1 = pd.read_parquet(REPO / "data/benchmark/ampliado/scores_gate_vigente.parquet")[
+        ["uid", "date", "chunks_cum", "risk_lstm", "risk_iso", "anom_iso", *P.columnas("v1")[0]]]
     df = full.merge(mk, on=["uid", "date"], how="left").merge(v1, on=["uid", "date"], how="left", suffixes=("", "_v1"))
+    # post-corte, ISO exacto de puntuar.py: el raw de Fase6 difiere en 5e-17 y puede mover un rango del percentil
+    assert (df.risk_iso - df.risk_iso_v1).abs().max() < 0.1 and (df.anom_iso == df.anom_iso_v1)[df.anom_iso_v1.notna()].all()
+    df["risk_iso"] = df["risk_iso_v1"].fillna(df["risk_iso"])
     df = P.hibrido_markov(df.sort_values(["uid", "date"]).reset_index(drop=True), a, nudos)
     df["hibrido_decay"] = np.nan
     for _, idx in df.groupby("uid").groups.items():
         df.loc[idx, "hibrido_decay"] = P.decay(df.loc[idx, "date"], df.loc[idx, "hibrido"], a.config["vida_media_dias"])
     df["nivel_decay"] = P.niveles(df, "hibrido_decay", a)
     out = df[df["date"] >= str(P.CORTE.date())].copy()
-    assert (out.risk_iso - out.risk_iso_v1).abs().max() < 1e-6, "ISO de Fase6 != puntuar.py"
     out = out.drop(columns=["risk_iso_v1", "anom_iso_v1"]).assign(dev=True, holdout=False)
     out.to_parquet(salida, index=False)
     alta = out.nivel_decay.isin(["alto", "critico"])

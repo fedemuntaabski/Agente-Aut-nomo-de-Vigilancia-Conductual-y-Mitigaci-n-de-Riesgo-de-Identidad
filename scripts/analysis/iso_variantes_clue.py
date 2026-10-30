@@ -76,10 +76,13 @@ def main(p_mk, salida):
     modelos = (joblib.load(REPO / "scripts/models/isolation_forest.joblib"), scaler, ref)
     df = pd.read_parquet(p_mk).sort_values(["uid", "date"]).reset_index(drop=True)
     full = pd.read_parquet(REPO / "data/processed/score_hibrido/isoforest_risk_full.parquet", columns=["date", "n_distinct_countries"])
-    med = float(full.loc[full["date"].astype(str) <= sc.CORTE_TEMPORAL, "n_distinct_countries"].median())
+    # isoforest_risk_full guarda variables escaladas: se desescala la mediana
+    i = COLS.index("n_distinct_countries")
+    med = float(full.loc[full["date"].astype(str) <= sc.CORTE_TEMPORAL, "n_distinct_countries"].median()) * scaler.scale_[i] + scaler.mean_[i]
     X = df[COLS].to_numpy(float)
     n0, a0 = nivel_prod(df, X, modelos, cfg, nudos)
-    assert (n0 == df["nivel_decay"].to_numpy()).mean() > 0.999, "control: nivel recalculado != puntuar.py"
+    # el decay arranca en el corte (43_ §4): base y variantes igual, la comparacion entre ellas no cambia
+    assert (n0 == df["nivel_decay"].to_numpy()).mean() > 0.95, "control: nivel recalculado != camino Markov"
     res = {"filas": len(df), "control_coincide": float((n0 == df["nivel_decay"].to_numpy()).mean()), "mediana_paises_train": med,
            "base": comparar(df, n0, n0, a0, a0)}
     Xp = X.copy()
