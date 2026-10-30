@@ -3,7 +3,9 @@
 Este archivo ordena todo lo que hay en `docs/` por qué tan vigente está cada documento, para
 que quede claro qué leer para entender el estado actual del sistema y qué es solo registro
 histórico. Fuente de verdad de invariantes y convenciones del proyecto: `CLAUDE.md` (raíz del
-repo), no este índice.
+repo), no este índice. Limitaciones, modelos, configuración, testing y decisiones, que antes
+estaban en `CLAUDE.md`, viven en [`contexto/`](contexto/); las menciones a esas secciones en
+documentos anteriores apuntan ahí.
 
 ## 1. Arquitectura vigente — `docs/<subsistema>/`
 
