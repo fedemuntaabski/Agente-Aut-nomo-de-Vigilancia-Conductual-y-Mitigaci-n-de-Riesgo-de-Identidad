@@ -57,7 +57,7 @@ def main(p_mk, p_v1, salida):
     nudos = json.loads((REPO / "models/score_hibrido/markov_reference.json").read_text(encoding="utf-8"))["nudos"]
     df = pd.read_parquet(p_mk).sort_values(["uid", "date"]).reset_index(drop=True)
     v1 = pd.read_parquet(p_v1)
-    v1 = v1[v1.get("world_id", -1) == -1][["uid", "date", "nivel_decay", "anom_lstm", "risk_lstm"]]
+    v1 = (v1[v1["world_id"] == -1] if "world_id" in v1 else v1)[["uid", "date", "nivel_decay", "anom_lstm", "risk_lstm"]]
     df = df.merge(v1, on=["uid", "date"], how="left", suffixes=("", "_v1"), validate="1:1")
     assert df["nivel_decay_v1"].notna().all() and len(df) == 6132, len(df)
     assert (df["risk_lstm"].fillna(-1) == df["risk_lstm_v1"].fillna(-1)).all()
