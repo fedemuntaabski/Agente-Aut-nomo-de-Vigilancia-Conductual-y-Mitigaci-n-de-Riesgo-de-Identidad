@@ -6,7 +6,6 @@ corte temporal y escribe, bajo PFI_OUTPUT_ROOT (models/score_hibrido/markov_refe
   - conteos poblacionales de transicion de orden 2 (los de orden 1 se derivan),
   - llr_ref: LLR por usuario-dia de train con perfil en linea (ventana 90 dias, minimo 3), para el percentil,
   - nudos de calibracion: cuantiles 0,80/0,95/0,99 de max(percentil ISO, percentil Markov) en dias de train,
-  - sorpresa_ref: sorpresa contra la poblacion en los primeros dias de cada usuario (SCORING_MARKOV_POBLACIONAL=1).
 Variante y razones: docs/revision_modelos_20261028/15_markov_afinado.md y 16_markov_api.md.
 
     python scripts/export_markov_reference.py            (desde scripts/ o la raiz; respeta PFI_OUTPUT_ROOT)
@@ -64,14 +63,6 @@ def llr_dia(seq, perfil, pop, q):
     return tot / len(seq)
 
 
-def sorpresa_dia(seq, pop, q):
-    a, b, tot = sc.MARKOV_INICIO, sc.MARKOV_INICIO, 0.0
-    for c in seq:
-        tot -= sc.markov_logp(pop, q, a, b, c)
-        a, b = b, c
-    return tot / len(seq)
-
-
 def main():
     corte = pd.Timestamp(sc.CORTE_TEMPORAL).date()
     ev, tipos = cargar(corte)
@@ -106,15 +97,11 @@ def main():
     pct_mk = np.where(x["llr"].isna(), 0.0, sc.to_risk_percentile(x["llr"].fillna(0).to_numpy(), llr_ref, True))
     m = np.maximum(x["risk_score"].to_numpy(), pct_mk)
     nudos = [float(np.quantile(m, p)) for p in (0.80, 0.95, 0.99)]
-    # primeros dias de cada usuario de train: los que puntua SCORING_MARKOV_POBLACIONAL=1 (11d_protocolo_goal4.md)
-    sorpresa = [sorpresa_dia(dias[(uid, d)], pop, q) for uid, g in ev.groupby("uid", sort=False)
-                for d in g["date"].unique()[:sc.MARKOV_MIN_DIAS]]
     out = {
         "version": 1, "corte": str(corte), "tz": sc.TZ_DATOS, "alpha": sc.MARKOV_ALPHA,
         "ventana_dias": sc.MARKOV_VENTANA_DIAS, "min_dias": sc.MARKOV_MIN_DIAS, "franjas": sc.MARKOV_FRANJAS,
         "tipos": tipos, "q": q.tolist(), "pop": [[a, b, c, n] for (a, b, c), n in pop_t.items()],
         "llr_ref": llr_ref.round(6).tolist(), "nudos": nudos,
-        "sorpresa_ref": np.sort(np.round(sorpresa, 6)).tolist(),
         "n_dias_train": int(len(x)), "n_dias_con_markov": int(x["llr"].notna().sum()),
     }
     sc.OUTPUT_MODEL_DIR.mkdir(parents=True, exist_ok=True)

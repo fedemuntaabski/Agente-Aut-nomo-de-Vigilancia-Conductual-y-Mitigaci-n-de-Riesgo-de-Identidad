@@ -16,10 +16,18 @@ from sklearn.ensemble import IsolationForest
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 import _score_common as sc  # noqa: E402
-from export_markov_reference import llr_dia, sorpresa_dia, sumar, transiciones  # noqa: E402
+from export_markov_reference import llr_dia, sumar, transiciones  # noqa: E402
 
 TOP, FIN_REF = 200, 15
 PCT = 0.95
+
+
+def sorpresa_dia(seq, pop, q):
+    a, b, tot = sc.MARKOV_INICIO, sc.MARKOV_INICIO, 0.0
+    for c in seq:
+        tot -= sc.markov_logp(pop, q, a, b, c)
+        a, b = b, c
+    return tot / len(seq)
 
 
 def simbolos(ev):

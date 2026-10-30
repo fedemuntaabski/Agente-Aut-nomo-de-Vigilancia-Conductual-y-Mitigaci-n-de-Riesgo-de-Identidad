@@ -60,31 +60,6 @@ def test_sin_historia_no_hay_score_y_desde_el_cuarto_dia_si():
     assert r.risk_markov is not None and len(e["dias"]) == 3
 
 
-def test_poblacional_apagado_es_identico_y_prendido_puntua_sin_perfil():
-    base = _ref([[4, 0, 0, 8], [8, 8, 4, 4]])
-    pob = _ref([[4, 0, 0, 8], [8, 8, 4, 4]])
-    pob.sorpresa_ref = np.linspace(0, 10, 101)
-    e_base, e_pob = None, None
-    for d in range(4):
-        e_base, r_base = _dia(e_base, base, d, HABITUAL)
-        e_pob, r_pob = _dia(e_pob, pob, d, HABITUAL)
-        if d < 3:
-            assert r_base.risk_markov is None and not r_base.poblacional
-            assert r_pob.risk_markov is not None and r_pob.poblacional and r_pob.llr is None
-            assert r_pob.explicacion
-    assert r_pob.risk_markov == r_base.risk_markov and r_pob.llr == r_base.llr and not r_pob.poblacional
-    assert e_pob["dias"] == e_base["dias"]
-
-
-def test_poblacional_exige_sorpresa_ref(tmp_path, monkeypatch):
-    p = tmp_path / "r.json"
-    p.write_text(json.dumps({"tipos": TIPOS, "q": [1.0], "pop": [], "llr_ref": [0.0], "nudos": [1, 2, 3]}), "utf-8")
-    assert ms.cargar_referencia(p).sorpresa_ref is None
-    monkeypatch.setenv("SCORING_MARKOV_POBLACIONAL", "1")
-    with pytest.raises(KeyError):
-        ms.cargar_referencia(p)
-
-
 def test_dia_raro_puntua_mas_alto_que_habitual():
     ref = _ref([[4, 0, 0, 8], [8, 8, 4, 4]])
     e = None

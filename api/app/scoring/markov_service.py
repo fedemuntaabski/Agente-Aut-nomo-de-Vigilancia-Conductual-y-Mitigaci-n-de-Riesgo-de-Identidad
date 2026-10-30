@@ -47,11 +47,6 @@ def tercer_modelo_markov() -> bool:
     return os.environ.get("SCORING_TERCER_MODELO", "").strip().lower() == "markov"
 
 
-def markov_poblacional() -> bool:
-    """Arranque en frío (11d_protocolo_goal4.md): sin perfil, puntuar la sorpresa contra la población."""
-    return os.environ.get("SCORING_MARKOV_POBLACIONAL", "").strip() == "1"
-
-
 @dataclass
 class MarkovReferencia:
     tipos: dict[str, int]
@@ -59,7 +54,6 @@ class MarkovReferencia:
     pop: tuple
     llr_ref: np.ndarray
     nudos: list[float]
-    sorpresa_ref: np.ndarray | None = None  # solo con SCORING_MARKOV_POBLACIONAL=1
 
 
 def cargar_referencia(path: str | Path | None = None) -> MarkovReferencia:
@@ -69,7 +63,6 @@ def cargar_referencia(path: str | Path | None = None) -> MarkovReferencia:
         tipos={t: i for i, t in enumerate(d["tipos"])}, q=np.array(d["q"]),
         pop=sc.markov_conteos({(a, b, c): n for a, b, c, n in d["pop"]}),
         llr_ref=np.array(d["llr_ref"]), nudos=list(d["nudos"]),
-        sorpresa_ref=np.array(d["sorpresa_ref"]) if markov_poblacional() else None,  # sin el campo falla al cargar
     )
 
 
@@ -79,7 +72,6 @@ class ResultadoMarkov:
     is_anomaly: bool
     llr: float | None
     explicacion: list[tuple[str, float]]  # top transiciones (texto, contribución) del día hasta este evento
-    poblacional: bool = False  # risk_markov es la sorpresa contra la población: la cobertura sigue parcial
 
 
 def estado_vacio() -> dict:
@@ -122,21 +114,19 @@ def actualizar(estado: dict | None, tipo: str, event_time: datetime, ref: Markov
     e["ultima"] = _clave(a, b, c)
     e["hoy"][e["ultima"]] = e["hoy"].get(e["ultima"], 0) + 1
     e["prev2"], e["prev1"] = b, c
-    sin_perfil = len(e["dias"]) < sc.MARKOV_MIN_DIAS
-    if sin_perfil and ref.sorpresa_ref is None:
+    if len(e["dias"]) < sc.MARKOV_MIN_DIAS:
         return e, ResultadoMarkov(None, False, None, [])
-    logp_pop = sc.markov_logp(ref.pop, ref.q, a, b, c)
-    contrib = -logp_pop if sin_perfil else logp_pop - sc.markov_logp(_perfil(e), ref.q, a, b, c)
+    contrib = sc.markov_logp(ref.pop, ref.q, a, b, c) - sc.markov_logp(_perfil(e), ref.q, a, b, c)
     e["suma"] += contrib
     e["n"] += 1
     k = f"{b}>{c}"
     e["contrib"][k] = e["contrib"].get(k, 0.0) + contrib
     media = e["suma"] / e["n"]
-    risk = float(sc.to_risk_percentile(np.array([media]), ref.sorpresa_ref if sin_perfil else ref.llr_ref, True)[0])
+    risk = float(sc.to_risk_percentile(np.array([media]), ref.llr_ref, True)[0])
     tipos_inv = list(ref.tipos)
     top = sorted(e["contrib"].items(), key=lambda kv: kv[1], reverse=True)[:TOP_TRANSICIONES]
     expl = [(" -> ".join(_nombre(int(s), tipos_inv) for s in k.split(">")), round(v, 2)) for k, v in top if v > 0]
-    return e, ResultadoMarkov(risk, risk >= MARKOV_ANOMALIA_PCT, None if sin_perfil else media, expl, sin_perfil)
+    return e, ResultadoMarkov(risk, risk >= MARKOV_ANOMALIA_PCT, media, expl)
 
 
 def _perfil(e: dict):
