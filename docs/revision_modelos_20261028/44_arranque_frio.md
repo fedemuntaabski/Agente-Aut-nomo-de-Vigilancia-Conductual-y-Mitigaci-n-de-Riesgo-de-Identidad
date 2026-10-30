@@ -30,4 +30,4 @@ Usuario-día, primeros 3 días activos, nivel con decaimiento. Sin ataques en es
 1. Si aplicar B (`calibrar(iso)` también con cobertura parcial): cambio de score, requiere evidencia y decisión.
 2. Si se borra el código del flag o queda apagado. Borrar requiere aprobación (regla 9); por ahora queda apagado.
 
-LANL 2017: ver más abajo.
+**LANL 2017 confirma** (`46_` §1): la sorpresa da 15,06 % en usuarios nuevos, fuera de 5 % ± 2 p.p.

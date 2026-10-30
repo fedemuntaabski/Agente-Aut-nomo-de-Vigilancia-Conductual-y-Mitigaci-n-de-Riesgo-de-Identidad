@@ -61,3 +61,8 @@ Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja
 | P-35 | No sumar un cuarto modelo: la carencia es la falta de etiquetas; arranque en frío con el Markov en modo poblacional en el próximo `/goal` | **tomada** | `35_` |
 | P-36 | Blend personal: medido, sin cambios (decidir `W_PERSONAL_MAX` con los usuarios grandes) | abierta | `40_` |
 | P-37 | Oráculo de la regresión: esperar al próximo reentrenamiento o pasarlo a `puntuar.py` | abierta | `41_` |
+| P-38 | Promoción desde el planificador: terminó y promovió en sandbox; pasar el candidato a producción | abierta (autor) | `39_` |
+| P-39 | Markov poblacional: descartado por el criterio de `11d_` (CLUE) y confirmado en LANL 2017; código apagado, borrarlo lo decide el autor | **tomada** (descarte); abierta (borrado) | `44_`, `46_` |
+| P-40 | Calibrar ISO en cobertura parcial (variante B): FPR de frío 11,4 % → 0 % | abierta (autor) | `44_` |
+| P-41 | Reparto de α por detector: descartado, no mejora | **tomada** | `46_` |
+| P-42 | Datos etiquetados: opciones para decidir | abierta (autor) | `45_` |

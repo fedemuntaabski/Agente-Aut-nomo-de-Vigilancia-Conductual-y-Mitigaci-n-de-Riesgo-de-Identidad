@@ -400,3 +400,30 @@ Plan `34_plan_goal_3.md`, avance `34b_`, protocolo `11c_`. **Producción cambió
 | Cache de config en la EC2 | `SCORING_CONFIG_CACHE_SEG` medido en local (16 → 11 viajes), no en la nube | `42_` |
 | Operativo: corridas largas | Claude Code corta procesos de background por presión de memoria (mató H4, descarga y extracción); evitar con `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1` al iniciar | `35_` |
 | Operativo: token de LANL | vence en horas; se renueva con el formulario (mail + uso) y va solo en `data/Dataset/lanl2017/bajar3.sh` (gitignorado) | `34b_` |
+
+## 10. Estado después del cuarto `/goal` (2026-10-30, rama `analysis/datos-reales`)
+
+Plan `35_`, protocolo `11d_`. **Producción no cambió**: SHA-256 de los 9 artefactos iguales al inicio y `.env` sin tocar.
+
+### 10.1 Qué se resolvió o se acotó
+
+| limitación | qué se hizo | estado | fuente |
+|---|---|---|---|
+| Promoción desde el planificador (RF-20/21, objetivo 6) | terminó y promovió un modelo nuevo por primera vez, en sandbox, en 2 h 30 | resuelto en sandbox; pasar a producción lo decide el autor | `39_` |
+| Arranque en frío | Markov poblacional implementado detrás de flag y medido: no pasa el criterio; lo que baja la FPR es calibrar ISO (11,4 % → 0 %) | descartado; calibrar queda para decidir | `44_`, `46_` |
+| `contar_eventos_crudos()` sin Postgres | el scheduler sigue con 0 en vez de cortar (el store sigue levantando: `routes` depende de eso) | resuelto | `39_` |
+| Reparto de α a 5 % | medido: no mejora (2,35 % contra 2,70 %) | descartado | `46_` |
+| Markov sobre procesos en host | re-extraídos días 1-30 con orden: FPR 1,91 % para 5 % nominal | medido, exploratorio | `46_` |
+| Test del flag apagado | fallaba con el `.env` de producción local (`delenv` dejaba que dotenv lo prendiera) | resuelto | — |
+
+### 10.2 Sigue abierto
+
+| limitación | por qué | fuente |
+|---|---|---|
+| Falta de datos etiquetados reales | ninguna opción admisible se puede ejecutar desde código: requiere analista o piloto | `45_` |
+| Gate sin aviso de usuarios faltantes | con `PFI_CLASIFICACION=comportamiento` evalúa 59 de 63 DEV sin decirlo | `39_` |
+| Fila `benchmark_dev` en Supabase | la promoción corrió sin Postgres | `39_` |
+| Blend personal | los 20 usuarios grandes siguen sin medir: ~10 h por variante | `40_` |
+| Heredadas | novedad al nivel, Markov y cache en la EC2, oráculo de regresión, RF-26 | §9.2 |
+
+Plan siguiente: `47_plan_goal_5.md`.
