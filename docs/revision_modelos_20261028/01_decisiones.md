@@ -71,3 +71,7 @@ Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja
 | P-45 | Novedad de destino: FPR 2,40 % en host, recomendar prenderla con tope | abierta (autor) | `48_` §4 |
 | P-46 | Tareas de más de 4 h pasan a otro `/goal`: blend grande diferido | **tomada** | `47_` enmienda |
 | P-47 | Oscilación del nivel durante el día (14,63 % contra 6,21 %): decidir si se trata | abierta (autor) | `48_` §5.1 |
+| P-48 | Candidato de sandbox: no pasar a producción por ahora (P-38) | **tomada** el 30/10 | `39_` |
+| P-49 | Calibrar ISO en cobertura parcial: no adoptar por ahora, riesgo de ceguera sin etiquetas (P-40) | **tomada** el 30/10 | `44_` |
+| P-50 | Borrar el código de `SCORING_MARKOV_POBLACIONAL` (P-39) | **tomada** e implementada el 30/10 | `44_`, `46_` |
+| P-51 | Etiquetado: queda preparado para después (P-42) | **tomada** el 30/10 | `48b_` |
