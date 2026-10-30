@@ -427,3 +427,32 @@ Plan `35_`, protocolo `11d_`. **Producción no cambió**: SHA-256 de los 9 artef
 | Heredadas | novedad al nivel, Markov y cache en la EC2, oráculo de regresión, RF-26 | §9.2 |
 
 Plan siguiente: `47_plan_goal_5.md`.
+
+## 11. Estado después del quinto `/goal` (2026-10-30, rama `analysis/datos-reales`)
+
+Plan `47_`, protocolo `11e_`, veredicto `48_`. **Producción no cambió**: mismos artefactos, default y `.env`.
+
+### 11.1 Qué se resolvió o se acotó
+
+| limitación | qué se hizo | estado | fuente |
+|---|---|---|---|
+| ISO de producción sin ataque real | mapeadas las 8 variables a LANL 2015 DEV: AUC 0,777 y 0,763, sin diferencia con el ISO por tasa | medido, exploratorio | `48_` §3 |
+| Markov sin prueba de orden con datos reales | Spearman contra permutado 0,30 (CLUE) y 0,00 (LANL 2017) | la pasa; no prueba detección | `48_` §2 |
+| LSTM sin medición admisible | el riesgo por usuario es casi constante (95,4 % entre usuarios, cambio diario 0) | se recomienda retirarlo del default | `48_` §1 |
+| País como interruptor | en DEV post-corte 0 días tienen más de un país: no actúa en días reales | acotado | `48_` §3 |
+| Agregado parcial E.1 | replay: 6,21 % al cierre contra 14,63 % de días con algún evento ≥ alto | **cuantificado, sigue abierto** | `48_` §5.1 |
+| Zona horaria en CLUE | cambia 2,48 % de los días, sin efecto en la FPR | acotado, no urge | `48_` §5.2 |
+| Gate sin aviso de usuarios faltantes | `puntuar.py` lo avisa, con test | resuelto | `integridad_artefactos.avisar_faltantes` |
+| Forma de alertar | novedad decaída mejora sin más carga; acuerdo de 2 no sirve | medido, exploratorio | `48_` §4 |
+
+### 11.2 Sigue abierto
+
+| limitación | por qué | fuente |
+|---|---|---|
+| Sin confirmación de nada de lo nuevo | LANL 2015 HOLDOUT y LANL 2017 31-90 ya se usaron | `47_` |
+| Detección del Markov | sin ningún dato real a favor; solo el etiquetado puede aportar en CLUE | `48_` §2, `48b_` |
+| Blend personal, usuarios grandes | diferido por pedido del autor (más de 4 h) | `47_` enmienda |
+| FPR de día cerrado subestima lo operativo | todas las cifras a día cerrado del repo tienen ese sesgo | `48_` §5.1 |
+| Heredadas | candidato, calibrar ISO, flag poblacional, novedad, Markov y cache en la EC2, oráculo, datos etiquetados | `47_` |
+
+Plan siguiente: `49_plan_goal_6.md`.

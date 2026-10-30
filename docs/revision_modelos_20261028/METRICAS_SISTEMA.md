@@ -2,7 +2,7 @@
 
 **Se actualiza al cierre de cada `/goal`** (regla dura del plan). Cada cifra con su fuente; [V] verificado, [I] inferido. Juicio: 🟢 bueno, 🟡 aceptable / con salvedades, 🔴 malo. **Solo datos reales** (decisión del autor, 28-29/10): las métricas con escenarios construidos (S1-S7) se retiraron y su código se borró (`36_` §6).
 
-Última actualización: **2026-10-30, cierre del cuarto `/goal`** (rama `analysis/datos-reales`). En producción local desde el 29/10: **Markov** (`SCORING_TERCER_MODELO=markov`).
+Última actualización: **2026-10-30, quinto `/goal`** (rama `analysis/datos-reales`). En producción local desde el 29/10: **Markov** (`SCORING_TERCER_MODELO=markov`). Veredicto por modelo: `48_`.
 
 ## 1. Detección (lo que importa)
 
@@ -47,6 +47,23 @@ ROC-AUC / PR-AUC (`18b_`, sin recalcular): ISO 0,807 / 0,0011; rareza 0,783 / 0,
 
 **Qué haría falta para mejorar:** agregar alertas por usuario en la semana o exigir acuerdo de más de un detector, y medir la novedad de destino como nivel (H3) sobre LANL 2017 31-90.
 
+### 1.2 Vista por modelo (quinto `/goal`, `48_`)
+
+Toda alerta de CLUE cuenta como falso positivo: FPR y solapamiento no dicen quién detecta mejor. LANL 2015 DEV y LANL 2017 días 1-30 son **exploratorios**.
+
+| detector | FPR ≥ alto solo (CLUE) | alertas exclusivas (CLUE) | % en top 5 usuarios | detección real (LANL 2015 DEV, autenticación) | orden: Spearman con permutado | juicio | recomendación |
+|---|---|---|---|---|---|---|---|
+| ISO | 15,17 % | 745 | 59,9 % | variables de producción: AUC 0,777 y 0,763; recall FPR 5 % 0,24 y 0,28 | no aplica | 🟡 ordena sobre el azar; alerta poco | mantener |
+| LSTM | 10,01 % | 423 | 68,2 % | no medido; varianza 95,4 % entre usuarios, cambio diario mediano 0 | 0,989 (`04_`) | 🔴 marca a la persona, no al día | retirar del default |
+| Markov | 3,10 % | 123 | 27,4 % | 0 TP (`36_` §3) | 0,30 (CLUE), 0,00 (LANL 2017) | 🟡 usa el orden; sin evidencia de detección | mantener, sin afirmar detección |
+| Novedad de destino | no actúa en CLUE | — | — | recall 0,40 al nivel (`38_`); FPR 2,40 % en LANL 2017 días 1-30 | no aplica | 🟡 mejor señal real; precision 🔴 | prender para host, con tope |
+
+Combinados en CLUE: v1 5,59 % (p90 10,09 %), producción local 4,47 % (p90 7,26 %; 4,48 % en `43_`). Los "solo" no están calibrados para operar solos. Alertas casi disjuntas (Jaccard ≤ 0,12).
+
+**Alertar distinto, sin modelo nuevo (LANL 2015 DEV, exploratorio, `48_` §4):** con α 1 % y la misma carga, novedad decaída (semivida 3 días) da recall 0,28-0,33 y precision 0,011-0,020, contra 0,16-0,17 y 0,005-0,012 del OR 🟡; la precision sigue 🔴. Acuerdo de 2 detectores: recall ~0,03 🔴.
+
+**FPR evento a evento (E.1, 43 usuarios chicos, `48_` §5.1):** 6,21 % al cierre del día, **14,63 % de días con algún evento ≥ alto** 🔴: es lo que ve el agente. Zona horaria Viena: cambia 2,48 % de los días, FPR igual 🟢.
+
 ## 2. Funcionamiento y calidad
 
 | métrica | valor | juicio | fuente | qué haría falta |
@@ -69,3 +86,4 @@ ROC-AUC / PR-AUC (`18b_`, sin recalcular): ISO 0,807 / 0,0011; rareza 0,783 / 0,
 | 2026-10-28 | segundo (`analysis/limitaciones-2`) | umbral móvil y novedad en la API (informativos); novedad de proceso descartada; precision/recall/F1 derivados en LANL 2015; LANL 2017 parcial (días 1-10 y 14-17), primera medición no concluyente (`31_`) |
 | 2026-10-29 | tercero (`analysis/datos-reales`) | solo datos reales (S1-S7 borrados); gate único real; Markov corregido (11,3 % → 4,5 %) y prendido en producción local; regresión: convergencia en verde; RLS 011 aplicada; 2 bugs de RF-20 corregidos (H4) |
 | 2026-10-30 | cuarto (`analysis/datos-reales`) | primera promoción de punta a punta en sandbox (RF-20/21); Markov poblacional y reparto de α descartados; calibrar ISO en frío queda para decidir; Markov sobre procesos medido en host |
+| 2026-10-30 | quinto (`analysis/datos-reales`) | revisión por modelo (`48_`): ISO de producción medido contra ataque real; LSTM marca a la persona; Markov pasa la prueba de orden, sin evidencia de detección; FPR evento a evento 14,63 % contra 6,21 % al cierre del día; novedad decaída exploratoria |
