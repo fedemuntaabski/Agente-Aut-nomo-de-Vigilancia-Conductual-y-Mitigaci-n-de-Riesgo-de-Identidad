@@ -150,3 +150,8 @@ Preparado sin ejecutar: `48b_protocolo_etiquetado.md`, 120 alertas exclusivas, 4
 - Diagnóstico de estabilidad del LSTM: **posterior a ver R1**, declarado arriba.
 - El "% con explicación" quedó como aproximación diaria; no diferencia detectores.
 - Guardián de RAM: 3 cortes (RAM mínima 2,21 GB), ninguna corrida con resultado parcial se usó.
+
+## 10. Verificación de cierre
+Con el código final (`593db73`, flag poblacional borrado): API 517 passed, agente 190 passed, demo PEP OK (evento 15 alto, 44 crítico), regresión idéntica a la del 29/10 (convergencia 0,31; las 6 fechas de `41_`, por eso el script termina con código 1), SHA-256 de los 9 artefactos iguales al inicio y al final (`hash_inicial.json`, `hash_final.json`). Producción por defecto sin cambios.
+
+Decisiones del autor del 30/10: P-48 a P-55 (`01_`). Blend grande diferido: `49_plan_goal_6.md`.

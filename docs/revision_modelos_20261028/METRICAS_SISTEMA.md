@@ -71,11 +71,11 @@ Combinados en CLUE: v1 5,59 % (p90 10,09 %), producción local 4,47 % (p90 7,26 
 | Latencia `POST /eventos`, local (RNF-01) | p95 14,9 ms | 🟢 | CLAUDE.md [V] | — |
 | Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 3.110 ms (meta 500 ms) | 🔴 | `mediciones_aws_20261018.md` [V] | con `SCORING_CONFIG_CACHE_SEG` (flag): 16 → 11 viajes a Redis por evento, ≈ −620 ms estimados (`42_`); acercar la API a los datos |
 | Costo del flag Markov | 31-35 ms/evento como v1; +2,7 MB con 1.000 uids | 🟢 | `33_` [V] | — |
-| Regresión offline vs online | convergencia en verde (diff 0,31; antes 16,5); 6 fechas de cobertura parcial por oráculo desactualizado (online = offline sin duplicados, exacto); 30/10: las 6 fechas idénticas valor por valor a las del 29/10, diff 0,31 (camino v1) | 🟡 el sistema coincide; falta regenerar el oráculo (Fase6) | `41_` [V] | próximo reentrenamiento, o cambiar el oráculo a `puntuar.py` (autor) |
+| Regresión offline vs online | convergencia en verde (diff 0,31; antes 16,5); 6 fechas de cobertura parcial por oráculo desactualizado (online = offline sin duplicados, exacto); 30/10: las 6 fechas idénticas valor por valor a las del 29/10, diff 0,31 (camino v1), también tras el quinto `/goal` | 🟡 el sistema coincide; falta regenerar el oráculo (Fase6) | `41_` [V] | próximo reentrenamiento, o cambiar el oráculo a `puntuar.py` (autor) |
 | Reentrenamiento automático (RF-20) de punta a punta | terminó el 30/10 en sandbox: 2 h 30 (pipeline 1 h 57, gate 32 min), tras 4 intentos fallidos el 29/10 | 🟢 | `39_` [V] | ejercitarlo con Postgres para registrar `metricas_modelo` |
-| Tests API / agente | 518 / 190 passed | 🟢 | sesión 30/10 [V] | — |
+| Tests API / agente | 517 / 190 passed (2 tests menos al borrar el flag poblacional; +1 de `avisar_faltantes`) | 🟢 | `data/sandbox/20261030/g5/`, cierre del quinto `/goal` [V] | — |
 | Cobertura de tests | API 94,76 % / agente 90,20 % (líneas) | 🟢 | CLAUDE.md [V] | frontend sin tests (RF-26) |
-| Demo PEP (alto / crítico) | evento 15 / 44, ciclo cerrado; idéntica con el Markov (re-verificada 30/10) | 🟢 | `34b_`, `data/sandbox/20261030/cierre/demo.txt` [V] | la demo no ejercita el Markov (un solo día) |
+| Demo PEP (alto / crítico) | evento 15 / 44, ciclo cerrado; idéntica con el Markov (re-verificada 30/10, también al cierre del quinto `/goal`) | 🟢 | `34b_`, `data/sandbox/20261030/cierre/demo.txt` [V] | la demo no ejercita el Markov (un solo día) |
 | Blend del baseline personal | +11,7 puntos de score; FPR post-corte 7,4 % con / 8,6 % sin (43 usuarios chicos) | 🟡 no aporta de forma consistente | `40_` [V] | medir los 20 usuarios grandes; decidir `W_PERSONAL_MAX` (autor) |
 
 ## 3. Historial de actualizaciones
