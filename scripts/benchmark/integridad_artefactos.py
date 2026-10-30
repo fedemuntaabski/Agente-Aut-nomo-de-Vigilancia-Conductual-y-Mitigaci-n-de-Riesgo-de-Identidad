@@ -32,3 +32,11 @@ def verificar(antes: dict[str, str], rutas: dict[str, Path], salida: Path | None
     if distintos:
         raise SystemExit(f"INTEGRIDAD: la evaluacion altero artefactos: {distintos}")
     return despues
+
+
+def avisar_faltantes(esperados, presentes) -> list[str]:
+    """Usuarios del manifest sin dias puntuados (39_: la clasificacion por comportamiento saco 4 de 63 sin aviso)."""
+    faltan = sorted(set(esperados) - set(presentes))
+    if faltan:
+        print(f"AVISO: {len(faltan)} de {len(set(esperados))} usuarios del manifest sin dias puntuados: {faltan}")
+    return faltan
