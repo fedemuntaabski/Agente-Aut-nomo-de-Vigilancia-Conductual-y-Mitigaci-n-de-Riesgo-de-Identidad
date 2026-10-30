@@ -2,7 +2,7 @@
 
 **Se actualiza al cierre de cada `/goal`** (regla dura del plan). Cada cifra con su fuente; [V] verificado, [I] inferido. Juicio: 🟢 bueno, 🟡 aceptable / con salvedades, 🔴 malo. **Solo datos reales** (decisión del autor, 28-29/10): las métricas con escenarios construidos (S1-S7) se retiraron y su código se borró (`36_` §6).
 
-Última actualización: **2026-10-29, cierre del tercer `/goal`** (rama `analysis/datos-reales`). En producción local desde el 29/10: **Markov** (`SCORING_TERCER_MODELO=markov`).
+Última actualización: **2026-10-30, cierre del cuarto `/goal`** (rama `analysis/datos-reales`). En producción local desde el 29/10: **Markov** (`SCORING_TERCER_MODELO=markov`).
 
 ## 1. Detección (lo que importa)
 
@@ -17,6 +17,9 @@
 | Markov contra credenciales robadas | LANL 2015 HOLDOUT | — | ROC-AUC 0,606 (por debajo de ISO) | 🔴 no detecta este ataque | `18b_` [V] | no usarlo como detector general: es para sustitución de cuenta |
 | Novedad de proceso sobre rareza de destino | LANL 2015 T DEV | — | +0,017 [−0,013; 0,051] | 🔴 no aporta | `28_` [V] | — (descartar en ese dominio) |
 | Gate de promoción RF-21 (único criterio desde el 29/10) | CLUE DEV, días reales | vigente contra sí mismo: promueve (FPR 5,59 %, p90 10,09 %) | **candidato real promovido en sandbox (30/10)**, camino Markov: FPR 4,64 % contra 4,76 %, p90 7,81 % contra 7,69 % (59 de 63 usuarios DEV) | 🟢 funciona de punta a punta; 🟡 no inferioridad, no prueba mejor detección | `39_` [V] | decisión del autor de pasar el candidato a producción; avisar si faltan usuarios del manifest |
+| Arranque en frío (FPR ≥ alto, primeros 3 días) | CLUE, 130 usuarios nuevos, 210 días | — | hoy (ISO crudo) 11,43 % [7,25; 15,91]; `calibrar(iso)` 0 %; Markov poblacional 2,86 % | 🟡 calibrar baja mucho, sin saber si ciega; 🔴 Markov poblacional descartado | `44_` [V] | decisión del autor sobre calibrar; etiquetas para saber si ciega |
+| Sorpresa contra la población en usuarios nuevos | LANL 2017 días 16-30, 710 usuarios, 1.235 días (exploratorio) | — | 15,06 % para 5 % pedido | 🔴 inestable | `46_` [V] | — (descartada) |
+| Markov personal sobre procesos, host | LANL 2017 días 16-30, 91.396 usuario-días (exploratorio) | — | FPR 1,91 % para 5 % nominal; 116 alertas/día | 🟡 conservador; sin etiquetas | `46_` [V] | etiquetas reales en host |
 | LSTM sin país | CLUE | ROC-AUC 0,52-0,63; permutar la secuencia no cambia nada (Spearman 0,989) | reemplazado por Markov con el flag | 🔴 | CLAUDE.md, `22_` [V] | prender el flag Markov |
 
 **Lectura de una línea:** con datos reales, el sistema mantiene la FPR cerca del 5 % y el umbral móvil la calibra solo, pero **detecta poco**: la mejor señal medida contra ataques reales (novedad de destino, recall 0,47 con FPR 5 %) todavía no decide el nivel.
@@ -65,3 +68,4 @@ ROC-AUC / PR-AUC (`18b_`, sin recalcular): ISO 0,807 / 0,0011; rareza 0,783 / 0,
 | 2026-10-28 | primero (`analysis/metricas-reales`) | Markov detrás de flag (S1 0,11 → 0,59), LANL 2015 con red team real, umbral móvil validado |
 | 2026-10-28 | segundo (`analysis/limitaciones-2`) | umbral móvil y novedad en la API (informativos); novedad de proceso descartada; precision/recall/F1 derivados en LANL 2015; LANL 2017 parcial (días 1-10 y 14-17), primera medición no concluyente (`31_`) |
 | 2026-10-29 | tercero (`analysis/datos-reales`) | solo datos reales (S1-S7 borrados); gate único real; Markov corregido (11,3 % → 4,5 %) y prendido en producción local; regresión: convergencia en verde; RLS 011 aplicada; 2 bugs de RF-20 corregidos (H4) |
+| 2026-10-30 | cuarto (`analysis/datos-reales`) | primera promoción de punta a punta en sandbox (RF-20/21); Markov poblacional y reparto de α descartados; calibrar ISO en frío queda para decidir; Markov sobre procesos medido en host |
