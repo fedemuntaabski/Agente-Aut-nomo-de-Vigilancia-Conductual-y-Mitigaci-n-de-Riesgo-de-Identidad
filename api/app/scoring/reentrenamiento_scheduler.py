@@ -139,7 +139,10 @@ async def correr_reentrenamiento(actor: str, fecha: str) -> tuple[bool, bool]:
     # corte por tiempo quedan registrados y _tick respeta periodo_dias (lee
     # created_at de la ultima fila). Sin columna de estado (no se toca el
     # schema): el resultado va como prefijo "fallido: " en variacion_metrica.
-    cantidad_eventos = history_store.contar_eventos_crudos()
+    try:
+        cantidad_eventos = history_store.contar_eventos_crudos()
+    except Exception:  # ya logueado: sin Postgres se reentrena igual (39_promocion_planificador.md)
+        cantidad_eventos = 0
     reentrenamiento_id = history_store.write_reentrenamiento_log(
         fecha=fecha,
         cantidad_eventos=cantidad_eventos,

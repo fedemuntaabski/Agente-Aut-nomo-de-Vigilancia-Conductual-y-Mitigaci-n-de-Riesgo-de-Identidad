@@ -350,7 +350,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         if markov_on:
             state.markov, mk = markov_service.actualizar(
                 state.markov, event["type"], event_time, artifacts.markov, zona_horaria())
-            coverage = COBERTURA_COMPLETA if mk.risk_markov is not None else COBERTURA_PARCIAL
+            coverage = COBERTURA_COMPLETA if mk.risk_markov is not None and not mk.poblacional else COBERTURA_PARCIAL
             # el anomalo de "secuencia" que ven el congelamiento del baseline y la regla de piso pasa a ser el Markov
             lstm_risk = LstmUserRisk(lstm_risk_user=None, is_anomaly_lstm_user=mk.is_anomaly)
             # Solo ISO congela el perfil Markov: congelar tambien por la anomalia del propio Markov se realimenta
@@ -399,7 +399,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         state.personal_baseline, findings = check_and_rotate_anchor(state.personal_baseline, event_date, iso_cols, lstm_cols)
         drift_findings.extend(findings)
 
-        if markov_on and coverage == COBERTURA_COMPLETA:
+        if markov_on and mk.risk_markov is not None:  # con SCORING_MARKOV_POBLACIONAL=1, tambien sin perfil
             # max de percentiles calibrado (15_markov_afinado.md): OR de ISO y Markov con un solo umbral
             risk_score_hibrido_dia = float(score_common.markov_calibrar(
                 max(risk_score_iso_ajustado, mk.risk_markov), artifacts.markov.nudos))

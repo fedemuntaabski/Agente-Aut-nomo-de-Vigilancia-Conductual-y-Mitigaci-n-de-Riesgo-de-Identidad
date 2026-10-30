@@ -120,6 +120,23 @@ def test_dos_rechazos_seguidos_conservan_un_solo_respaldo(repo, monkeypatch):
     assert len(_respaldos(repo)) == 1
 
 
+def test_sin_postgres_el_conteo_no_corta_el_reentrenamiento(repo, monkeypatch):
+    def _sin_postgres():
+        raise RuntimeError("sin SUPABASE_DB_URL")
+
+    filas = []
+    monkeypatch.setattr(scoring_pkg, "history_store", SimpleNamespace(
+        contar_eventos_crudos=_sin_postgres,
+        write_reentrenamiento_log=lambda **kw: filas.append(kw) or 1,
+        update_variacion_metrica=lambda *a: None,
+    ), raising=False)
+    monkeypatch.setattr(sched, "ejecutar_pipeline_reentrenamiento", _pipeline_que_pisa(repo))
+    _metricas(monkeypatch, promueve=True)
+
+    assert asyncio.run(sched.correr_reentrenamiento("test", "2026-09-28")) == (True, True)
+    assert filas[0]["cantidad_eventos"] == 0
+
+
 def test_referencias_se_regeneran_y_se_respaldan_con_el_modelo():
     """Sesion 2026-10-06: un rechazo tiene que devolver el set completo, no un
     modelo viejo con referencias de percentil de la corrida rechazada. El gate
