@@ -58,3 +58,9 @@ def test_auc_score_constante_es_azar_y_empates():
     assert cl.calcular([0, 1, 0, 1], [5, 5, 5, 5], [0, 0, 0, 0])["roc_auc"] == 0.5
     # 1 par empatado (0.5) + 3 pares ordenados bien => (3 + .5) / 4
     assert cl.calcular([0, 0, 1, 1], [1, 2, 2, 3], [0, 0, 1, 1])["roc_auc"] == pytest.approx(0.875)
+
+
+def test_avisar_faltantes(capsys):
+    assert ia.avisar_faltantes(["a", "b"], ["a", "a", "b"]) == [] and capsys.readouterr().out == ""
+    assert ia.avisar_faltantes(["a", "b", "c"], ["a"]) == ["b", "c"]
+    assert "2 de 3" in capsys.readouterr().out

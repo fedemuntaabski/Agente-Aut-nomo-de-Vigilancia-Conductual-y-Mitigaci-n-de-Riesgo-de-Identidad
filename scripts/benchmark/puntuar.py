@@ -346,6 +346,7 @@ def main() -> None:
     chequeo_offline(raiz, orig, ch_o)
 
     out = orig[(orig["date"] >= str(CORTE.date())) & orig["uid"].isin(usuarios)].copy()
+    integridad.avisar_faltantes(usuarios, out["uid"])
     out["dev"], out["holdout"] = out["uid"].isin(dev), out["uid"].isin(hold)
     out.to_parquet(run / f"scores_{args.tag}.parquet", index=False)
     integridad.verificar(hash_antes, rutas, run / f"integridad_{args.tag}.json")
