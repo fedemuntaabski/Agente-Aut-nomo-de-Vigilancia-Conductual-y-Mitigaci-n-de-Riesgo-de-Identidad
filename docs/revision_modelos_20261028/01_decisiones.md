@@ -66,3 +66,8 @@ Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja
 | P-40 | Calibrar ISO en cobertura parcial (variante B): FPR de frío 11,4 % → 0 % | abierta (autor) | `44_` |
 | P-41 | Reparto de α por detector: descartado, no mejora | **tomada** | `46_` |
 | P-42 | Datos etiquetados: opciones para decidir | abierta (autor) | `45_` |
+| P-43 | LSTM: recomendar retirarlo del default (riesgo casi constante por usuario); no se borra nada | abierta (autor) | `48_` §1 |
+| P-44 | Markov: pasa la prueba de orden; se mantiene sin afirmar detección; precision por etiquetado | abierta (autor) | `48_` §2, `48b_` |
+| P-45 | Novedad de destino: FPR 2,40 % en host, recomendar prenderla con tope | abierta (autor) | `48_` §4 |
+| P-46 | Tareas de más de 4 h pasan a otro `/goal`: blend grande diferido | **tomada** | `47_` enmienda |
+| P-47 | Oscilación del nivel durante el día (14,63 % contra 6,21 %): decidir si se trata | abierta (autor) | `48_` §5.1 |
