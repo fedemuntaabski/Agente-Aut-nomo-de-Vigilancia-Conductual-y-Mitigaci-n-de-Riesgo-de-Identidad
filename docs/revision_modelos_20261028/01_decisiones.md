@@ -75,3 +75,7 @@ Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja
 | P-49 | Calibrar ISO en cobertura parcial: no adoptar por ahora, riesgo de ceguera sin etiquetas (P-40) | **tomada** el 30/10 | `44_` |
 | P-50 | Borrar el código de `SCORING_MARKOV_POBLACIONAL` (P-39) | **tomada** e implementada el 30/10 | `44_`, `46_` |
 | P-51 | Etiquetado: queda preparado para después (P-42) | **tomada** el 30/10 | `48b_` |
+| P-52 | Novedad de destino: queda apagada; recomendación escrita, falta definir el tope (P-32, P-45) | **tomada** el 30/10 | `38_`, `48_` |
+| P-53 | LSTM: el default de código sigue v1, con Markov por flag; solo se documenta (P-43) | **tomada** el 30/10 | `48_` §1 |
+| P-54 | EC2: no se toca (ni Markov ni `SCORING_CONFIG_CACHE_SEG`) | **tomada** el 30/10 | `42_` |
+| P-55 | Oráculo de regresión: esperar al próximo reentrenamiento (P-37) | **tomada** el 30/10 | `41_` |
