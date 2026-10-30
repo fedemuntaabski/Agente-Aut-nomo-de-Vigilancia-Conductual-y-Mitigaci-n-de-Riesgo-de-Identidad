@@ -20,5 +20,24 @@ En los intentos 2 y 4, **Fase1 a Fase5 corrieron completas** (Fase5 con determin
 2. `history_store.contar_eventos_crudos()` levanta sin `SUPABASE_DB_URL` (no es best-effort como el resto de `history_store`): un reentrenamiento sin Postgres corta antes del pipeline. En producción hay Postgres; queda anotado.
 3. Fase5 con determinismo y Fase1-4: ~1 h 50 en total con la máquina compartida; el corte por RAM de Claude Code es un riesgo real para corridas largas (se evita arrancando Claude Code con `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`).
 
-## Pendiente (decisión del autor: no relanzar en este `/goal`)
-La promoción de punta a punta (gate único sobre días reales, con el camino Markov si el flag está prendido en el entorno del proceso) queda como **primer paso del cuarto `/goal`** (`35_`), con los tres arreglos ya en el código. Unas 2 h de cómputo.
+## Reintento de punta a punta (cuarto `/goal`, 30/10, 06:20-08:50) [V]
+Misma copia, actualizada con `git archive HEAD` (`aa2572e`), con `markov_reference.json` (faltaba) y `SCORING_TERCER_MODELO=markov` en el driver, para que el gate puntúe el camino de producción local. Claude Code arrancado con `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`. Protocolo: `11d_`.
+
+**Terminó y promovió, por primera vez: 2 h 30 (8.995 s; pipeline 1 h 57, gate 32 min).** `resultado.json`: `exito_pipeline=true`, `promovio=true`. Log: `data/sandbox/20261029/h4/correr_h4.log`.
+
+| criterio del gate (días reales DEV post-corte, camino Markov) | candidato | vigente | máximo | resultado |
+|---|---|---|---|---|
+| FPR ≥ alto | 4,64 % | 4,76 % | 5,76 % | ok |
+| p90 de la FPR semanal | 7,81 % | 7,69 % | 8,69 % | ok |
+
+- Candidato y vigente coinciden en el nivel del 96,1 % de los 5.650 usuario-días; crítico 0,07 % contra 0,09 %.
+- Hot-swap aplicado **dentro de la copia**. **Producción no cambió**: SHA-256 de los 9 artefactos iguales (`data/sandbox/20261030/hash_inicial.json` y `hash_h4_fin.json`) y `markov_reference.json` igual. El candidato queda en la copia; pasarlo a producción lo decide el autor.
+- Las escrituras a Postgres (`metricas_modelo`, `historial_reentrenamientos`) fallaron de forma best-effort, como se esperaba en el sandbox: la fila `benchmark_dev` sigue sin existir en Supabase.
+
+## Diferencia con `43_` (4,48 % sobre 6.132 días), explicada
+El gate midió **59 de los 63 usuarios DEV** (5.650 días). Con `PFI_CLASIFICACION=comportamiento`, 4 usuarios DEV pasan a `service_account` (`big-maroon-lynx-radiocontroller`, `intact-gray-marlin-trademarkagent`, `meaningful-blue-viper-tankerdriver`, `smiling-lavender-guppy-herbalist`) y salen de `clean_*`; población 900 uids contra 908 [V]. Esos 4 aportan 482 días con muy pocas alertas (1,0 % en la versión de `43_` sin corregir), así que quitarlos sube la FPR: ~4,8 % estimado desde 4,48 % [I], coherente con el 4,76 % medido. No es un cambio de modelo. Candidato y vigente se comparan sobre los mismos días.
+
+**Limitación nueva**: `puntuar.py` no avisa si un usuario del manifest no aparece. Con esa clasificación el gate evalúa 59 de 63 sin decirlo. No altera esta comparación, pero el número no es directamente comparable con `43_`.
+
+## Alcance de lo demostrado
+Se ejercitó el camino completo con un modelo nuevo (RF-20/21). El gate es de no inferioridad en FPR: **no prueba que el candidato detecte mejor** (no hay etiquetas, `35_`). La mejora de 0,12 puntos está dentro del margen de 1 punto; no es evidencia de que sea mejor.
