@@ -42,6 +42,12 @@ Rama `analysis/piloto-optc-controles` (revisión) y `analysis/metricas-reales` (
 | `18c_sea.md` | F4c: SEA salteado (etiquetas construidas, sin licencia) |
 | `23_validacion_umbral_movil.md` | F5: umbral por cuantil móvil confirmado en LANL HOLDOUT |
 | `22_revision_iso_lstm.md` | Respuesta al pedido del autor: ¿ISO y LSTM están bien planteados? |
+| `11f_protocolo_goal6.md`, `49b_bitacora_goal6.md` | Sexto `/goal`: protocolo y bitácora |
+| `50_tercer_modelo.md` | Novedad de recurso como tercer modelo |
+| `51_retiro_lstm.md` | Juicio en LANL 2017 e implementación del retiro |
+| `52_oscilacion.md` | La oscilación viene del piso Markov |
+| `53_reentrenamiento_sin_lstm.md` | Pipeline sin Fase5 |
+| `54_veredicto_goal6.md`, `55_plan_goal_7.md` | Veredicto y plan siguiente |
 
 ## Conclusión en cinco líneas
 

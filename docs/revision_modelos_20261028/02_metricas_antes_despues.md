@@ -154,3 +154,12 @@ Métricas válidas solamente (S1 de CLUE, FPR sobre días reales, red team human
 | candidato `comp`: FPR humano / máquina | vigente 6,09 % / 0 % | 6,89 % / 0 % | `32_` §1 |
 | candidato `comp` con flag Markov: FPR / S1 | 4,42 % / 0,589-0,359 (ISO vigente) | 4,59 % / 0,593-0,372 | `32_` §2 |
 | LANL T DEV, AUC rareza de destino | 0,785 | combinada con novedad de proceso 0,803 (+0,017 [−0,013; 0,051], no aporta) | `28_` |
+
+## 7. Sexto `/goal` (2026-10-31, `54_`). Exploratorio
+
+| métrica | antes (ISO + Markov) | después (+ novedad N1, α 5 %) | fuente |
+|---|---|---|---|
+| FPR ≥ alto, CLUE DEV | 4,47 % | 5,46 % | `50_` |
+| p90 semanal, CLUE DEV | 7,26 % | 8,08 % | `50_` |
+| Recall LANL 2015 T / U, misma carga | 0,116 / 0,108 | 0,348 / 0,313 | `50_` |
+| Días con algún evento ≥ alto, usuarios chicos | 15,17 % | 15,48 % | `52_` |
