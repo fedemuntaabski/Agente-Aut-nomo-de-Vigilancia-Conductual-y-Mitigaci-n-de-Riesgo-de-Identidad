@@ -276,6 +276,8 @@ class UserScoringState:
     # Detector de novedad (novedad_service.py, solo con SCORING_DETECTOR_NOVEDAD=1): recursos vistos por el uid.
     # None con el flag apagado o en blobs viejos.
     novedad: dict | None = None
+    # Camino `iso` (markov_service.historia_iso): ultimos dias activos, para calibrar solo con historia.
+    iso_dias: list[str] = field(default_factory=list)
     # Cola por cuenta (cola_service.py, solo con SCORING_COLA_CUENTA=1). No interviene en nivel ni accion.
     cola: dict | None = None
 
@@ -429,6 +431,7 @@ def _deserialize(raw: str | None) -> UserScoringState:
         last_confirmacion_detalle=data.get("last_confirmacion_detalle", []),
         markov=data.get("markov"),
         novedad=data.get("novedad"),
+        iso_dias=data.get("iso_dias", []),
         cola=data.get("cola"),
     )
 
