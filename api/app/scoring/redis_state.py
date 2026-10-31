@@ -276,6 +276,8 @@ class UserScoringState:
     # Detector de novedad (novedad_service.py, solo con SCORING_DETECTOR_NOVEDAD=1): recursos vistos por el uid.
     # None con el flag apagado o en blobs viejos.
     novedad: dict | None = None
+    # Cola por cuenta (cola_service.py, solo con SCORING_COLA_CUENTA=1). No interviene en nivel ni accion.
+    cola: dict | None = None
 
     def en_aprendizaje(self, umbral: int) -> bool:
         """Estado derivado (no persistido): CU-04, RF-24. Depende solo del
@@ -427,6 +429,7 @@ def _deserialize(raw: str | None) -> UserScoringState:
         last_confirmacion_detalle=data.get("last_confirmacion_detalle", []),
         markov=data.get("markov"),
         novedad=data.get("novedad"),
+        cola=data.get("cola"),
     )
 
 

@@ -28,6 +28,8 @@ export const EventoScoreOutSchema = z.object({
   regla_piso_aplicada: z.boolean().nullable().optional(),
   personal_baseline_n: z.number().nullable().optional(),
   motivo: z.string().nullable().optional(),
+  cola_clases: z.array(z.string()).optional(),
+  en_cola: z.boolean().optional(),
   role: z.string().nullable().optional(),
   department: z.string().nullable().optional(),
   iam_nivel: z.string().nullable().optional(),
@@ -50,6 +52,8 @@ export const UsuarioResumenSchema = z.object({
   umbral_aprendizaje: z.number(),
   segundos_sin_eventos: z.number().nullable().optional(),
   sin_reportar: z.boolean().optional(),
+  cola_clases: z.array(z.string()).optional(),
+  en_cola: z.boolean().optional(),
 })
 
 export const UsuariosListOutSchema = z.object({
