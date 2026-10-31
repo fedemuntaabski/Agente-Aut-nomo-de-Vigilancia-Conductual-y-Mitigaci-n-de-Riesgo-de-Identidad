@@ -2,7 +2,7 @@
 
 **Se actualiza al cierre de cada `/goal`** (regla dura del plan). Cada cifra con su fuente; [V] verificado, [I] inferido. Juicio: 🟢 bueno, 🟡 aceptable / con salvedades, 🔴 malo. **Solo datos reales** (decisión del autor, 28-29/10): las métricas con escenarios construidos (S1-S7) se retiraron y su código se borró (`36_` §6).
 
-Última actualización: **2026-10-31, octavo `/goal`** (rama `analysis/datos-reales`), etapa de modelos cerrada (`57_`, `63_`). Default de código: **ISO + Markov + novedad de recurso**, sin LSTM (`SCORING_TERCER_MODELO=lstm` = v1); EC2 sigue en v1. Veredictos: `57_`, `54_`; por modelo: `48_`.
+Última actualización: **2026-10-31, noveno `/goal`** (rama `analysis/datos-reales`, `73_`). Default de código: **ISO + novedad de recurso**, sin Markov ni LSTM (`SCORING_TERCER_MODELO=markov` o `lstm` para volver); EC2 sigue en v1. Veredictos: `57_`, `54_`; por modelo: `48_`.
 
 ## 1. Ruido, carga y estabilidad (sin recall medible)
 
@@ -19,6 +19,21 @@
 | LSTM sin país | CLUE | ROC-AUC 0,52-0,63; permutar la secuencia no cambia nada (Spearman 0,989) | reemplazado por Markov con el flag | 🔴 | CLAUDE.md, `22_` [V] | prender el flag Markov |
 
 **Lectura de una línea:** con datos reales, el sistema mantiene la FPR cerca del 5 % y el umbral móvil la calibra solo. **La detección no está medida en ningún dato propio:** con LANL 2015 fuera (P-80) no hay recall, solo FPR, carga, oscilación y cobertura. La única cifra confirmatoria es GUIDE_Test, que confirma el mecanismo de acumular por cuenta en otro producto (§1.4).
+
+### 1.0 Noveno `/goal`: estado vigente (`73_`)
+
+| medida | antes | ahora | juicio | fuente |
+|---|---|---|---|---|
+| FPR ≥ alto, CLUE DEV / p90 | 5,37 % / 8,08 % | **2,66 % / 4,95 %** | 🟢 ruido; sin saber si ciega | `66_` [V] |
+| Días con algún evento ≥ alto / al cierre, 51 usuarios | 14,04 % / 4,95 % | **2,66 % / 1,29 %** | 🟢 oscilación resuelta en CLUE | `66_` [V] |
+| Frío, 130 usuarios | 11,43 % | 11,43 % | 🟡 sin cambios | `66_` [V] |
+| Gate RF-21 | no veía la novedad | evalúa el default; candidato 2,95 % contra 2,66 %, promueve | 🟢 | `67_` [V] |
+| Cola, GUIDE Train, PR-AUC | 0,2337 base | 0,4703, 7 días | 🟡 exploratorio; flag apagado | `68_` [V] |
+| Cola, CLUE DEV, ≥ 2 clases | 0,385 alertas/día | 0,184 cuentas/día, 7 cuentas | 🟡 poco volumen, CV 1,76 | `68_` [V] |
+| Popularidad, FPR a α 5 % | N1 1,24 % y 3,40 % | N3 1,17 % y 2,48 % | 🔴 no pasa | `69_` [V] |
+| Padre→hijo, LANL 2017 1-30 | — | FPR 3,55 %, 2 de 4 semanas estables | 🔴 informativa | `70_` [V] |
+| ISO de CLUE en host contra ISO host | — | **53,66 % contra 4,13 %**, Spearman −0,15 | 🔴 **limitación grave** | `71_` [V] |
+| Novedad regla API, LANL 2017 31-90, reuso declarado | — | 3,51 % y 0,63 %, con deriva hacia arriba | 🟡 no es el default en host | `72_` [V] |
 
 ### 1.1 Matriz de confusión, precision, recall y F1
 
@@ -72,7 +87,7 @@ E.1 con `params` reales corrige 14,63 % y 6,21 % [I: deduplicación]. La oscilac
 | Costo del flag Markov | 31-35 ms/evento como v1; +2,7 MB con 1.000 uids | 🟢 | `33_` [V] | — |
 | Regresión offline vs online | convergencia en verde (diff 0,31; antes 16,5); 6 fechas de cobertura parcial por oráculo desactualizado (online = offline sin duplicados, exacto); 30/10: las 6 fechas idénticas valor por valor a las del 29/10, diff 0,31 (camino v1), también tras el séptimo `/goal` | 🟡 el sistema coincide; falta regenerar el oráculo (Fase6) | `41_` [V] | próximo reentrenamiento, o cambiar el oráculo a `puntuar.py` (autor) |
 | Reentrenamiento automático (RF-20) de punta a punta | terminó el 30/10 en sandbox: 2 h 30 (pipeline 1 h 57, gate 32 min), tras 4 intentos fallidos el 29/10 | 🟢 | `39_` [V] | ejercitarlo con Postgres para registrar `metricas_modelo` |
-| Tests API / agente | 529 / 190 passed | 🟢 | API re-verificada al cierre del octavo `/goal` (`63_`); agente del séptimo, sin cambios desde entonces (`57_` §7) [V] | — |
+| Tests API / agente | 547 / 200 passed | 🟢 | re-verificados al cierre del noveno `/goal` (`73_`) [V] | — |
 | Cobertura de tests | API 94,76 % / agente 90,20 % (líneas) | 🟢 | CLAUDE.md [V] | frontend sin tests (RF-26) |
 | Demo PEP (alto / crítico) | evento 15 / 44, ciclo cerrado; idéntica con el Markov (re-verificada al cierre del séptimo `/goal`, en `lstm` y default) | 🟢 | `34b_`, `data/sandbox/20261030/cierre/demo.txt` [V] | la demo no ejercita el Markov (un solo día) |
 | Blend del baseline personal | +11,7 puntos de score; FPR post-corte 7,4 % con / 8,6 % sin (43 usuarios chicos) | 🟡 no aporta de forma consistente | `40_` [V] | medir los 20 usuarios grandes; decidir `W_PERSONAL_MAX` (autor) |
@@ -89,6 +104,8 @@ E.1 con `params` reales corrige 14,63 % y 6,21 % [I: deduplicación]. La oscilac
 | 2026-10-31 | sexto (`analysis/datos-reales`) | default sin LSTM, con novedad de recurso: recall LANL 2015 DEV 0,12 → 0,35 a igual carga, FPR CLUE 5,46 %; oscilación atribuida al piso Markov |
 | 2026-10-31 | séptimo (`analysis/datos-reales`) | GUIDE_Test confirma la acumulación por cuenta en otro producto; novedad corregida en la API (7,08 % → 5,37 %); O4 baja la oscilación a 4,70 % detrás de flag; modelos cerrados |
 | 2026-10-31 | octavo (`analysis/datos-reales`) | replay real completo sin diferencias con F2a; O4 + novedad 2,98 % en todo CLUE DEV; gate RF-21 no ve la novedad |
+
+| 2026-10-31 | noveno (`analysis/datos-reales`) | LANL 2015 retirado; default sin Markov: oscilación 14,04 % → 2,66 %; gate completo; cola por cuenta detrás de flag; ISO de CLUE no sirve en host |
 
 ## 4. Historial retirado: LANL 2015
 

@@ -112,3 +112,11 @@ Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja
 | P-86 | ISO de host: candidato en sandbox, sin promover | **autor**, 31/10 | `65_` F7 |
 | P-87 | El gate RF-21 pasa a evaluar el default completo. Resuelve P-78 | **autor**, 31/10 | `65_` F3 |
 | P-88 | Cola por cuenta en API y dashboard de solo lectura, sin cambiar nivel ni acción. Noveno `/goal` sin límite de tiempo, sin bloqueos y reanudable por fase | **autor**, 31/10 | `65_` |
+| P-89 | Default A2b, no A2: sin 3 días de historia, ISO sin calibrar. A2 pasaba sus criterios pero dejaba la demo sin crítico. Se pierde el 0 % de frío | autónoma, **a confirmar por el autor** | `11i_` enmienda 2, `66_` |
+| P-90 | Gate con el candidato de `g6`, sin reentrenar: el plan pide llegar hasta el gate y el pipeline ya corrió en `53_` | autónoma | `67_` |
+| P-91 | Cola por cuenta: 7 días, ≥ 2 clases, flag apagado | por criterio | `68_` |
+| P-92 | Popularidad no se implementa: no llega a −20 % en CLUE | por criterio | `69_` |
+| P-93 | Padre→hijo informativa: semanas inestables, lectura exigente de ±50 % | por criterio | `11i_` enmienda 1, `70_` |
+| P-94 | ISO de CLUE en host, razón 13: limitación grave, sin promover ISO de host | **pendiente del autor** | `71_` |
+| P-95 | `.env` local sigue en `markov`: no se toca, lo cambia el autor | autónoma | `66_` |
+| P-96 | RNF-02 con el agente corriendo queda para el próximo `/goal`; hay solo un micro | autónoma | `70_` |

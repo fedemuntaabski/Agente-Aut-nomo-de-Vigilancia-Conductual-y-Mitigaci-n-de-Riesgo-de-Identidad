@@ -56,7 +56,9 @@ Plan `55_`, protocolo `11g_`, bitácora `55b_`, resultados `58_` a `61_`, veredi
 ## Octavo `/goal` (31/10)
 Plan `62_`, protocolo `11h_`, bitácora `62b_`, resultados `63_cierre_pendientes.md`: replay real completo sin diferencias, O4 en todo DEV, gate sin novedad.
 
-## Noveno `/goal` (planificado, 31/10)
+## Noveno `/goal` (31/10)
+
+Hecho. Protocolo `11i_`, bitácora `65b_`, estado `65c_`. Resultados: `66_markov_retiro.md`, `67_gate_novedad.md`, `68_cola_cuenta.md`, `69_novedad_popularidad.md`, `70_senal_agente.md`, `71_iso_host.md`, `72_pasada_lanl2017.md`. Veredicto `73_veredicto_goal9.md`. Próximo plan `74_plan_goal_10.md`.
 
 Investigación `64_investigacion_mejoras.md`, plan `65_plan_goal_9.md`, decisiones P-80 a P-88. Reabre la etapa de modelos: LANL 2015 fuera, Markov a retirar si pasa el criterio, señal nueva del agente, cola por cuenta y gate alineado.
 

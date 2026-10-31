@@ -4,6 +4,8 @@ Movido desde `CLAUDE.md` sin cambios de texto. Ante duda, el código manda.
 
 ## Restricciones y limitaciones conocidas (deliberadas, no bugs)
 
+- **ISO de CLUE fuera de dominio en host (`71_`, noveno `/goal`)**: alerta 53,66 % contra 4,13 % de un ISO de host, con rankings sin relación. Con Markov fuera del default es el único detector de score. No se promovió ningún ISO de host.
+- **Sustitución de cuenta sin cobertura (`66_`)**: sin Markov, ningún detector del default mira el orden. Vuelve con `SCORING_TERCER_MODELO=markov`.
 - **Sin recall medible (P-80, noveno `/goal`)**: LANL 2015 se retiró y ningún dataset propio admitido trae ataques. CLUE y LANL 2017 dan FPR; GUIDE confirma acumular por cuenta en otro producto. "Cobertura" no es detección. No citar cifras de LANL 2015 como evidencia: quedan como historial en `METRICAS_SISTEMA.md` §4.
 - **Windows-only en el agente**: decisión de alcance del PFI, no limitación técnica de la arquitectura. La API no debe asumir nada Windows-specific — debe poder incorporar agentes Linux/macOS a futuro sin tocar lógica de negocio.
 - **`DEMO_ROOT` como único scope de enforcement**: restricción de seguridad intencional para evitar modificar el sistema operativo real durante una demo. No es una limitación técnica a "arreglar".

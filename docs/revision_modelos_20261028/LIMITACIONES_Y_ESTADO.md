@@ -514,3 +514,23 @@ Resultados `63_`. Sin cambios de código, artefactos, EC2, Supabase, contrato ni
 - El cuantil poblacional de novedad se comprobó con replay real solo hasta 2019-05-31 con el código corregido (hasta 2020-10-07 con el anterior). En el post-corte vino de la simulación. Lo mismo vale para el orden por tiempo entre usuarios.
 - `SCORING_PISO_MARKOV`: sigue decidiéndolo el autor. Se recomienda adoptarlo, con el costo de recall declarado, medido sin novedad.
 - Lo demás del §14 sigue igual.
+
+## 16. Estado después del noveno `/goal` (2026-10-31, rama `analysis/datos-reales`)
+
+Veredicto `73_`. Sin cambios en EC2, Supabase, tipos de evento, features de ISO, artefactos ni parámetros de negocio. El agente suma `params` opcionales.
+
+**Resuelto:**
+- Oscilación en CLUE: 14,04 % → 2,66 %, sin Markov (`66_`).
+- Gate RF-21: evalúa el default completo (`67_`).
+- Cola por cuenta: implementada, flag apagado (`68_`).
+- Clase `carpeta` del agente: vuelve como dato informativo (`70_`).
+
+**Sigue abierto, y se declara:**
+- **Sin recall medible.** LANL 2015 retirado (P-80). No hay cifra propia de detección.
+- **ISO de CLUE en host: 53,66 % contra 4,13 %** (`71_`). Con Markov fuera, ISO es el único detector de score. Cuánto se traslada al agente no se sabe.
+- **Sustitución de cuenta sin cobertura teórica:** nadie mira el orden.
+- Menos alertas puede ser ceguera: sin etiquetas no se distingue.
+- Frío sigue en 11,43 %: A2 lo bajaba a 0 % pero rompía la demo (P-89).
+- Deriva de novedad en LANL 2017 31-90 (`72_`).
+- RNF-02 con el agente corriendo sin medir (P-96). Pipeline con `export_iso_calibracion.py` sin correr entero.
+- `.env` local en `markov`. Despliegue: `SCORING_TERCER_MODELO=lstm` en EC2 o subir código con `iso_calibracion.json`. Merge a `main` aparte.
