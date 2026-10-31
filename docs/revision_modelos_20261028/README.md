@@ -56,6 +56,10 @@ Plan `55_`, protocolo `11g_`, bitácora `55b_`, resultados `58_` a `61_`, veredi
 ## Octavo `/goal` (31/10)
 Plan `62_`, protocolo `11h_`, bitácora `62b_`, resultados `63_cierre_pendientes.md`: replay real completo sin diferencias, O4 en todo DEV, gate sin novedad.
 
+## Noveno `/goal` (planificado, 31/10)
+
+Investigación `64_investigacion_mejoras.md`, plan `65_plan_goal_9.md`, decisiones P-80 a P-88. Reabre la etapa de modelos: LANL 2015 fuera, Markov a retirar si pasa el criterio, señal nueva del agente, cola por cuenta y gate alineado.
+
 ## Conclusión en cinco líneas
 
 1. **IsolationForest está bien planteado** para el dominio CLUE; tiene defectos corregibles (zona horaria, scaler, país como interruptor, corte temporal dinámico) pero es el que sostiene la detección.
