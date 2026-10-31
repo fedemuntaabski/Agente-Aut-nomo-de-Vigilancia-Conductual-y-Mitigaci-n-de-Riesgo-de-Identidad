@@ -135,11 +135,15 @@ def test_blob_viejo_sin_markov_y_roundtrip():
     assert _deserialize(json.dumps(viejo)).markov == e
 
 
-def test_flag_apagado_por_defecto(monkeypatch):
+def test_markov_es_el_default_y_lstm_vuelve_a_v1(monkeypatch):
     monkeypatch.delenv("SCORING_TERCER_MODELO", raising=False)
-    assert not ms.tercer_modelo_markov()
-    monkeypatch.setenv("SCORING_TERCER_MODELO", "markov")
     assert ms.tercer_modelo_markov()
+    for v in ("", "markov"):
+        monkeypatch.setenv("SCORING_TERCER_MODELO", v)
+        assert ms.tercer_modelo_markov()
+    for v in ("lstm", " LSTM "):
+        monkeypatch.setenv("SCORING_TERCER_MODELO", v)
+        assert not ms.tercer_modelo_markov()
 
 
 def test_calibracion_monotona_y_en_rango():
@@ -171,7 +175,7 @@ def _evento(uid, i, t, tipo="file_accessed"):
 def test_flag_apagado_el_lstm_corre_y_markov_no_se_toca(monkeypatch):
     os.environ["SCORING_API_KEY"] = ""
     os.environ["SCORING_ADMIN_KEY"] = ""
-    monkeypatch.setenv("SCORING_TERCER_MODELO", "")  # vacia y no borrada: si no, el .env de la raiz la vuelve a prender
+    monkeypatch.setenv("SCORING_TERCER_MODELO", "lstm")
     from fastapi.testclient import TestClient
     from app.scoring.main import app
     from app.scoring.redis_state import load_state, reset_state

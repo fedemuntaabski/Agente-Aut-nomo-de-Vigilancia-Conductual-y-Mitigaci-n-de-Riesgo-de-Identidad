@@ -71,12 +71,14 @@ def _avisar_modos_degradados() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _avisar_modos_degradados()
-    logger.info("Cargando artefactos de Fase 3-6 (IsolationForest, LSTM, scalers, config)...")
+    logger.info("Cargando artefactos de modelo (IsolationForest, tercer modelo, scalers, config)...")
     try:
         load_artifacts()
     except FileNotFoundError as exc:
         logger.error(
             "No se pudo arrancar la API: falta un artefacto de modelo (%s). "
+            "Si falta models/score_hibrido/markov_reference.json, correr "
+            "'python scripts/export_markov_reference.py' o fijar SCORING_TERCER_MODELO=lstm. "
             "Si falta algo bajo models/score_hibrido/ (iso_train_reference.pkl, "
             "lstm_user_mean_error_train_reference.pkl), correr "
             "'python scripts/export_train_references.py' desde scripts/; "
@@ -120,7 +122,7 @@ def create_scoring_app() -> FastAPI:
     docs_off = os.getenv("SCORING_DISABLE_DOCS") == "1"
     app = FastAPI(
         title="Scoring UEBA - Fase 7",
-        description="API de inferencia en tiempo real: IsolationForest + LSTM Autoencoder + score hibrido",
+        description="API de inferencia en tiempo real: IsolationForest + perfil Markov + score hibrido",
         version="0.1.0",
         lifespan=lifespan,
         docs_url=None if docs_off else "/docs",

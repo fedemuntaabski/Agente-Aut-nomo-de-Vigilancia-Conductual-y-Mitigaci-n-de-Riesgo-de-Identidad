@@ -49,7 +49,7 @@ from pathlib import Path  # noqa: E402
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "api"))
 
-# artifacts importa tensorflow: tiene que ir antes que pandas (Windows).
+# artifacts importa tensorflow con SCORING_TERCER_MODELO=lstm: tiene que ir antes que pandas (Windows).
 from app.scoring import artifacts as art_mod  # noqa: E402
 from app.scoring.artifacts import ARTIFACT_PATHS, Artifacts, audit_common, score_common  # noqa: E402
 from app.scoring.features import (  # noqa: E402
@@ -64,7 +64,6 @@ import integridad_artefactos as integridad  # noqa: E402  (hermano; sys.path[0] 
 import joblib  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-from tensorflow.keras.models import load_model  # noqa: E402
 
 CORTE = pd.Timestamp("2021-08-03", tz="UTC")  # 1er dia de test: IsoForest se entrena con date <= 2021-08-02
 FS = "v1"  # feature set de los artefactos cargados (main)
@@ -78,10 +77,14 @@ def cargar_artefactos(raiz: Path) -> Artifacts:
         with open(p[k], "rb") as f:
             return pickle.load(f)
 
-    ae = load_model(p["lstm_autoencoder"])
+    ae = get_target = None
+    if not markov_service.tercer_modelo_markov():
+        from tensorflow.keras.models import load_model  # ya importado por artifacts, antes que pandas
+        ae = load_model(p["lstm_autoencoder"])
+        get_target = audit_common.build_get_target(ae)
     return Artifacts(
         isolation_forest=joblib.load(p["isolation_forest"]), scaler_isoforest=pk("scaler_isoforest"),
-        lstm_autoencoder=ae, lstm_get_target=audit_common.build_get_target(ae), scaler_lstm=pk("scaler_lstm"),
+        lstm_autoencoder=ae, lstm_get_target=get_target, scaler_lstm=pk("scaler_lstm"),
         type_encoding=pk("type_encoding"), lstm_threshold=float(pk("lstm_threshold")),
         config=json.loads(p["config_score_hibrido"].read_text(encoding="utf-8")),
         iso_train_reference=pk("iso_train_reference"),
@@ -250,7 +253,7 @@ def chequeo_offline(raiz: Path, orig: pd.DataFrame, ch_o: pd.DataFrame) -> None:
         d = (j["decision_function_raw"] - j["decision_function_raw_off"]).abs()
         print(f"chequeo ISO vs Fase6: {len(j)}/{len(orig)} dias cruzados, max|diff| decision_function={d.max():.2e}")
     lstm_p = raiz / "scripts/models/lstm_test_results.parquet"
-    if lstm_p.exists():
+    if ch_o is not None and lstm_p.exists():
         ref = pd.read_parquet(lstm_p)
         if FS == "v2":  # test v2 = secuencias que terminan despues del corte, de todos los uids
             ch_o = ch_o[ch_o["fin"] >= CORTE.isoformat()]
@@ -308,13 +311,14 @@ def main() -> None:
     for uid, g in pobl.groupby("uid", sort=True):
         for r in agregados_diarios(g):
             dias_rows.append({"uid": uid, **r})
-        flujo, ch = FlujoLstm(a.type_encoding), []
-        for t, tipo, pais in zip(g["time_py"], g["type"], g["location_country"]):
-            flujo.evento(t, tipo, pais, False, ch)
-        chunks_orig += [(uid, c[0].isoformat(), c[1]) for c in ch]
+        if not markov:  # el camino sin LSTM no recorre sus features ni infiere (era el pico de 7 GB)
+            flujo, ch = FlujoLstm(a.type_encoding), []
+            for t, tipo, pais in zip(g["time_py"], g["type"], g["location_country"]):
+                flujo.evento(t, tipo, pais, False, ch)
+            chunks_orig += [(uid, c[0].isoformat(), c[1]) for c in ch]
     print(f"[{time.time()-t0:.0f}s] features: {len(dias_rows)} dias, {len(chunks_orig)} chunks")
 
-    err_o = errores_chunks([c[2] for c in chunks_orig], a)
+    err_o = errores_chunks([c[2] for c in chunks_orig], a) if chunks_orig else np.array([])
     print(f"[{time.time()-t0:.0f}s] inferencia LSTM")
     for c, e in list(zip(chunks_orig, err_o))[:: max(len(chunks_orig) // 5, 1)][:5]:
         assert abs(_score_chunk(list(c[2]), a) - e) < 1e-6, "batch LSTM != _score_chunk"
@@ -343,7 +347,7 @@ def main() -> None:
         r = score_isoforest({c: f[c] for c in columnas(FS)[0]}, a)
         assert abs(r.risk_score_iso - f.risk_iso) < 1e-9 and r.is_anomaly == f.anom_iso, "batch ISO != score_isoforest"
     print(f"[{time.time()-t0:.0f}s] puntuado")
-    chequeo_offline(raiz, orig, ch_o)
+    chequeo_offline(raiz, orig, None if markov else ch_o)
 
     out = orig[(orig["date"] >= str(CORTE.date())) & orig["uid"].isin(usuarios)].copy()
     integridad.avisar_faltantes(usuarios, out["uid"])
