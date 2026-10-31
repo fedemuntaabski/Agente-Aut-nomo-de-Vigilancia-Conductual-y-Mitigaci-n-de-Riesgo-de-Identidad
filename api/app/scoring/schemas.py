@@ -100,6 +100,9 @@ class EventoScoreOut(BaseModel):
     regla_piso_aplicada: bool | None = None
     personal_baseline_n: int | None = None
     motivo: str | None = None
+    # Cola por cuenta (cola_service.py): vacio con SCORING_COLA_CUENTA apagado. No cambia nivel ni accion.
+    cola_clases: list[str] = Field(default_factory=list)
+    en_cola: bool = False
     # Eje 3 (b): rol/departamento resueltos via mock IAM (app.scoring.
     # iam_service), enriquecimiento de contexto puro -- no es feature de
     # ningun modelo, no afecta nivel_sugerido/accion_id/regla_piso.
@@ -136,6 +139,8 @@ class UsuarioResumen(BaseModel):
     # estado es anterior a este campo. `sin_reportar` lo decide la API.
     segundos_sin_eventos: int | None = None
     sin_reportar: bool = False
+    cola_clases: list[str] = Field(default_factory=list)
+    en_cola: bool = False
 
 
 class UsuariosListOut(BaseModel):

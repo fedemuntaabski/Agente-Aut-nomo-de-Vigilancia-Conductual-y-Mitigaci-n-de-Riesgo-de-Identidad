@@ -36,7 +36,7 @@ from app.scoring.history_store import write_closed_day, write_drift_alerts, writ
 from app.scoring.iam_service import resolver_rol_departamento, sincronizar_riesgo_iam
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import LstmUserRisk, compute_lstm_user_risk, update_lstm_buffer
-from app.scoring import markov_service, novedad_service, umbral_movil_service
+from app.scoring import cola_service, markov_service, novedad_service, umbral_movil_service
 from app.scoring.notifications import notificar_admin_si_corresponde
 from app.scoring.personal_baseline_service import blend_con_personal, personal_risk_percentile, update_personal_baseline
 from app.scoring.redis_state import (
@@ -438,15 +438,17 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         risk_score_hibrido = provisional_anchor.score
 
         nov = None
+        informativos: list[str] = []
         if novedad_service.detector_novedad():
             # informativo (novedad_service.py): no cambia score, nivel ni accion, salvo el modo "nivel" de abajo
             state.novedad, nov = novedad_service.actualizar(state.novedad, event, event_date)
             if nov.es_nuevo:
                 explicacion = explicacion + [FeatureContribucion(
                     feature=f"primer acceso a {nov.recurso}", z_score=float(nov.nuevos_hoy), direccion=DIRECCION_ENCIMA)]
+            informativos = novedad_service.informativos(state.novedad, event, event_date)
             explicacion = explicacion + [
                 FeatureContribucion(feature=f"primer acceso a {c} (informativo)", z_score=1.0, direccion=DIRECCION_ENCIMA)
-                for c in novedad_service.informativos(state.novedad, event, event_date)]
+                for c in informativos]
         escala_novedad = False
         if nov is not None and novedad_service.novedad_al_nivel():
             if nov.dia_cerrado is not None:
@@ -460,6 +462,15 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             risk_score_hibrido, iso_result.is_anomaly or escala_novedad, is_anomaly_lstm_user and markov_service.piso_markov(),
             thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
         )
+        if cola_service.cola_activa() and not is_backdated:
+            # solo para la cola: que nivel daria sin la novedad; nivel_sugerido no cambia
+            nivel_sin_novedad = score_common.assign_nivel_con_piso(
+                risk_score_hibrido, iso_result.is_anomaly, is_anomaly_lstm_user and markov_service.piso_markov(),
+                thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
+            )
+            state.cola = cola_service.actualizar(
+                state.cola, cola_service.clases(nivel_sin_novedad, nov.recurso if escala_novedad else None, informativos),
+                event_date)
         accion_sugerida = ACCION_SUGERIDA.get(nivel_sugerido, "Sin descripcion configurada para este nivel.")
         en_aprendizaje = state.en_aprendizaje(umbral_aprendizaje)
         atenuada = accion_atenuada(en_aprendizaje, event["type"])

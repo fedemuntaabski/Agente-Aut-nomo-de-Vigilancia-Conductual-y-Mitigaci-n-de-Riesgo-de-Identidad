@@ -41,6 +41,7 @@ from app.scoring.config_store import (
     set_umbral_aprendizaje,
     set_umbrales,
 )
+from app.scoring import cola_service
 from app.scoring.coverage import COBERTURA_SIN_SCORE
 from app.scoring.dedup_service import compute_event_hash, get_cached_response, store_response
 from app.scoring.explainability import explicar_features
@@ -228,6 +229,11 @@ def post_evento(evento: EventoIn, agente: dict | None = Depends(require_agent_ke
     return EventoScoreOut(**result)
 
 
+def _cola(state) -> dict:
+    clases, en_cola = cola_service.resumen(state.cola, state.iso_day.date)
+    return {"cola_clases": clases, "en_cola": en_cola}
+
+
 @router.get("/usuarios/{uid}/score", response_model=EventoScoreOut, dependencies=[Depends(require_api_key)])
 def get_score(uid: str) -> EventoScoreOut:
     state = load_state(uid)
@@ -296,6 +302,7 @@ def get_score(uid: str) -> EventoScoreOut:
         last_confirmacion_timestamp=state.last_confirmacion_timestamp,
         # El detalle lleva rutas locales del host: se acota al exponerlo.
         last_confirmacion_detalle=[l[:DETALLE_CONFIRMACION_MAX] for l in state.last_confirmacion_detalle] or None,
+        **_cola(state),
         **movil,
     )
 
@@ -439,6 +446,7 @@ def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
                 umbral_aprendizaje=umbral_aprendizaje,
                 segundos_sin_eventos=sin_eventos,
                 sin_reportar=sin_eventos is not None and sin_eventos >= SIN_REPORTAR_SEGUNDOS,
+                **_cola(state),
             )
         )
     return UsuariosListOut(items=items, total=len(all_uids), limit=limit, offset=offset)

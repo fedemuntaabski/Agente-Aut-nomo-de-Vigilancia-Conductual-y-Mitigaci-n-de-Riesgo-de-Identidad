@@ -48,7 +48,9 @@ function UsersListPage() {
     if (!data) return []
     const filtered = filtro === 'todos' ? data.items : data.items.filter((u) => u.nivel_sugerido === filtro)
     return [...filtered].sort(
-      (a, b) => nivelPeso(a.nivel_sugerido, nivelOrden) - nivelPeso(b.nivel_sugerido, nivelOrden),
+      (a, b) =>
+        nivelPeso(a.nivel_sugerido, nivelOrden) - nivelPeso(b.nivel_sugerido, nivelOrden) ||
+        Number(b.en_cola ?? false) - Number(a.en_cola ?? false),
     )
   }, [data, filtro, nivelOrden])
 
@@ -98,6 +100,7 @@ function UsersListPage() {
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">UID</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Nivel</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Score</th>
+                <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Cola</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Aprendizaje</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Acción</th>
                 <th className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">Cobertura</th>
@@ -120,6 +123,9 @@ function UsersListPage() {
                   </td>
                   <td className="px-4 py-2.5 font-mono">
                     <ScoreCelda score={u.risk_score_hibrido} nivel={u.nivel_sugerido} franja={franjaDeScore(u.risk_score_hibrido, umbrales.data)} />
+                  </td>
+                  <td className="px-4 py-2.5 text-xs text-text-secondary" title={u.cola_clases?.join(', ') || undefined}>
+                    {u.en_cola ? `En cola (${u.cola_clases?.length ?? 0} clases)` : '—'}
                   </td>
                   <td className="px-4 py-2.5">
                     <LearningProgressBadge enAprendizaje={u.en_aprendizaje} totalEvents={u.total_events} umbral={u.umbral_aprendizaje} />
@@ -144,7 +150,7 @@ function UsersListPage() {
                 </tr>
               ))}
               {items.length === 0 && (
-                <EmptyRow colSpan={6} icon={Users} message="No hay usuarios para este filtro." />
+                <EmptyRow colSpan={8} icon={Users} message="No hay usuarios para este filtro." />
               )}
             </tbody>
           </table>
