@@ -137,7 +137,7 @@ def test_blob_viejo_sin_markov_y_roundtrip():
 
 def test_markov_es_el_default_y_lstm_vuelve_a_v1(monkeypatch):
     monkeypatch.delenv("SCORING_TERCER_MODELO", raising=False)
-    assert ms.tercer_modelo_markov()
+    assert ms.tercer_modelo_markov() and not ms.usa_markov()
     for v in ("", "markov"):
         monkeypatch.setenv("SCORING_TERCER_MODELO", v)
         assert ms.tercer_modelo_markov()
@@ -220,7 +220,7 @@ def test_flag_prendido_markov_reemplaza_al_lstm(monkeypatch):
 
 
 def test_piso_markov_flag(monkeypatch):
-    monkeypatch.setenv("SCORING_TERCER_MODELO", "")
+    monkeypatch.setenv("SCORING_TERCER_MODELO", "markov")
     monkeypatch.delenv("SCORING_PISO_MARKOV", raising=False)
     assert ms.piso_markov()
     monkeypatch.setenv("SCORING_PISO_MARKOV", "0")
@@ -234,7 +234,7 @@ def test_piso_markov_flag(monkeypatch):
 def test_sin_piso_markov_la_regla_no_recibe_su_anomalia(monkeypatch, flag, visto):
     os.environ["SCORING_API_KEY"] = ""
     os.environ["SCORING_ADMIN_KEY"] = ""
-    monkeypatch.setenv("SCORING_TERCER_MODELO", "")  # conftest fija lstm
+    monkeypatch.setenv("SCORING_TERCER_MODELO", "markov")  # conftest fija lstm
     monkeypatch.setenv("SCORING_PISO_MARKOV", flag)
     from dataclasses import replace
     from fastapi.testclient import TestClient

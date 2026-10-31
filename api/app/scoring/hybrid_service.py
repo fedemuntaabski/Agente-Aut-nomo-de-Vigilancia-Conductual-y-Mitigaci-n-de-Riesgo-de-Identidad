@@ -324,8 +324,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             last_time, state.continuity.last_country, state.continuity.last_type,
             artifacts.type_encoding, feature_set,
         )
-        # Tercer modelo (SCORING_TERCER_MODELO=markov, ver markov_service.py): el LSTM no corre; el componente de
-        # secuencia es el perfil Markov. Con el flag apagado artifacts.markov es None y todo sigue igual que v1.
+        # Sin LSTM: con `markov` el componente de secuencia es el perfil Markov (markov_service.py); con `iso`, el default,
+        # no hay componente de secuencia. Con `lstm`, artifacts.markov y nudos_iso son None y todo sigue igual que v1.
         markov_on = artifacts.markov is not None
         iso_solo = artifacts.nudos_iso is not None
         if not markov_on and not iso_solo:

@@ -21,6 +21,11 @@ def test_camino_por_valor_de_flag(monkeypatch):
         assert ms.tercer_modelo_markov() is sin_lstm and ms.usa_markov() is markov
 
 
+def test_default_es_iso(monkeypatch):
+    monkeypatch.delenv("SCORING_TERCER_MODELO", raising=False)
+    assert ms.camino() == "iso"
+
+
 def test_cargar_nudos_iso(tmp_path, monkeypatch):
     p = tmp_path / "c.json"
     p.write_text(json.dumps({"nudos": [80.0, 95.0, 99.0]}), encoding="utf-8")
