@@ -500,3 +500,17 @@ Veredicto `57_`. Sin cambios en EC2, Supabase, contrato, agente, artefactos ni p
 - Margen de N1 en CLUE: 5,37 % contra 5,59 %, sin conjunto de confirmación propio.
 - Detección en el agente sin medir. Precision operativa 🔴. `W_PERSONAL_MAX` sin decidir. Merge a `main` aparte.
 - Despliegue del camino nuevo: fijar `SCORING_TERCER_MODELO=lstm` o subir `markov_reference.json`.
+
+## 15. Estado después del octavo `/goal` (2026-10-31, rama `analysis/datos-reales`)
+
+Resultados `63_`. Sin cambios de código, artefactos, EC2, Supabase, contrato ni parámetros de negocio.
+
+**Resuelto:**
+- Replay real post-corte: completo, 462.024 eventos, 0 diferencias con la simulación. Cifras de `59_` reproducidas.
+- O4 en todo CLUE DEV: 2,04 % sin novedad y 2,98 % con ella, p90 4,85 %, contra 5,37 % y 8,08 % con el piso.
+
+**Sigue abierto, y se declara:**
+- **El gate RF-21 no ve la novedad.** Evalúa ISO + Markov: 4,47 % en CLUE DEV, contra 5,37 % del default en la API. Un candidato puede pasar sin que se mida el sistema completo. No se cambió: decide el autor (P-78).
+- El cuantil poblacional de novedad se comprobó con replay real solo hasta 2019-05-31 con el código corregido (hasta 2020-10-07 con el anterior). En el post-corte vino de la simulación. Lo mismo vale para el orden por tiempo entre usuarios.
+- `SCORING_PISO_MARKOV`: sigue decidiéndolo el autor. Se recomienda adoptarlo, con el costo de recall declarado, medido sin novedad.
+- Lo demás del §14 sigue igual.

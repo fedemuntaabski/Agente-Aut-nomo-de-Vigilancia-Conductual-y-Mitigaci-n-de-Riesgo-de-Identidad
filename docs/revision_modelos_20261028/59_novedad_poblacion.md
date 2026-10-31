@@ -41,4 +41,4 @@ La novedad pesa poco en la oscilación: 1,3 % de los días. La oscilación sigue
 | F2b | anterior al arreglo | 191.812 | 2020-10-07 | **0** | 253 | 22.675 |
 | F2c | corregido, `SCORING_PISO_MARKOV=0` | 143.961 | 2019-05-31 | **0** | 117 | **0** |
 
-La simulación coincide evento a evento y el flag funciona en la API real. **Límite:** ninguno llegó al post-corte. Las cifras de la tabla post-corte salen de F2a, validada, no de un replay completo.
+La simulación coincide evento a evento y el flag funciona en la API real. **Límite:** ninguno llegó al post-corte. **Actualización (octavo `/goal`, `63_`):** replay completo por shards, 462.024 eventos, 0 diferencias y las mismas cifras post-corte. El cuantil de ese replay vino de F2a: lo comprobaron solo estos dos tramos.
