@@ -21,7 +21,7 @@ Controles: N1 reproduce 1,24 % y 3,40 % de `50_`.
 | LANL | 7,5 % | 5,15 % / 0,338 | 4,35 % / 0,378 | 2,60 % / 0,226 |
 | LANL | 10 % | 6,64 % / 0,432 | 5,41 % / 0,470 | 2,60 % / 0,226 |
 
-CLUE post-corte, FPR sola por α 1 / 5 / 7,5 / 10 %: N1 0,46 / 1,24 / 1,70 / 3,70 %; N2 y N3 0,44 / 1,17 / 1,84 / 3,57 %. Combinada con A2 a α 5 %: 2,61 % con N1, 2,53 % con N2, p90 4,95 % en ambas.
+CLUE post-corte, FPR sola por α 1 / 5 / 7,5 / 10 %: N1 0,46 / 1,24 / 1,70 / 3,70 %; N2 y N3 0,44 / 1,17 / 1,84 / 3,57 %. Combinada con A2b a α 5 %, offline: 2,77 % con N1, 2,69 % con N2, p90 5,19 % en ambas.
 
 ## Lectura
 - **En CLUE no cambia casi nada:** de 1.083 días con recurso nuevo, 1.000 tienen un recurso raro. Con 63 usuarios, "más del 1 %" es "algún otro usuario". El filtro no puede separar en esta población.

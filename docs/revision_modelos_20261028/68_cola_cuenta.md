@@ -24,14 +24,14 @@ Diferencia contra la base: +0,237, IC 95 % [+0,022; +0,398], bootstrap por organ
 - 7 días gana a sin ventana por 0,008: la ventana limita el estado por cuenta sin costo, no agrega señal.
 
 ## Carga
-**CLUE DEV, 423 días calendario.** Base: A2 + novedad, 153 usuario-días alertados, 0,362 por día.
+**CLUE DEV, 423 días calendario.** Base: A2b + novedad, 163 usuario-días alertados, 0,385 por día (con A2 eran 153 y 0,362: la decisión no cambia).
 
 | ventana | ≥ 1 clase, por día | ≥ 2 clases, por día | cuentas con ≥ 2 | top 5 |
 |---|---|---|---|---|
-| 7 días | 1,61 | **0,184** | 7 | 88,5 % |
-| 14 días | 2,79 | 0,402 | 7 | 86,5 % |
+| 7 días | 1,76 | **0,184** | 7 | 88,5 % |
+| 14 días | — | 0,411 | 7 | 86,5 % |
 
-Cumple: 0,184 ≤ 0,362. **Estabilidad 🔴:** CV semanal 1,76: son 7 cuentas y casi todo el conteo viene de 5.
+Cumple: 0,184 ≤ 0,385. **Estabilidad 🔴:** CV semanal 1,76: son 7 cuentas y casi todo el conteo viene de 5.
 
 **LANL 2017 días 1-30, 7 días, ≥ 2 clases**, 169.173 usuario-días:
 
