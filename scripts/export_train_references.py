@@ -15,6 +15,7 @@ config_score_hibrido.json: su unico productor es Fase6_score_hibrido.ipynb
 (celda a4ba4b06), donde se definen W_ISO, VIDA_MEDIA_DIAS y el piso.
 """
 import pickle
+import sys
 
 import pandas as pd
 
@@ -49,4 +50,5 @@ def export_lstm_user_mean_error_train_reference() -> None:
 if __name__ == "__main__":
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     export_iso_train_reference()
-    export_lstm_user_mean_error_train_reference()
+    if "--solo-iso" not in sys.argv:  # pipeline sin LSTM
+        export_lstm_user_mean_error_train_reference()

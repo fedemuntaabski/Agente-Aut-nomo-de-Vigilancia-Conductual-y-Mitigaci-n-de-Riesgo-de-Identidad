@@ -84,11 +84,11 @@ def cargar_artefactos(raiz: Path) -> Artifacts:
         get_target = audit_common.build_get_target(ae)
     return Artifacts(
         isolation_forest=joblib.load(p["isolation_forest"]), scaler_isoforest=pk("scaler_isoforest"),
-        lstm_autoencoder=ae, lstm_get_target=get_target, scaler_lstm=pk("scaler_lstm"),
-        type_encoding=pk("type_encoding"), lstm_threshold=float(pk("lstm_threshold")),
+        lstm_autoencoder=ae, lstm_get_target=get_target, scaler_lstm=pk("scaler_lstm") if ae else None,
+        type_encoding=pk("type_encoding"), lstm_threshold=float(pk("lstm_threshold")) if ae else None,
         config=json.loads(p["config_score_hibrido"].read_text(encoding="utf-8")),
         iso_train_reference=pk("iso_train_reference"),
-        lstm_user_mean_error_train_reference=pk("lstm_user_mean_error_train_reference"),
+        lstm_user_mean_error_train_reference=pk("lstm_user_mean_error_train_reference") if ae else None,
     )
 
 
