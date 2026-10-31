@@ -107,7 +107,7 @@ Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja
 | P-81 | Markov se retira por flag si A2 pasa el criterio escrito. Reemplaza P-74 si pasa | **autor**, 31/10 | `65_` F2 |
 | P-82 | Solo reuso declarado de LANL 2017 31-90 para FPR; nada se presenta como confirmación | **autor**, 31/10 | `65_` F8 |
 | P-83 | Telemetría propia con las PC del equipo: se decide después; fuera del noveno `/goal` | **autor**, 31/10 | `64_` |
-| P-84 | Prioridad: más recall. Sin LANL 2015 se traduce en cobertura con FPR y carga controladas, sin afirmar recall | **autor**, 31/10 | `64_` §3 |
+| P-84 | Prioridad: menos ruido, medible (FPR, oscilación, carga). Reemplaza "más recall", que sin LANL 2015 no se puede medir. El α de novedad no sube | **autor**, 31/10 | `64_` §3, `65_` |
 | P-85 | `params` opcionales aditivos en el agente; tipos de evento y features sin cambios | **autor**, 31/10 | `65_` F5 |
 | P-86 | ISO de host: candidato en sandbox, sin promover | **autor**, 31/10 | `65_` F7 |
 | P-87 | El gate RF-21 pasa a evaluar el default completo. Resuelve P-78 | **autor**, 31/10 | `65_` F3 |
