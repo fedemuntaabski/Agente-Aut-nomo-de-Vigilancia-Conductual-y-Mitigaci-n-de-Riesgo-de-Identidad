@@ -4,6 +4,8 @@ Movido desde `CLAUDE.md` sin cambios de texto. Ante duda, el código manda.
 
 ## Testing y validación
 
+**Noveno `/goal`:** API 547, agente 200. `test_camino_iso.py`, `test_cola_service.py`, `agent/tests/test_params_opcionales.py`. `conftest.py` sigue fijando `lstm`.
+
 **Séptimo `/goal`:** API 529 passed con `SCORING_FAKE_REDIS=1` y `SUPABASE_DB_URL=` vacío; agente 190. `test_markov_service.py` cubre `SCORING_PISO_MARKOV` y `test_novedad_service.py`, `SCORING_NOVEDAD_DECAIDA` y los días sin recursos. Correr `test_novedad_service.py` solo, sin `SCORING_FAKE_REDIS=1`, falla por conexión a Redis.
 
 **Sexto `/goal`:** `api/tests/conftest.py` fija `SCORING_TERCER_MODELO=lstm`: la suite corre v1 salvo los tests que eligen otro camino. `test_sin_lstm.py` cubre el default (sin TensorFlow, `/health`, pipeline). `scripts/run_regression_test.py` también fija `lstm`. Cierre del 31/10: API 522, agente 190.
