@@ -40,3 +40,15 @@ De 189 dias transitorios, **177 llevan piso Markov**, 35 score ≥ 70 y **0 ISO*
 - Son usuarios chicos, que dan mas falsos positivos que DEV: 6,71 % no se compara directo con los 5,46 % de `50_`.
 - O1 sube porque los umbrales por tramo chico son mayores que 0 (0,054 y 0,018): vuelve anomalo lo que no lo era, con tasa al cierre pre-corte de 0,45 %.
 - O2 en el proxy LANL cae a 0,21: 3 horas seguidas es mucho mas duro que 3 eventos. Por eso se hizo la prueba evento a evento para O3, no para O2.
+
+## Usuarios medianos
+8 usuarios DEV de 25-73 k eventos, 117.455 eventos post-corte, 1.654 usuario-dias, novedad con minimo 10 (`f4_medianos_nov_*.parquet`, 40 min en 4 shards). La brecha es **mayor** que en usuarios chicos.
+
+| variante | dias con algun evento ≥ alto | al cierre | transitorios | baja relativa |
+|---|---|---|---|---|
+| O0 | **12,82 %** | **2,54 %** | 170 | — |
+| O1 | 20,98 % | 2,54 % | 305 | −63,7 % |
+| O2 | 12,82 % | 2,54 % | 170 | 0 % |
+| O3 | **7,68 %** | 2,24 % | 90 | **40,1 %** |
+
+Confirma O3 en otra muestra y que O1 empeora. La novedad actua en 48 dias (2,9 %). La comparacion del blend personal `con`/`sin` no se corrio: necesita una segunda variante, queda en `55_`.
