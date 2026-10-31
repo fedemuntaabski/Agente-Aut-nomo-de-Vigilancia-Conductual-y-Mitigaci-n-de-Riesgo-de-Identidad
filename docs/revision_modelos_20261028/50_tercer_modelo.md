@@ -36,6 +36,8 @@ PR-AUC sola, T / U: N1 0,027 / 0,037; N2 0,027 / 0,040; N3 0,050 / 0,054; P 0,00
 α 1 %, N1: 0,38 %, 0,53 % y 0,52 %. Con cuantil 0 la regla alerta a cualquier n > 0: por eso la FPR real queda bajo la pedida.
 
 ## CLUE DEV (6.132 usuario-dias, aditiva)
+**Nota del 31/10:** cifras offline. La API tenía un error y daba 7,08 %; corregida da 5,37 % (`59_`).
+
 2.626.267 eventos DEV, 55,6 % con `path`. Base 4,47 %, p90 7,26 %. Techo v1: 5,59 % y 10,09 %.
 
 | carpeta, α | variante | sola | FPR comb. | p90 comb. | alertas nuevas | usuarios | top 5 | Jaccard ISO / Markov |

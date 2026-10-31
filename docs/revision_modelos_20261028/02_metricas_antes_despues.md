@@ -159,7 +159,7 @@ Métricas válidas solamente (S1 de CLUE, FPR sobre días reales, red team human
 
 | métrica | antes (ISO + Markov) | después (+ novedad N1, α 5 %) | fuente |
 |---|---|---|---|
-| FPR ≥ alto, CLUE DEV | 4,47 % | 5,46 % | `50_` |
+| FPR ≥ alto, CLUE DEV | 4,47 % | 5,46 % offline; 5,37 % con el servicio real corregido, 7,08 % antes del arreglo | `50_`, `59_` |
 | p90 semanal, CLUE DEV | 7,26 % | 8,08 % | `50_` |
 | Recall LANL 2015 T / U, misma carga | 0,116 / 0,108 | 0,348 / 0,313 | `50_` |
 | Días con algún evento ≥ alto, usuarios chicos | 15,17 % | 15,48 % | `52_` |

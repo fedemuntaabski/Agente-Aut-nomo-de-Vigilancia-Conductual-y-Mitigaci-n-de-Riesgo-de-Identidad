@@ -132,7 +132,7 @@ def _clave() -> str:
 
 def umbral_nuevos(hoy: str) -> float | None:
     """Cuantil movil poblacional de "recursos nuevos por usuario-dia" (None = cold start: no escala). FPR 0,05, 30 dias,
-    minimo 50 muestras (50_tercer_modelo.md; con 0,01 la FPR en CLUE DEV baja de 5,46 % a 4,79 %)."""
+    minimo 50 muestras (50_tercer_modelo.md; con 0,01 la FPR en CLUE DEV baja de 5,37 % a 4,79 %, 59_)."""
     return cuantil(_clave(), hoy, int(_env_float("SCORING_NOVEDAD_NIVEL_VENTANA", 30)),
                    _env_float("SCORING_NOVEDAD_NIVEL_FPR", 0.05), int(_env_float("SCORING_NOVEDAD_NIVEL_MIN", 50)))
 
