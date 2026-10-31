@@ -1,4 +1,4 @@
-"""Detector de novedad por usuario (novedad_service.py, SCORING_DETECTOR_NOVEDAD=1). Ver 28_novedad.md."""
+"""Detector de novedad por usuario (novedad_service.py). La suite corre en lstm (conftest): novedad apagada salvo flag. Ver 28_ y 50_."""
 import json
 import os
 from datetime import datetime, timedelta, timezone
@@ -28,6 +28,9 @@ def test_recurso_de_cada_clase_y_sin_recurso():
     assert ns.recurso_de(_ev("public_share_accessed", ip_remota="1.2.3.4")) == "destino:1.2.3.4"
     assert ns.recurso_de(_ev("app_enabled", process="Rclone.EXE")) == "proceso:rclone.exe"
     assert ns.recurso_de(_ev("file_written", file="a\\b\\c.txt")) == "carpeta:a/b"
+    assert ns.recurso_de(_ev("file_accessed", path="/seudo-a/seudo-b/x")) == "carpeta:seudo-a"
+    assert ns.recurso_de(_ev("file_written", file="d/c.txt", path="/otra")) == "carpeta:d"  # file tiene prioridad
+    assert ns.recurso_de(_ev("permission_changed", path="/seudo-a")) == "carpeta:seudo-a"
     assert ns.recurso_de(_ev("file_written", file="c.txt")) == "carpeta:."
     assert ns.recurso_de(_ev("login_successful")) is None
     assert ns.recurso_de(_ev("app_disabled", process="x")) is None
@@ -79,27 +82,32 @@ def test_flag_apagado_por_defecto(monkeypatch):
     assert ns.detector_novedad() and not ns.novedad_al_nivel()
     monkeypatch.setenv("SCORING_DETECTOR_NOVEDAD", "nivel")
     assert ns.detector_novedad() and ns.novedad_al_nivel()
+    monkeypatch.delenv("SCORING_DETECTOR_NOVEDAD")
+    monkeypatch.setenv("SCORING_TERCER_MODELO", "")  # camino por defecto: tercer modelo al nivel
+    assert ns.detector_novedad() and ns.novedad_al_nivel()
+    monkeypatch.setenv("SCORING_DETECTOR_NOVEDAD", "0")
+    assert not ns.detector_novedad() and not ns.novedad_al_nivel()
 
 
-def test_destinos_nuevos_y_dia_cerrado():
+def test_recursos_nuevos_y_dia_cerrado():
     e = _historia()
     e, r = ns.actualizar(e, _ev("public_share_accessed", ip_remota="9.9.9.9"), _f(3))
     e, r = ns.actualizar(e, _ev("app_enabled", process="nuevo.exe"), _f(3))
-    assert r.destinos_nuevos_hoy == 1 and r.nuevos_hoy == 2 and r.dia_cerrado is None
+    assert r.nuevos_hoy == 2 and r.dia_cerrado is None
     e, r = ns.actualizar(e, _ev("app_enabled", process="code.exe"), _f(4))
-    assert r.dia_cerrado == (_f(3), 1) and r.destinos_nuevos_hoy == 0
+    assert r.dia_cerrado == (_f(3), 2) and r.nuevos_hoy == 0
     e, r = ns.actualizar(_historia(2), _ev("app_enabled", process="code.exe"), _f(5))
     assert r.dia_cerrado is None  # el día anterior no tenía historia suficiente: no se registra
 
 
 def test_umbral_destinos_cold_start_y_cuantil(monkeypatch):
     from app.scoring.redis_state import get_redis_client
-    get_redis_client().delete(ns.NOVEDAD_DESTINO_KEY)
-    assert ns.umbral_destinos(_f(40)) is None
+    get_redis_client().delete(ns.NOVEDAD_KEY)
+    assert ns.umbral_nuevos(_f(40)) is None
     for i in range(60):
-        ns.registrar_destinos(_f(30 + i % 5), 0 if i < 58 else 4)
-    assert ns.umbral_destinos(_f(40)) == 0.0  # p95 (interpolación lineal) de 58 ceros y 2 cuatros
-    get_redis_client().delete(ns.NOVEDAD_DESTINO_KEY)
+        ns.registrar_nuevos(_f(30 + i % 5), 0 if i < 58 else 4)
+    assert ns.umbral_nuevos(_f(40)) == 0.0  # p95 (interpolación lineal) de 58 ceros y 2 cuatros
+    get_redis_client().delete(ns.NOVEDAD_KEY)
 
 
 from conftest import _artefactos_reales  # noqa: E402
@@ -174,16 +182,16 @@ def _eventos_destino(uid):
 def test_novedad_al_nivel_sube_a_alto_y_cold_start_no(monkeypatch):
     from app.scoring.redis_state import get_redis_client
     r = get_redis_client()
-    r.delete(ns.NOVEDAD_DESTINO_KEY)
+    r.delete(ns.NOVEDAD_KEY)
     info, _ = _correr(monkeypatch, "test-nov-nivel-a", True, _eventos_destino("test-nov-nivel-a"))
     frio, _ = _correr(monkeypatch, "test-nov-nivel-b", "nivel", _eventos_destino("test-nov-nivel-b"))
     claves = ("risk_score_hibrido", "nivel_sugerido", "accion_id")
     assert [[o[k] for k in claves] for o in info] == [[o[k] for k in claves] for o in frio]  # cold start: igual a =1
     hoy = _tr(3).date()
     for i in range(60):
-        ns.registrar_destinos((hoy - timedelta(days=1 + i % 5)).isoformat(), 0)
+        ns.registrar_nuevos((hoy - timedelta(days=1 + i % 5)).isoformat(), 0)
     caliente, _ = _correr(monkeypatch, "test-nov-nivel-c", "nivel", _eventos_destino("test-nov-nivel-c"))
-    r.delete(ns.NOVEDAD_DESTINO_KEY)
+    r.delete(ns.NOVEDAD_KEY)
     assert [[o[k] for k in claves] for o in caliente[:-1]] == [[o[k] for k in claves] for o in info[:-1]]
     assert caliente[-1]["nivel_sugerido"] in ("alto", "critico") and "primer acceso a destino" in caliente[-1]["motivo"]
     assert caliente[-1]["risk_score_hibrido"] == info[-1]["risk_score_hibrido"]  # sube el nivel, no el score

@@ -1,15 +1,16 @@
 """Detector de novedad por usuario (PDP): "primer acceso a X" para destino de red, proceso y carpeta.
 
-Solo con SCORING_DETECTOR_NOVEDAD=1 o =nivel (default apagado = v1 exacto: el servicio no se llama y el estado queda
-None). Con =1 es **informativo**: suma una entrada a `explicacion`, no cambia score, nivel ni acción. Con =nivel
-(H3 del tercer /goal) además puede subir el nivel (ver `novedad_al_nivel`); el default lo decide el autor.
-Evidencia y diseño: docs/revision_modelos_20261028/28_novedad.md (en LANL 2015 la
-rareza de destino casi triplica el recall de ISO a FPR fija, 18b_lanl.md).
+Tercer modelo del camino por defecto desde el sexto /goal (50_tercer_modelo.md): SCORING_DETECTOR_NOVEDAD vacio equivale
+a =nivel, salvo con SCORING_TERCER_MODELO=lstm, donde equivale a =0 (v1 exacto: el servicio no se llama y el estado
+queda None). =0 lo apaga. =1 es **informativo**: suma una entrada a `explicacion`, no cambia score, nivel ni acción.
+=nivel además puede subir el nivel (ver `novedad_al_nivel`).
+Evidencia y diseño: docs/revision_modelos_20261028/28_novedad.md, 38_novedad_nivel.md, 50_tercer_modelo.md.
 
 Recursos, sacados de campos que ya llegan en `params` (contrato sin cambios):
   destino  public_share_accessed -> params.ip_remota
   proceso  app_enabled           -> params.process
   carpeta  file_*                -> carpeta de params.file ("." si el agente manda solo el nombre)
+  carpeta  cualquiera con params.path -> primer segmento de params.path (nivel 1, el medido en CLUE)
 
 Estado por uid (`UserScoringState.novedad`, dict JSON-nativo, None en blobs viejos o con el flag apagado):
   vistos  {"clase:recurso": "YYYY-MM-DD"}  última fecha en que se vio, ventana VENTANA_DIAS
@@ -23,6 +24,7 @@ import posixpath
 from dataclasses import dataclass
 from datetime import date
 
+from app.scoring.markov_service import tercer_modelo_markov
 from app.scoring.umbral_movil_service import _env_float, cuantil, registrar_dia
 
 VENTANA_DIAS = 90
@@ -31,15 +33,19 @@ MIN_DIAS = 3
 TIPOS_ARCHIVO = ("file_created", "file_written", "file_deleted", "file_renamed")
 
 
+def _modo() -> str:
+    v = os.environ.get("SCORING_DETECTOR_NOVEDAD", "").strip()
+    return v or ("nivel" if tercer_modelo_markov() else "0")
+
+
 def detector_novedad() -> bool:
-    return os.environ.get("SCORING_DETECTOR_NOVEDAD", "").strip() in ("1", "nivel")
+    return _modo() in ("1", "nivel")
 
 
 def novedad_al_nivel() -> bool:
-    """Tercer /goal, H3 (38_novedad_nivel.md): con SCORING_DETECTOR_NOVEDAD=nivel, un primer acceso a destino de red
-    con mas destinos nuevos hoy que el cuantil movil poblacional cuenta como anomalia para la regla de piso (nivel >=
-    alto). Cambia politica: el default lo decide el autor."""
-    return os.environ.get("SCORING_DETECTOR_NOVEDAD", "").strip() == "nivel"
+    """38_novedad_nivel.md, 50_tercer_modelo.md: un primer acceso con mas recursos nuevos hoy que el cuantil movil
+    poblacional cuenta como anomalia para la regla de piso (nivel >= alto)."""
+    return _modo() == "nivel"
 
 
 @dataclass
@@ -48,8 +54,7 @@ class ResultadoNovedad:
     es_nuevo: bool             # primer acceso del usuario en la ventana (solo con historia suficiente)
     nuevos_hoy: int | None     # None sin historia suficiente
     fraccion_hoy: float | None
-    destinos_nuevos_hoy: int | None = None       # solo clase destino; None sin historia suficiente
-    dia_cerrado: tuple[str, int] | None = None   # (fecha, destinos nuevos) del día anterior con historia, al rotar
+    dia_cerrado: tuple[str, int] | None = None   # (fecha, recursos nuevos) del día anterior con historia, al rotar
 
 
 def recurso_de(event: dict) -> str | None:
@@ -60,6 +65,8 @@ def recurso_de(event: dict) -> str | None:
         return f"proceso:{str(params['process']).lower()}"
     if tipo in TIPOS_ARCHIVO and params.get("file"):
         return f"carpeta:{posixpath.dirname(str(params['file']).replace(chr(92), '/')) or '.'}"
+    if params.get("path"):
+        return f"carpeta:{str(params['path']).replace(chr(92), '/').strip('/').split('/')[0] or '.'}"
     return None
 
 
@@ -74,7 +81,7 @@ def actualizar(estado: dict | None, event: dict, fecha: str) -> tuple[dict, Resu
     cerrado = None
     if fecha != e["fecha"]:
         if e["fecha"] is not None and len(e["dias"]) >= MIN_DIAS:
-            cerrado = (e["fecha"], _destinos(e["nuevos"]))
+            cerrado = (e["fecha"], len(e["nuevos"]))
         if e["fecha"] is not None and e["distintos"]:
             e["dias"].append(e["fecha"])
         hoy = date.fromisoformat(fecha)
@@ -93,25 +100,20 @@ def actualizar(estado: dict | None, event: dict, fecha: str) -> tuple[dict, Resu
             e["distintos"].append(r)
         e["vistos"][r] = fecha
     if not con_historia:
-        return e, ResultadoNovedad(r, False, None, None, None, cerrado)
+        return e, ResultadoNovedad(r, False, None, None, cerrado)
     n = len(e["nuevos"])
-    return e, ResultadoNovedad(r, es_nuevo, n, n / len(e["distintos"]) if e["distintos"] else 0.0,
-                               _destinos(e["nuevos"]), cerrado)
+    return e, ResultadoNovedad(r, es_nuevo, n, n / len(e["distintos"]) if e["distintos"] else 0.0, cerrado)
 
 
-def _destinos(nuevos: list[str]) -> int:
-    return sum(r.startswith("destino:") for r in nuevos)
+NOVEDAD_KEY = "scoring:umbral_movil:novedad_recursos"  # prefijo umbral_movil:, ya excluido de list_uids
 
 
-NOVEDAD_DESTINO_KEY = "scoring:umbral_movil:novedad_destino"  # prefijo umbral_movil:, ya excluido de list_uids
-
-
-def umbral_destinos(hoy: str) -> float | None:
-    """Cuantil movil poblacional de "destinos nuevos por usuario-dia" (None = cold start: no escala). Parametros por
-    env, sin evidencia empirica propia (mismo criterio que el umbral movil): FPR 0,05, 30 dias, minimo 50 muestras."""
-    return cuantil(NOVEDAD_DESTINO_KEY, hoy, int(_env_float("SCORING_NOVEDAD_NIVEL_VENTANA", 30)),
+def umbral_nuevos(hoy: str) -> float | None:
+    """Cuantil movil poblacional de "recursos nuevos por usuario-dia" (None = cold start: no escala). FPR 0,05, 30 dias,
+    minimo 50 muestras (50_tercer_modelo.md; con 0,01 la FPR en CLUE DEV baja de 5,46 % a 4,79 %)."""
+    return cuantil(NOVEDAD_KEY, hoy, int(_env_float("SCORING_NOVEDAD_NIVEL_VENTANA", 30)),
                    _env_float("SCORING_NOVEDAD_NIVEL_FPR", 0.05), int(_env_float("SCORING_NOVEDAD_NIVEL_MIN", 50)))
 
 
-def registrar_destinos(fecha: str, n: int) -> None:
-    registrar_dia(fecha, n, NOVEDAD_DESTINO_KEY)
+def registrar_nuevos(fecha: str, n: int) -> None:
+    registrar_dia(fecha, n, NOVEDAD_KEY)

@@ -264,7 +264,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
     response: dict = {}
     closed_day: dict = {}
     drift_findings: list = []
-    novedad_cerrada: list = []  # (fecha, destinos nuevos) a registrar fuera de _mutate (SCORING_DETECTOR_NOVEDAD=nivel)
+    novedad_cerrada: list = []  # (fecha, recursos nuevos) a registrar fuera de _mutate (SCORING_DETECTOR_NOVEDAD=nivel)
 
     def _mutate(state: UserScoringState) -> UserScoringState:
         closed_day.clear()
@@ -436,9 +436,9 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         if nov is not None and novedad_service.novedad_al_nivel():
             if nov.dia_cerrado is not None:
                 novedad_cerrada.append(nov.dia_cerrado)
-            if nov.es_nuevo and nov.recurso.startswith("destino:"):
-                umbral_nov = novedad_service.umbral_destinos(event_date)
-                escala_novedad = umbral_nov is not None and nov.destinos_nuevos_hoy > umbral_nov  # empate no alerta (11c_)
+            if nov.es_nuevo:
+                umbral_nov = novedad_service.umbral_nuevos(event_date)
+                escala_novedad = umbral_nov is not None and nov.nuevos_hoy > umbral_nov  # empate no alerta (11c_)
 
         umbrales = get_umbrales(artifacts)
         nivel_sugerido = score_common.assign_nivel_con_piso(
@@ -458,7 +458,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         n_personal = personal_baseline_n(state.personal_baseline)
         motivo = construir_motivo(piso_aplicado, w_iso_ef, atenuada, tercer_modelo=markov_on)
         if escala_novedad:
-            motivo += " Nivel elevado por primer acceso a destino de red (novedad sobre el cuantil movil)."
+            motivo += f" Nivel elevado por primer acceso a {nov.recurso} (novedad sobre el cuantil movil)."
         if mk is not None:
             explicacion = explicacion + [
                 FeatureContribucion(feature=f"secuencia: {txt}", z_score=valor, direccion=DIRECCION_ENCIMA)
@@ -515,7 +515,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
                 logger.exception("No se pudo registrar el dia para el umbral movil uid=%r", uid)
     for fecha_nov, n_nov in novedad_cerrada:
         try:
-            novedad_service.registrar_destinos(fecha_nov, n_nov)
+            novedad_service.registrar_nuevos(fecha_nov, n_nov)
         except Exception:
             logger.exception("No se pudo registrar la novedad de destino del dia uid=%r", uid)
     if drift_findings:
