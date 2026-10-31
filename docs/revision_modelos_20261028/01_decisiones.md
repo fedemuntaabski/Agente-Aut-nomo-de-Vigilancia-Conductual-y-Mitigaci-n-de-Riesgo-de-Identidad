@@ -85,3 +85,10 @@ Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja
 | P-59 | TensorFlow sigue en `api/requirements.txt`: moverlo cambiaría CI e imagen de EC2 sin necesidad. Verificado que el default arranca sin él | autónoma, conservadora, reversible | `51_` §2 |
 | P-60 | O3 (enmienda post hoc a `11f_`) no se implementa: no cumple recall sin caída, aunque lo perdido es azar. Decide el autor | autónoma, conservadora | `52_` |
 | P-61 | Regla de memoria: ninguna carrera pesada solapada; F5 corrió en cola serial tras un corte por RAM (0,98 GB) | autónoma | `49b_` |
+| P-62 | P-56 a P-59 y P-61 confirmadas; novedad con α 5 % | **tomada** el 31/10 | `50_`, `51_`, `55_` |
+| P-63 | Piloto real descartado: no se consiguen participantes. La detección en el agente queda sin medir y se declara | **tomada** el 31/10 | `55_`, `LIMITACIONES_Y_ESTADO.md` §13 |
+| P-64 | Merge a `main` fuera del séptimo `/goal`; se decide aparte | **tomada** el 31/10 | `55_` |
+| P-65 | Blend de 20 usuarios grandes fuera del plan; `W_PERSONAL_MAX` sigue sin decidirse | **tomada** el 31/10 | `52_`, `55_` |
+| P-66 | Revisa P-60: medir O4 (Markov sin piso) detrás de flag apagado antes de decidir sobre O3 | **tomada** el 31/10 | `52_`, `55_` |
+| P-67 | GUIDE entra solo para probar acumulación por cuenta, no para entrenar modelos; licencia a confirmar en Kaggle | **tomada** el 31/10 | `56_` |
+| P-68 | El séptimo `/goal` es el último de modelos; después se congelan y se escribe | recomendación aprobada el 31/10 | `55_` |
