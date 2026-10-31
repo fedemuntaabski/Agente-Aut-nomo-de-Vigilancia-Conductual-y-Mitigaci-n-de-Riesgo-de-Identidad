@@ -34,4 +34,11 @@ La novedad pesa poco en la oscilación: 1,3 % de los días. La oscilación sigue
 ## Método
 **F2a (principal):** `novedad_service` real sobre los eventos ya puntuados, combinado con lo capturado. Es exacta porque `escala_novedad` solo entra al piso. **Validez:** con mínimo 10 y orden original, en dos shards (33.104 y 111.165 eventos), **0 diferencias** con `an_iso_nov` capturado.
 
-**F2b (comprobación):** PENDIENTE_F2B
+**Comprobación con replay real por `POST /eventos`** (`f2_compara.json`). Se cortaron a las 10:44, cuando el autor pidió acelerar: bajaron a ~22 eventos/s y a las 12:15 F2c apenas llegaba al post-corte.
+
+| replay | código | eventos puntuados | hasta | diferencias con la simulación | novedad al piso | anómalos Markov en la regla |
+|---|---|---|---|---|---|---|
+| F2b | anterior al arreglo | 191.812 | 2020-10-07 | **0** | 253 | 22.675 |
+| F2c | corregido, `SCORING_PISO_MARKOV=0` | 143.961 | 2019-05-31 | **0** | 117 | **0** |
+
+La simulación coincide evento a evento y el flag funciona en la API real. **Límite:** ninguno llegó al post-corte. Las cifras de la tabla post-corte salen de F2a, validada, no de un replay completo.
