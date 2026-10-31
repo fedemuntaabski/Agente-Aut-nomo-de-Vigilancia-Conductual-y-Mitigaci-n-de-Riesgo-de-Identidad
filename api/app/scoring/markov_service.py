@@ -1,6 +1,6 @@
 """Tercer modelo (PDP): perfil de identidad por usuario con una cadena de Markov en línea.
 
-Componente de secuencia por defecto desde el sexto /goal (51_retiro_lstm.md). SCORING_TERCER_MODELO=lstm vuelve a v1 exacto.
+Fuera del default desde el noveno /goal (66_markov_retiro.md); SCORING_TERCER_MODELO=markov lo reactiva, =lstm vuelve a v1 exacto.
 Matemática compartida con el pipeline en `_score_common` (markov_*); variante y evidencia en
 docs/revision_modelos_20261028/15_markov_afinado.md y 16_markov_api.md.
 
@@ -43,7 +43,7 @@ CACHE_MAX = 4096
 _cache: OrderedDict = OrderedDict()
 
 
-CAMINO_DEFAULT = "markov"
+CAMINO_DEFAULT = "iso"  # P-81: sin Markov desde el noveno /goal, 66_markov_retiro.md
 
 
 def camino() -> str:
