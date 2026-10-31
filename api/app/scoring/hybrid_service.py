@@ -442,7 +442,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
 
         umbrales = get_umbrales(artifacts)
         nivel_sugerido = score_common.assign_nivel_con_piso(
-            risk_score_hibrido, iso_result.is_anomaly or escala_novedad, is_anomaly_lstm_user,
+            risk_score_hibrido, iso_result.is_anomaly or escala_novedad, is_anomaly_lstm_user and markov_service.piso_markov(),
             thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
         )
         accion_sugerida = ACCION_SUGERIDA.get(nivel_sugerido, "Sin descripcion configurada para este nivel.")

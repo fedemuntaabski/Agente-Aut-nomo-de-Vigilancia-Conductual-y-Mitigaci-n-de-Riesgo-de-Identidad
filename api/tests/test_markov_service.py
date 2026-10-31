@@ -219,6 +219,42 @@ def test_flag_prendido_markov_reemplaza_al_lstm(monkeypatch):
     assert s.lstm.chunks_completed == 0 and not s.lstm.buffer and len(s.markov["dias"]) == 4
 
 
+def test_piso_markov_flag(monkeypatch):
+    monkeypatch.setenv("SCORING_TERCER_MODELO", "")
+    monkeypatch.delenv("SCORING_PISO_MARKOV", raising=False)
+    assert ms.piso_markov()
+    monkeypatch.setenv("SCORING_PISO_MARKOV", "0")
+    assert not ms.piso_markov()
+    monkeypatch.setenv("SCORING_TERCER_MODELO", "lstm")  # v1 no cambia
+    assert ms.piso_markov()
+
+
+@reales
+@pytest.mark.parametrize("flag,visto", [("", True), ("0", False)])
+def test_sin_piso_markov_la_regla_no_recibe_su_anomalia(monkeypatch, flag, visto):
+    os.environ["SCORING_API_KEY"] = ""
+    os.environ["SCORING_ADMIN_KEY"] = ""
+    monkeypatch.setenv("SCORING_PISO_MARKOV", flag)
+    from dataclasses import replace
+    from fastapi.testclient import TestClient
+    from app.scoring import hybrid_service as hs
+    from app.scoring.artifacts import get_artifacts
+    from app.scoring.main import app
+    from app.scoring.redis_state import reset_state
+
+    real, piso = ms.actualizar, hs.score_common.assign_nivel_con_piso
+    llamadas = []
+    monkeypatch.setattr(ms, "actualizar", lambda *a, **k: (lambda e, r: (e, replace(r, is_anomaly=True, risk_markov=99.0)))(*real(*a, **k)))
+    monkeypatch.setattr(hs.score_common, "assign_nivel_con_piso", lambda s, i, l, **k: llamadas.append(l) or piso(s, i, l, **k))
+    uid = f"test-piso-markov-{flag or 'on'}"
+    reset_state(uid)
+    with TestClient(app) as client:
+        if get_artifacts().markov is None:
+            monkeypatch.setattr(get_artifacts(), "markov", ms.cargar_referencia(REF_SANDBOX))
+        assert client.post("/eventos", json=_evento(uid, 1, _tr(0))).status_code == 200
+    assert llamadas == [visto]
+
+
 def test_cache_del_perfil_da_el_mismo_score(monkeypatch):
     """33_costo_flag.md: con y sin cache, mismo score exacto; el cache se invalida al cerrar el dia."""
     ref = _ref([HABITUAL, RARO])
