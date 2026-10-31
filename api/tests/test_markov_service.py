@@ -234,6 +234,7 @@ def test_piso_markov_flag(monkeypatch):
 def test_sin_piso_markov_la_regla_no_recibe_su_anomalia(monkeypatch, flag, visto):
     os.environ["SCORING_API_KEY"] = ""
     os.environ["SCORING_ADMIN_KEY"] = ""
+    monkeypatch.setenv("SCORING_TERCER_MODELO", "")  # conftest fija lstm
     monkeypatch.setenv("SCORING_PISO_MARKOV", flag)
     from dataclasses import replace
     from fastapi.testclient import TestClient
