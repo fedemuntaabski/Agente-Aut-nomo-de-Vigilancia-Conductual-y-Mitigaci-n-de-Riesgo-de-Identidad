@@ -51,4 +51,4 @@ De 189 dias transitorios, **177 llevan piso Markov**, 35 score ≥ 70 y **0 ISO*
 | O2 | 12,82 % | 2,54 % | 170 | 0 % |
 | O3 | **7,68 %** | 2,24 % | 90 | **40,1 %** |
 
-Confirma O3 en otra muestra y que O1 empeora. La novedad actua en 48 dias (2,9 %). La comparacion del blend personal `con`/`sin` no se corrio: necesita una segunda variante, queda en `55_`.
+Confirma O3 en otra muestra y que O1 empeora. La novedad actua en 48 dias (2,9 %). **Blend personal `con`/`sin` (`W_PERSONAL_MAX` 0,7 o 0, misma muestra):** las alertas no cambian: 12,82 % y 2,54 % en los dos, con score medio 28,77 y 26,72 y 97,5 % de eventos con igual nivel en toda la historia. Son 8 usuarios: no decide `W_PERSONAL_MAX`, que sigue para el blend grande de `55_`.
