@@ -8,11 +8,15 @@ las fórmulas de normalización/decaimiento/inferencia LSTM.
 from __future__ import annotations
 
 import json
+import os
 import pickle
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
+
+if os.environ.get("SCORING_TERCER_MODELO", "").strip().lower() == "lstm":
+    import tensorflow  # noqa: F401  (camino v1: en Windows tiene que cargar antes que numpy/pandas)
 
 import joblib
 import numpy as np
@@ -49,16 +53,17 @@ ARTIFACT_PATHS: dict[str, Path] = {
 class Artifacts:
     isolation_forest: object
     scaler_isoforest: object
+    # lstm_*/scaler_lstm: None salvo con SCORING_TERCER_MODELO=lstm.
     lstm_autoencoder: object
-    lstm_get_target: Callable[[np.ndarray, np.ndarray], np.ndarray]
+    lstm_get_target: Callable[[np.ndarray, np.ndarray], np.ndarray] | None
     scaler_lstm: object
     type_encoding: dict[str, int]
-    lstm_threshold: float
+    lstm_threshold: float | None
     config: dict
     iso_train_reference: np.ndarray
-    lstm_user_mean_error_train_reference: np.ndarray
-    # Referencia del tercer modelo (markov_service.MarkovReferencia); solo se carga con SCORING_TERCER_MODELO=markov.
-    # No esta en ARTIFACT_PATHS: con el flag apagado la API no la necesita ni la verifica.
+    lstm_user_mean_error_train_reference: np.ndarray | None
+    # Referencia del tercer modelo (markov_service.MarkovReferencia), None con SCORING_TERCER_MODELO=lstm.
+    # No esta en ARTIFACT_PATHS: si falta el archivo, la carga falla con FileNotFoundError al arrancar.
     markov: object | None = None
 
 
@@ -75,10 +80,14 @@ def _build_artifacts() -> Artifacts:
     with open(FEATURE_DIR / "scaler_isoforest.pkl", "rb") as f:
         scaler_isoforest = pickle.load(f)
 
-    lstm_autoencoder = audit_common.load_autoencoder()
-    lstm_get_target = audit_common.build_get_target(lstm_autoencoder)
-    with open(FEATURE_DIR / "scaler_lstm.pkl", "rb") as f:
-        scaler_lstm = pickle.load(f)
+    from app.scoring import markov_service  # import diferido: markov_service importa este modulo
+    con_lstm = not markov_service.tercer_modelo_markov()
+    lstm_autoencoder = lstm_get_target = scaler_lstm = lstm_threshold = lstm_user_mean_error_train_reference = None
+    if con_lstm:
+        lstm_autoencoder = audit_common.load_autoencoder()
+        lstm_get_target = audit_common.build_get_target(lstm_autoencoder)
+        with open(FEATURE_DIR / "scaler_lstm.pkl", "rb") as f:
+            scaler_lstm = pickle.load(f)
     with open(FEATURE_DIR / "type_encoding.pkl", "rb") as f:
         type_encoding = pickle.load(f)
     # lstm_threshold NO participa del calculo de anomalia LSTM (eso lo hace
@@ -88,15 +97,17 @@ def _build_artifacts() -> Artifacts:
     # a proposito en Fase6_score_hibrido.ipynb (comparar la media de error
     # por usuario contra un umbral de secuencia individual no es robusto a
     # outliers). Se sigue cargando solo para el chequeo de presencia en /health.
-    with open(ISOFOREST_MODEL_DIR / "lstm_threshold.pkl", "rb") as f:
-        lstm_threshold = pickle.load(f)
+    if con_lstm:
+        with open(ISOFOREST_MODEL_DIR / "lstm_threshold.pkl", "rb") as f:
+            lstm_threshold = float(pickle.load(f))
 
     with open(SCORE_HIBRIDO_MODEL_DIR / "config_score_hibrido.json", encoding="utf-8") as f:
         config = json.load(f)
     with open(SCORE_HIBRIDO_MODEL_DIR / "iso_train_reference.pkl", "rb") as f:
         iso_train_reference = pickle.load(f)
-    with open(SCORE_HIBRIDO_MODEL_DIR / "lstm_user_mean_error_train_reference.pkl", "rb") as f:
-        lstm_user_mean_error_train_reference = pickle.load(f)
+    if con_lstm:
+        with open(SCORE_HIBRIDO_MODEL_DIR / "lstm_user_mean_error_train_reference.pkl", "rb") as f:
+            lstm_user_mean_error_train_reference = pickle.load(f)
 
     return Artifacts(
         isolation_forest=isolation_forest,
@@ -105,17 +116,12 @@ def _build_artifacts() -> Artifacts:
         lstm_get_target=lstm_get_target,
         scaler_lstm=scaler_lstm,
         type_encoding=type_encoding,
-        lstm_threshold=float(lstm_threshold),
+        lstm_threshold=lstm_threshold,
         config=config,
         iso_train_reference=iso_train_reference,
         lstm_user_mean_error_train_reference=lstm_user_mean_error_train_reference,
-        markov=_cargar_markov(),
+        markov=None if con_lstm else markov_service.cargar_referencia(),
     )
-
-
-def _cargar_markov():
-    from app.scoring import markov_service  # import diferido: markov_service importa este modulo
-    return markov_service.cargar_referencia() if markov_service.tercer_modelo_markov() else None
 
 
 def load_artifacts() -> Artifacts:

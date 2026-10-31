@@ -1,6 +1,6 @@
 """Tercer modelo (PDP): perfil de identidad por usuario con una cadena de Markov en línea.
 
-Reemplaza al LSTM como componente de secuencia solo con SCORING_TERCER_MODELO=markov (default apagado = v1 exacto).
+Componente de secuencia por defecto desde el sexto /goal (51_retiro_lstm.md). SCORING_TERCER_MODELO=lstm vuelve a v1 exacto.
 Matemática compartida con el pipeline en `_score_common` (markov_*); variante y evidencia en
 docs/revision_modelos_20261028/15_markov_afinado.md y 16_markov_api.md.
 
@@ -44,7 +44,7 @@ _cache: OrderedDict = OrderedDict()
 
 
 def tercer_modelo_markov() -> bool:
-    return os.environ.get("SCORING_TERCER_MODELO", "").strip().lower() == "markov"
+    return os.environ.get("SCORING_TERCER_MODELO", "").strip().lower() != "lstm"
 
 
 @dataclass

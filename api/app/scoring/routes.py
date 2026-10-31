@@ -711,16 +711,19 @@ def _chequear_artefactos_y_redis() -> tuple[bool, dict[str, bool], bool]:
         artifacts = get_artifacts()
         detalle["isolation_forest"] = artifacts.isolation_forest is not None and ARTIFACT_PATHS["isolation_forest"].exists()
         detalle["scaler_isoforest"] = artifacts.scaler_isoforest is not None and ARTIFACT_PATHS["scaler_isoforest"].exists()
-        detalle["lstm_autoencoder"] = artifacts.lstm_autoencoder is not None and ARTIFACT_PATHS["lstm_autoencoder"].exists()
-        detalle["scaler_lstm"] = artifacts.scaler_lstm is not None and ARTIFACT_PATHS["scaler_lstm"].exists()
+        con_lstm = artifacts.markov is None  # sin LSTM no se exigen sus artefactos
+        if con_lstm:
+            detalle["lstm_autoencoder"] = artifacts.lstm_autoencoder is not None and ARTIFACT_PATHS["lstm_autoencoder"].exists()
+            detalle["scaler_lstm"] = artifacts.scaler_lstm is not None and ARTIFACT_PATHS["scaler_lstm"].exists()
         detalle["type_encoding"] = bool(artifacts.type_encoding) and ARTIFACT_PATHS["type_encoding"].exists()
-        detalle["lstm_threshold"] = artifacts.lstm_threshold is not None and ARTIFACT_PATHS["lstm_threshold"].exists()
+        if con_lstm:
+            detalle["lstm_threshold"] = artifacts.lstm_threshold is not None and ARTIFACT_PATHS["lstm_threshold"].exists()
         detalle["config_score_hibrido"] = bool(artifacts.config) and ARTIFACT_PATHS["config_score_hibrido"].exists()
         detalle["train_references"] = (
             len(artifacts.iso_train_reference) > 0
-            and len(artifacts.lstm_user_mean_error_train_reference) > 0
             and ARTIFACT_PATHS["iso_train_reference"].exists()
-            and ARTIFACT_PATHS["lstm_user_mean_error_train_reference"].exists()
+            and (not con_lstm or (len(artifacts.lstm_user_mean_error_train_reference) > 0
+                                  and ARTIFACT_PATHS["lstm_user_mean_error_train_reference"].exists()))
         )
     except RuntimeError:
         artefactos_cargados = False

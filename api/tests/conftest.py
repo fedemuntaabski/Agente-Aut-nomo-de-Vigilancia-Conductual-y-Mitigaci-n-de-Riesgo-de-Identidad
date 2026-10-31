@@ -3,17 +3,18 @@
 `main.py` carga el .env de la raiz (con SUPABASE_DB_URL real) y
 `history_store` lee SUPABASE_DB_URL al importarse. Un valor presente pero
 vacio en os.environ no lo pisa ni load_dotenv ni el merge de api/.env, asi que
-se fija aca, antes de que cualquier test importe `app.*`. Lo mismo con
-SCORING_TERCER_MODELO (prendido en el .env de la raiz desde el 29/10): la suite
-corre el camino v1 salvo los tests que prenden el flag con monkeypatch.
+se fija aca, antes de que cualquier test importe `app.*`. SCORING_TERCER_MODELO
+se fija en lstm: la suite corre el camino v1 salvo los tests que eligen otro con
+monkeypatch (el default de codigo es Markov desde el sexto /goal).
 """
 import json
 import os
 import sys
 from pathlib import Path
 
-for _var in ("SUPABASE_DB_URL", "SMTP_HOST", "GEMINI_API_KEY", "SCORING_TERCER_MODELO"):
+for _var in ("SUPABASE_DB_URL", "SMTP_HOST", "GEMINI_API_KEY"):
     os.environ[_var] = ""
+os.environ["SCORING_TERCER_MODELO"] = "lstm"
 
 import pytest  # noqa: E402
 

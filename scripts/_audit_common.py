@@ -7,7 +7,6 @@ from pathlib import Path
 import pickle
 
 import numpy as np
-from tensorflow.keras.models import Model, load_model
 
 import _score_common as sc
 
@@ -49,11 +48,13 @@ def load_lstm_split_arrays() -> dict:
 
 
 def load_autoencoder():
+    from tensorflow.keras.models import load_model  # diferido: el camino sin LSTM no importa TensorFlow
     return load_model(MODEL_DIR / "lstm_autoencoder.keras")
 
 
 def build_get_target(autoencoder):
     """Réplica de get_target() de Fase5 cell 5: embedding congelado + numéricas."""
+    from tensorflow.keras.models import Model
     embedding_layer = autoencoder.get_layer("type_embedding")
     embedding_extractor = Model(inputs=autoencoder.input[0], outputs=embedding_layer.output)
 
