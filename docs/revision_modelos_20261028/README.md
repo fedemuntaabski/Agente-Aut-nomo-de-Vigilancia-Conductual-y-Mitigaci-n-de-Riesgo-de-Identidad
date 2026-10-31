@@ -47,7 +47,8 @@ Rama `analysis/piloto-optc-controles` (revisión) y `analysis/metricas-reales` (
 | `51_retiro_lstm.md` | Juicio en LANL 2017 e implementación del retiro |
 | `52_oscilacion.md` | La oscilación viene del piso Markov |
 | `53_reentrenamiento_sin_lstm.md` | Pipeline sin Fase5 |
-| `54_veredicto_goal6.md`, `55_plan_goal_7.md` | Veredicto y plan siguiente |
+| `54_veredicto_goal6.md`, `55_plan_goal_7.md` | Veredicto y plan siguiente, reescrito el 31/10 |
+| `56_guide.md` | Ficha de GUIDE: incidentes reales etiquetados; qué sirve y qué no |
 
 ## Conclusión en cinco líneas
 

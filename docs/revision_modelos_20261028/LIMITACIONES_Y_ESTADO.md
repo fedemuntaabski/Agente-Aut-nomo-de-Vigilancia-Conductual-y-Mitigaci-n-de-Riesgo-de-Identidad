@@ -471,3 +471,15 @@ Veredicto `54_`. Default de código: ISO + Markov + novedad de recurso. EC2, art
 - Si el LSTM detectaba: no medible. Se retiró por costo, con matiz (`51_` §1).
 - Despliegue: sin `markov_reference.json` la API no arranca en el camino nuevo. EC2 sigue en v1.
 - `W_PERSONAL_MAX`, blend grande: diferido (`55_`).
+
+## 13. Decisiones del autor antes del séptimo `/goal` (2026-10-31)
+
+Plan `55_`, reescrito. Sin cambios de código ni de métricas.
+
+| tema | decisión | consecuencia |
+|---|---|---|
+| Piloto real | **descartado:** no se consiguen participantes | Detección en el agente **sin medir, y queda así**. No hay FPR real en Windows ni telemetría propia. Limitación declarada, reemplaza el "solo un piloto" de §12 |
+| Blend de 20 usuarios grandes | fuera del plan | `W_PERSONAL_MAX` sigue sin decidirse. En 8 usuarios medianos las alertas no cambiaron (`52_`), lo que no alcanza para decidir |
+| Merge a `main` | fuera del plan | Se decide aparte; `main` no tiene el camino nuevo |
+| Datasets | búsqueda nueva, `56_` | No hay dataset público de host, real y con compromisos etiquetados. GUIDE no entrena modelos; sirve para probar el mecanismo de acumulación |
+| O3 | se mide primero O4, Markov sin piso | `regla_piso` no cambia hasta decidir con esa cifra |

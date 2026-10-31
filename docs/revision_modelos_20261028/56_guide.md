@@ -1,0 +1,52 @@
+# GUIDE: dataset real de incidentes etiquetados por analistas (31/10)
+
+Ficha sin medición. Datos todavía sin descargar. Fuente: Freitas et al., *AI-Driven Guided Response for Security Operation Centers with Microsoft Copilot for Security* ([arXiv 2407.09017](https://arxiv.org/abs/2407.09017)). [V] = dicho por el paper, no comprobado en el archivo. La página de [Kaggle](https://www.kaggle.com/datasets/Microsoft/microsoft-security-incident-prediction) no se pudo leer.
+
+## Qué es
+| aspecto | dato |
+|---|---|
+| Origen | telemetría real de clientes de Microsoft [V] |
+| Tamaño | ~1 M de incidentes, 1,6 M de alertas, 13 M de evidencias, 33 tipos de entidad [V] |
+| Cobertura | 6.100 organizaciones, 2 semanas, 9.100 detectores, 441 técnicas MITRE [V] |
+| Etiquetas | TP, BP o FP por incidente, puestas por analistas de los clientes [V] |
+| Reparto de referencia | 19 % TP, 35 % FP, 46 % BP en producción; no es la cifra propia de GUIDE [V] |
+| Anonimización | valores sensibles seudonimizados; ruido agregado a los timestamps [V] |
+| Licencia | CDLA-2.0 según el paper, "permissive" [V]. **A confirmar en Kaggle.** Se cita, no se redistribuye |
+| Partición | 70/30, estratificada por etiqueta, `OrgId` y `DetectorId` [V] |
+
+Columnas útiles según la tabla 4 del paper: `OrgId`, `IncidentId`, `AlertId`, `Timestamp`, `DetectorId`, `Category`, `MitreTechniques`, `IncidentGrade`, `AccountObjectId`, `DeviceId`. A verificar contra el encabezado real.
+
+## Contra las reglas del autor
+| regla | ¿cumple? | matiz |
+|---|---|---|
+| Real, no sintético ni de laboratorio | sí | alertas e incidentes de organizaciones reales |
+| Licencia apta para el proyecto final | a confirmar | el paper la declara permisiva |
+| Etiquetado | sí | juicio de analista, no prueba forense |
+| Sirve para los casos de uso | **parcial** | no entrena modelos; sirve para la capa de alerta |
+
+## Qué no se puede hacer
+- **Entrenar ISO o Markov:** son alertas de otro producto y, hasta donde dice el paper, no hay actividad normal.
+- **Armar línea base por usuario:** dos semanas, solo con alertas y timestamps con ruido.
+- **Transferir cifras al agente:** las señales de entrada son las de Defender, no las del agente.
+
+## Qué sí se puede hacer
+Responder con etiquetas reales: **¿acumular señales por cuenta separa mejor que mirar cada alerta suelta?** Es el mecanismo de la novedad decaída (V4), lo único que en `48_` §4 mejoró sin pagar en otro lado, sin confirmación. GUIDE_Test da una pasada nueva para ese mecanismo, no para los detectores. El método está en `55_`, F3.
+
+Se puede afirmar, si pasa: "acumular señales por cuenta mejora el orden de incidentes en datos reales de otro producto". No se puede afirmar: que el sistema detecte en el agente.
+
+## Sesgos a declarar
+- Selección: solo incidentes graduados por analistas; la mayoría de las alertas no se actúa [V].
+- BP sin definición uniforme entre SOC [V]: se reporta como negativo y excluido.
+- Incidentes ya correlados por el producto de origen: parte de la acumulación ya está hecha.
+- La partición corta historias de una cuenta: el conteo por entidad queda subestimado [I].
+- Timestamps con ruido: la semivida se aplica en días, no en minutos [I].
+
+## Otros candidatos revisados el 31/10
+| dataset | veredicto |
+|---|---|
+| BETH | atacantes reales en honeypots, ~5 h, sin usuarios reales; licencia no verificada: no |
+| RBA (Wiefling) | sintetizado a partir de datos reales, CC BY 4.0: excluido |
+| 989 cuentas comprometidas (Barracuda, arXiv 2007.14030) | real; no se encontraron datos publicados |
+| CERT | sintético: excluido |
+
+No apareció ningún dataset público de host, real y con compromisos etiquetados. Coincide con `24_` y con [un survey de 2020](https://arxiv.org/pdf/2005.12433).
