@@ -92,7 +92,8 @@ def actualizar(estado: dict | None, event: dict, fecha: str) -> tuple[dict, Resu
         return e, ResultadoNovedad(None, False, None, None)
     cerrado = None
     if fecha != e["fecha"]:
-        if e["fecha"] is not None and len(e["dias"]) >= MIN_DIAS:
+        # solo dias con recursos: los dias en cero bajan el cuantil y la regla validada no los cuenta (59_)
+        if e["fecha"] is not None and len(e["dias"]) >= MIN_DIAS and e["distintos"]:
             cerrado = (e["fecha"], len(e["nuevos"]))
             if decaida_activa():
                 e["decaida"] = [e["fecha"], len(e["nuevos"]) + _resto(e.get("decaida"), e["fecha"])]
