@@ -143,6 +143,8 @@ def _peso_personal(total_events: int, umbral_aprendizaje: int) -> float:
 # logica -- ese endpoint es el que realmente alimenta el dashboard (poll cada
 # POLL_INTERVAL_MS), _mutate() de aca abajo solo corre en POST /eventos.
 def w_iso_efectivo(coverage: str, artifacts: Artifacts) -> float:
+    if artifacts.nudos_iso is not None:
+        return 1.0
     return artifacts.config["w_iso"] if coverage == COBERTURA_COMPLETA else 1.0
 
 
@@ -157,11 +159,13 @@ def personal_baseline_n(personal_baseline) -> int | None:
 
 
 def construir_motivo(regla_piso_aplicada: bool, w_iso_efectivo: float, accion_atenuada: bool,
-                     tercer_modelo: bool = False) -> str:
+                     tercer_modelo: bool = False, iso_solo: bool = False) -> str:
     partes = []
     if regla_piso_aplicada:
         partes.append("Piso aplicado")
-    if tercer_modelo:
+    if iso_solo:
+        partes.append("Score ISO calibrado")
+    elif tercer_modelo:
         partes.append("Score ISO/Markov (maximo calibrado)" if w_iso_efectivo != 1.0
                       else "Score 100% ISO: perfil Markov sin historia suficiente")
     elif w_iso_efectivo == 1.0:
@@ -323,7 +327,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         # Tercer modelo (SCORING_TERCER_MODELO=markov, ver markov_service.py): el LSTM no corre; el componente de
         # secuencia es el perfil Markov. Con el flag apagado artifacts.markov es None y todo sigue igual que v1.
         markov_on = artifacts.markov is not None
-        if not markov_on:
+        iso_solo = artifacts.nudos_iso is not None
+        if not markov_on and not iso_solo:
             state.lstm, _chunk_result = update_lstm_buffer(state.lstm, lstm_features, artifacts)
         state.continuity = ContinuityState(last_time=event_time.isoformat(), last_country=country, last_type=event["type"])
 
@@ -358,6 +363,9 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             # 4,5 % en dias reales DEV (docs/revision_modelos_20261028/43_markov_congelamiento.md).
             if iso_result.is_anomaly:
                 markov_service.congelar(state.markov)
+        elif iso_solo:
+            coverage = COBERTURA_COMPLETA  # ISO es todo el score: no falta ningun componente
+            lstm_risk = LstmUserRisk(lstm_risk_user=None, is_anomaly_lstm_user=False)
         else:
             lstm_risk = compute_lstm_user_risk(state.lstm, artifacts)
 
@@ -399,7 +407,11 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         state.personal_baseline, findings = check_and_rotate_anchor(state.personal_baseline, event_date, iso_cols, lstm_cols)
         drift_findings.extend(findings)
 
-        if markov_on and mk.risk_markov is not None:
+        if iso_solo:
+            # mismos nudos para todos los eventos, tambien en los primeros dias (44_, 66_)
+            risk_score_hibrido_dia = float(score_common.markov_calibrar(risk_score_iso_ajustado, artifacts.nudos_iso))
+            is_anomaly_lstm_user = False
+        elif markov_on and mk.risk_markov is not None:
             # max de percentiles calibrado (15_markov_afinado.md): OR de ISO y Markov con un solo umbral
             risk_score_hibrido_dia = float(score_common.markov_calibrar(
                 max(risk_score_iso_ajustado, mk.risk_markov), artifacts.markov.nudos))
@@ -456,7 +468,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         w_iso_ef = w_iso_efectivo(coverage, artifacts)
         piso_aplicado = regla_piso_aplicada(risk_score_hibrido, nivel_sugerido, umbrales)
         n_personal = personal_baseline_n(state.personal_baseline)
-        motivo = construir_motivo(piso_aplicado, w_iso_ef, atenuada, tercer_modelo=markov_on)
+        motivo = construir_motivo(piso_aplicado, w_iso_ef, atenuada, tercer_modelo=markov_on, iso_solo=iso_solo)
         if escala_novedad:
             motivo += f" Nivel elevado por primer acceso a {nov.recurso} (novedad sobre el cuantil movil)."
         if mk is not None:

@@ -65,6 +65,7 @@ data/benchmark/
 /data/
 models/**/*.json
 !models/score_hibrido/config_score_hibrido.json
+!models/score_hibrido/iso_calibracion.json
 models/**/*.csv
 models/**/*.png
 scripts/models/**

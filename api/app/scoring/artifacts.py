@@ -65,6 +65,8 @@ class Artifacts:
     # Referencia del tercer modelo (markov_service.MarkovReferencia), None con SCORING_TERCER_MODELO=lstm.
     # No esta en ARTIFACT_PATHS: si falta el archivo, la carga falla con FileNotFoundError al arrancar.
     markov: object | None = None
+    # Nudos de calibracion del camino `iso` (ISO + novedad, sin Markov); None en los otros caminos.
+    nudos_iso: list | None = None
 
 
 _artifacts: Artifacts | None = None
@@ -120,7 +122,8 @@ def _build_artifacts() -> Artifacts:
         config=config,
         iso_train_reference=iso_train_reference,
         lstm_user_mean_error_train_reference=lstm_user_mean_error_train_reference,
-        markov=None if con_lstm else markov_service.cargar_referencia(),
+        markov=markov_service.cargar_referencia() if markov_service.usa_markov() else None,
+        nudos_iso=markov_service.cargar_nudos_iso() if markov_service.camino() == "iso" else None,
     )
 
 
