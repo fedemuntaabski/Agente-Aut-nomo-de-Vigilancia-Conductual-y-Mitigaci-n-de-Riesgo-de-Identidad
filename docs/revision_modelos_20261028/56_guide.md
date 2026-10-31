@@ -2,6 +2,12 @@
 
 Ficha sin medición. Datos todavía sin descargar. Fuente: Freitas et al., *AI-Driven Guided Response for Security Operation Centers with Microsoft Copilot for Security* ([arXiv 2407.09017](https://arxiv.org/abs/2407.09017)). [V] = dicho por el paper, no comprobado en el archivo. La página de [Kaggle](https://www.kaggle.com/datasets/Microsoft/microsoft-security-incident-prediction) no se pudo leer.
 
+## Cita obligatoria (texto de la página de Kaggle, 31/10)
+- Siempre: Scott Freitas, Jovan Kalajdjieski, Amir Gharib y Robert McCann. "AI-Driven Guided Response for Security Operation Centers with Microsoft Copilot for Security." *Companion Proceedings of the ACM on Web Conference 2025*, pp. 191-200 (2025). DOI [10.1145/3701716.3715209](https://doi.org/10.1145/3701716.3715209).
+- Solo si se usan las etiquetas de priorización o el benchmark de ranking de colas: Scott Freitas, Amir Gharib y Maayan Magenheim. "Adaptive Incident Prioritization for Security Operations at Scale." arXiv (2026). Kaggle deja el identificador sin completar; probable [arXiv 2607.16963](https://arxiv.org/pdf/2607.16963) [I]. Este plan no usa esas etiquetas.
+
+La página pide citar, pero este texto **no indica la licencia**: sigue a confirmar.
+
 ## Qué es
 | aspecto | dato |
 |---|---|
