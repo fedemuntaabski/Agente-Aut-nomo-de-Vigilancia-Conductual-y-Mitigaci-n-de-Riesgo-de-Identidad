@@ -110,6 +110,34 @@ def test_umbral_destinos_cold_start_y_cuantil(monkeypatch):
     get_redis_client().delete(ns.NOVEDAD_KEY)
 
 
+def test_decaida_apagada_no_agrega_estado_y_usa_la_clave_de_siempre(monkeypatch):
+    monkeypatch.delenv("SCORING_NOVEDAD_DECAIDA", raising=False)
+    e, r = ns.actualizar(_historia(4), _ev("app_enabled", process="nuevo.exe"), _f(4))
+    assert "decaida" not in e and r.valor == r.nuevos_hoy == 1 and ns._clave() == ns.NOVEDAD_KEY
+
+
+def test_decaida_misma_formula_que_rareza_decaida(monkeypatch):
+    monkeypatch.setenv("SCORING_NOVEDAD_DECAIDA", "1")
+    e = _historia()
+    e, r = ns.actualizar(e, _ev("app_enabled", process="a.exe"), _f(3))
+    e, r = ns.actualizar(e, _ev("app_enabled", process="b.exe"), _f(3))
+    assert r.valor == 2  # sin dias cerrados con historia todavia
+    e, r = ns.actualizar(e, _ev("app_enabled", process="c.exe"), _f(6))  # 3 dias despues: media vida
+    assert r.dia_cerrado == (_f(3), 2) and e["decaida"] == [_f(3), 2]
+    assert r.nuevos_hoy == 1 and r.valor == pytest.approx(1 + 2 * 0.5)
+    e, r = ns.actualizar(e, _ev("app_enabled", process="code.exe"), _f(9))
+    assert r.dia_cerrado == (_f(6), pytest.approx(2.0)) and r.valor == pytest.approx(1.0)
+    assert ns._clave() == ns.NOVEDAD_DECAIDA_KEY
+    assert json.loads(json.dumps(e)) == e  # estado JSON-nativo
+
+
+def test_blob_sin_decaida_arranca_de_cero_con_el_flag(monkeypatch):
+    e = _historia(4)
+    monkeypatch.setenv("SCORING_NOVEDAD_DECAIDA", "1")
+    e, r = ns.actualizar(e, _ev("app_enabled", process="nuevo.exe"), _f(4))
+    assert r.valor == 1
+
+
 from conftest import _artefactos_reales  # noqa: E402
 
 reales = pytest.mark.skipif(not _artefactos_reales(), reason="sin artefactos de modelo")

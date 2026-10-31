@@ -438,7 +438,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
                 novedad_cerrada.append(nov.dia_cerrado)
             if nov.es_nuevo:
                 umbral_nov = novedad_service.umbral_nuevos(event_date)
-                escala_novedad = umbral_nov is not None and nov.nuevos_hoy > umbral_nov  # empate no alerta (11c_)
+                escala_novedad = umbral_nov is not None and nov.valor > umbral_nov  # empate no alerta (11c_)
 
         umbrales = get_umbrales(artifacts)
         nivel_sugerido = score_common.assign_nivel_con_piso(
