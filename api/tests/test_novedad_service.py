@@ -100,6 +100,18 @@ def test_recursos_nuevos_y_dia_cerrado():
     assert r.dia_cerrado is None  # el día anterior no tenía historia suficiente: no se registra
 
 
+def test_dia_sin_recursos_no_entra_al_cuantil():
+    """59_: registrar dias en cero bajaba el cuantil; N1 en CLUE DEV daba 7,08 % contra los 5,46 % validados."""
+    e = _historia(4)
+    e, _ = ns.actualizar(e, _ev("login_successful"), _f(4))
+    e, r = ns.actualizar(e, _ev("login_successful"), _f(5))
+    assert r.dia_cerrado is None
+    e, r = ns.actualizar(e, _ev("app_enabled", process="code.exe"), _f(6))
+    assert r.dia_cerrado is None
+    e, r = ns.actualizar(e, _ev("login_successful"), _f(7))
+    assert r.dia_cerrado == (_f(6), 0)
+
+
 def test_umbral_destinos_cold_start_y_cuantil(monkeypatch):
     from app.scoring.redis_state import get_redis_client
     get_redis_client().delete(ns.NOVEDAD_KEY)
