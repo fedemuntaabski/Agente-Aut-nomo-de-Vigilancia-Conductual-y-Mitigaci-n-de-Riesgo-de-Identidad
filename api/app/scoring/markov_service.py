@@ -47,6 +47,12 @@ def tercer_modelo_markov() -> bool:
     return os.environ.get("SCORING_TERCER_MODELO", "").strip().lower() != "lstm"
 
 
+def piso_markov() -> bool:
+    """SCORING_PISO_MARKOV=0: el anomalo Markov deja de elevar al piso; el score sigue usando el Markov. Vacio = hoy.
+    Sin efecto con `lstm` (58_markov_sin_piso.md). El default lo decide el autor."""
+    return not (tercer_modelo_markov() and os.environ.get("SCORING_PISO_MARKOV", "").strip() == "0")
+
+
 @dataclass
 class MarkovReferencia:
     tipos: dict[str, int]

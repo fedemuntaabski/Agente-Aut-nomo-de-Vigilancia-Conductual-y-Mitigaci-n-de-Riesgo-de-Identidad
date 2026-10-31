@@ -221,7 +221,7 @@ def hibrido_markov(df: pd.DataFrame, a: Artifacts, nudos: list) -> pd.DataFrame:
     cfg = a.config
     umbrales = {k: tuple(v) for k, v in cfg["umbrales"].items()}
     con = df["risk_markov"].notna()
-    df["anom_lstm"] = con & df["anom_markov"].fillna(False).astype(bool)
+    df["anom_lstm"] = con & df["anom_markov"].fillna(False).astype(bool) & markov_service.piso_markov()
     df["hibrido"] = np.where(con, score_common.markov_calibrar(
         np.maximum(df["risk_iso"], df["risk_markov"].fillna(0)), nudos), df["risk_iso"])
     df["nivel"] = [score_common.assign_nivel_con_piso(s, i, l, umbrales, cfg["regla_piso"]["nivel_minimo"])
