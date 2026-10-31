@@ -331,7 +331,7 @@ Si falta cualquiera de estos archivos, la API loguea qué falta exactamente y ab
 - [api/app/scoring/routes.py](api/app/scoring/routes.py): endpoints de eventos, usuarios, historial, configuración y health.
 - [api/app/scoring/hybrid_service.py](api/app/scoring/hybrid_service.py): orquestación del score híbrido.
 - [api/app/scoring/isoforest_service.py](api/app/scoring/isoforest_service.py): features y score de Isolation Forest.
-- [api/app/scoring/lstm_service.py](api/app/scoring/lstm_service.py): parte LSTM del score.
+- [api/app/scoring/lstm_service.py](api/app/scoring/lstm_service.py): parte LSTM del score, solo con `SCORING_TERCER_MODELO=lstm` (v1). El default de la rama `analysis/datos-reales` es ISO + novedad de recurso, sin LSTM ni Markov: ver `docs/contexto/estado_modelos.md`.
 - [api/app/scoring/redis_state.py](api/app/scoring/redis_state.py): estado por usuario en Redis o stand-in en memoria.
 - [api/app/scoring/history_store.py](api/app/scoring/history_store.py): persistencia del historial cerrado.
 - [api/app/scoring/auth.py](api/app/scoring/auth.py): autenticación por API key.
