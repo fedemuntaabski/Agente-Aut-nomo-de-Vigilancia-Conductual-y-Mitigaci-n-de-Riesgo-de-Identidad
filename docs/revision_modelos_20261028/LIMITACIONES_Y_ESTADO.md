@@ -483,3 +483,20 @@ Plan `55_`, reescrito. Sin cambios de código ni de métricas.
 | Merge a `main` | fuera del plan | Se decide aparte; `main` no tiene el camino nuevo |
 | Datasets | búsqueda nueva, `56_` | No hay dataset público de host, real y con compromisos etiquetados. GUIDE no entrena modelos; sirve para probar el mecanismo de acumulación |
 | O3 | se mide primero O4, Markov sin piso | `regla_piso` no cambia hasta decidir con esa cifra |
+
+## 14. Estado después del séptimo `/goal` (2026-10-31, rama `analysis/datos-reales`). Etapa de modelos cerrada
+
+Veredicto `57_`. Sin cambios en EC2, Supabase, contrato, agente, artefactos ni parámetros de negocio.
+
+**Resuelto:**
+- Novedad a nivel de evento con población real: medida (`59_`). Reveló un error del default, corregido: días sin recursos entraban al cuantil; CLUE DEV 7,08 % → 5,37 %.
+- Oscilación: costo medido. Con `SCORING_PISO_MARKOV=0`, 14,04 % → 4,70 %, flag apagado (`58_`, `59_`).
+- Acumulación por cuenta: confirmada en `GUIDE_Test`, en otro producto (`60_`).
+
+**Sigue abierto, y se declara:**
+- `SCORING_PISO_MARKOV`: **decide el autor**. Sin el piso el recall del proxy LANL cae 0,13 y 0,16; el criterio se fijó sabiendo eso (`11g_`).
+- Oscilación con el default: 14,04 % de días con algún evento ≥ alto contra 4,95 % al cierre.
+- Novedad decaída: apagada, 5,68 % a α 5 %, sin ganancia a α 1 % (`61_`).
+- Margen de N1 en CLUE: 5,37 % contra 5,59 %, sin conjunto de confirmación propio.
+- Detección en el agente sin medir. Precision operativa 🔴. `W_PERSONAL_MAX` sin decidir. Merge a `main` aparte.
+- Despliegue del camino nuevo: fijar `SCORING_TERCER_MODELO=lstm` o subir `markov_reference.json`.

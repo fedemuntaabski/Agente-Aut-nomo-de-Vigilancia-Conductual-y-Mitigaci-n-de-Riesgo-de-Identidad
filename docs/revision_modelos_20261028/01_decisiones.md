@@ -92,3 +92,10 @@ Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja
 | P-66 | Revisa P-60: medir O4 (Markov sin piso) detrás de flag apagado antes de decidir sobre O3 | **tomada** el 31/10 | `52_`, `55_` |
 | P-67 | GUIDE entra solo para probar acumulación por cuenta, no para entrenar modelos; licencia CDLA-Permissive-2.0 confirmada | **tomada** el 31/10 | `56_` |
 | P-68 | El séptimo `/goal` es el último de modelos; después se congelan y se escribe | recomendación aprobada el 31/10 | `55_` |
+| P-69 | Criterio de O4: razón recall/alerta en vez de "recall sin caída", escrito sabiendo el resultado y declarado; flag apagado | autónoma, conservadora | `11g_`, `58_` |
+| P-70 | Corregir en el default que los días sin recursos entren al cuantil de novedad: la API no implementaba la regla validada (7,08 % contra el techo 5,59 %) | autónoma, reversible; a confirmar por el autor | `59_` |
+| P-71 | F2 en dos partes: simulación exacta validada como resultado principal, replay real como comprobación, porque el replay tarda ~3 h | autónoma | `11g_`, `59_` |
+| P-72 | En GUIDE decide detectores distintos, por la regla escrita; la suma decaída se reporta como secundaria (enmienda antes de abrir Test) | autónoma | `11g_`, `60_` |
+| P-73 | `SCORING_NOVEDAD_DECAIDA` queda apagado y sin recomendación | autónoma | `61_` |
+| P-74 | `SCORING_PISO_MARKOV`: default sin cambios; decide el autor | **pendiente del autor** | `58_` |
+| P-75 | Etapa de modelos cerrada | cumple P-68 | `57_` |

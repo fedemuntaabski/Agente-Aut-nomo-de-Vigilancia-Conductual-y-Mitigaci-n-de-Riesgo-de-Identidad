@@ -50,6 +50,9 @@ Rama `analysis/piloto-optc-controles` (revisión) y `analysis/metricas-reales` (
 | `54_veredicto_goal6.md`, `55_plan_goal_7.md` | Veredicto y plan siguiente, reescrito el 31/10 |
 | `56_guide.md` | Ficha de GUIDE: incidentes reales etiquetados; qué sirve y qué no |
 
+## Séptimo `/goal` (31/10)
+Plan `55_`, protocolo `11g_`, bitácora `55b_`, resultados `58_` a `61_`, veredicto `57_`. Etapa de modelos cerrada.
+
 ## Conclusión en cinco líneas
 
 1. **IsolationForest está bien planteado** para el dominio CLUE; tiene defectos corregibles (zona horaria, scaler, país como interruptor, corte temporal dinámico) pero es el que sostiene la detección.

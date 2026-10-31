@@ -68,13 +68,24 @@ Combinados en CLUE: v1 5,59 % (p90 10,09 %), producción local 4,47 % (p90 7,26 
 
 | medida | ISO + Markov | + novedad N1, α 5 % | fuente |
 |---|---|---|---|
-| CLUE DEV, FPR ≥ alto / p90 | 4,47 % / 7,26 % | **5,46 % / 8,08 %** (techo v1 5,59 % / 10,09 %) | `50_` |
+| CLUE DEV, FPR ≥ alto / p90 | 4,47 % / 7,26 % | **5,37 % / 8,08 %** con el servicio real corregido; 5,46 % offline; 7,08 % antes del arreglo (techo v1 5,59 % / 10,09 %) | `59_` |
 | LANL 2015 DEV, recall T / U, misma carga | 0,116 / 0,108 | **0,348 / 0,313** | `50_` |
 | LANL 2015 DEV, recall T / U, aditiva | 0,116 / 0,108 | 0,484 / 0,458, con +53 % y +42 % de alertas | `50_` |
 | LANL 2017 días 1-30, N1 sola | — | 2,43 % destino, 3,42 % proceso, 3,40 % ambos | `50_` |
 | Días con algún evento ≥ alto / al cierre, 43 usuarios chicos, `params` reales | 15,17 % / 6,66 % | 15,48 % / 6,71 % 🔴 | `52_` |
 
 E.1 con `params` reales corrige 14,63 % y 6,21 % [I: deduplicación]. La oscilación viene del piso Markov (177 de 189 días transitorios). Markov en LANL 2015 evento a evento: recall 0,19 con 31,5 % de alertas, peor que azar; al cierre, 0.
+
+### 1.4 Cierre de modelos (séptimo `/goal`, `57_`)
+
+| medida | base | resultado | estado | fuente |
+|---|---|---|---|---|
+| **GUIDE_Test, detectores distintos por cuenta contra última alerta, PR-AUC** | 0,239 | **0,493**, diferencia +0,254 [+0,038; +0,382] | **confirmatorio**, otro producto | `60_` |
+| GUIDE_Test, suma decaída, secundaria | 0,239 | 0,399, diferencia +0,161 [+0,022; +0,273] | no decidía | `60_` |
+| Días con algún evento ≥ alto / al cierre, 51 usuarios, mínimo 50 real | — | **14,04 % / 4,95 %** 🔴 | exploratorio | `59_` |
+| O4, Markov sin piso, misma muestra | 14,04 % / 4,95 % | **4,70 % / 2,12 %**, flag apagado | exploratorio | `58_`, `59_` |
+| O4, proxy por hora LANL 2015 DEV, recall T / U | 0,688 / 0,707 | 0,558 / 0,549; recall/alerta 1,56 → 2,78 y 1,82 → 2,52 | costo declarado | `58_` |
+| Novedad decaída en CLUE DEV, α 5 % / 1 % | techo 5,59 % | 5,68 % / 4,79 %; flag apagado | exploratorio | `61_` |
 
 ## 2. Funcionamiento y calidad
 
@@ -100,3 +111,4 @@ E.1 con `params` reales corrige 14,63 % y 6,21 % [I: deduplicación]. La oscilac
 | 2026-10-30 | cuarto (`analysis/datos-reales`) | primera promoción de punta a punta en sandbox (RF-20/21); Markov poblacional y reparto de α descartados; calibrar ISO en frío queda para decidir; Markov sobre procesos medido en host |
 | 2026-10-30 | quinto (`analysis/datos-reales`) | revisión por modelo (`48_`): ISO de producción medido contra ataque real; LSTM marca a la persona; Markov pasa la prueba de orden, sin evidencia de detección; FPR evento a evento 14,63 % contra 6,21 % al cierre del día; novedad decaída exploratoria |
 | 2026-10-31 | sexto (`analysis/datos-reales`) | default sin LSTM, con novedad de recurso: recall LANL 2015 DEV 0,12 → 0,35 a igual carga, FPR CLUE 5,46 %; oscilación atribuida al piso Markov |
+| 2026-10-31 | séptimo (`analysis/datos-reales`) | GUIDE_Test confirma la acumulación por cuenta en otro producto; novedad corregida en la API (7,08 % → 5,37 %); O4 baja la oscilación a 4,70 % detrás de flag; modelos cerrados |
