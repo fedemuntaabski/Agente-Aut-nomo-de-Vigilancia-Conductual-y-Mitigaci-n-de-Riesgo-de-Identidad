@@ -221,6 +221,9 @@ class _ProcRoto:
 
 
 class _Proc:
+    def parent(self):
+        return None
+
     def __init__(self, pid, name):
         self.pid, self._name = pid, name
 

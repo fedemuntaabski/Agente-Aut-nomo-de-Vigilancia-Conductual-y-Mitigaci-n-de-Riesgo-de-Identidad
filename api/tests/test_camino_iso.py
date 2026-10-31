@@ -32,6 +32,54 @@ def test_nudos_mapean_a_umbrales():
     np.testing.assert_allclose(sc.markov_calibrar(np.array([80.0, 95.0, 99.0]), [80.0, 95.0, 99.0]), [40.0, 70.0, 90.0])
 
 
+def _con_historia():
+    from app.scoring import novedad_service as ns
+    e = ns.estado_vacio()
+    e.update(dias=["2026-01-01", "2026-01-02", "2026-01-03"], fecha="2026-01-04")
+    return ns, e
+
+
+def test_informativos_no_cuentan_para_nivel_ni_cuantil():
+    ns, e = _con_historia()
+    ev = {"type": "file_created", "params": {"file": "a.txt", "carpeta": "confidencial"}}
+    assert ns.informativos(e, ev, "2026-01-04") == ["carpeta_vigilada:confidencial"]
+    assert e["nuevos"] == [] and ns.informativos(e, ev, "2026-01-04") == []
+    ev = {"type": "public_share_accessed", "params": {"ip_remota": "1.1.1.1", "process": "Curl.exe"}}
+    assert ns.informativos(e, ev, "2026-01-04") == ["proceso_destino:curl.exe->1.1.1.1"]
+    ev = {"type": "app_enabled", "params": {"process": "CMD.exe", "padre": "Word.exe"}}
+    assert ns.informativos(e, ev, "2026-01-04") == ["padre_hijo:word.exe->cmd.exe"]
+
+
+def test_sin_params_opcionales_el_estado_no_cambia():
+    ns, e = _con_historia()
+    antes = json.dumps(e, sort_keys=True)
+    for ev in ({"type": "file_created", "params": {"file": "a.txt"}}, {"type": "public_share_accessed", "params": {"ip_remota": "1.1.1.1"}},
+               {"type": "app_enabled", "params": {"process": "cmd.exe"}}, {"type": "login_successful"}):
+        assert ns.informativos(e, ev, "2026-01-04") == []
+    assert json.dumps(e, sort_keys=True) == antes
+
+
+def test_informativos_sin_historia_y_backdated():
+    ns, e = _con_historia()
+    ev = {"type": "file_created", "params": {"carpeta": "x"}}
+    assert ns.informativos(e, ev, "2026-01-01") == [] and "info" not in e  # backdated
+    e["dias"] = []
+    assert ns.informativos(e, ev, "2026-01-04") == [] and "carpeta_vigilada:x" in e["info"]  # aprende, no informa
+
+
+def test_info_expira_con_la_ventana():
+    ns, e = _con_historia()
+    e["info"] = {"carpeta_vigilada:x": "2025-01-01"}
+    e, _ = ns.actualizar(e, {"type": "login_successful"}, "2026-01-05")
+    assert e["info"] == {}
+
+
+def test_dedup_y_hash_incluyen_params_opcionales():
+    from app.scoring.dedup_service import compute_event_hash
+    base = {"uid": "u", "time": "t", "type": "app_enabled", "params": {"process": "cmd.exe"}}
+    assert compute_event_hash(base) != compute_event_hash({**base, "params": {"process": "cmd.exe", "padre": "w.exe"}})
+
+
 def test_w_iso_y_motivo():
     assert w_iso_efectivo("completa", _Art([1, 2, 3])) == 1.0
     assert w_iso_efectivo("completa", _Art(None)) == 0.5

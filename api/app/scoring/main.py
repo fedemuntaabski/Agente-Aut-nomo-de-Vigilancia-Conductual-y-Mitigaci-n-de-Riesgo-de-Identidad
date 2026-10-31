@@ -78,7 +78,8 @@ async def lifespan(app: FastAPI):
         logger.error(
             "No se pudo arrancar la API: falta un artefacto de modelo (%s). "
             "Si falta models/score_hibrido/markov_reference.json, correr "
-            "'python scripts/export_markov_reference.py' o fijar SCORING_TERCER_MODELO=lstm. "
+            "'python scripts/export_markov_reference.py'; si falta iso_calibracion.json, "
+            "'python scripts/export_iso_calibracion.py'; o fijar SCORING_TERCER_MODELO=lstm. "
             "Si falta algo bajo models/score_hibrido/ (iso_train_reference.pkl, "
             "lstm_user_mean_error_train_reference.pkl), correr "
             "'python scripts/export_train_references.py' desde scripts/; "

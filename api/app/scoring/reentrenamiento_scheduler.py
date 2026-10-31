@@ -79,6 +79,7 @@ ARCHIVOS_RESPALDO = (
     "models/score_hibrido/iso_train_reference.pkl",
     "models/score_hibrido/lstm_user_mean_error_train_reference.pkl",
     "models/score_hibrido/markov_reference.json",
+    "models/score_hibrido/iso_calibracion.json",
     "data/processed/score_hibrido/isoforest_risk_full.parquet",
     "data/processed/score_hibrido/lstm_risk_full.parquet",
     "data/processed/score_hibrido/score_hibrido_final.parquet",
@@ -287,6 +288,8 @@ def construir_comandos_pipeline(salida_notebooks=None) -> list[list[str]]:
         comandos.append([sys.executable, str(_REPO_ROOT / "scripts" / "fase6_sin_lstm.py")])
     comandos.append([sys.executable, str(_REPO_ROOT / "scripts" / "export_train_references.py"),
                      *([] if con_lstm else ["--solo-iso"])])
+    if not con_lstm:
+        comandos.append([sys.executable, str(_REPO_ROOT / "scripts" / "export_iso_calibracion.py")])
     comandos.append([sys.executable, str(_REPO_ROOT / "scripts" / "export_markov_reference.py")])
     return comandos
 

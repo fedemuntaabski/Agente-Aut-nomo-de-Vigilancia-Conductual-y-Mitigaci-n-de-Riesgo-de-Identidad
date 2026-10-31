@@ -16,6 +16,8 @@ Reusa las funciones de produccion para no meter skew nuevo:
   variante "decay": apply_temporal_decay sobre la serie diaria (= ancla de produccion
   en el ultimo evento del dia). El blend personal NO se reproduce (requiere replay
   evento a evento).
+- novedad de recurso (P-87, 67_gate_novedad.md): en los caminos sin LSTM, con novedad_service real en orden de tiempo
+  entre los usuarios evaluados; un usuario-dia que supera el cuantil movil queda >= alto, como el piso de la API.
 
     python scripts/benchmark/puntuar.py --run ampliado [--artifacts-dir RAIZ] [--tag vigente] [--holdout]
 
@@ -55,7 +57,8 @@ from app.scoring.artifacts import ARTIFACT_PATHS, Artifacts, audit_common, score
 from app.scoring.features import (  # noqa: E402
     DailyAggregateAccumulator, columnas, compute_lstm_event_features, feature_set_de,
 )
-from app.scoring import markov_service  # noqa: E402
+from app.scoring import markov_service, novedad_service  # noqa: E402
+from app.scoring.redis_state import get_redis_client  # noqa: E402
 from app.scoring.isoforest_service import score_isoforest  # noqa: E402
 from app.scoring.lstm_service import LSTM_USER_PERCENTIL_PISO, SEQUENCE_LENGTH, _score_chunk  # noqa: E402
 from app.scoring.paths import REPO_ROOT  # noqa: E402
@@ -229,6 +232,38 @@ def hibrido_markov(df: pd.DataFrame, a: Artifacts, nudos: list) -> pd.DataFrame:
     return df
 
 
+def hibrido_iso(df: pd.DataFrame, a: Artifacts, nudos: list) -> pd.DataFrame:
+    """Camino `iso`: ISO calibrado desde el primer dia, sin anomalo de secuencia, como la API."""
+    cfg = a.config
+    umbrales = {k: tuple(v) for k, v in cfg["umbrales"].items()}
+    df["anom_lstm"] = False
+    df["hibrido"] = score_common.markov_calibrar(df["risk_iso"].to_numpy(), nudos)
+    df["nivel"] = [score_common.assign_nivel_con_piso(s, i, False, umbrales, cfg["regla_piso"]["nivel_minimo"])
+                   for s, i in zip(df["hibrido"], df["anom_iso"])]
+    return df
+
+
+def novedad_por_dia(usuarios: set, files: list) -> set:
+    """Usuario-dias con novedad sobre el cuantil movil, con el servicio real: mismos eventos, en orden de tiempo entre
+    usuarios, como g8/f1_clue.py. El cuantil sale solo de los usuarios evaluados (limite declarado en 67_)."""
+    cols = ["uid", "time", "type", "id", "params_json"]
+    ev = pd.concat([pd.read_parquet(f, columns=cols, filters=[("uid", "in", sorted(usuarios))]) for f in files], ignore_index=True)
+    ev = ev.drop_duplicates("id").sort_values(["time", "uid", "id"], kind="mergesort")
+    fechas = ev["time"].dt.strftime("%Y-%m-%d")
+    get_redis_client().delete(novedad_service.NOVEDAD_KEY)
+    estado, alertas, cache = {}, set(), {}
+    for u, d, t, p in zip(ev["uid"], fechas, ev["type"], ev["params_json"]):
+        estado[u], nov = novedad_service.actualizar(estado.get(u), {"type": t, "params": json.loads(p) if isinstance(p, str) and p else {}}, d)
+        if nov.dia_cerrado is not None:
+            novedad_service.registrar_nuevos(*nov.dia_cerrado)
+            cache.pop(d, None)
+        if nov.es_nuevo:
+            um = cache[d] if d in cache else cache.setdefault(d, novedad_service.umbral_nuevos(d))
+            if um is not None and nov.valor > um:
+                alertas.add((u, d))
+    return alertas
+
+
 def decay(fechas, scores, vida, ancla=None) -> np.ndarray:
     if ancla is not None:
         return score_common.apply_temporal_decay([ancla[0], *fechas], [ancla[1], *scores], vida)[1:]
@@ -289,7 +324,11 @@ def main() -> None:
     print(f"feature_set={FS} zona_horaria_datos={TZ}")
     # H5: con SCORING_TERCER_MODELO=markov se puntua el camino del flag (la referencia de esta raiz de artefactos, o
     # SCORING_MARKOV_REFERENCE). La hora del simbolo es la de los datos (Viena), como export_markov_reference.py.
-    markov = markov_service.tercer_modelo_markov()
+    markov, sin_lstm = markov_service.usa_markov(), markov_service.tercer_modelo_markov()
+    if not markov and sin_lstm:
+        p_iso = raiz / "models" / "score_hibrido" / "iso_calibracion.json"
+        nudos_iso = markov_service.cargar_nudos_iso(p_iso if p_iso.exists() else None)
+        print(f"camino iso: nudos {nudos_iso}")
     if markov:
         p_ref = raiz / "models" / "score_hibrido" / "markov_reference.json"
         ref = markov_service.cargar_referencia(p_ref if p_ref.exists() else None)
@@ -311,7 +350,7 @@ def main() -> None:
     for uid, g in pobl.groupby("uid", sort=True):
         for r in agregados_diarios(g):
             dias_rows.append({"uid": uid, **r})
-        if not markov:  # el camino sin LSTM no recorre sus features ni infiere (era el pico de 7 GB)
+        if not sin_lstm:  # el camino sin LSTM no recorre sus features ni infiere (era el pico de 7 GB)
             flujo, ch = FlujoLstm(a.type_encoding), []
             for t, tipo, pais in zip(g["time_py"], g["type"], g["location_country"]):
                 flujo.evento(t, tipo, pais, False, ch)
@@ -337,6 +376,8 @@ def main() -> None:
         mk = pd.concat([markov_por_dia(g, a, ref, zona).assign(uid=u) for u, g in pobl[pobl["uid"].isin(usuarios)].groupby("uid")])
         orig = hibrido_markov(orig.merge(mk, on=["uid", "date"], how="left"), a, ref.nudos)
         print(f"[{time.time()-t0:.0f}s] camino Markov: {orig['risk_markov'].notna().mean():.1%} de dias con perfil")
+    elif sin_lstm:
+        orig = hibrido_iso(orig[orig["uid"].isin(usuarios)].copy(), a, nudos_iso)
     else:
         orig = hibrido(orig, a)
     orig["hibrido_decay"] = np.nan
@@ -347,10 +388,16 @@ def main() -> None:
         r = score_isoforest({c: f[c] for c in columnas(FS)[0]}, a)
         assert abs(r.risk_score_iso - f.risk_iso) < 1e-9 and r.is_anomaly == f.anom_iso, "batch ISO != score_isoforest"
     print(f"[{time.time()-t0:.0f}s] puntuado")
-    chequeo_offline(raiz, orig, None if markov else ch_o)
+    chequeo_offline(raiz, orig, None if sin_lstm else ch_o)
 
     out = orig[(orig["date"] >= str(CORTE.date())) & orig["uid"].isin(usuarios)].copy()
     integridad.avisar_faltantes(usuarios, out["uid"])
+    if novedad_service.novedad_al_nivel():
+        alertas = novedad_por_dia(usuarios, files)
+        out["novedad_alerta"] = [(u, d) in alertas for u, d in zip(out["uid"], out["date"])]
+        out["nivel_decay_sin_novedad"] = out["nivel_decay"]
+        out["nivel_decay"] = out["nivel_decay"].where(~out["novedad_alerta"] | out["nivel_decay"].isin(["alto", "critico"]), "alto")
+        print(f"[{time.time()-t0:.0f}s] novedad: {len(alertas)} usuario-dias, {int(out['novedad_alerta'].sum())} post-corte")
     out["dev"], out["holdout"] = out["uid"].isin(dev), out["uid"].isin(hold)
     out.to_parquet(run / f"scores_{args.tag}.parquet", index=False)
     integridad.verificar(hash_antes, rutas, run / f"integridad_{args.tag}.json")

@@ -170,6 +170,12 @@ def default_agent_id() -> str:
     return f"{platform.node()}-{getpass.getuser()}"
 
 
+def etiqueta_carpeta(watch_dir: Path) -> str:
+    """Carpeta vigilada relativa a DEMO_ROOT: `carpeta` nunca lleva ruta absoluta del host (P-85).
+    Config.validate() ya exige que este dentro de DEMO_ROOT."""
+    return watch_dir.resolve().relative_to(DEMO_ROOT.resolve()).as_posix()
+
+
 def default_watch_dirs() -> tuple[Path, ...]:
     """Carpetas vigiladas. `AGENT_WATCH_DIRS` (separadas por `os.pathsep`) permite
     sumar mas de una sin flags repetidos; sin la env var, el default sigue siendo

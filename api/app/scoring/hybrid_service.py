@@ -444,6 +444,9 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             if nov.es_nuevo:
                 explicacion = explicacion + [FeatureContribucion(
                     feature=f"primer acceso a {nov.recurso}", z_score=float(nov.nuevos_hoy), direccion=DIRECCION_ENCIMA)]
+            explicacion = explicacion + [
+                FeatureContribucion(feature=f"primer acceso a {c} (informativo)", z_score=1.0, direccion=DIRECCION_ENCIMA)
+                for c in novedad_service.informativos(state.novedad, event, event_date)]
         escala_novedad = False
         if nov is not None and novedad_service.novedad_al_nivel():
             if nov.dia_cerrado is not None:
