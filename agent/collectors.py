@@ -122,8 +122,10 @@ class FileSystemCollector:
     baja separadas.
     """
 
-    def __init__(self, watch_dir: Path) -> None:
+    def __init__(self, watch_dir: Path, carpeta: str | None = None) -> None:
         self._watch_dir = watch_dir
+        # Etiqueta relativa a DEMO_ROOT, nunca ruta absoluta. Dato informativo opcional (P-85).
+        self._extra = {"carpeta": carpeta} if carpeta else {}
         self._inaccesible = False
         try:
             self._known = self._snapshot()
@@ -184,9 +186,9 @@ class FileSystemCollector:
                     if name in self._known and current[name] != self._known[name]]
 
         signals = self._pair_renames(added, removed, current)
-        signals += [Signal(FILE_CREATED, {"file": name}, f"created:{name}") for name in added]
-        signals += [Signal(FILE_DELETED, {"file": name}, f"deleted:{name}") for name in removed]
-        signals += [Signal(FILE_WRITTEN, {"file": name}, f"written:{name}") for name in modified]
+        signals += [Signal(FILE_CREATED, {"file": name, **self._extra}, f"created:{name}") for name in added]
+        signals += [Signal(FILE_DELETED, {"file": name, **self._extra}, f"deleted:{name}") for name in removed]
+        signals += [Signal(FILE_WRITTEN, {"file": name, **self._extra}, f"written:{name}") for name in modified]
 
         self._known = current
         return signals
@@ -203,9 +205,20 @@ class FileSystemCollector:
                 continue
             added.remove(new_name)
             removed.remove(match)
-            signals.append(Signal(FILE_RENAMED, {"file": new_name, "anterior": match},
+            signals.append(Signal(FILE_RENAMED, {"file": new_name, "anterior": match, **self._extra},
                                   f"renamed:{match}->{new_name}"))
         return signals
+
+
+def _padre_de(proc: psutil.Process | None) -> dict[str, str]:
+    """Nombre del proceso padre como param opcional (P-85): un proceso que ya termino, o sin permiso de lectura, no
+    trae la clave. El evento se emite igual."""
+    try:
+        padre = proc.parent() if proc is not None else None
+        nombre = padre.name() if padre is not None else None
+    except (psutil.Error, OSError):
+        return {}
+    return {"padre": nombre} if isinstance(nombre, str) and nombre else {}
 
 
 class ProcessCollector:
@@ -285,8 +298,9 @@ class ProcessCollector:
 
     def poll(self, procesos: list[psutil.Process]) -> list[Signal]:
         current = self._snapshot(procesos)
+        por_pid = {proc.pid: proc for proc in procesos}
         signals = [
-            Signal(PROCESS_STARTED, {"process": name}, f"start:{pid}")
+            Signal(PROCESS_STARTED, {"process": name, **_padre_de(por_pid.get(pid))}, f"start:{pid}")
             for pid, name in current.items()
             if pid not in self._known and name.lower() not in self._coalesce
         ]
@@ -295,11 +309,11 @@ class ProcessCollector:
             for pid, name in self._known.items()
             if pid not in current and name.lower() not in self._coalesce
         ]
-        signals += self._poll_coalesced(current)
+        signals += self._poll_coalesced(current, por_pid)
         self._known = current
         return signals
 
-    def _poll_coalesced(self, current: dict[int, str]) -> list[Signal]:
+    def _poll_coalesced(self, current: dict[int, str], por_pid: dict[int, psutil.Process]) -> list[Signal]:
         """Una señal por transicion de nombre, no por PID. Las cuentas se
         derivan del snapshot en cada poll -- sin contador paralelo que pueda
         desincronizarse y dejar un nombre mudo para siempre."""
@@ -313,7 +327,8 @@ class ProcessCollector:
             self._coalesce_zero_polls.pop(clave, None)
             if clave not in self._coalesce_activo:
                 self._coalesce_activo[clave] = nombre
-                signals.append(Signal(PROCESS_STARTED, {"process": nombre},
+                pid = next(p for p, n in current.items() if n.lower() == clave)
+                signals.append(Signal(PROCESS_STARTED, {"process": nombre, **_padre_de(por_pid.get(pid))},
                                       f"proc_group:start:{clave}"))
 
         for clave in list(self._coalesce_activo):
@@ -387,6 +402,14 @@ class AppAccessCollector:
         return signals
 
 
+def _nombre_proceso(pid: int) -> dict[str, str]:
+    """Nombre del proceso de una conexion, param opcional (P-85): si ya termino, solo queda el pid."""
+    try:
+        return {"process": psutil.Process(pid).name()}
+    except (psutil.Error, OSError):
+        return {}
+
+
 class NetworkCollector:
     """Detecta conexiones salientes ESTABLISHED, en uno de dos modos.
 
@@ -458,7 +481,7 @@ class NetworkCollector:
         self._known = current
         return [
             Signal(NETWORK_CONNECTION,
-                  {"pid": str(pid), "ip_remota": ip, "puerto_remoto": str(port)},
+                  {"pid": str(pid), "ip_remota": ip, "puerto_remoto": str(port), **_nombre_proceso(pid)},
                   f"net:{pid}:{ip}:{port}")
             for pid, ip, port in added
         ]

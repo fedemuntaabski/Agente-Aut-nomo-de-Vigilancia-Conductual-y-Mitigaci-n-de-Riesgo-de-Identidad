@@ -30,6 +30,9 @@ OWN_USER = "tester"
 
 
 class _FakeProc:
+    def parent(self):
+        return None
+
     def __init__(self, pid: int, name: str, username: str = OWN_USER, cmdline=None):
         self.pid = pid
         self._name = name
@@ -59,6 +62,9 @@ class _FakeConn:
 
 
 class _FakePsutilProcess:
+    def name(self):
+        return "fake.exe"
+
     """Reemplazo de `psutil.Process(pid)` para NetworkCollector._snapshot."""
 
     _conns_by_pid: dict[int, list] = {}

@@ -17,6 +17,7 @@ Estado por uid (`UserScoringState.novedad`, dict JSON-nativo, None en blobs viej
   dias    [fechas con actividad anteriores a hoy, dentro de la ventana]
   fecha   día en curso;  nuevos  recursos vistos por primera vez hoy;  distintos  recursos distintos de hoy
   decaida [fecha, suma] solo con SCORING_NOVEDAD_DECAIDA=1 (V4 de 48_, 61_novedad_decaida_api.md), apagado por defecto
+  info    {"clase:recurso": "YYYY-MM-DD"} solo si llegan params opcionales del agente (P-85): `informativos`
 """
 from __future__ import annotations
 
@@ -104,6 +105,8 @@ def actualizar(estado: dict | None, event: dict, fecha: str) -> tuple[dict, Resu
         en_ventana = lambda f: (hoy - date.fromisoformat(f)).days <= VENTANA_DIAS  # noqa: E731
         e["dias"] = [f for f in e["dias"] if en_ventana(f)]
         e["vistos"] = {r: f for r, f in e["vistos"].items() if en_ventana(f)}
+        if "info" in e:
+            e["info"] = {r: f for r, f in e["info"].items() if en_ventana(f)}
         e.update(fecha=fecha, nuevos=[], distintos=[])
     r = recurso_de(event)
     con_historia = len(e["dias"]) >= MIN_DIAS
@@ -120,6 +123,26 @@ def actualizar(estado: dict | None, event: dict, fecha: str) -> tuple[dict, Resu
     n = len(e["nuevos"])
     valor = n + _resto(e.get("decaida"), fecha) if decaida_activa() else n
     return e, ResultadoNovedad(r, es_nuevo, n, n / len(e["distintos"]) if e["distintos"] else 0.0, cerrado, valor)
+
+
+def informativos(estado: dict, event: dict, fecha: str) -> list[str]:
+    """Primeros accesos que los params opcionales del agente dejan ver (P-85): carpeta vigilada, proceso->destino y
+    padre->hijo. Van a `explicacion`: no suman a `nuevos`, asi que no cuentan para el nivel ni para el cuantil.
+    Sin esos params no tocan el estado."""
+    p = event.get("params") or {}
+    claves = []
+    if event["type"] in TIPOS_ARCHIVO and p.get("carpeta"):
+        claves.append(f"carpeta_vigilada:{p['carpeta']}")
+    if event["type"] == "public_share_accessed" and p.get("process") and p.get("ip_remota"):
+        claves.append(f"proceso_destino:{str(p['process']).lower()}->{p['ip_remota']}")
+    if event["type"] == "app_enabled" and p.get("padre") and p.get("process"):
+        claves.append(f"padre_hijo:{str(p['padre']).lower()}->{str(p['process']).lower()}")
+    if not claves or (estado["fecha"] is not None and fecha < estado["fecha"]):
+        return []
+    info = estado.setdefault("info", {})
+    nuevos = [c for c in claves if c not in info]
+    info.update(dict.fromkeys(claves, fecha))
+    return nuevos if len(estado["dias"]) >= MIN_DIAS else []
 
 
 NOVEDAD_KEY = "scoring:umbral_movil:novedad_recursos"  # prefijo umbral_movil:, ya excluido de list_uids

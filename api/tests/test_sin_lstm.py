@@ -55,7 +55,7 @@ def test_pipeline_por_defecto_sin_fase5_ni_fase6(monkeypatch, tmp_path):
     cmds = sched.construir_comandos_pipeline(tmp_path)
     texto = " ".join(" ".join(c) for c in cmds)
     assert "Fase4_forest" in texto and "Fase5" not in texto and "Fase6_score" not in texto and "Auditoria2" not in texto
-    assert cmds[-3][-1].endswith("fase6_sin_lstm.py") and cmds[-2][-1] == "--solo-iso" and cmds[-1][-1].endswith("export_markov_reference.py")
+    assert cmds[-4][-1].endswith("fase6_sin_lstm.py") and cmds[-3][-1] == "--solo-iso" and cmds[-2][-1].endswith("export_iso_calibracion.py") and cmds[-1][-1].endswith("export_markov_reference.py")
     monkeypatch.setenv("SCORING_TERCER_MODELO", "lstm")
     texto = " ".join(" ".join(c) for c in sched.construir_comandos_pipeline(tmp_path))
     assert "Fase5" in texto and "fase6_sin_lstm" not in texto and "--solo-iso" not in texto

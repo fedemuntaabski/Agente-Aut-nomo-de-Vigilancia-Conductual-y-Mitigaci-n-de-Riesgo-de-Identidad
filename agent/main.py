@@ -53,7 +53,7 @@ from agent.collectors import (
     ProcessCollector,
     Signal,
 )
-from agent.config import AgentConfig
+from agent.config import AgentConfig, etiqueta_carpeta
 from agent.enforcement import (
     ACCION_DENEGAR_CARPETA,
     ACCION_SUSPENDER_PROCESO,
@@ -249,7 +249,7 @@ def handle_signal(signal: Signal, factory: EventFactory, client: ScoringClient,
 
 def run(cfg: AgentConfig) -> int:
     cfg.validate()
-    fs_sources = tuple(FileSystemCollector(watch_dir) for watch_dir in cfg.watch_dirs)
+    fs_sources = tuple(FileSystemCollector(watch_dir, etiqueta_carpeta(watch_dir)) for watch_dir in cfg.watch_dirs)
     # P1: un unico snapshot de psutil.process_iter() por ciclo, compartido
     # entre los 3 colectores basados en procesos (antes cada uno barria la
     # tabla completa de procesos por su cuenta - 3x el costo por ciclo).
