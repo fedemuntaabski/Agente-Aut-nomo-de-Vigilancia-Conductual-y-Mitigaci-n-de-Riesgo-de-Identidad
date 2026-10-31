@@ -261,7 +261,7 @@ def get_score(uid: str) -> EventoScoreOut:
         )
         motivo = construir_motivo(
             piso_aplicado, w_iso_ef, accion_atenuada(en_aprendizaje, state.continuity.last_type),
-            tercer_modelo=artifacts.markov is not None,
+            tercer_modelo=artifacts.markov is not None, iso_solo=artifacts.nudos_iso is not None,
         )
     n_personal = personal_baseline_n(state.personal_baseline)
     movil = {}
@@ -711,7 +711,7 @@ def _chequear_artefactos_y_redis() -> tuple[bool, dict[str, bool], bool]:
         artifacts = get_artifacts()
         detalle["isolation_forest"] = artifacts.isolation_forest is not None and ARTIFACT_PATHS["isolation_forest"].exists()
         detalle["scaler_isoforest"] = artifacts.scaler_isoforest is not None and ARTIFACT_PATHS["scaler_isoforest"].exists()
-        con_lstm = artifacts.markov is None  # sin LSTM no se exigen sus artefactos
+        con_lstm = artifacts.markov is None and artifacts.nudos_iso is None  # sin LSTM no se exigen sus artefactos
         if con_lstm:
             detalle["lstm_autoencoder"] = artifacts.lstm_autoencoder is not None and ARTIFACT_PATHS["lstm_autoencoder"].exists()
             detalle["scaler_lstm"] = artifacts.scaler_lstm is not None and ARTIFACT_PATHS["scaler_lstm"].exists()

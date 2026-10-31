@@ -43,8 +43,27 @@ CACHE_MAX = 4096
 _cache: OrderedDict = OrderedDict()
 
 
+CAMINO_DEFAULT = "markov"
+
+
+def camino() -> str:
+    """SCORING_TERCER_MODELO: `lstm` = v1, `markov` = ISO + Markov + novedad, `iso` = ISO + novedad; vacio = CAMINO_DEFAULT."""
+    return os.environ.get("SCORING_TERCER_MODELO", "").strip().lower() or CAMINO_DEFAULT
+
+
 def tercer_modelo_markov() -> bool:
-    return os.environ.get("SCORING_TERCER_MODELO", "").strip().lower() != "lstm"
+    """Sin LSTM: el nombre viene de cuando el unico camino sin LSTM era el Markov."""
+    return camino() != "lstm"
+
+
+def usa_markov() -> bool:
+    return camino() not in ("lstm", "iso")
+
+
+def cargar_nudos_iso(path: str | Path | None = None) -> list[float]:
+    """Nudos de calibracion de ISO solo (scripts/export_iso_calibracion.py), camino `iso`."""
+    p = Path(path or os.environ.get("SCORING_ISO_CALIBRACION") or SCORE_HIBRIDO_MODEL_DIR / "iso_calibracion.json")
+    return list(json.loads(p.read_text(encoding="utf-8"))["nudos"])
 
 
 def piso_markov() -> bool:
