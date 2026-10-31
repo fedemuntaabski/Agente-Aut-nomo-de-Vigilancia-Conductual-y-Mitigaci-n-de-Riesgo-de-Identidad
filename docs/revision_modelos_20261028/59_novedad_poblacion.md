@@ -11,7 +11,7 @@ Se midió lo que faltaba y apareció **un error real del default**: la API metí
 | API antes del arreglo | 3,18 % | **7,08 %** | 11,11 % | 160 |
 | API con el arreglo | 1,13 % | **5,37 %** | 8,08 % | 55 |
 
-**Causa:** el offline solo tiene filas para días con recursos; la API registraba también cierres con 0. Es un error de implementación, no un cambio de regla: el arreglo devuelve la API a lo validado. La cifra de LANL no cambia. El error no llegó a EC2, que corre v1.
+**Causa:** el offline solo tiene filas para días con recursos; la API registraba también cierres con 0. Es un error de implementación, no un cambio de regla: el arreglo devuelve la API a lo validado. La cifra de LANL no cambia [I]: sale del offline, que ya excluía esos días, y LANL no se repitió con el servicio corregido. El error no llegó a EC2, que corre v1.
 
 ## Con 51 usuarios en orden de tiempo
 Un FakeRedis, mínimo 50 real, α 5 %, 462.024 eventos puntuados, 3.876 usuario-días post-corte. El umbral deja de ser `None`: 805 consultas, 29 en frío.

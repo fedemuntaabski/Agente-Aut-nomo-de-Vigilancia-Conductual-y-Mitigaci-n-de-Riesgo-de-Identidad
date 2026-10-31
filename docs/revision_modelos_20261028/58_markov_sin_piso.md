@@ -2,6 +2,8 @@
 
 Protocolo `11g_`. Simulación exacta sobre lo capturado en `g6/f4_{chicos,medianos}_nov_*.parquet`, novedad con mínimo 10 como en `52_`. Script `g7/f1_analisis.py`. Cifras [V]. O0 reproducido: 15,48 % y 6,71 %.
 
+**Aclaración (octavo `/goal`):** esta tabla usa la novedad previa al arreglo de `59_`, con mínimo 10 y shards separados. Las cifras vigentes con la novedad corregida, 51 usuarios juntos, están en `59_`: O0 14,04 % y O4 4,70 %. En todo DEV, `63_`.
+
 ## Veredicto
 **O4 pasa los tres criterios. Flag `SCORING_PISO_MARKOV=0` agregado, default sin cambios: decide el autor.** El criterio 3 se escribió sabiendo el resultado (`11g_`): lo medido de verdad son los criterios 1 y 2.
 
