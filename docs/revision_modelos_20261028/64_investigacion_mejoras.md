@@ -41,7 +41,7 @@ GUIDE (`60_`) sigue en pie y es la única cifra confirmatoria: acumular detector
 | LANL 2017 netflow | sin descargar | sin etiquetas ni proceso: no aporta [I] |
 | **fuera:** LANL 2015, GUIDE_Test, HOLDOUT CLUE, OpTC, sintéticos | | |
 
-**Sin LANL 2015 no hay recall medible en ningún dato propio.** El pedido de "más recall" (P-84) se traduce en cobertura: FPR y carga controladas, y señales que hoy no llegan. Cobertura no es recall.
+**Sin LANL 2015 no hay recall medible en ningún dato propio.** Por eso la prioridad pasó a menos ruido, que sí se puede demostrar (P-84). La cobertura se reporta aparte y no es recall.
 
 ## 4. Qué dice la literatura
 | hallazgo | fuente | aplicación |
