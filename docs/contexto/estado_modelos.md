@@ -4,6 +4,7 @@ Movido desde `CLAUDE.md` sin cambios de texto. Ante duda, el código manda.
 
 ## Estado final de los modelos (cierre 2026-10-08)
 
+- **Sexto `/goal` (2026-10-30/31, rama `analysis/datos-reales`, ver `docs/revision_modelos_20261028/54_veredicto_goal6.md`)**: default de código = ISO + Markov + novedad de recurso; LSTM retirado por flag (código y artefactos siguen). Artefactos de producción sin cambios, EC2 sin tocar, en v1.
 Informe consolidado: `docs/analysis/informe_final_modelos.md`; sesión de cierre: `docs/analysis/sesion_cierre_modelos_20261008.md`.
 
 - **En producción**: set v1 vigente (IsoForest + LSTM AE del 02/09 con referencias regeneradas el 06/10), combinación vigente (riesgo LSTM = media acumulada de chunks, promedio 0,5 ISO/LSTM, decay `vida_media_dias=3`) y umbrales 40/70/90. Por qué: ningún candidato evaluado (recalibración de umbrales, otras agregaciones del LSTM, otras combinaciones, decay asimétrico, modelos v2 sin país) superó al vigente de forma consistente en VAL/TEST/DEV sin romper la demo o la carga de alertas (`candidatos_score_20261007.md`, `sesion_score_iso_piso_lstm_20261007.md`, `modelos_v2_20261008.md`). v2 no se promueve; el código del feature set versionado queda con v1 como default (config sin `feature_set` = v1, verificado bit-idéntico).
