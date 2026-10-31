@@ -4,6 +4,7 @@ Movido desde `CLAUDE.md` sin cambios de texto. Ante duda, el código manda.
 
 ## Estado final de los modelos (cierre 2026-10-08)
 
+- **Séptimo `/goal` (2026-10-31, rama `analysis/datos-reales`, ver `docs/revision_modelos_20261028/57_veredicto_goal7.md`)**: etapa de modelos cerrada. `GUIDE_Test` confirma, en otro producto, que acumular por cuenta ordena mejor los incidentes. Novedad corregida: los días sin recursos ya no entran al cuantil (CLUE DEV 7,08 % → 5,37 %). Flags apagados: `SCORING_PISO_MARKOV`, `SCORING_NOVEDAD_DECAIDA`. Artefactos y EC2 sin tocar.
 - **Sexto `/goal` (2026-10-30/31, rama `analysis/datos-reales`, ver `docs/revision_modelos_20261028/54_veredicto_goal6.md`)**: default de código = ISO + Markov + novedad de recurso; LSTM retirado por flag (código y artefactos siguen). Artefactos de producción sin cambios, EC2 sin tocar, en v1.
 Informe consolidado: `docs/analysis/informe_final_modelos.md`; sesión de cierre: `docs/analysis/sesion_cierre_modelos_20261008.md`.
 

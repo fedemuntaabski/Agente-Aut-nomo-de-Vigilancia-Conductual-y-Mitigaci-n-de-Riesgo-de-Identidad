@@ -24,7 +24,7 @@ Columnas de `Train` verificadas contra el encabezado: `OrgId`, `IncidentId`, `Al
 |---|---|
 | Origen | telemetría real de clientes de Microsoft [V] |
 | Tamaño | ~1 M de incidentes, 1,6 M de alertas, 13 M de evidencias, 33 tipos de entidad [V] |
-| Cobertura | 6.100 organizaciones, 2 semanas, 9.100 detectores, 441 técnicas MITRE [V] |
+| Cobertura | 6.100 organizaciones, 2 semanas según el paper, 9.100 detectores, 441 técnicas MITRE [V]. En Train hay fechas de noviembre de 2023 a junio de 2024, con 98,6 % de los pares en junio (`60_`) |
 | Etiquetas | TP, BP o FP por incidente, puestas por analistas de los clientes [V] |
 | Reparto de referencia | 19 % TP, 35 % FP, 46 % BP en producción; no es la cifra propia de GUIDE [V] |
 | Anonimización | valores sensibles seudonimizados; ruido agregado a los timestamps [V] |
