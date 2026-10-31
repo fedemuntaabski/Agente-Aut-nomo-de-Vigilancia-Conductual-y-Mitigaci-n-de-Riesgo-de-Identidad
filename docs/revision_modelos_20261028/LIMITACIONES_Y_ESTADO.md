@@ -456,3 +456,18 @@ Plan `47_`, protocolo `11e_`, veredicto `48_`. **Producción no cambió**: mismo
 | Heredadas | candidato, calibrar ISO, flag poblacional, novedad, Markov y cache en la EC2, oráculo, datos etiquetados | `47_` |
 
 Plan siguiente: `49_plan_goal_6.md`.
+
+## 12. Estado después del sexto `/goal` (2026-10-31, rama `analysis/datos-reales`)
+
+Veredicto `54_`. Default de código: ISO + Markov + novedad de recurso. EC2, artefactos y parámetros de negocio sin cambios.
+
+**Resuelto:** LSTM fuera del camino por defecto, sin TensorFlow al arrancar (`51_`); tope de novedad definido, N1 a α 5 % (`50_`, P-52 revisada); reentrenamiento sin Fase5 (`53_`). **Corrección:** "novedad no actúa en CLUE" era falso.
+
+**Sigue abierto:**
+- Oscilación: 15,48 % de días con algún evento ≥ alto contra 6,71 % al cierre. Causa conocida: piso Markov. O3 no pasó el criterio escrito (`52_`).
+- Novedad a nivel de evento sin medir con población real.
+- Margen de N1 en CLUE: 5,46 % contra 5,59 %, sin confirmación.
+- Sin datos de confirmación: solo un piloto (`45_`). Detección en el agente: sin medir.
+- Si el LSTM detectaba: no medible. Se retiró por costo, con matiz (`51_` §1).
+- Despliegue: sin `markov_reference.json` la API no arranca en el camino nuevo. EC2 sigue en v1.
+- `W_PERSONAL_MAX`, blend grande: diferido (`55_`).

@@ -79,3 +79,9 @@ Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja
 | P-53 | LSTM: el default de código sigue v1, con Markov por flag; solo se documenta (P-43) | **tomada** el 30/10 | `48_` §1 |
 | P-54 | EC2: no se toca (ni Markov ni `SCORING_CONFIG_CACHE_SEG`) | **tomada** el 30/10 | `42_` |
 | P-55 | Oráculo de regresión: esperar al próximo reentrenamiento (P-37) | **tomada** el 30/10 | `41_` |
+| P-56 | Default de código: ISO + Markov + novedad de recurso; `SCORING_TERCER_MODELO=lstm` = v1 exacto. Revisa P-53 bajo la autorización del 30/10. Solo rama `analysis/datos-reales`; LSTM no se borra | **autónoma**, plan `49_` regla 7 | `51_` |
+| P-57 | Novedad de recurso entra por criterio: N1, α 5 %, carpeta nivel 1. Revisa P-52. El α 1 % queda a un parámetro (`SCORING_NOVEDAD_NIVEL_FPR`) | **autónoma**, por regla fijada en `11f_`; a confirmar por el autor | `50_` |
+| P-58 | Novedad cuenta recursos de todas las clases, no solo destinos: un solo cuantil por dominio, medido en LANL 2017 "ambos" (3,40 %) | autónoma | `50_`, `51_` |
+| P-59 | TensorFlow sigue en `api/requirements.txt`: moverlo cambiaría CI e imagen de EC2 sin necesidad. Verificado que el default arranca sin él | autónoma, conservadora, reversible | `51_` §2 |
+| P-60 | O3 (enmienda post hoc a `11f_`) no se implementa: no cumple recall sin caída, aunque lo perdido es azar. Decide el autor | autónoma, conservadora | `52_` |
+| P-61 | Regla de memoria: ninguna carrera pesada solapada; F5 corrió en cola serial tras un corte por RAM (0,98 GB) | autónoma | `49b_` |
