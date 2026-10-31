@@ -2,7 +2,7 @@
 
 **Se actualiza al cierre de cada `/goal`** (regla dura del plan). Cada cifra con su fuente; [V] verificado, [I] inferido. Juicio: 🟢 bueno, 🟡 aceptable / con salvedades, 🔴 malo. **Solo datos reales** (decisión del autor, 28-29/10): las métricas con escenarios construidos (S1-S7) se retiraron y su código se borró (`36_` §6).
 
-Última actualización: **2026-10-31, séptimo `/goal`** (rama `analysis/datos-reales`), etapa de modelos cerrada (`57_`). Default de código: **ISO + Markov + novedad de recurso**, sin LSTM (`SCORING_TERCER_MODELO=lstm` = v1); EC2 sigue en v1. Veredictos: `57_`, `54_`; por modelo: `48_`.
+Última actualización: **2026-10-31, octavo `/goal`** (rama `analysis/datos-reales`), etapa de modelos cerrada (`57_`, `63_`). Default de código: **ISO + Markov + novedad de recurso**, sin LSTM (`SCORING_TERCER_MODELO=lstm` = v1); EC2 sigue en v1. Veredictos: `57_`, `54_`; por modelo: `48_`.
 
 ## 1. Detección (lo que importa)
 
@@ -86,6 +86,10 @@ E.1 con `params` reales corrige 14,63 % y 6,21 % [I: deduplicación]. La oscilac
 | O4, Markov sin piso, misma muestra | 14,04 % / 4,95 % | **4,70 % / 2,12 %**, flag apagado | exploratorio | `58_`, `59_` |
 | O4, proxy por hora LANL 2015 DEV, recall T / U | 0,688 / 0,707 | 0,558 / 0,549; recall/alerta 1,56 → 2,78 y 1,82 → 2,52 | costo declarado | `58_` |
 | Novedad decaída en CLUE DEV, α 5 % / 1 % | techo 5,59 % | 5,68 % / 4,79 %; flag apagado | exploratorio | `61_` |
+| O4 en todo CLUE DEV, ISO + Markov, FPR / p90 | 4,47 % / 7,26 % | 2,04 % / 4,35 % | exploratorio | `63_` |
+| O4 en todo CLUE DEV, + novedad, FPR / p90 | 5,37 % / 8,08 % | **2,98 % / 4,85 %**, flag apagado; techo 5,59 % / 10,09 % | exploratorio | `63_` |
+| Replay real completo contra simulación F2a | 462.024 eventos | **0 diferencias**; 14,04 % / 4,95 % y 4,70 % / 2,12 % reproducidos, con el cuantil tomado de F2a | comprobación | `63_` |
+| FPR que ve el gate RF-21 contra la del default | 4,47 % | 5,37 %: el gate no evalúa la novedad | abierto, decide el autor | `63_` |
 
 ## 2. Funcionamiento y calidad
 
@@ -96,7 +100,7 @@ E.1 con `params` reales corrige 14,63 % y 6,21 % [I: deduplicación]. La oscilac
 | Costo del flag Markov | 31-35 ms/evento como v1; +2,7 MB con 1.000 uids | 🟢 | `33_` [V] | — |
 | Regresión offline vs online | convergencia en verde (diff 0,31; antes 16,5); 6 fechas de cobertura parcial por oráculo desactualizado (online = offline sin duplicados, exacto); 30/10: las 6 fechas idénticas valor por valor a las del 29/10, diff 0,31 (camino v1), también tras el séptimo `/goal` | 🟡 el sistema coincide; falta regenerar el oráculo (Fase6) | `41_` [V] | próximo reentrenamiento, o cambiar el oráculo a `puntuar.py` (autor) |
 | Reentrenamiento automático (RF-20) de punta a punta | terminó el 30/10 en sandbox: 2 h 30 (pipeline 1 h 57, gate 32 min), tras 4 intentos fallidos el 29/10 | 🟢 | `39_` [V] | ejercitarlo con Postgres para registrar `metricas_modelo` |
-| Tests API / agente | 529 / 190 passed | 🟢 | cierre del séptimo `/goal`, `57_` §7 [V] | — |
+| Tests API / agente | 529 / 190 passed | 🟢 | API re-verificada al cierre del octavo `/goal` (`63_`); agente del séptimo, sin cambios desde entonces (`57_` §7) [V] | — |
 | Cobertura de tests | API 94,76 % / agente 90,20 % (líneas) | 🟢 | CLAUDE.md [V] | frontend sin tests (RF-26) |
 | Demo PEP (alto / crítico) | evento 15 / 44, ciclo cerrado; idéntica con el Markov (re-verificada al cierre del séptimo `/goal`, en `lstm` y default) | 🟢 | `34b_`, `data/sandbox/20261030/cierre/demo.txt` [V] | la demo no ejercita el Markov (un solo día) |
 | Blend del baseline personal | +11,7 puntos de score; FPR post-corte 7,4 % con / 8,6 % sin (43 usuarios chicos) | 🟡 no aporta de forma consistente | `40_` [V] | medir los 20 usuarios grandes; decidir `W_PERSONAL_MAX` (autor) |
@@ -112,3 +116,4 @@ E.1 con `params` reales corrige 14,63 % y 6,21 % [I: deduplicación]. La oscilac
 | 2026-10-30 | quinto (`analysis/datos-reales`) | revisión por modelo (`48_`): ISO de producción medido contra ataque real; LSTM marca a la persona; Markov pasa la prueba de orden, sin evidencia de detección; FPR evento a evento 14,63 % contra 6,21 % al cierre del día; novedad decaída exploratoria |
 | 2026-10-31 | sexto (`analysis/datos-reales`) | default sin LSTM, con novedad de recurso: recall LANL 2015 DEV 0,12 → 0,35 a igual carga, FPR CLUE 5,46 %; oscilación atribuida al piso Markov |
 | 2026-10-31 | séptimo (`analysis/datos-reales`) | GUIDE_Test confirma la acumulación por cuenta en otro producto; novedad corregida en la API (7,08 % → 5,37 %); O4 baja la oscilación a 4,70 % detrás de flag; modelos cerrados |
+| 2026-10-31 | octavo (`analysis/datos-reales`) | replay real completo sin diferencias con F2a; O4 + novedad 2,98 % en todo CLUE DEV; gate RF-21 no ve la novedad |

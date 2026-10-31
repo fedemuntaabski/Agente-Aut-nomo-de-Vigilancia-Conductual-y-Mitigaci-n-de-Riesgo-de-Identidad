@@ -99,3 +99,7 @@ Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja
 | P-73 | `SCORING_NOVEDAD_DECAIDA` queda apagado y sin recomendación | autónoma | `61_` |
 | P-74 | `SCORING_PISO_MARKOV`: default sin cambios; decide el autor | **pendiente del autor** | `58_` |
 | P-75 | Etapa de modelos cerrada | cumple P-68 | `57_` |
+| P-76 | Replay por shards con el cuantil tomado de `f2a.parquet`: comprueba todo menos el cuantil, que comprobaron F2b y F2c | autónoma, plan `62_` | `11h_`, `63_` |
+| P-77 | Se mantiene la recomendación de `SCORING_PISO_MARKOV=0`: 2,98 % contra 5,37 % en CLUE DEV, con el mismo costo de recall declarado. Default sin cambios | recomendación; decide el autor (P-74) | `57_`, `63_` |
+| P-78 | Gate RF-21 sin novedad: documentado, no se cambia | **pendiente del autor** | `63_` |
+| P-79 | Límite de tiempo del octavo `/goal` levantado | **tomada** el 31/10 | `11h_` enmienda 1 |
