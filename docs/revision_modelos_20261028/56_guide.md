@@ -1,12 +1,23 @@
 # GUIDE: dataset real de incidentes etiquetados por analistas (31/10)
 
-Ficha sin medición. Datos todavía sin descargar. Fuente: Freitas et al., *AI-Driven Guided Response for Security Operation Centers with Microsoft Copilot for Security* ([arXiv 2407.09017](https://arxiv.org/abs/2407.09017)). [V] = dicho por el paper, no comprobado en el archivo. La página de [Kaggle](https://www.kaggle.com/datasets/Microsoft/microsoft-security-incident-prediction) no se pudo leer.
+Ficha sin medición. Datos descargados, sin analizar. Fuente: Freitas et al., *AI-Driven Guided Response for Security Operation Centers with Microsoft Copilot for Security* ([arXiv 2407.09017](https://arxiv.org/abs/2407.09017)). [V] = dicho por el paper, no comprobado en el archivo. Página del dataset: [Kaggle](https://www.kaggle.com/datasets/Microsoft/microsoft-security-incident-prediction).
 
 ## Cita obligatoria (texto de la página de Kaggle, 31/10)
 - Siempre: Scott Freitas, Jovan Kalajdjieski, Amir Gharib y Robert McCann. "AI-Driven Guided Response for Security Operation Centers with Microsoft Copilot for Security." *Companion Proceedings of the ACM on Web Conference 2025*, pp. 191-200 (2025). DOI [10.1145/3701716.3715209](https://doi.org/10.1145/3701716.3715209).
 - Solo si se usan las etiquetas de priorización o el benchmark de ranking de colas: Scott Freitas, Amir Gharib y Maayan Magenheim. "Adaptive Incident Prioritization for Security Operations at Scale." arXiv (2026). Kaggle deja el identificador sin completar; probable [arXiv 2607.16963](https://arxiv.org/pdf/2607.16963) [I]. Este plan no usa esas etiquetas.
 
-La página pide citar, pero este texto **no indica la licencia**: sigue a confirmar.
+## Licencia y archivos (31/10)
+**CDLA-Permissive-2.0**, confirmada en Kaggle por el autor [V]. Permite usar, modificar y compartir los datos. Si se comparten, hay que incluir el texto de la licencia. Los resultados (métricas, modelos, conclusiones) no tienen restricciones (cláusula 3.1), y se entregan sin garantía. **Apta para el proyecto final.** Igual se cita y los datos no se suben al repo.
+
+En `data/Dataset/guide/` (gitignorado) [V]:
+
+| archivo | tamaño | uso |
+|---|---|---|
+| `GUIDE_Train.csv` | 2,43 GB | DEV: se explora y se elige |
+| `GUIDE_Test.csv` | 1,09 GB | pasada única; columna extra `Usage`. **Hasta F3 solo se leyó el encabezado** |
+| `GUIDE_Test_Queue_Rankings.csv` | 136 KB | `OrgId`, `IncidentId`, `QueueRank`; no se usa |
+
+Columnas de `Train` verificadas contra el encabezado: `OrgId`, `IncidentId`, `AlertId`, `Timestamp`, `DetectorId`, `Category`, `MitreTechniques`, `IncidentGrade`, `AccountObjectId` y `DeviceId` existen. `IncidentGrade` y el reparto de etiquetas no se miraron en `Test`.
 
 ## Qué es
 | aspecto | dato |
@@ -17,16 +28,14 @@ La página pide citar, pero este texto **no indica la licencia**: sigue a confir
 | Etiquetas | TP, BP o FP por incidente, puestas por analistas de los clientes [V] |
 | Reparto de referencia | 19 % TP, 35 % FP, 46 % BP en producción; no es la cifra propia de GUIDE [V] |
 | Anonimización | valores sensibles seudonimizados; ruido agregado a los timestamps [V] |
-| Licencia | CDLA-2.0 según el paper, "permissive" [V]. **A confirmar en Kaggle.** Se cita, no se redistribuye |
+| Licencia | CDLA-Permissive-2.0, confirmada [V]. Se cita, no se redistribuye |
 | Partición | 70/30, estratificada por etiqueta, `OrgId` y `DetectorId` [V] |
-
-Columnas útiles según la tabla 4 del paper: `OrgId`, `IncidentId`, `AlertId`, `Timestamp`, `DetectorId`, `Category`, `MitreTechniques`, `IncidentGrade`, `AccountObjectId`, `DeviceId`. A verificar contra el encabezado real.
 
 ## Contra las reglas del autor
 | regla | ¿cumple? | matiz |
 |---|---|---|
 | Real, no sintético ni de laboratorio | sí | alertas e incidentes de organizaciones reales |
-| Licencia apta para el proyecto final | a confirmar | el paper la declara permisiva |
+| Licencia apta para el proyecto final | sí | CDLA-Permissive-2.0 |
 | Etiquetado | sí | juicio de analista, no prueba forense |
 | Sirve para los casos de uso | **parcial** | no entrena modelos; sirve para la capa de alerta |
 
