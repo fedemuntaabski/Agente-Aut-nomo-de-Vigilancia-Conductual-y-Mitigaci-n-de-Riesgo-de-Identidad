@@ -33,6 +33,18 @@ def test_cargar_nudos_iso(tmp_path, monkeypatch):
     assert ms.cargar_nudos_iso() == [80.0, 95.0, 99.0]
 
 
+def test_historia_iso():
+    d, h = ms.historia_iso([], "2026-01-01")
+    assert not h
+    for f in ("2026-01-02", "2026-01-03"):
+        d, h = ms.historia_iso(d, f)
+        assert not h
+    d, h = ms.historia_iso(d, "2026-01-04")
+    assert h and ms.historia_iso(d, "2026-01-04")[1]  # mismo dia
+    assert not ms.historia_iso(d, "2026-06-01")[1]  # historia fuera de la ventana
+    assert len(ms.historia_iso(d, "2026-01-05")[0]) == 4
+
+
 def test_nudos_mapean_a_umbrales():
     np.testing.assert_allclose(sc.markov_calibrar(np.array([80.0, 95.0, 99.0]), [80.0, 95.0, 99.0]), [40.0, 70.0, 90.0])
 
@@ -89,4 +101,5 @@ def test_w_iso_y_motivo():
     assert w_iso_efectivo("completa", _Art([1, 2, 3])) == 1.0
     assert w_iso_efectivo("completa", _Art(None)) == 0.5
     assert "ISO calibrado" in construir_motivo(False, 1.0, False, iso_solo=True)
+    assert "menos de 3 dias" in construir_motivo(False, 1.0, False, iso_solo=True, con_historia=False)
     assert "cobertura parcial" in construir_motivo(False, 1.0, False)

@@ -233,11 +233,17 @@ def hibrido_markov(df: pd.DataFrame, a: Artifacts, nudos: list) -> pd.DataFrame:
 
 
 def hibrido_iso(df: pd.DataFrame, a: Artifacts, nudos: list) -> pd.DataFrame:
-    """Camino `iso`: ISO calibrado desde el primer dia, sin anomalo de secuencia, como la API."""
+    """Camino `iso`: ISO calibrado con >= 3 dias previos en la ventana, ISO solo si no; sin anomalo de secuencia, como la API."""
     cfg = a.config
     umbrales = {k: tuple(v) for k, v in cfg["umbrales"].items()}
+    df = df.sort_values(["uid", "date"]).reset_index(drop=True)
+    con = np.zeros(len(df), bool)
+    for _, idx in df.groupby("uid", sort=False).indices.items():
+        dias = []
+        for i in idx:
+            dias, con[i] = markov_service.historia_iso(dias, df["date"].iat[i])
     df["anom_lstm"] = False
-    df["hibrido"] = score_common.markov_calibrar(df["risk_iso"].to_numpy(), nudos)
+    df["hibrido"] = np.where(con, score_common.markov_calibrar(df["risk_iso"].to_numpy(), nudos), df["risk_iso"])
     df["nivel"] = [score_common.assign_nivel_con_piso(s, i, False, umbrales, cfg["regla_piso"]["nivel_minimo"])
                    for s, i in zip(df["hibrido"], df["anom_iso"])]
     return df

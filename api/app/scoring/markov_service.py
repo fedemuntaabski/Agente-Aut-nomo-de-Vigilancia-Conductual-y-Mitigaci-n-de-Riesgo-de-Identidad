@@ -60,6 +60,16 @@ def usa_markov() -> bool:
     return camino() not in ("lstm", "iso")
 
 
+def historia_iso(dias: list[str], fecha: str) -> tuple[list[str], bool]:
+    """Camino `iso`: ultimos dias activos del uid y si tiene >= MARKOV_MIN_DIAS previos en la ventana, la misma condicion
+    que el perfil Markov. Sin historia el score es ISO sin calibrar: calibrar el primer dia dejaba la demo sin critico (11i_ enmienda 2)."""
+    if not dias or fecha > dias[-1]:
+        dias = [*dias, fecha][-(sc.MARKOV_MIN_DIAS + 1):]
+    hoy = date.fromisoformat(fecha)
+    previos = sum(1 for d in dias if d < fecha and (hoy - date.fromisoformat(d)).days <= sc.MARKOV_VENTANA_DIAS)
+    return dias, previos >= sc.MARKOV_MIN_DIAS
+
+
 def cargar_nudos_iso(path: str | Path | None = None) -> list[float]:
     """Nudos de calibracion de ISO solo (scripts/export_iso_calibracion.py), camino `iso`."""
     p = Path(path or os.environ.get("SCORING_ISO_CALIBRACION") or SCORE_HIBRIDO_MODEL_DIR / "iso_calibracion.json")

@@ -159,12 +159,12 @@ def personal_baseline_n(personal_baseline) -> int | None:
 
 
 def construir_motivo(regla_piso_aplicada: bool, w_iso_efectivo: float, accion_atenuada: bool,
-                     tercer_modelo: bool = False, iso_solo: bool = False) -> str:
+                     tercer_modelo: bool = False, iso_solo: bool = False, con_historia: bool = True) -> str:
     partes = []
     if regla_piso_aplicada:
         partes.append("Piso aplicado")
     if iso_solo:
-        partes.append("Score ISO calibrado")
+        partes.append("Score ISO calibrado" if con_historia else "Score 100% ISO: menos de 3 dias de historia")
     elif tercer_modelo:
         partes.append("Score ISO/Markov (maximo calibrado)" if w_iso_efectivo != 1.0
                       else "Score 100% ISO: perfil Markov sin historia suficiente")
@@ -364,7 +364,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             if iso_result.is_anomaly:
                 markov_service.congelar(state.markov)
         elif iso_solo:
-            coverage = COBERTURA_COMPLETA  # ISO es todo el score: no falta ningun componente
+            state.iso_dias, con_historia = markov_service.historia_iso(state.iso_dias, event_date)
+            coverage = COBERTURA_COMPLETA if con_historia else COBERTURA_PARCIAL
             lstm_risk = LstmUserRisk(lstm_risk_user=None, is_anomaly_lstm_user=False)
         else:
             lstm_risk = compute_lstm_user_risk(state.lstm, artifacts)
@@ -408,8 +409,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         drift_findings.extend(findings)
 
         if iso_solo:
-            # mismos nudos para todos los eventos, tambien en los primeros dias (44_, 66_)
-            risk_score_hibrido_dia = float(score_common.markov_calibrar(risk_score_iso_ajustado, artifacts.nudos_iso))
+            risk_score_hibrido_dia = (float(score_common.markov_calibrar(risk_score_iso_ajustado, artifacts.nudos_iso))
+                                      if con_historia else risk_score_iso_ajustado)
             is_anomaly_lstm_user = False
         elif markov_on and mk.risk_markov is not None:
             # max de percentiles calibrado (15_markov_afinado.md): OR de ISO y Markov con un solo umbral
@@ -482,7 +483,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         w_iso_ef = w_iso_efectivo(coverage, artifacts)
         piso_aplicado = regla_piso_aplicada(risk_score_hibrido, nivel_sugerido, umbrales)
         n_personal = personal_baseline_n(state.personal_baseline)
-        motivo = construir_motivo(piso_aplicado, w_iso_ef, atenuada, tercer_modelo=markov_on, iso_solo=iso_solo)
+        motivo = construir_motivo(piso_aplicado, w_iso_ef, atenuada, tercer_modelo=markov_on, iso_solo=iso_solo,
+                                  con_historia=coverage == COBERTURA_COMPLETA)
         if escala_novedad:
             motivo += f" Nivel elevado por primer acceso a {nov.recurso} (novedad sobre el cuantil movil)."
         if mk is not None:

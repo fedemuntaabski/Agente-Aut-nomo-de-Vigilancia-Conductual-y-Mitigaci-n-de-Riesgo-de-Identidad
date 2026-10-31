@@ -268,6 +268,7 @@ def get_score(uid: str) -> EventoScoreOut:
         motivo = construir_motivo(
             piso_aplicado, w_iso_ef, accion_atenuada(en_aprendizaje, state.continuity.last_type),
             tercer_modelo=artifacts.markov is not None, iso_solo=artifacts.nudos_iso is not None,
+            con_historia=state.last_cobertura == "completa",
         )
     n_personal = personal_baseline_n(state.personal_baseline)
     movil = {}
