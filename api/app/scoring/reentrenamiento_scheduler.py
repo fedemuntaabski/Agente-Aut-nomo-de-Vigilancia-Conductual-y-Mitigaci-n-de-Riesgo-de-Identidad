@@ -257,11 +257,14 @@ def construir_comandos_pipeline(salida_notebooks=None) -> list[list[str]]:
     (1800s) no alcanza.
     R-2: los notebooks ejecutados van a `salida_notebooks` (default reports/reentrenamiento/<timestamp>/) con
     --output-dir, no --inplace: el reentrenamiento ya no reescribe los .ipynb versionados. Al final, la referencia
-    del tercer modelo (export_markov_reference.py), que se usa solo con SCORING_TERCER_MODELO=markov."""
+    del tercer modelo (export_markov_reference.py). Sin LSTM (default) no corren Fase5, Auditoria2 ni Fase6: los
+    reemplaza scripts/fase6_sin_lstm.py; con SCORING_TERCER_MODELO=lstm, la cadena completa de v1."""
+    from app.scoring.markov_service import tercer_modelo_markov  # diferido: importa artifacts
+    con_lstm = not tercer_modelo_markov()
     if salida_notebooks is None:
         salida_notebooks = _REPO_ROOT / "reports" / "reentrenamiento" / datetime.now().strftime("%Y%m%dT%H%M%S")
     comandos = [[sys.executable, str(_REPO_ROOT / "scripts" / "export_clue_combinado.py")]]
-    for nb in _NOTEBOOKS_ORDEN:
+    for nb in _NOTEBOOKS_ORDEN if con_lstm else _NOTEBOOKS_ORDEN[:_NOTEBOOKS_ORDEN.index("Fase5_autoencoders.ipynb")]:
         comandos.append(
             [
                 # sys.executable -m jupyter + kernel python3: el Python del mismo .venv de la API, sin depender del PATH
@@ -280,7 +283,10 @@ def construir_comandos_pipeline(salida_notebooks=None) -> list[list[str]]:
                 str(_REPO_ROOT / "scripts" / nb),
             ]
         )
-    comandos.append([sys.executable, str(_REPO_ROOT / "scripts" / "export_train_references.py")])
+    if not con_lstm:
+        comandos.append([sys.executable, str(_REPO_ROOT / "scripts" / "fase6_sin_lstm.py")])
+    comandos.append([sys.executable, str(_REPO_ROOT / "scripts" / "export_train_references.py"),
+                     *([] if con_lstm else ["--solo-iso"])])
     comandos.append([sys.executable, str(_REPO_ROOT / "scripts" / "export_markov_reference.py")])
     return comandos
 
