@@ -2,7 +2,7 @@
 
 **Se actualiza al cierre de cada `/goal`** (regla dura del plan). Cada cifra con su fuente; [V] verificado, [I] inferido. Juicio: 🟢 bueno, 🟡 aceptable / con salvedades, 🔴 malo. **Solo datos reales** (decisión del autor, 28-29/10): las métricas con escenarios construidos (S1-S7) se retiraron y su código se borró (`36_` §6).
 
-Última actualización: **2026-10-31, noveno `/goal`** (rama `analysis/datos-reales`, `73_`). Default de código: **ISO + novedad de recurso**, sin Markov ni LSTM (`SCORING_TERCER_MODELO=markov` o `lstm` para volver); EC2 sigue en v1. Veredictos: `57_`, `54_`; por modelo: `48_`.
+Última actualización: **2026-10-31, noveno `/goal`** (rama `analysis/datos-reales`, `73_`). Default de código: **ISO + novedad de recurso**, sin Markov ni LSTM (`SCORING_TERCER_MODELO=markov` o `lstm` para volver); EC2 en ISO + novedad desde el 2026-11-08 (release 20261108-175917-5c36b9d). Veredictos: `57_`, `54_`; por modelo: `48_`.
 
 ## 1. Ruido, carga y estabilidad (sin recall medible)
 
