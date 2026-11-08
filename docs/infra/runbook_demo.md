@@ -142,3 +142,7 @@ Ensayo previo sin tocar la máquina: `python scripts/ensayo_demo_pep.py`. Cierre
 2. `.\infra\deploy\estado.ps1` → "(stopped)".
 3. Al día siguiente, mirar Billing: con todo apagado solo cobran EBS + Elastic IP (~USD 6/mes).
 4. **Último paso de cada prueba o demo:** `.\infra\deploy\revisar_gastos.ps1` (solo lectura, todas las regiones) → debe terminar en `[VERDE]` (exit 0). Amarillo (1) = recurso suelto de bajo costo; rojo (2) = algo cobra por hora y el script imprime el comando para apagarlo.
+
+## 10. Registro de ensayos contra AWS
+
+- **2026-11-08**, release `20261108-175917-5c36b9d` (ISO + novedad, sin LSTM ni Markov): agente `FEDE-PC-FEDE` → API EC2 con `demo_exfil.py --ciclos 14 --pausa 1.2 --vpn RU --vpn-desde-ciclo 7 --no-notify --api-url https://<host>/api`. Alto en el ciclo 1 (score ~61, con piso), crítico en el ciclo 7 (VPN RU, score 97,6): `terminar_y_denegar` cerró `demo_exfil` y denegó `confidencial`; `--revert` restauró la ACL. `motivo` = "Score 100% ISO: menos de 3 dias de historia" (solo existe en el camino `iso`). ~2,8-3 s por evento. Notas: `demo_exfil.py` usa por defecto la API local (pasar `--api-url` y la admin key de Parameter Store en `SCORING_ADMIN_KEY`); con Supabase pausado `manage_agent_key.py alta` escribe en Redis y falla antes de imprimir la key (deshabilitarla a mano); el agente termina también la consola que lanzó `demo_exfil` si su línea de comandos lo contiene.
