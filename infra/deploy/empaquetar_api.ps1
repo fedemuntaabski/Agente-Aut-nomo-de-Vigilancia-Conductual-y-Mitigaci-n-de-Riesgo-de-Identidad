@@ -6,7 +6,7 @@
     Codigo: `git archive` de HEAD, solo api/, scripts/_audit_common.py y scripts/_score_common.py
     (lo que necesita la EC2, ver infra/user_data.sh.tftpl). Aborta si hay cambios sin commitear
     en esas rutas: la release corresponde siempre a un commit.
-    Artefactos: los 9 que lee api/app/scoring/artifacts.py (mas los opcionales si existen), desde
+    Artefactos: los que lee api/app/scoring/artifacts.py (mas los opcionales si existen), desde
     el disco local, con las mismas rutas relativas. Si falta uno obligatorio, aborta.
     Salida: release.tar.gz + release.tar.gz.sha256 (+ instalar_release.sh) en
     s3://<proyecto>-deploy-<cuenta>/releases/<id>/. Con -SoloLocal no toca AWS.
@@ -30,7 +30,7 @@ param(
 
 . "$PSScriptRoot\_comun.ps1"
 
-# Los 9 artefactos obligatorios de api/app/scoring/artifacts.py (ARTIFACT_PATHS).
+# Los artefactos obligatorios de api/app/scoring/artifacts.py (ARTIFACT_PATHS) + iso_calibracion.json (camino default iso).
 $Obligatorios = @(
     'scripts/models/isolation_forest.joblib',
     'scripts/models/lstm_autoencoder.keras',
@@ -40,7 +40,8 @@ $Obligatorios = @(
     'data/feature/type_encoding.pkl',
     'models/score_hibrido/config_score_hibrido.json',
     'models/score_hibrido/iso_train_reference.pkl',
-    'models/score_hibrido/lstm_user_mean_error_train_reference.pkl'
+    'models/score_hibrido/lstm_user_mean_error_train_reference.pkl',
+    'models/score_hibrido/iso_calibracion.json'
 )
 # Opcionales: metricas_service los lee best-effort; lstm_split_users.pkl lo usa el mensaje de error de main.py.
 $Opcionales = @(
