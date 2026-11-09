@@ -146,3 +146,9 @@ Ensayo previo sin tocar la máquina: `python scripts/ensayo_demo_pep.py`. Cierre
 ## 10. Registro de ensayos contra AWS
 
 - **2026-11-08**, release `20261108-175917-5c36b9d` (ISO + novedad, sin LSTM ni Markov): agente `FEDE-PC-FEDE` → API EC2 con `demo_exfil.py --ciclos 14 --pausa 1.2 --vpn RU --vpn-desde-ciclo 7 --no-notify --api-url https://<host>/api`. Alto en el ciclo 1 (score ~61, con piso), crítico en el ciclo 7 (VPN RU, score 97,6): `terminar_y_denegar` cerró `demo_exfil` y denegó `confidencial`; `--revert` restauró la ACL. `motivo` = "Score 100% ISO: menos de 3 dias de historia" (solo existe en el camino `iso`). ~2,8-3 s por evento. Notas: `demo_exfil.py` usa por defecto la API local (pasar `--api-url` y la admin key de Parameter Store en `SCORING_ADMIN_KEY`); con Supabase pausado `manage_agent_key.py alta` escribe en Redis y falla antes de imprimir la key (deshabilitarla a mano); el agente termina también la consola que lanzó `demo_exfil` si su línea de comandos lo contiene.
+- **2026-11-08**, misma release, demo del video 3 (Lucía Fernández, `C:\Empresa`): runbook, guion y scripts en `demo/`
+  (`demo/README.md`). 3/3 ensayos de 4:15 OK: crítico a 34-40 s del ataque, `terminar_y_denegar` confirmado a 46-49 s,
+  sesión de Keycloak cerrada, correo con Gemini enviado, reversión OK (`demo/ensayos.md`). En la EC2 los umbrales
+  estaban en 40/60/90 y el correo apagado: `demo/preparar_estado.ps1` los vuelve a 40/70/90 y crítico. Con
+  `SCORING_STRICT_AUTH=1`, `POST /eventos` no acepta la admin key: las keys del elenco están en
+  `/pfi-ueba/DEMO_AGENT_KEYS`.
