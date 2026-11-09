@@ -31,6 +31,7 @@ Hoja para imprimir. Todo se corre en **PowerShell, desde la raíz del repo**. De
 | 7 | (Opcional, fuera de cuadro) otra ventana: `.\demo\monitor.ps1` | Muestra cada cambio de nivel con los segundos |
 
 **Ventanas abiertas antes de grabar:**
+
 - Navegador, pestaña 1: dashboard (URL del paso 2), logueado como admin, en la **lista de usuarios**.
 - Pestaña 2: `https://…sslip.io/auth/realms/ueba-demo/account` logueado como **lucia.fernandez** (contraseña del
   paso 5).
@@ -62,12 +63,24 @@ Hoja para imprimir. Todo se corre en **PowerShell, desde la raíz del repo**. De
 | 4:15 | **Fin** | |
 
 **Si algo se desvía:**
+
 - El nivel puede pasar por **medio** o por **alto** antes del crítico: decir «se disparó», sin nombrar cada nivel.
 - A las 1:50 no hay crítico → estirar con la frase del antivirus; el ataque hace un ciclo más y llega igual.
 - El correo no está a las 2:30 → seguir con «Por qué pasó esto» y volver a Gmail antes de revertir.
 - Vamos atrasados a las 3:45 → saltear la fila de 3:30.
 - **No decir «regla de piso»**: en esta demo no se activa.
 - Después del crítico, el nivel puede bajar a **alto**: «sigue en riesgo alto hasta que alguien lo revise».
+
+**Versión de ~4:35** (con el cierre de 10 s ya grabado, el video queda en ~4:45, dentro de los 5 min). La parte
+automática no cambia: el ataque se lanza igual a las **1:05** y el crítico llega solo a ~1:40. Los 20 s extra se
+agregan después, donde hay algo para mirar:
+
+| Dónde | Extra | Qué agregar |
+|---|---|---|
+| 2:15 Keycloak | +10 s | Volver a entrar con la contraseña de Lucía y mostrar el pedido del código (si apareció en el ensayo de la parte A) |
+| 2:40 «Por qué pasó esto» | +10 s | Recorrer el gráfico «Cómo evolucionó el riesgo»: semanas en bajo y el salto de hoy |
+
+Con eso la reversión pasa a las **4:05** y el cierre a las **4:20 – 4:35**.
 
 ## D. Para repetir la toma (~5 min)
 
