@@ -1,10 +1,11 @@
 # Estado del `/goal` de etiquetado
 
-Actualizado: 11/11 13:55.
+Actualizado: 11/11 15:20.
 
-- **Hecho:** F0 (timer, rama, plan en `76_`, hash de artefactos), F1 (`11j_` escrito).
-- **En curso:** F2, scripts `scripts/etiquetado/muestra.py` y `fichas.py`.
-- **Pendiente:** F3 piloto y congelado del protocolo, F4 etiquetado (20 lotes), F5 consistencia, F6 congelado, F7 cruce, F8 paquete del analista, F9 cierre.
+- **Hecho:** F0, F1, F2 (scripts, muestra de 403, clave sellada), F3 (piloto de 20, protocolo congelado).
+- **En curso:** F4, etiquetado en lotes de 20 por orden de `caso_id`. Lotes cerrados: 0 de 21.
+- **Pendiente:** F5 consistencia, F6 congelado, F7 cruce, F8 paquete del analista, F9 cierre.
 - **Procesos vivos:** ninguno.
-- **Clave:** todavía no generada. No se abre hasta F6.
-- **Próximo paso exacto:** escribir `muestra.py`, correrlo, anotar el SHA-256 de `clave.csv` en `76b_`.
+- **Clave:** `data/sandbox/20261111/etiquetado/clave.csv`, sin abrir. SHA-256 en `76b_`.
+- **Etiquetas:** `docs/revision_modelos_20261028/etiquetado/etiquetas_claude.csv`.
+- **Próximo paso exacto:** releer `11j_` §3, §4 y §9; leer `fichas/C001.md` a `C020.md` enteras; agregar 20 filas al CSV.
