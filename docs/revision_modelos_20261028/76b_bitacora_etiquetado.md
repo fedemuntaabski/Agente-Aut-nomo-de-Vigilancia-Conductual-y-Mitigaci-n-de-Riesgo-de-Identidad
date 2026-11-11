@@ -12,6 +12,7 @@ Plan `76_`, protocolo `11j_`, estado `76c_`. Salidas en `data/sandbox/20261111/e
 - 15:15 403 fichas generadas: mediana 4,2 KB, ninguna con palabras de score o nivel. Tres fichas al azar coinciden con el crudo en total y por tipo.
 - 15:20 **Protocolo `11j_` congelado** en este commit. Desde acá, cambios solo como enmienda.
 - 14:13 F4: 120 de 403 anotados ({'no_merece': 113, 'merece_revision': 7}). Enmiendas 1 (ficha) y 2 (barridas de varios días) en `11j_` §10. Clave sin abrir.
+- 11/11 20:52 Timer: sesión retomada tras corte por límite de uso. F4, 140 de 403 anotados. Último push `18ec8a6`. Clave sin abrir.
 
 ## Desvíos
 - **Plan F3, piloto:** el plan decía "20 días fuera de la muestra". Como la muestra incluye todas las alertas, los días post-corte que quedan fuera son todos sin alerta: un piloto sacado de ahí me diría de antemano que son días sin alerta. El piloto sale de días **previos al corte** de los mismos usuarios (fuera del universo evaluado): 10 al azar y 10 entre los de más operaciones sensibles o más volumen, elegidos por conteos descriptivos, sin score.
