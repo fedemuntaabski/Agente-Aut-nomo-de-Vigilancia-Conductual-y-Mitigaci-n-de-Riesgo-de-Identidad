@@ -87,4 +87,4 @@ Piloto del 11/11: 20 días **previos al corte** (fuera del universo evaluado), 1
 **Cambios a la ficha por el piloto:** historia previa de cada carpeta tocada ("antes N"), columna "días previos con igual o más", rutas previas bajo la carpeta compartida, operaciones repetidas en una línea, ritmo de cada racha.
 
 ## 10. Enmiendas
-Ninguna.
+**Enmienda 1 (11/11, 15:35), solo de ficha.** Con 3 casos leídos (C001 a C003) y ninguno anotado: la ficha no decía cuántas veces el usuario había hecho antes cada operación sensible del día (compartir, sacar la clave de un link), y sin eso la fila `comparticion_externa` no se puede aplicar contra la línea base propia. Se agrega una línea "En su historia previa (veces / días)" por tipo. Los criterios no cambian. Las 403 fichas se regeneran; C001 a C003 se releen.
