@@ -16,6 +16,7 @@ Plan `76_`, protocolo `11j_`, estado `76c_`. Salidas en `data/sandbox/20261111/e
 - 11/11 20:54 F4: 200 de 403 anotados ({'no_merece': 190, 'merece_revision': 9, 'no_se_puede_saber': 1}). Clave sin abrir.
 - 12/11 F4: 240 de 403 anotados ({'no_merece': 227, 'merece_revision': 12, 'no_se_puede_saber': 1}). Sesión retomada tras compactar contexto. Clave sin abrir.
 - 12/11 F4: 300 de 403 anotados ({'no_merece': 284, 'merece_revision': 15, 'no_se_puede_saber': 1}). Clave sin abrir.
+- 12/11 F4, C352: la ficha muestra que la carpeta que `U04` vacía en C282 (13.887 borrados, ya anotado `merece_revision`) la había subido él mismo cuatro días antes. C282 es de un lote cerrado y no se toca (`11j_` §7.3); queda como observación para el analista y para `77_`.
 
 ## Desvíos
 - **Plan F3, piloto:** el plan decía "20 días fuera de la muestra". Como la muestra incluye todas las alertas, los días post-corte que quedan fuera son todos sin alerta: un piloto sacado de ahí me diría de antemano que son días sin alerta. El piloto sale de días **previos al corte** de los mismos usuarios (fuera del universo evaluado): 10 al azar y 10 entre los de más operaciones sensibles o más volumen, elegidos por conteos descriptivos, sin score.
