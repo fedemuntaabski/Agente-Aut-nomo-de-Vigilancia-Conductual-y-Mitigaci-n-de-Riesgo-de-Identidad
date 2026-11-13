@@ -1,11 +1,11 @@
 # Estado del `/goal` de etiquetado
 
-Actualizado: 11/11 15:20.
+Actualizado: 12/11.
 
-- **Hecho:** F0, F1, F2 (scripts, muestra de 403, clave sellada), F3 (piloto de 20, protocolo congelado).
-- **En curso:** F4, etiquetado en lotes de 20 por orden de `caso_id`. Casos anotados: 403 de 403 (último C403).
-- **Pendiente:** F5 consistencia, F6 congelado, F7 cruce, F8 paquete del analista, F9 cierre.
+- **Hecho:** F0 a F6. 403 casos etiquetados (17 `merece_revision`, 1 `no_se_puede_saber`, 385 `no_merece`), consistencia propia medida, etiquetas congeladas.
+- **En curso:** F7, abrir la clave y cruzar (`scripts/etiquetado/cruzar.py`).
+- **Pendiente:** F8 paquete del analista, F9 cierre.
 - **Procesos vivos:** ninguno.
-- **Clave:** `data/sandbox/20261111/etiquetado/clave.csv`, sin abrir. SHA-256 en `76b_`.
-- **Etiquetas:** `docs/revision_modelos_20261028/etiquetado/etiquetas_claude.csv`.
-- **Próximo paso exacto:** `python leer.py C404` (releer `11j_` §3, §4, §9 al abrir lote), leer las fichas enteras desde `C404` y anotar.
+- **Clave:** `data/sandbox/20261111/etiquetado/clave.csv`. Se abre recién después del commit de congelado; verificar antes su SHA-256 contra `76b_`.
+- **Etiquetas:** `docs/revision_modelos_20261028/etiquetado/etiquetas_claude.csv` (no se tocan más).
+- **Próximo paso exacto:** escribir `cruzar.py`, verificar el hash de la clave, correrlo y copiar `clave.csv` a `docs/revision_modelos_20261028/etiquetado/`.
