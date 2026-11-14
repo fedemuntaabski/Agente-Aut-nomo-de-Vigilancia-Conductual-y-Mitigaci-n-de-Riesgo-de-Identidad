@@ -53,7 +53,7 @@ def cargar():
     e = pd.read_csv(DOC / "etiquetas_claude.csv", dtype=str).fillna("")
     p = DOC / "planilla_analista.csv"
     if p.exists():
-        a = pd.read_csv(p, dtype=str).fillna("").set_index("caso_id")
+        a = pd.read_csv(p, dtype=str, encoding="utf-8-sig").fillna("").set_index("caso_id")
         va = e.caso_id.map(a.veredicto_analista).fillna("")
         assert set(va) <= {"", M, N, Q}, "veredicto_analista con valores fuera del protocolo"
         e["revisado"] = e.caso_id.map(a.analista_confirma).fillna("") != ""
