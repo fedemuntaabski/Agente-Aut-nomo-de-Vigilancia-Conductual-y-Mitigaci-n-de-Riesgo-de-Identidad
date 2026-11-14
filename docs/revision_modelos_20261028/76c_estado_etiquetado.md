@@ -1,11 +1,9 @@
 # Estado del `/goal` de etiquetado
 
-Actualizado: 12/11.
+Actualizado: 13/11. **Cerrado.**
 
-- **Hecho:** F0 a F6. 403 casos etiquetados (17 `merece_revision`, 1 `no_se_puede_saber`, 385 `no_merece`), consistencia propia medida, etiquetas congeladas.
-- **En curso:** F7, abrir la clave y cruzar (`scripts/etiquetado/cruzar.py`).
-- **Pendiente:** F8 paquete del analista, F9 cierre.
-- **Procesos vivos:** ninguno.
-- **Clave:** `data/sandbox/20261111/etiquetado/clave.csv`. Se abre recién después del commit de congelado; verificar antes su SHA-256 contra `76b_`.
-- **Etiquetas:** `docs/revision_modelos_20261028/etiquetado/etiquetas_claude.csv` (no se tocan más).
-- **Próximo paso exacto:** escribir `cruzar.py`, verificar el hash de la clave, correrlo y copiar `clave.csv` a `docs/revision_modelos_20261028/etiquetado/`.
+- **Hecho:** F0 a F9. 403 casos etiquetados a ciegas y congelados (`228b98c`), clave abierta después, cruce provisional, paquete del analista, documentos al día.
+- **Pendiente (fuera de este `/goal`):** que un analista llene `planilla_analista.csv`. Después, `78_plan_confirmacion_etiquetas.md`.
+- **Procesos vivos:** ninguno. Timer cancelado.
+- **Resultado:** `77_etiquetado_resultado.md`. Todas las cifras son provisionales hasta la confirmación.
+- **Para el analista:** `data/sandbox/20261111/etiquetado/paquete_analista.zip` (no versionado; se regenera con `python scripts/etiquetado/paquete.py --dir data/sandbox/20261111/etiquetado` mientras la planilla esté vacía).

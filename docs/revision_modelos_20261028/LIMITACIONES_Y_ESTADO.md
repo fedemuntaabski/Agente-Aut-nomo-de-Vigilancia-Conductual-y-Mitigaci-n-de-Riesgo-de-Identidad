@@ -534,3 +534,25 @@ Veredicto `73_`. Sin cambios en EC2, Supabase, tipos de evento, features de ISO,
 - Deriva de novedad en LANL 2017 31-90 (`72_`).
 - RNF-02 con el agente corriendo sin medir (P-96). Pipeline con `export_iso_calibracion.py` sin correr entero.
 - `.env` local en `markov`. Despliegue: `SCORING_TERCER_MODELO=lstm` en EC2 o subir código con `iso_calibracion.json`. Merge a `main` aparte.
+
+## 17. Estado después del etiquetado ciego de CLUE DEV (2026-11-13, rama `analysis/etiquetado-clue`)
+
+Resultado `77_`. Sin cambios en código de `api/`, `agent/` ni `frontend/`, ni en modelos, artefactos, umbrales, EC2 o Supabase. Se agregan `scripts/etiquetado/` y documentos.
+
+**Qué hay ahora que antes no:**
+- Etiquetas de triage para 403 usuario-días de CLUE DEV (las 163 alertas del default y 240 días sin alerta con peso), hechas a ciegas por Claude y congeladas antes de abrir la clave.
+- Paquete listo para que un analista confirme o corrija (`paquete_analista.zip`, no versionado).
+
+**Qué muestran, provisional:**
+- 14 de 162 alertas merecían revisión (8,6 %). El resto es rutina, sobre todo ritmo de máquina habitual del usuario.
+- Las 58 alertas de solo novedad: ninguna.
+- 3 de 240 días sin alerta merecían revisión; dos son exposiciones por link público.
+
+**Sigue abierto, y se declara:**
+- **Ninguna cifra está confirmada por una persona.** Etiquetador único y es un LLM.
+- **Sigue sin haber recall.** Esto mide ruido revisable, no detección de ataques.
+- El analista va a ver la etiqueta propuesta: anclaje (decisión del autor).
+- La consistencia propia casi no dice nada de los positivos.
+- Si el analista confirma el 0 de 58, queda por decidir qué hacer con la novedad al nivel. No se tocó.
+- "Menos alertas puede ser ceguera" (§16) pasa de no saberse a tener un primer indicio: hay días revisables sin alerta, sin poder decir cuántos.
+- Todo lo de §16 que no es de CLUE sigue igual.

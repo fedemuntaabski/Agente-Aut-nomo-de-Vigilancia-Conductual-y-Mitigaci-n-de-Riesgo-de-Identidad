@@ -2,7 +2,7 @@
 
 **Se actualiza al cierre de cada `/goal`** (regla dura del plan). Cada cifra con su fuente; [V] verificado, [I] inferido. Juicio: 🟢 bueno, 🟡 aceptable / con salvedades, 🔴 malo. **Solo datos reales** (decisión del autor, 28-29/10): las métricas con escenarios construidos (S1-S7) se retiraron y su código se borró (`36_` §6).
 
-Última actualización: **2026-10-31, noveno `/goal`** (rama `analysis/datos-reales`, `73_`). Default de código: **ISO + novedad de recurso**, sin Markov ni LSTM (`SCORING_TERCER_MODELO=markov` o `lstm` para volver); EC2 en ISO + novedad desde el 2026-11-08 (release 20261108-175917-5c36b9d). Veredictos: `57_`, `54_`; por modelo: `48_`.
+Última actualización: **2026-11-13, etiquetado ciego de CLUE DEV** (rama `analysis/etiquetado-clue`, `77_`; cifras provisionales en §1.0b). Estado de modelos sin cambios desde el noveno `/goal` (2026-10-31, `73_`). Default de código: **ISO + novedad de recurso**, sin Markov ni LSTM (`SCORING_TERCER_MODELO=markov` o `lstm` para volver); EC2 en ISO + novedad desde el 2026-11-08 (release 20261108-175917-5c36b9d). Veredictos: `57_`, `54_`; por modelo: `48_`.
 
 ## 1. Ruido, carga y estabilidad (sin recall medible)
 
@@ -34,6 +34,19 @@
 | Padre→hijo, LANL 2017 1-30 | — | FPR 3,55 %, 2 de 4 semanas estables | 🔴 informativa | `70_` [V] |
 | ISO de CLUE en host contra ISO host | — | **53,66 % contra 4,13 %**, Spearman −0,15 | 🔴 **limitación grave** | `71_` [V] |
 | Novedad regla API, LANL 2017 31-90, reuso declarado | — | 3,51 % y 0,63 %, con deriva hacia arriba | 🟡 no es el default en host | `72_` [V] |
+
+### 1.0b Etiquetado ciego de CLUE DEV (`77_`). **Provisional: etiquetas de Claude, sin confirmar por un analista**
+
+Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: las 163 alertas del default y 240 días sin alerta muestreados con peso. No es verdad de ataque ni cifra de detección.
+
+| medida | dato | valor | juicio | fuente |
+|---|---|---|---|---|
+| Precisión de alertas frente al juicio de revisión | 163 alertas, 30 usuarios | **14 de 162 = 8,6 %** (IC 3,9 a 15,0, bootstrap por usuario) | 🔴 9 de cada 10 alertas son rutina para un revisor | `77_`, `etiquetado/cruce.md` [V] |
+| … origen ISO / solo novedad | 105 / 58 alertas | 13,5 % / **0 de 58** | 🔴 la novedad al nivel no aportó ningún día revisable | ídem [V] |
+| Días sin alerta que merecían revisión | 240 de 5.969, ponderado | 3 casos → 1,05 % (IC 0 a 3,8), unos 63 días (0 a 227) | 🟡 existen; la cantidad no se puede afirmar | ídem [V] |
+| Consistencia propia del etiquetador | 40 casos reetiquetados | veredicto 40 de 40; categoría kappa 0,91 | 🟡 un solo positivo en la muestra | `76b_` [V] |
+
+Para mejorar: que un analista confirme la planilla (`78_`); un segundo revisor sin ver la etiqueta para medir acuerdo real.
 
 ### 1.1 Matriz de confusión, precision, recall y F1
 
@@ -107,6 +120,7 @@ E.1 con `params` reales corrige 14,63 % y 6,21 % [I: deduplicación]. La oscilac
 | 2026-10-31 | octavo (`analysis/datos-reales`) | replay real completo sin diferencias con F2a; O4 + novedad 2,98 % en todo CLUE DEV; gate RF-21 no ve la novedad |
 
 | 2026-10-31 | noveno (`analysis/datos-reales`) | LANL 2015 retirado; default sin Markov: oscilación 14,04 % → 2,66 %; gate completo; cola por cuenta detrás de flag; ISO de CLUE no sirve en host |
+| 2026-11-13 | etiquetado (`analysis/etiquetado-clue`) | primeras etiquetas propias, de triage y provisionales: 14 de 162 alertas merecían revisión; 0 de 58 en las de solo novedad; 3 de 240 días sin alerta la merecían (§1.0b) |
 
 ## 4. Historial retirado: LANL 2015
 
