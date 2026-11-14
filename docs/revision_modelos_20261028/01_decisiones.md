@@ -120,3 +120,7 @@ Cada propuesta, si el autor la acepta, se pasa a "tomada" con fecha y se refleja
 | P-94 | ISO de CLUE en host, razón 13: limitación grave, sin promover ISO de host | **pendiente del autor** | `71_` |
 | P-95 | `.env` local sigue en `markov`: no se toca, lo cambia el autor | autónoma | `66_` |
 | P-96 | RNF-02 con el agente corriendo queda para el próximo `/goal`; hay solo un micro | autónoma | `70_` |
+| P-97 | Etiquetado ciego de CLUE DEV por Claude: 163 alertas + 240 sin alerta; el analista solo confirma viendo la etiqueta; entrega en CSV + fichas + página HTML. Reemplaza a `48b_` | **autor**, 11/11 | `76_` |
+| P-98 | Desvíos del plan de etiquetado: piloto con días previos al corte, severidad 0 para los no revisables, usuarios `low_activity` incluidos, consistencia sobre la mitad sin etiqueta a la vista, `paquete.py` en vez de `fichas.py --html` | autónoma | `76b_` |
+| P-99 | Las cifras del cruce se publican como provisionales y con nombres que no son de detección; no se toca modelo ni umbral con ellas | por regla del plan | `77_` |
+| P-100 | Qué hacer con la novedad al nivel si el analista confirma 0 de 58 | **pendiente del autor** | `77_` §3, `78_` |

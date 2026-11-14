@@ -62,6 +62,10 @@ Hecho. Protocolo `11i_`, bitácora `65b_`, estado `65c_`. Resultados: `66_markov
 
 Investigación `64_investigacion_mejoras.md`, plan `65_plan_goal_9.md`, decisiones P-80 a P-88. Reabre la etapa de modelos: LANL 2015 fuera, Markov a retirar si pasa el criterio, señal nueva del agente, cola por cuenta y gate alineado.
 
+## Etiquetado ciego de CLUE DEV (11 al 13/11)
+
+Hecho; falta la confirmación del analista. Plan `76_plan_etiquetado.md`, protocolo `11j_protocolo_etiquetado.md` (reemplaza a `48b_`), bitácora `76b_`, estado `76c_`. Resultado **provisional** `77_etiquetado_resultado.md`; datos en `etiquetado/` (`etiquetas_claude.csv`, `clave.csv`, `cruce.md`, `planilla_analista.csv`). Siguiente: `78_plan_confirmacion_etiquetas.md`. Decisiones P-97 a P-100.
+
 ## Conclusión en cinco líneas
 
 1. **IsolationForest está bien planteado** para el dominio CLUE; tiene defectos corregibles (zona horaria, scaler, país como interruptor, corte temporal dinámico) pero es el que sostiene la detección.
