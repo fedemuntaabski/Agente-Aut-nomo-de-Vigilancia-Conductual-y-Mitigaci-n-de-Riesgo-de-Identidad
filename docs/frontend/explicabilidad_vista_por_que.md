@@ -1,13 +1,13 @@
 # Explicabilidad en el dashboard: la vista "¿Por qué este nivel?"
 
 Ruta: `/usuarios/:uid/explicacion`. Se llega desde el botón **"¿Por qué este nivel?"** del detalle de usuario.
-Rama: `feature/vista-explicacion-umbral` (2026-10-14). Bitácora de la sesión, con diagnóstico y checklist: [sesion_vista_explicacion_umbral_20261014.md](sesion_vista_explicacion_umbral_20261014.md).
+Rama: `feature/vista-explicacion-umbral` (2026-10-14). Bitácora de la sesión, con diagnóstico y checklist: documentación de trabajo previa (no incluida).
 
 ## 1. Objetivo
 
 Que un analista, o el evaluador del PFI, entienda en lenguaje llano **por qué** un usuario quedó en el nivel que muestra el dashboard: qué se desvió, cuánto, cómo evolucionó el riesgo y qué le indicó el sistema al agente. Todo eso sin tener que interpretar números sueltos (z-scores, puntajes sin referencia).
 
-Hay una regla que atraviesa todo el diseño: **el frontend redacta, no calcula**. Cada frase sale de un campo que la API ya expone. El frontend no recalcula score, nivel, decay, piso ni acción (invariante PEP/PDP y "el frontend no contiene lógica de negocio", ver `CLAUDE.md`).
+Hay una regla que atraviesa todo el diseño: **el frontend redacta, no calcula**. Cada frase sale de un campo que la API ya expone. El frontend no recalcula score, nivel, decay, piso ni acción (invariante PEP/PDP y "el frontend no contiene lógica de negocio", ver).
 
 ## 2. De dónde sale cada dato
 
@@ -97,7 +97,7 @@ La acción en texto llano, con el `accion_id` técnico entre paréntesis. Si el 
 4. **Ventana acotada.** La lectura y el gráfico ven solo los últimos N eventos (30 por defecto, configurable con `PUT /config/eventos`).
 5. **Sin cobertura por evento.** `eventos-recientes` no la trae; el aviso de cobertura refleja solo el estado actual.
 6. **Confirmación del agente.** Es solo la última, no está vinculada a un evento y la API no la verifica.
-7. **Limitaciones del modelo** (ver `CLAUDE.md`, "Estado final de los modelos"): la señal de país domina (`n_distinct_countries`), y las horas se calculan en UTC. Si la explicación dice "trabajó más tarde de lo habitual", puede estar corrida por la zona horaria.
+7. **Limitaciones del modelo** ("Estado final de los modelos"): la señal de país domina (`n_distinct_countries`), y las horas se calculan en UTC. Si la explicación dice "trabajó más tarde de lo habitual", puede estar corrida por la zona horaria.
 
 ## 6. Cómo extenderlo
 

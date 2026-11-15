@@ -10,11 +10,10 @@ Calcular un score híbrido de riesgo por usuario a partir de eventos de comporta
 
 El estado activo del repositorio es el siguiente:
 
-- La API vigente es [api/app/scoring/main.py](api/app/scoring/main.py), no la aplicación heredada de `legacy/`.
+- La API es [api/app/scoring/main.py](api/app/scoring/main.py).
 - El frontend vigente está en [frontend/src/App.tsx](frontend/src/App.tsx) y navega entre usuarios, detalle de usuario, historial, umbrales y salud.
 - El agente PEP corre en el host desde [agent/main.py](agent/main.py) y aplica mitigación local según el `nivel_sugerido` devuelto por la API.
 - El entrenamiento offline es el pipeline de notebooks `Fase1`–`Fase6` en `scripts/`; la inferencia en tiempo real vive en `api/app/scoring/`.
-- `legacy/` se conserva sólo como referencia histórica.
 
 ## Arquitectura
 
@@ -25,7 +24,6 @@ El repositorio está organizado como un monorepo con estos subsistemas activos:
 - `frontend/`: dashboard en React + TypeScript + Vite, con React Router, React Query, Recharts y Tailwind CSS 4.
 - `scripts/`: replayer, demo, regresión y utilidades de extracción/exportación.
 - `docs/`: documentación de arquitectura y de XAI/reentrenamiento.
-- `legacy/`: implementación anterior archivada y fuera del alcance operativo.
 - `docker_config/`: Dockerfiles y `docker-compose.yml` para API, Redis y frontend.
 - `data/`: artefactos y datasets del proyecto, incluyendo CSV/PKL/NPY y resultados procesados.
 - `models/`: configuración fija de negocio del score híbrido (`config_score_hibrido.json`) y referencias de percentil de entrenamiento; los binarios entrenados (IsolationForest, LSTM) viven en `scripts/models/`, no acá — ver `docs/models/arquitectura_models.md`.
@@ -53,16 +51,37 @@ El repositorio está organizado como un monorepo con estos subsistemas activos:
 ## Estructura del proyecto
 
 ```text
-agent/                  Agente PEP local y enforcement
-api/app/scoring/        API activa de scoring y persistencia operacional
+agent/                  Agente PEP local y enforcement (Windows)
+api/app/scoring/        API de scoring (PDP) y persistencia operacional
 frontend/               Dashboard web
-scripts/                Replays, demo, regresión y exportaciones
-docs/                   Arquitectura y documentación técnica
-legacy/                 Código heredado y archivado
-docker_config/          Dockerfiles y compose
-data/                   Datos y artefactos del proyecto
-models/                 Config fija de score híbrido + referencias de percentil (modelos entrenados en scripts/models/)
+scripts/                Pipeline de entrenamiento (Fase1-6), auditorías, demo, regresión y exportaciones
+  benchmark/            Partición DEV/HOLDOUT, puntuado y gate de promoción
+  evidencia/            Scripts y resultados que respaldan las cifras de la memoria
+  etiquetado/           Etiquetado provisional de CLUE DEV
+  optc/                 Piloto de transferencia sobre DARPA OpTC
+demo/                   Guion y ensayos de la demo
+iam_keycloak/           Configuración del Keycloak de la demo
+iam_mock/               IdP simulado para desarrollo
+infra/                  Terraform y scripts de despliegue en AWS
+docker_config/          Dockerfiles y compose (referencia)
+docs/                   Arquitectura y documentación técnica (índice en docs/README.md)
+informes_codigo_e75/    Informes de auditoría de código (cobertura, seguridad, notificaciones)
+capturas_e75/           Capturas del dashboard
+research_notes/         Relevamiento de datasets reales
+data/                   Datos (no versionados; se entregan aparte, ver "Contenido de la entrega")
+models/                 Config fija del score híbrido y referencias de calibración
 ```
+
+## Contenido de la entrega
+
+- **Código** (`entrega_codigo.zip`): este repositorio, sin historial de git.
+- **Dataset y artefactos** (`entrega_dataset.zip`): se descomprime en la raíz del repositorio y completa las carpetas no versionadas:
+  - `data/processed/`: eventos limpios de CLUE-LDS por usuario (parquet).
+  - `data/feature/`: features y scalers derivados (`isoforest_features.parquet`, `lstm_sequences.npy`, `scaler_*.pkl`, `type_encoding.pkl`, `sequence_uid_map.pkl`).
+  - `data/benchmark/ampliado/manifest.json`: partición DEV/HOLDOUT usada por el gate.
+  - `scripts/models/` y `models/score_hibrido/`: modelos entrenados y referencias de calibración que la API necesita para arrancar.
+
+  El dataset crudo (CLUE-LDS, ~14 GB) no se incluye por tamaño; se descarga desde Zenodo (ver [DATASETS.md](DATASETS.md)) y se coloca en `data/clue.json` para correr el pipeline desde `Fase1`.
 
 ## Requisitos previos
 
@@ -302,7 +321,7 @@ El agente PEP queda fuera de Docker y corre en el host.
 - `python scripts/demo_exfil.py`: genera actividad anómala sobre la carpeta vigilada para la demo del agente.
 - `python scripts/demo_exfil.py --vpn RU`: agrega override de país simulado durante la demo.
 - `python scripts/ensayo_demo_pep.py`: ensayo guiado de la demo del agente.
-- `python scripts/run_regression_test.py`: test de regresión de Fase 7 contra historiales documentados.
+- `python scripts/run_regression_test.py`: test de regresión offline contra online (correr con `SCORING_API_KEY=`, `SCORING_ADMIN_KEY=` y `SCORING_AGENT_KEY=` vacías).
 - `python scripts/simulator.py --uid <uid>`: replayer HTTP de eventos contra la API de scoring.
 - `python scripts/extract_user_events.py`: extracción de eventos por usuario.
 - `python scripts/export_train_references.py`: exportación de referencias de entrenamiento.
@@ -331,7 +350,7 @@ Si falta cualquiera de estos archivos, la API loguea qué falta exactamente y ab
 - [api/app/scoring/routes.py](api/app/scoring/routes.py): endpoints de eventos, usuarios, historial, configuración y health.
 - [api/app/scoring/hybrid_service.py](api/app/scoring/hybrid_service.py): orquestación del score híbrido.
 - [api/app/scoring/isoforest_service.py](api/app/scoring/isoforest_service.py): features y score de Isolation Forest.
-- [api/app/scoring/lstm_service.py](api/app/scoring/lstm_service.py): parte LSTM del score, solo con `SCORING_TERCER_MODELO=lstm` (v1). El default de la rama `analysis/datos-reales` es ISO + novedad de recurso, sin LSTM ni Markov: ver `docs/contexto/estado_modelos.md`.
+- [api/app/scoring/lstm_service.py](api/app/scoring/lstm_service.py): parte LSTM del score, solo con `SCORING_TERCER_MODELO=lstm` (v1). El default es ISO + novedad de recurso, sin LSTM ni Markov: ver `docs/contexto/estado_modelos.md`.
 - [api/app/scoring/redis_state.py](api/app/scoring/redis_state.py): estado por usuario en Redis o stand-in en memoria.
 - [api/app/scoring/history_store.py](api/app/scoring/history_store.py): persistencia del historial cerrado.
 - [api/app/scoring/auth.py](api/app/scoring/auth.py): autenticación por API key.
@@ -364,7 +383,9 @@ Si falta cualquiera de estos archivos, la API loguea qué falta exactamente y ab
 
 ## Documentación adicional
 
-- [docs/README.md](docs/README.md) — índice de toda la documentación, ordenado por vigencia
+- [docs/README.md](docs/README.md) — índice de toda la documentación
+- [docs/contexto/decisiones.md](docs/contexto/decisiones.md) — arquitectura PEP/PDP, invariantes y decisiones de diseño
+- [docs/contexto/estado_modelos.md](docs/contexto/estado_modelos.md) — modelos y métricas vigentes
 - [docs/api/arquitectura_api.md](docs/api/arquitectura_api.md)
 - [docs/agente/arquitectura_agent.md](docs/agente/arquitectura_agent.md)
 - [docs/frontend/arquitectura_frontend.md](docs/frontend/arquitectura_frontend.md)
@@ -400,13 +421,12 @@ Si falta cualquiera de estos archivos, la API loguea qué falta exactamente y ab
   docstring de `AppAccessCollector` en `agent/collectors.py`).
 - No hay TLS mutuo ni firma de respuestas del PDP.
 - La persistencia en Redis es operacional; el modo `SCORING_FAKE_REDIS=1` es sólo para pruebas locales.
-- `legacy/` permanece archivado y no forma parte del flujo activo.
 - El historial en Postgres depende de `SUPABASE_DB_URL`; si no está configurado, esa persistencia se degrada sin romper el scoreo.
 - El frontend depende de una API reachable desde `VITE_API_URL`.
 
 ## Licencia y autores
 
-No se encontró un archivo de licencia en la raíz del repositorio. Tampoco hay autores o colaboradores declarados de forma explícita en el árbol actual.
+Proyecto Final Integrador (uso académico). Los datos de CLUE-LDS se usan bajo licencia CC BY 4.0 (ver [DATASETS.md](DATASETS.md)).
 
 ## Nota de seguridad
 

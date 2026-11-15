@@ -29,8 +29,8 @@
 -- de Python que arma write_evento_crudo): Postgres normaliza el orden de
 -- keys y el whitespace de un valor JSONB al almacenarlo, asi que el texto
 -- leido de vuelta es deterministico sin importar como se serializo el
--- INSERT. Confirmado con smoke test real en esta sesion (ver
--- scripts/smoketest_jsonb_determinism.py y el .md de resultado) antes de
+-- INSERT. Confirmado con smoke test real (ver
+-- scripts/smoketest_jsonb_determinism.py) antes de
 -- escribir esta migracion.
 --
 -- Filas preexistentes: backfill retroactivo completo via

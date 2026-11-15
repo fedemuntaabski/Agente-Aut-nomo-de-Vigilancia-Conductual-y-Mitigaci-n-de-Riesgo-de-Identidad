@@ -16,7 +16,7 @@ Fecha: 2026-10-17. Rama `analysis/metricas-clasificacion`. Documento de lectura 
    - `api/tests/test_scoring_reglas.py::test_decay_sin_regresion_delta_cero_y_una_vida_media`
    - `api/tests/test_scoring_reglas.py::test_decay_delta_negativo_se_trata_como_cero`
    - `api/tests/test_hybrid_service_backdated.py::test_evento_backdated_no_corrompe_iso_day_ni_hybrid_anchor_y_sigue_scoreando`
-3. **Simulación de punta a punta, nueva**: `scripts/analysis/verificar_decaimiento.py`. Manda 50 eventos reales por `POST /eventos` (API en proceso, Redis en memoria, sin Postgres) repartidos en 5 días: 0, 1, 4, 5 y 14. En cada punto recalcula el valor esperado con la fórmula de forma independiente y hace `assert`. **Resultado: el score de la API coincide con la fórmula en todos los puntos** (ver la tabla de la sección 5).
+3. **Simulación de punta a punta, nueva**: `scripts/evidencia/verificar_decaimiento.py`. Manda 50 eventos reales por `POST /eventos` (API en proceso, Redis en memoria, sin Postgres) repartidos en 5 días: 0, 1, 4, 5 y 14. En cada punto recalcula el valor esperado con la fórmula de forma independiente y hace `assert`. **Resultado: el score de la API coincide con la fórmula en todos los puntos** (ver la tabla de la sección 5).
 
 Hay matices importantes sobre *cuándo* decae y *qué* decae. Están en la sección 6 y conviene tenerlos en cuenta para el texto de la tesis.
 
@@ -137,7 +137,7 @@ La misma función y la misma `vida_media_dias` se usan en:
 | `scripts/benchmark/puntuar.py:16, 199-204, 262` | Variante `hibrido_decay` del benchmark: reproduce el ancla de producción |
 | `api/app/scoring/metricas_service.py:14, 66-79` | El gate de promoción RF-21 evalúa el híbrido **con** decaimiento |
 
-## 5. Ejemplo real (salida de `scripts/analysis/verificar_decaimiento.py`)
+## 5. Ejemplo real (salida de `scripts/evidencia/verificar_decaimiento.py`)
 
 Un uid con 30 eventos el día 0 (país RU) y después 5 eventos por día en los días 1, 4, 5 y 14 (país AR). Para cada día se muestran el primer y el último evento:
 
@@ -159,7 +159,7 @@ Cómo leer tres filas:
 - **Día +4, primer evento:** el ancla es el día +1 (el último cerrado; los días 2 y 3 no tuvieron actividad), así que Δ = 3 y w = 0,50. Score = 0,5·82,03 + 0,5·59,00 = **70,52**.
 - **Día +14:** Δ = 9 respecto del día +5, así que w = 0,875. El pasado casi no pesa y el score sigue al día de hoy: 44,20 → **44,33**.
 
-El crudo del primer evento de cada día es alto (~80) y baja a medida que llegan eventos. Eso **no** es efecto del decaimiento: es el agregado diario parcial de IsoForest, la limitación "E.1" de CLAUDE.md. El decaimiento lo amortigua: con Δ = 1, ese pico de 82 se muestra como 67.
+El crudo del primer evento de cada día es alto (~80) y baja a medida que llegan eventos. Eso **no** es efecto del decaimiento: es el agregado diario parcial de IsoForest, la limitación "E.1" de documentación de trabajo previa (no incluida). El decaimiento lo amortigua: con Δ = 1, ese pico de 82 se muestra como 67.
 
 ## 6. Matices y limitaciones (para declarar en el texto)
 
@@ -185,7 +185,7 @@ El crudo del primer evento de cada día es alto (~80) y baja a medida que llegan
 
 - Si llega un evento con fecha anterior al día en curso (por ejemplo, reenvío del buffer), el guard `is_backdated` (`hybrid_service.py:284-292`) evita que cierre días o mueva el ancla. Lo cubre un test.
 - El provisional de ese evento da Δ < 0, que se toma como 0: w = 0 y el score devuelto es el del ancla.
-- **Hueco conocido** (CLAUDE.md, resiliencia): `last_day_score` sí se pisa con el crudo del evento atrasado. Si el día cerrara justo después, ese valor entraría al ancla. Es transitorio: el siguiente evento normal del día lo vuelve a pisar.
+- **Hueco conocido** (resiliencia): `last_day_score` sí se pisa con el crudo del evento atrasado. Si el día cerrara justo después, ese valor entraría al ancla. Es transitorio: el siguiente evento normal del día lo vuelve a pisar.
 
 ### 6.5 Primer día y reset
 
@@ -200,7 +200,7 @@ El crudo del primer evento de cada día es alto (~80) y baja a medida que llegan
 
 ### 6.7 Efecto medido sobre la detección
 
-En el benchmark DEV (`docs/analysis/sesion_metricas_clasificacion_20261016.md` §3, `P_sin`, corte ≥ 70), comparando el híbrido sin y con decaimiento:
+En el benchmark DEV (`P_sin`, corte ≥ 70), comparando el híbrido sin y con decaimiento:
 
 | Métrica | Sin decaimiento | Con decaimiento |
 |---|---|---|
@@ -213,7 +213,7 @@ El decaimiento **reduce falsas alertas a costa de detección**: amortigua tanto 
 ### 6.8 Respaldo de la vida media
 
 - El valor 3,0 parte de un dato real: la mediana del hueco de actividad de la población.
-- La elección final entre candidatos fue cualitativa, sobre 2 usuarios (CLAUDE.md, "Configuración fija vs. runtime").
+- La elección final entre candidatos fue cualitativa, sobre 2 usuarios ("Configuración fija vs. runtime").
 - Cambiarlo requiere editar el JSON y reiniciar la API (o hacer `reload-artifacts`), y volver a correr el test de regresión.
 
 ## 7. Resumen para el texto de la tesis
@@ -224,7 +224,7 @@ El decaimiento **reduce falsas alertas a costa de detección**: amortigua tanto 
 
 ```
 # desde la raíz del repo; no toca Redis ni Postgres reales
-.venv/Scripts/python.exe scripts/analysis/verificar_decaimiento.py
+.venv/Scripts/python.exe scripts/evidencia/verificar_decaimiento.py
 SUPABASE_DB_URL= SCORING_FAKE_REDIS=1 .venv/Scripts/python.exe -m pytest -q -p no:cacheprovider \
   api/tests/test_scoring_reglas.py api/tests/test_hybrid_service_backdated.py -k "decay or backdated"
 ```

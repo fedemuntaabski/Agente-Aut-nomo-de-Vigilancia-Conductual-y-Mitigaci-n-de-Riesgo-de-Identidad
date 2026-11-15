@@ -96,7 +96,7 @@ ACCION_FUERA_DE_ALCANCE = "Fuera de alcance del scoring."
 # regla_piso + anomalia de horario en un uid sin baseline propio.
 #
 # RF-24/25: el umbral de eventos que define "usuario en aprendizaje" es
-# runtime-configurable desde esta sesion via PUT/GET /config/aprendizaje
+# runtime-configurable via PUT/GET /config/aprendizaje
 # (config_store.get_umbral_aprendizaje/set_umbral_aprendizaje, default=20 --
 # justificado con datos reales de poblacion. Ya no vive como constante en
 # este modulo -- se lee de config_store en cada evento (mismo patron que

@@ -100,7 +100,7 @@ def sincronizar_riesgo_iam(uid: str, nivel: str | None) -> bool:
     por uid, igual que en resolver_rol_departamento: corre dentro de
     POST /eventos, y sin esto cada evento pagaba el timeout entero (~1 s
     medido, 2026-10-17). "uid desconocido" (False sin excepcion) no se cachea.
-    ponytail: sin cache de "uid desconocido", agregarlo si hay muchos uids
+    limitacion conocida: sin cache de "uid desconocido", agregarlo si hay muchos uids
     fuera del IAM."""
     if not iam_providers.iam_habilitado() or nivel is None:
         return False

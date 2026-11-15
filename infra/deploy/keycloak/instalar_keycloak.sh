@@ -20,7 +20,7 @@
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
-# ponytail: version fija; para subirla, cambiar KC_VERSION (el checksum sale del release).
+# limitacion conocida: version fija; para subirla, cambiar KC_VERSION (el checksum sale del release).
 KC_VERSION="26.8.1"
 
 HOST="${1:?falta host}"

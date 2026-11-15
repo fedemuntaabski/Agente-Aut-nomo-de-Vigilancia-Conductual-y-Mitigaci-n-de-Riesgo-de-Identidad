@@ -40,7 +40,7 @@ Salvo que se indique otro archivo, las líneas citadas son de `api/app/scoring/n
 - Se busca cualquier identificador snake_case (`\w+(?:_\w+)+`, Unicode: acepta mayúsculas, dígitos y acentos) que no esté en el catálogo. Se permite el literal `accion_id`.
 - Funciona porque la prosa en castellano no lleva guiones bajos, y los datos le llegan al modelo con las features humanizadas ("la cantidad de eventos registrados en el dia", no `n_events`).
 - Límite conocido: si el modelo copiara un nombre técnico con guion bajo, la salida se rechaza y sale el texto predefinido. Es un falso rechazo seguro, nunca una salida mala aceptada.
-- Si eso pasara seguido, la alternativa es acotar la búsqueda al patrón `accion_id: X`. Está marcado con un comentario `ponytail:` (76-79).
+- Si eso pasara seguido, la alternativa es acotar la búsqueda al patrón `accion_id: X`. Está marcado con un comentario `limitacion conocida:` (76-79).
 
 ### `api/app/scoring/hybrid_service.py`
 
@@ -139,7 +139,7 @@ El texto original de la tesis no está en el repo. Estos textos están redactado
 
 ## 6. Revisión independiente
 
-Revisión hecha el 2026-10-09 sobre la rama `e75/gemini-controles` (commits b8aa42f, 0bd48ab y 9d79c7e), punto por punto contra el "Prompt D3" de `docs/e75/plan_implementacion_e75.md` y contra `03_gemini.md`.
+Revisión hecha el 2026-10-09 sobre la rama `e75/gemini-controles` (commits b8aa42f, 0bd48ab y 9d79c7e), punto por punto contra el requisito D3 de documentación de trabajo previa (no incluida) y contra `03_gemini.md`.
 
 Qué se verificó:
 

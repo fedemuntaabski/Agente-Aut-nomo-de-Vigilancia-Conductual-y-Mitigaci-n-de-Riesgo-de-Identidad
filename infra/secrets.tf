@@ -34,6 +34,8 @@ locals {
     SMTP_USER          = "Usuario SMTP para la accion de enforcement notificar_admin."
     SMTP_PASSWORD      = "App Password de Gmail para SMTP. Nunca la password de la cuenta."
     GEMINI_API_KEY     = "API key de Gemini, usada por el modulo de notificaciones."
+    HMAC_SECRET_KEY    = "Clave del modulo api/app/security/hmac_integrity.py (hoy NO integrado)."
+    ANONYMIZATION_SALT = "Salt del modulo api/app/security/anonymization.py (hoy NO integrado)."
   }
 }
 

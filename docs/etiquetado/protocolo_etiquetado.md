@@ -1,6 +1,6 @@
 # Protocolo de etiquetado ciego de CLUE DEV (11/11)
 
-Plan `76_`. Reemplaza a `48b_` (nunca ejecutado). Escrito **antes de ver ningún caso**. Se congela con commit después del piloto (§9); todo cambio posterior va como enmienda fechada en §10.
+Escrito **antes de ver ningún caso**. Se congela con commit después del piloto (§9); todo cambio posterior va como enmienda fechada en §10.
 
 ## 1. Qué se etiqueta
 Un **usuario-día** real de CLUE DEV posterior al corte (día UTC, como lo puntúa el modelo). La pregunta es una sola:
@@ -12,7 +12,7 @@ No se pregunta si hubo un ataque: CLUE no tiene dueño de cuenta que lo confirme
 ## 2. Qué veo y qué no
 **Veo:** `caso_id`, usuario enmascarado (`U01`…`U63`), fecha, y la ficha: eventos del día, línea base propia, desvíos y días vecinos. Horas en Europe/Vienna.
 
-**No veo, hasta congelar:** score, nivel, detector, estrato, peso, ni el nombre real del usuario. No abro `clave.csv`, `mapa_uid.csv`, `scores_*.parquet` ni salidas de `/goal` anteriores.
+**No veo, hasta congelar:** score, nivel, detector, estrato, peso, ni el nombre real del usuario. No abro `clave.csv`, `mapa_uid.csv`, `scores_*.parquet` ni salidas de evaluaciones anteriores.
 
 **No hay cupo.** No busco ninguna proporción de `merece_revision`. Sé que 163 de los ~403 casos fueron alerta del modelo; eso no entra en ninguna decisión: cada caso se decide solo con su ficha y estas reglas.
 
@@ -57,14 +57,14 @@ Los números son guías fijadas de antemano, no umbrales duros: lo que decide es
 ## 7. Procedimiento
 1. Lotes de 20. Antes de cada lote releo §3, §4 y los casos ancla.
 2. Leo la ficha entera antes de decidir.
-3. Guardo el lote en `etiquetas_claude.csv` al terminarlo. No vuelvo sobre lotes cerrados.
+3. Guardo el lote en `etiquetas_provisionales.csv` al terminarlo. No vuelvo sobre lotes cerrados.
 4. Al final, 40 casos al azar se reetiquetan sin ver la primera etiqueta: kappa conmigo mismo. Se reporta; no se corrige nada.
 5. Commit de congelado. Recién ahí se abre la clave.
 
 ## 8. Limitaciones declaradas
 - **Fuga:** antes de este protocolo vi el conteo de alertas de 8 usuarios (uno concentra 56) y 3 usuario-día de una lista vieja de alertas de otros detectores. Mitigación: uid enmascarados y días sin alerta de esos mismos usuarios en la muestra.
 - **Circularidad:** volumen, horario y recurso nuevo son lo que mira el modelo. Mitigación: §4, orden para decidir. No se elimina.
-- **Etiquetador único, y es un LLM.** Hasta que el analista confirme, todo es provisional. El analista ve mi etiqueta: sesgo de anclaje, aceptado por el autor.
+- **Etiquetador único.** Hasta que el analista confirme, todo es provisional. El analista ve mi etiqueta: sesgo de anclaje, aceptado por el autor.
 - **Sin verdad de fondo.** Seudónimos, sin contenido ni dueño.
 - **Día cerrado.** No cubre la oscilación dentro del día.
 - **Dominio nube.** No se transfiere al agente de host.

@@ -113,7 +113,7 @@ En ambos casos los scripts `desplegar_*.ps1`, `estado.ps1` y `verificar_bootstra
 
 ## 8. Plan B: todo local en la notebook
 
-Comandos de `DEMO.md` (sección "Arranque mínimo") y `docs/scripts/hallazgos_scripts_2.md` §2. Requiere el `.env` local con
+Comandos de `DEMO.md` (sección "Arranque mínimo") y documentación de trabajo previa (no incluida) Requiere el `.env` local con
 Upstash/Supabase (o `SCORING_FAKE_REDIS=1` para trabajar sin Redis real) y la carpeta `C:\PFI_DEMO\confidencial`.
 **Con la API de AWS apagada.**
 

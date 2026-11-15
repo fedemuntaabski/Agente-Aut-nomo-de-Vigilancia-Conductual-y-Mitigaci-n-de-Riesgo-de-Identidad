@@ -73,7 +73,7 @@ MAX_CHARS_SALIDA = 1500
 MIN_CHARS_SALIDA = 20
 SALIDA_PROHIBIDA = ("http", "www.", "@")
 ENCABEZADO_SALIDA = re.compile(r"qu[eé] hacer ahora:", re.IGNORECASE)
-# ponytail: heuristica -- la prosa en castellano no lleva guiones bajos, asi que
+# limitacion conocida: heuristica -- la prosa en castellano no lleva guiones bajos, asi que
 # cualquier identificador snake_case fuera del catalogo se trata como un
 # accion_id inventado. Si aparecen falsos rechazos, acotar a "accion_id: X".
 IDENTIFICADOR_SNAKE = re.compile(r"\w+(?:_\w+)+")  # Unicode: mayusculas, digitos y acentos

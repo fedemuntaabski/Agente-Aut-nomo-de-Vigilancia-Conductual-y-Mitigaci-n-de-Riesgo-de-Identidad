@@ -1,6 +1,6 @@
 # E75 / 14: ensayo E2E y demo con valores por defecto (D5)
 
-Fecha: 2026-10-09, entre las 22:40 y las 23:25 ART. Rama `e75/ensayo-e2e`, que sale de `e75/consolidacion` (`2d0e321`). No hice push.
+Fecha: 2026-10-09, entre las 22:40 y las 23:25 ART. Rama documentación de trabajo previa (no incluida), que sale de documentación de trabajo previa (no incluida) (`2d0e321`). No hice push.
 
 No hubo nada con efecto real. Todo corrió con este entorno aislado: `SCORING_FAKE_REDIS=1`, `REDIS_URL=redis://127.0.0.1:1/0`, `IAM_PROVIDER=none` y `SCORING_DISABLE_SCHEDULER=1`. Además dejé vacías `SUPABASE_*`, `UPSTASH_*`, `SCORING_{API,ADMIN,AGENT}_KEY`, `ADMIN_PASSWORD`, `OPERADOR_PASSWORD`, `SMTP_{HOST,USER,PASSWORD,FROM}`, `GEMINI_API_KEY` y `KEYCLOAK_CLIENT_SECRET`.
 
@@ -17,13 +17,13 @@ No hubo nada con efecto real. Todo corrió con este entorno aislado: `SCORING_FA
 | `0d63f3a` | `scripts/ensayo_demo_pep.py` (reescrito, 305 líneas) | Ver §2. |
 | `0d63f3a` | `api/tests/test_e2e_pdp_pep.py` (nuevo, 88 líneas) | Ver §3. |
 | (informe) | `DEMO.md` (+4 líneas) | Comportamiento nuevo de `--hora-simulada` y del ensayo. |
-| (informe) | `informes_codigo_e75/14_ensayo.md` | Este informe. |
+| (informe) | `informes_codigo_documentación de trabajo previa (no incluida) | Este informe. |
 
 Mutación del fix del agente: sin las 2 líneas nuevas de `time_provider`, `test_event_factory_contract.py` da `1 failed, 4 passed`. Con el fix pasa.
 
 ## 2. `scripts/ensayo_demo_pep.py`
 
-**Antes.** Por defecto fallaba con 422. En `e75/consolidacion` el script se tapaba solo con `os.environ.setdefault("SCORING_DISABLE_TIME_WINDOW", "1")`. Lo reproduje con la ventana activa (`SCORING_DISABLE_TIME_WINDOW=0`):
+**Antes.** Por defecto fallaba con 422. En documentación de trabajo previa (no incluida) el script se tapaba solo con `os.environ.setdefault("SCORING_DISABLE_TIME_WINDOW", "1")`. Lo reproduje con la ventana activa (`SCORING_DISABLE_TIME_WINDOW=0`):
 
 ```
 httpx.HTTPStatusError: Client error '422 Unprocessable Entity' for url 'http://testserver/eventos'
@@ -79,7 +79,7 @@ Eventos sellados desde 2026-10-09 14:00 UTC (11:00 ART) por --hora-simulada
   OK: captura -> decision -> accion -> confirmacion (ciclo PDP->PEP cerrado).
 ```
 
-La curva coincide con la documentada en `pruebas_pfi75.md` §2 (#2, #1, #15, #44). Lo que cambió es la columna de acción: ahora refleja `ACCIONES_DEFAULT` (`alto→alertar`, `critico→terminar_y_denegar`), que es la política vigente. La discrepancia que señalaba ese mismo §2 queda resuelta.
+La curva coincide con la documentada en documentación de trabajo previa (no incluida) (#2, #1, #15, #44). Lo que cambió es la columna de acción: ahora refleja `ACCIONES_DEFAULT` (`alto→alertar`, `critico→terminar_y_denegar`), que es la política vigente. La discrepancia que señalaba ese mismo §2 queda resuelta.
 
 Variantes, todas con `rc=0`:
 
@@ -127,7 +127,7 @@ Arreglado en `8190d57` (§1). La verificación en vivo de §4.3 corrió a las 22
 - **Escribe en `--carpeta`** (default `DEMO_ROOT/confidencial`): crea, modifica, renombra y borra `dump_NN.*`.
 - **Escribe overrides de país e IP** en `DEMO_ROOT/country_override.txt` y `DEMO_ROOT/islocalip_override.txt`. No los revierte.
 - **Abre ventanas:** el navegador y `explorer.exe`, salvo con los flags `--no-abrir-*`.
-- **Guarda un reporte** en `docs/general/reportes/`, salvo con `--no-guardar-reporte`.
+- **Guarda un reporte** en documentación de trabajo previa (no incluida), salvo con `--no-guardar-reporte`.
 - **Por HTTP:** `POST /usuarios/{uid}/reset` solo si hay `SCORING_ADMIN_KEY`. Lee `/config/notificaciones` y `/usuarios/{uid}/score`. Con `--no-notify` escribe `PUT /config/notificaciones`.
 
 Conclusión: es seguro con `AGENT_DEMO_ROOT` en un temporal, el agente en dry-run y una API con FakeRedis.
@@ -135,14 +135,14 @@ Conclusión: es seguro con `AGENT_DEMO_ROOT` en un temporal, el agente en dry-ru
 ### 4.3 Corrida (OK, rc=0)
 
 **API.** Uvicorn sobre el código del worktree, levantado desde `api/` con el entorno aislado y `SCORING_REPO_ROOT=<REPO>`, en `127.0.0.1:18765`.
-- El puerto 8765 lo descarté: otra sesión que comparte el scratchpad escribía en el mismo log y le llegaban POST ajenos (`uid='demo-pfi'` desde el worktree `seguridad-b`).
+- El puerto 8765 lo descarté: otro proceso que compartía la carpeta temporal escribía en el mismo log y le llegaban POST ajenos (`uid='demo-pfi'` desde el worktree `seguridad-b`).
 - `/config/acciones`: `bajo/medio/alto→alertar`, `critico→terminar_y_denegar`.
 - `/config/notificaciones`: `emails_admin=[]`, `medio=true`.
 
 **Agente:**
 
 ```
-AGENT_DEMO_ROOT=<scratchpad>/d5_ensayo/demo_root python -m agent.main --uid demo-e2e-d5 --country AR \
+AGENT_DEMO_ROOT=<carpeta temporal>/d5_ensayo/demo_root python -m agent.main --uid demo-e2e-d5 --country AR \
   --hora-simulada 11 --api-url http://127.0.0.1:18765 --dry-run-enforcement
 ```
 
@@ -190,11 +190,11 @@ Observaciones de la corrida:
 | Insumo | Estado en REPO |
 |---|---|
 | `reports/score_hibrido/regresion_fase7/<uid>.jsonl` | Está. |
-| `reports/score_hibrido/ejemplos_decaimiento.csv` | **No está.** Hay una copia en `ml_core/reports/score_hibrido/ejemplos_decaimiento.csv`, con 8 fechas de harlequin, 5 de structural-teal y 15 de big-maroon. Sus valores esperados coinciden con los citados en `pruebas_pfi75.md` §3 (p. ej., 2020-05-19 = 96,917058). |
+| `reports/score_hibrido/ejemplos_decaimiento.csv` | **No está.** Hay una copia en `ml_core/reports/score_hibrido/ejemplos_decaimiento.csv`, con 8 fechas de harlequin, 5 de structural-teal y 15 de big-maroon. Sus valores esperados coinciden con los citados en documentación de trabajo previa (no incluida) (p. ej., 2020-05-19 = 96,917058). |
 | `data/processed/score_hibrido/score_hibrido_final.csv` | Está, restaurado en D1. |
 | Artefactos de modelo | En `REPO/scripts/models` y `REPO/models/score_hibrido`. |
 
-**Cómo lo corrí sin modificarlo.** Con un wrapper en el scratchpad que carga el script del worktree y reasigna las 3 constantes de ruta antes de llamar a `main()`. El acceso a `data/` es solo lectura. Usé el entorno aislado; el script fija internamente `SCORING_FAKE_REDIS=1` y `SCORING_DISABLE_TIME_WINDOW=1`.
+**Cómo lo corrí sin modificarlo.** Con un wrapper en la carpeta temporal que carga el script del worktree y reasigna las 3 constantes de ruta antes de llamar a `main()`. El acceso a `data/` es solo lectura. Usé el entorno aislado; el script fija internamente `SCORING_FAKE_REDIS=1` y `SCORING_DISABLE_TIME_WINDOW=1`.
 
 **Resultado:**
 

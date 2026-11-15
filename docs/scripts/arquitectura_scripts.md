@@ -9,7 +9,7 @@ limpio sin los datos locales del equipo, ninguno de `reports/`, `models/`, `scri
 `data/processed/`, `data/feature/` ni `data/clue.json` existe, y `data/` solo trae
 `user_profile_entropy.csv`. **En este entorno de trabajo, verificado el 2026-08-02**
 (inventario completo con tamaños/mtimes en
-[diagnostico_pipeline_datos.md](../data/diagnostico_pipeline_datos.md) §1): `data/clue.json`,
+documentación de trabajo previa (no incluida) §1): `data/clue.json`,
 `data/processed/`, `data/feature/`, `scripts/models/` y `models/score_hibrido/` están todos
 presentes — el pipeline local ya corrió de punta a punta al menos una vez. La única
 excepción real es `reports/`, que no existe en este entorno porque ninguna `Auditoria1`-`6`
@@ -110,7 +110,7 @@ filesystem (tamaños/mtimes) — **no se re-ejecutó ningún notebook en esta se
 documentación** (reentrenar de verdad el IsoForest/LSTM no está verificado en este entorno:
 requiere TensorFlow y del orden de minutos-horas de cómputo). Detalle completo, con líneas de
 celda y el análisis de staleness entre estos artefactos, en
-[diagnostico_pipeline_datos.md](../data/diagnostico_pipeline_datos.md); esta sección resume
+documentación de trabajo previa (no incluida); esta sección resume
 solo lo necesario como inventario de scripts.
 
 ### 3.1 Notebooks de entrenamiento (orden obligatorio)
@@ -155,7 +155,7 @@ lstm_user_mean_error_train_reference.pkl, config_score_hibrido.json}` — ver §
 
 Por qué este orden y qué borrar en escenarios parciales (p. ej. corregir solo `Fase2` sin
 tocar `Fase1`), con el análisis completo de qué artefacto quedó desactualizado respecto a
-cuál: [diagnostico_pipeline_datos.md](../data/diagnostico_pipeline_datos.md) §5–§6.
+cuál: documentación de trabajo previa (no incluida) §5–§6.
 
 ---
 
@@ -307,7 +307,7 @@ ambas hacen `pickle.dump`; y una tercera que vuelve a escribir `config_score_hib
 (mismas constantes `W_ISO`/`VIDA_MEDIA_DIAS` que usa `Fase6_score_hibrido.ipynb`, ver
 [arquitectura_models.md](../models/arquitectura_models.md) §2.1) — confirmado por inventario
 directo de archivos en
-[diagnostico_pipeline_datos.md](../data/diagnostico_pipeline_datos.md) §2.
+documentación de trabajo previa (no incluida) §2.
 
 ### 4.7 `DuckClue1.py`
 

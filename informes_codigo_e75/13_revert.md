@@ -225,7 +225,7 @@ if ($resultados -contains $false) {
 - **Codificación de la salida**: `text=True` decodifica con la codepage ANSI y icacls escribe en OEM. Las palabras clave del regex no tienen tildes, así que no hay impacto.
 - **Respaldo `/remove:d`**: cuando se usa, sigue borrando todas las denegaciones del usuario en el árbol. Ahora es explícito (log `WARNING`, `respaldo_remove_d=True`, `detalle`), no silencioso.
 - **SACL, owner y nivel de integridad**: `/save` no los guarda (lo dice la ayuda). El agente no los modifica, así que no hace falta restaurarlos.
-- **Docs que siguen describiendo M3 como abierto** (no se editaron en esta tarea): `estado_producto_pfi75.md:281`, `docs/verificacion/00_resumen.md` (M3) e `informes_codigo_e75/05_objetivos.md` (obj. 4 y §2).
+- **Docs que siguen describiendo M3 como abierto** (no se editaron en esta tarea): documentación de trabajo previa (no incluida), documentación de trabajo previa (no incluida) (M3) e `informes_codigo_e75/05_objetivos.md` (obj. 4 y §2).
 
 ## 7. Texto propuesto para la tesis
 
@@ -248,7 +248,7 @@ if ($resultados -contains $false) {
 
 ## 8. Revisión independiente
 
-Revisión del código, los tests y el script contra el Prompt D4 (`docs/e75/plan_implementacion_e75.md`) y `05_objetivos.md` (obj. 4). **Sin defectos**: no se cambió código.
+Revisión del código, los tests y el script contra el Prompt D4 y `05_objetivos.md` (obj. 4). **Sin defectos**: no se cambió código.
 
 - `revert()` corre `icacls <padre> /restore <acl_backup.txt> /C`. Es consistente con `_backup_acl`, que guarda con `icacls <carpeta> /save … /T /C`: los nombres quedan relativos al padre. El backup vive en `DEMO_ROOT`, fuera de la carpeta denegada, así que se puede leer durante la denegación.
 - `/remove:d` solo corre sin backup o si el restore falla (excepción o N fallidos). En ese caso se registra un `WARNING` y `RevertOutcome.respaldo_remove_d=True` con `detalle`.

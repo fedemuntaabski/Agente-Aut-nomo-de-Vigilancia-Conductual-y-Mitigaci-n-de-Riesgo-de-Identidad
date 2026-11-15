@@ -344,7 +344,7 @@ class ChainIAMProvider:
     (un uid presente en dos IAM toma el primero). Una falla de un eslabon pasa
     al siguiente; si ninguno resolvio y alguno fallo, levanta (para que
     iam_service use su cache corto de fallas, no el de exito).
-    ponytail: sin afinidad uid->provider; un uid del 2do IAM prueba el 1ro
+    limitacion conocida: sin afinidad uid->provider; un uid del 2do IAM prueba el 1ro
     antes (resolve va cacheado 30 min, aplicar_riesgo solo en cambio de nivel).
     Agregar el cache de afinidad si hay muchos IAM o uids."""
 
@@ -437,7 +437,7 @@ _config_redis: list[dict] | None = None
 def _config_redis_items() -> list[dict]:
     """Proveedores guardados desde el dashboard (config_store.get_iam_config).
     Se lee una vez por proceso y se invalida con reset_provider() (PUT): sin
-    una lectura a Redis por evento. ponytail: otro proceso API contra el mismo
+    una lectura a Redis por evento. limitacion conocida: otro proceso API contra el mismo
     Redis no se entera hasta reiniciar; agregar un TTL si hace falta."""
     global _config_redis
     if _config_redis is None:

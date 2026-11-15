@@ -114,7 +114,7 @@ def crear_sesion(role: str) -> str:
     """Token opaco de sesion del dashboard. En Redis solo queda su hash.
     Epoch-en-valor (mismo patron que dedup_service): `_InMemoryRedis` no
     soporta expire."""
-    # ponytail: sin TTL nativo, un token que nunca se vuelve a usar ni se
+    # limitacion conocida: sin TTL nativo, un token que nunca se vuelve a usar ni se
     # cierra queda en Redis (unos bytes por login); pasar a SET ex= si molesta.
     token = secrets.token_urlsafe(32)
     get_redis_client().set(

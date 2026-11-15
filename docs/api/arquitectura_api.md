@@ -2,7 +2,7 @@
 
 Relevamiento del código tal como está hoy. Documento de análisis, no documentación
 oficial del proyecto. Para el historial de cambios por ronda de trabajo, ver
-[ronda2_agente_cambios.md](../agente/ronda2_agente_cambios.md).
+documentación de trabajo previa (no incluida).
 
 **Path real confirmado.** El módulo activo es `app.scoring.main:app`, servido en el
 puerto **8001**:
@@ -69,7 +69,7 @@ mantiene el estado por usuario en Redis y espeja el historial de días cerrados 
 | `routes.py` | Los **21** endpoints HTTP (recontado 2026-08-07; suma `DELETE /usuarios/{uid}`, `GET /usuarios/{uid}/eventos-recientes` (RF-09) y `GET`/`PUT /config/notificaciones` a los 17 de la pasada anterior). `APIRouter` sin prefijo. |
 | `schemas.py` | Modelos Pydantic de request/response (`EventoIn`, `FeatureContribucion`, `EventoScoreOut`, `UmbralesConfig`, `AccionesConfig`, `ReentrenamientoConfig`, `NotificacionesConfig`, `EventoRecienteItem`/`EventosRecientesOut` (RF-09), `HealthStatus`, ...). |
 | `auth.py` | Dependencias de auth por `X-API-Key` en dos tiers, con fail-open deliberado. |
-| `notifications.py` | Envío de email best-effort vía SMTP (variables de entorno `SMTP_*`) gateado por `notif_niveles[nivel_sugerido]` (independiente de `accion_id` — desacoplado en `parte_a_historial_y_parte_b_notif_independiente.md`), resuelto enteramente del lado de la API — no-op para el agente. Sin `SMTP_HOST` configurado, no intenta enviar nada (estado esperado, no error). **Nuevo (`sesiones_10.md`):** debounce por uid vía `NOTIF_COOLDOWN_SEC` (env var, default 600s) — epoch de expiración guardado en `scoring:{uid}:notif_cooldown` (expiración a nivel de aplicación, no TTL nativo, por compatibilidad con el stand-in en memoria de `redis_state.py`). El cuerpo del mail incluye timestamp del evento y hasta 3 features del `explicar_features()` ya calculado en `hybrid_service._mutate`, sin recomputar. |
+| `notifications.py` | Envío de email best-effort vía SMTP (variables de entorno `SMTP_*`) gateado por `notif_niveles[nivel_sugerido]` (independiente de `accion_id` — desacoplado en), resuelto enteramente del lado de la API — no-op para el agente. Sin `SMTP_HOST` configurado, no intenta enviar nada (estado esperado, no error). **Nuevo (documentación de trabajo previa (no incluida)):** debounce por uid vía `NOTIF_COOLDOWN_SEC` (env var, default 600s) — epoch de expiración guardado en `scoring:{uid}:notif_cooldown` (expiración a nivel de aplicación, no TTL nativo, por compatibilidad con el stand-in en memoria de `redis_state.py`). El cuerpo del mail incluye timestamp del evento y hasta 3 features del `explicar_features()` ya calculado en `hybrid_service._mutate`, sin recomputar. |
 | `artifacts.py` | Carga read-only y única de los artefactos de Fase 3-6; inyecta `scripts/` en `sys.path` para reusar `_score_common` y `_audit_common`. |
 | `features.py` | Feature engineering evento a evento: 8 features de secuencia LSTM + acumulador diario incremental de 8 features IsoForest (con entropía de Shannon). |
 | `coverage.py` | `determine_coverage()` → `completa` / `parcial` / `sin_score`. |
@@ -215,10 +215,10 @@ Fuera de `_mutate` (`hybrid_service.py:182-195`), en orden:
     `sendmail` exitoso, así una falla de SMTP no deja al uid bloqueado sin haber mandado
     nada. Falla de SMTP capturada y tragada (`except Exception`, `notifications.py`) —
     nunca tumba `POST /eventos`, mismo criterio best-effort de siempre. Transporte SMTP
-    migrado de Mailtrap a Gmail en `sesiones_16.md` (App Password); un único `MIMEText` con
+    migrado de Mailtrap a Gmail en documentación de trabajo previa (no incluida) (App Password); un único `MIMEText` con
     `To` como lista separada por comas, un solo `send_message()` para todos los destinos.
     El cuerpo (narrativa Gemini o fallback mecánico + sección fija "Qué hacer ahora" +
-    apéndice de eventos, `sesiones_16.md`) no cambia según cuántos destinatarios haya.
+    apéndice de eventos, documentación de trabajo previa (no incluida)) no cambia según cuántos destinatarios haya.
 
 `_sin_score_response()` (`hybrid_service.py:76-83`, el camino del corte temprano del paso 2)
 **no** incluye la clave `explicacion`; el default de `schemas.py:33` la deja en `None`. Ese
@@ -279,21 +279,21 @@ Mismo patrón que 3.3: `routes.py:239-245` → `set_acciones(config.as_dict())` 
 uno de los 6 valores de `ACCIONES_VALIDAS` — `alertar`, `terminar_procesos`,
 `denegar_carpeta`, `terminar_y_denegar`, `suspender_proceso`, `notificar_admin`
 (`config_store.py:70-77`; los dos últimos se agregaron en la sesión de
-[sesiones_1-10.md](../general/sesiones_1-10.md)) → `SET scoring:config:acciones`. Un `ValueError`
+documentación de trabajo previa (no incluida)) → `SET scoring:config:acciones`. Un `ValueError`
 de validación se traduce a **400**. `get_acciones()` se llama dentro de `_mutate` en cada
 evento (`hybrid_service.py:162`), el cambio tiene efecto en el evento siguiente, sin
 reinicio ni redeploy (ver [arquitectura_agent.md](../agente/arquitectura_agent.md) §8).
 
-**Mapeo vigente hoy** (post-50%, sesión 2026-09-01, ver `CLAUDE.md` y entrada de glosario
+**Mapeo vigente hoy** (post-50%, sesión 2026-09-01, ver documentación de trabajo previa (no incluida) y entrada de glosario
 `accion_id`): `bajo→alertar`, `medio→alertar`, `alto→alertar`, `critico→terminar_y_denegar` —
 política oficial. `ACCIONES_DEFAULT` (`config_store.py:146-151`) coincide con ella (alineado en la
 sesión `alineaciones-pfi75`), así que un reset de Redis ya no revierte al mapeo viejo
 (`alto→terminar_procesos`). El fallback legacy del agente (`agent/enforcement.py:64`,
 `NIVEL_TERMINAR_PROCESO="alto"`) **no** se tocó y sigue con el mapeo viejo, pero solo aplica si la
 API no manda `accion_id`. Nota: el valor leído de Redis en esa sesión era distinto
-(`alto→terminar_procesos` + nivel `extremo`), ver `alineaciones_pfi75.md`.
+(`alto→terminar_procesos` + nivel `extremo`), ver documentación de trabajo previa (no incluida).
 
-Histórico: el mapeo de la demo del 18/08 (`sesiones_10.md`, 2026-08-08) tenía
+Histórico: el mapeo de la demo del 18/08 (documentación de trabajo previa (no incluida), 2026-08-08) tenía
 `medio→notificar_admin`, `alto→terminar_procesos`, distinto tanto del default de código como del
 mapeo vigente actual — cambió después, en la sesión post-50% de arriba.
 
@@ -301,13 +301,13 @@ mapeo vigente actual — cambió después, en la sesión post-50% de arriba.
 
 `routes.py:126-129` → `reset_state(uid)` → `DEL scoring:{uid}`. **No toca Postgres,
 `scoring:{uid}:eventos`, `scoring:{uid}:notif_cooldown` ni `scoring:config:*`**: el historial de
-ese uid, la lista de eventos recientes (RF-09), el cooldown de `notificar_admin` (`sesiones_10.md`)
+ese uid, la lista de eventos recientes (RF-09), el cooldown de `notificar_admin` (documentación de trabajo previa (no incluida))
 y los umbrales/acciones/reentrenamiento/notificaciones modificados sobreviven al reset. Decisión
 deliberada (no extender `reset_state()`): mismo patrón que ya regía para `:eventos`, menor blast
 radius. Consecuencia práctica: un reset simple entre ensayos de demo **no** reinicia el cooldown
-de `notificar_admin`. **Corrección (verificado en vivo, `sesiones_11.md`): `DELETE
+de `notificar_admin`. **Corrección (verificado en vivo, documentación de trabajo previa (no incluida)): `DELETE
 /usuarios/{uid}` tampoco lo hace** — la afirmación anterior de este documento (y de
-`sesiones_10.md`/`manual_demo_18082026.md`) de que `DELETE` sí limpia `notif_cooldown` era
+documentación de trabajo previa (no incluida)) de que `DELETE` sí limpia `notif_cooldown` era
 incorrecta; ver §3.4a, que tampoco lo toca. El cooldown de 600s solo se libera esperando ese
 tiempo real; no hay atajo por API para forzar un segundo email en un reensayo inmediato.
 
@@ -315,7 +315,7 @@ tiempo real; no hay atajo por API para forzar un segundo email en un reensayo in
 `routes.py:132-136` (`reset_usuario`) y `routes.py:139-158` (`delete_usuario`)
 llaman ambos a `delete_notif_cooldown(uid)` — confirmado contra el código
 actual. El fix llegó en un commit posterior a esta sección y a la corrección
-de `sesiones_11.md`, sin que se actualizara este documento en su momento.
+de documentación de trabajo previa (no incluida), sin que se actualizara este documento en su momento.
 Hoy un reset o un delete sí liberan el cooldown de `notificar_admin`.
 
 ### 3.4a Flujo de borrado — `DELETE /usuarios/{uid}`
@@ -369,7 +369,7 @@ entrenamiento reutilizable en el repositorio, solo notebooks manuales
 
 ### 3.6 Flujo de escritura de configuración — `PUT /config/notificaciones`
 
-`routes.py:269-277`, gateado por `Depends(require_admin_key)`. **Cambiado en `sesiones_16.md`:**
+`routes.py:269-277`, gateado por `Depends(require_admin_key)`. **Cambiado en documentación de trabajo previa (no incluida):**
 `email_admin: str | None` pasó a `emails_admin: list[str]`. El PUT reemplaza la lista completa (no
 hace merge incremental) — `set_emails_admin(config.emails_admin)` (`config_store.py`), que valida
 cada dirección con `_validate_emails_admin()` y mapea `ValueError` a 400. Lista vacía es un valor
@@ -446,7 +446,7 @@ Contenido de `UserScoringState` (`redis_state.py:155-177`):
 - `total_events`, `last_day_score`, y el snapshot de respuesta `last_risk_score_hibrido` /
   `last_nivel_sugerido` / `last_cobertura` / `last_accion_sugerida` / **`last_accion_id`**
   (`redis_state.py:171`, agregado tras
-  [hallazgos_api_1.md](hallazgos_api_1.md) §1 — antes
+  documentación de trabajo previa (no incluida) §1 — antes
   de este campo, `GET /usuarios/{uid}/score` devolvía `accion_id: null` siempre porque el
   dataclass no lo tenía).
 - `last_confirmacion_accion_id` / `last_confirmacion_estado` / `last_confirmacion_timestamp` /
@@ -461,7 +461,7 @@ gap encontrado contra Upstash real: cada vuelta paga latencia de red de verdad (
 del stand-in en memoria, donde `watch()` es un no-op instantáneo que nunca lanza
 `WatchError`), y bajo concurrencia alta el loop original agotaba los reintentos antes de
 converger — ver [dependencias_upstash_supabase.md](dependencias_upstash_supabase.md) y
-[sesiones_1-10.md](../general/sesiones_1-10.md).
+documentación de trabajo previa (no incluida).
 
 **Enumeración**: `list_uids()` (`redis_state.py:196-207`) usa `scan_iter(match="scoring:*")`,
 nunca `KEYS`, y excluye dos tipos de claves por sufijo/prefijo del resto de `scoring:*`: las
@@ -513,14 +513,14 @@ cierra. **Vida: permanente**, no hay purga ni retención en el código.
 | `SCORING_CORS_ORIGINS` | `main.py` | `http://localhost:5173` | Orígenes permitidos, separados por coma |
 | `SMTP_HOST`/`PORT`/`USER`/`PASSWORD`/`FROM` | `notifications.py:26-35` | sin setear | Envío real de `accion_id="notificar_admin"`. Sin `SMTP_HOST`, la acción sigue siendo válida pero no envía nada (solo loguea) |
 
-**Carga de `.env` (fix 2026-08-07, ver [sesiones_8.md](../general/sesiones_8.md)):**
+**Carga de `.env` (fix 2026-08-07, ver documentación de trabajo previa (no incluida)):**
 `main.py` carga primero el `.env` de la raíz del repo por **path absoluto** (no relativo al
 cwd), y después `api/.env` como capa local opcional acotada solo a las claves `SMTP_*` —
 cualquier otra clave que `api/.env` pudiera tener (`SCORING_ADMIN_KEY`, `ADMIN_PASSWORD`,
 etc., típicamente placeholders de ejemplo) ya no se hereda. Antes de este fix, arrancar con
 `cd api && uvicorn ...` hacía que `load_dotenv()` (sin path) encontrara `api/.env` primero y
 nunca llegara al `.env` real de la raíz — bug reintroducido más de una vez, ver
-[sesiones_7.md §1](../general/sesiones_7.md) y `sesiones_8.md` §1.
+documentación de trabajo previa (no incluida)
 
 ### Configuración en caliente
 
@@ -545,7 +545,7 @@ Son **cuatro**, no una:
 4. **Emails de notificaciones.** `PUT /config/notificaciones` persiste `emails_admin` (lista) en
    Redis (`config_store.py`), destinos de `accion_id="notificar_admin"` (§3.6, §3.1 paso
    17). Sin fallback ni default de negocio, a diferencia de los otros tres: `[]` hasta que se
-   agrega al menos un email. El PUT reemplaza la lista completa (§3.6, `sesiones_16.md`).
+   agrega al menos un email. El PUT reemplaza la lista completa (§3.6, documentación de trabajo previa (no incluida)).
 
 El paso de demo que baja el umbral `alto`, y el hecho de que el reset **no** lo revierte,
 están documentados en [DEMO.md](../../DEMO.md); no se reproducen acá.
@@ -611,7 +611,7 @@ Header `X-API-Key`, comparado con `hmac.compare_digest` (`auth.py:47`, `auth.py:
   puede requerir la key que sirve justamente para conseguir).
 
 **Tiers reales por endpoint, verificados en vivo el 2026-08-07** (sin key / con key
-incorrecta, tabla completa en [sesiones_8.md §3](../general/sesiones_8.md)): los 21
+incorrecta, tabla completa en documentación de trabajo previa (no incluida)): los 21
 endpoints quedaron cubiertos sin gaps — cada uno responde 401 o 403 según su tier en ambos
 casos negativos, ninguno deja pasar sin auth. Antes de esa verificación, 9 de ellos
 (`confirmar-accion`, `reset`, `eventos-recientes`, `historial` uid/todos, `umbrales`,
@@ -651,7 +651,7 @@ que el resto de las rutas que no son `/health`.
 
 - `EventoIn` (`schemas.py:8-17`) valida tipos; un payload mal formado da 422 de FastAPI.
   Acepta también `role` e `isLocalIP` opcionales (`schemas.py:16-17`), no usados por el
-  scoring. **Aplicado en `sesiones_11.md`:** `uid: str = Field(min_length=1)` — `POST
+  scoring. **Aplicado en documentación de trabajo previa (no incluida):** `uid: str = Field(min_length=1)` — `POST
   /eventos` con `uid=""` ahora da **422**, no 200/fantasma. `UsuarioResumen.uid`
   (`schemas.py:38`) y los `uid: str` de path param de `routes.py` quedan sin este constraint
   (rutas por uid ya existente, no de alta) — no se tocaron, fuera del alcance del fix.
@@ -661,7 +661,7 @@ que el resto de las rutas que no son `/health`.
   (`routes.py:259-260`), pero acepta el body completo de `ReentrenamientoConfig` y descarta
   en silencio los campos `reentrenamiento_automatico`/`nota` — solo persiste `periodo_dias`.
 - `PUT /config/notificaciones`: un `ValueError` de formato de email (de cualquier item de la
-  lista) mapea a 400 igual que los otros tres (`routes.py`). Desde `sesiones_16.md`,
+  lista) mapea a 400 igual que los otros tres (`routes.py`). Desde documentación de trabajo previa (no incluida),
   `emails_admin` es una lista — mandar `[]` es el equivalente a limpiar todos los destinos
   (mismo efecto que antes tenía `email_admin=null`), sin necesitar una rama especial en el
   handler. No existe un `DELETE /config/notificaciones` separado; no hizo falta.
@@ -838,14 +838,14 @@ había dejado "sin aplicar": `uid` ahora exige `min_length=1` en `EventoIn` (§7
 `email_admin=null` en `PUT /config/notificaciones` ahora limpia el valor seteado en vez de dar
 400 (§3.6, §6, §7). Además, corregido un hallazgo nuevo encontrado en la verificación E2E de esa
 sesión: ni `POST .../reset` ni `DELETE /usuarios/{uid}` limpian `scoring:{uid}:notif_cooldown` —
-la afirmación anterior de este documento (§3.4) y de `sesiones_10.md`/`manual_demo_18082026.md`
+la afirmación anterior de este documento (§3.4) y de documentación de trabajo previa (no incluida)
 de que `DELETE` sí lo hacía era incorrecta (código verificado: `delete_usuario()` solo llama
 `reset_state`/`delete_recent_events`/`delete_historial`, ninguno toca esa key). Ver
-`sesiones_11.md` para el detalle completo, incluyendo la limpieza de un uid fantasma `""`
+documentación de trabajo previa (no incluida) para el detalle completo, incluyendo la limpieza de un uid fantasma `""`
 preexistente en el Redis real (artefacto de antes del fix de `min_length`).
 
 **2026-08-07** — Puesta al día contra el código real (sesión de cierre pre-entrega 50%, ver
-[sesiones_8.md](../general/sesiones_8.md)): conteo de endpoints 17→21 (§2.1: suma `DELETE
+documentación de trabajo previa (no incluida)): conteo de endpoints 17→21 (§2.1: suma `DELETE
 /usuarios/{uid}`, `GET /usuarios/{uid}/eventos-recientes` RF-09, `GET`/`PUT
 /config/notificaciones`), agregadas §3.4a (`DELETE /usuarios/{uid}`) y §3.6 (`PUT
 /config/notificaciones`), RF-09 documentado en §3.1 (pasos 15) y §3.2 (lectura), "Configuración

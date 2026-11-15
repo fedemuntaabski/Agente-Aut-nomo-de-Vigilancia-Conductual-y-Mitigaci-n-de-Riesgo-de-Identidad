@@ -1,7 +1,7 @@
 """E75 / 04: cifras del cap. 10 con el juego de modelos vigente (02/09 + refs 06/10).
 
 Solo lectura. Importa SIN modificar los scripts del repo desde una copia verbatim
-(mirror) en el scratchpad, porque esos scripts fijan REPO=parents[2] y curva_umbral
+(mirror) en la carpeta temporal, porque esos scripts fijan REPO=parents[2] y curva_umbral
 escribe en reports/. El mirror no tiene .env: nada real se puede leer. Toda salida
 va a informes_codigo_e75/modelo/.
 

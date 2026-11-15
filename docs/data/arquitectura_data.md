@@ -5,17 +5,17 @@ análisis, no documentación oficial del proyecto. Para quién genera cada archi
 [arquitectura_scripts.md](../scripts/arquitectura_scripts.md); para quién los consume en
 runtime, ver [arquitectura_models.md](../models/arquitectura_models.md) y
 [arquitectura_api.md](../api/arquitectura_api.md). Para el diagnóstico de staleness entre
-estos artefactos, ver [diagnostico_pipeline_datos.md](diagnostico_pipeline_datos.md).
+estos artefactos, ver documentación de trabajo previa (no incluida).
 
 **Precondición — no viene en un clon limpio, pero en este entorno de trabajo todo está
-presente.** `git ls-files data/` solo devuelve dos archivos: `data/summary_of_work.md` y
+presente.** `git ls-files data/` solo devuelve dos archivos: `data/summary_of_work.md y
 `data/user_profile_entropy.csv`. Todo lo demás descrito en este documento (`clue.json`,
 `data/processed/`, `data/feature/`, `data/sessions_features*`) está gitignoreado
 (`.gitignore:34-35,55-57`) — en un clon limpio sin el dataset local copiado a mano, ninguno
 de esos paths existe. **En este entorno de trabajo, verificado el 2026-08-02, todos están
 presentes** (`clue.json` de 14.9GB, `data/processed/` con 103 parquets, `data/feature/`
 completo) — ver inventario exacto con tamaños y mtimes en
-[diagnostico_pipeline_datos.md](diagnostico_pipeline_datos.md) §1. Confirmado con
+documentación de trabajo previa (no incluida) §1. Confirmado con
 `git check-ignore -v`.
 
 ---
@@ -44,7 +44,7 @@ distintos:
 
 ### 2.1 LANL — legado, no consumido por el pipeline actual
 
-`data/summary_of_work.md` (único doc git-tracked de la carpeta) describe un pipeline anterior
+`data/summary_of_work.md (único doc git-tracked de la carpeta) describe un pipeline anterior
 sobre el dataset real "Comprehensive Multi-Source Cyber-Security Events" de LANL
 (`raw/auth.txt.gz`, `raw/proc.txt.gz`, `raw/redteam.txt.gz`), sesionizado por
 `(user, computer)` con corte de 30 minutos de inactividad. Sus salidas:
@@ -120,12 +120,12 @@ directamente por `api/app/scoring/artifacts.py:28` (`FEATURE_DIR = REPO_ROOT / "
 
 ### 3.3 Archivos sueltos
 
-- `data/user_profile_entropy.csv` (56KB) — git-tracked, junto a `summary_of_work.md`. Escrito
+- `data/user_profile_entropy.csv` (56KB) — git-tracked, junto a documentación de trabajo previa (no incluida). Escrito
   por `Fase1_analisis.ipynb`, y sí tiene consumidores dentro del pipeline: lo relee
   `Fase2_limpieza.ipynb` (para clasificar usuarios en `valid`/`service_account`/
   `low_activity`) y `Fase6_score_hibrido.ipynb`. Es además el artefacto más reciente de todo
   el pipeline (mtime 2026-07-30, posterior a todo lo demás — ver el análisis de staleness en
-  [diagnostico_pipeline_datos.md](diagnostico_pipeline_datos.md) §3). Nota aparte: pese a que
+  documentación de trabajo previa (no incluida) §3). Nota aparte: pese a que
   `.gitignore` tiene una regla `data/**/*.csv` que debería excluirlo, está trackeado en git —
   probablemente un `git add -f` histórico anterior a esa regla; no investigado más a fondo.
 
@@ -133,7 +133,7 @@ directamente por `api/app/scoring/artifacts.py:28` (`FEATURE_DIR = REPO_ROOT / "
 
 ## 4. Observaciones
 
-1. **La documentación previa del proyecto (README histórico, `CLAUDE.md`) describe `data/`
+1. **La documentación previa del proyecto (README histórico) describe `data/`
    como "dataset estilo LANL"** — es impreciso para el estado actual: LANL es un remanente no
    usado; el dataset activo es CLUE-LDS (`clue.json`). Este documento es la referencia
    corregida.
@@ -142,4 +142,4 @@ directamente por `api/app/scoring/artifacts.py:28` (`FEATURE_DIR = REPO_ROOT / "
    distribuye con el código.
 3. No hay ningún archivo de licencia ni atribución explícita para `clue.json` ni para el
    dataset LANL dentro de `data/` — confirmar procedencia con el autor antes de publicar o
-   redistribuir (ver CLAUDE.md, "Fuera de alcance de este documento").
+   redistribuir ("Fuera de alcance de este documento").

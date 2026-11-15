@@ -17,7 +17,7 @@
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
-# ponytail: version fija; para subirla, cambiar CADDY_VERSION (el checksum sale del release).
+# limitacion conocida: version fija; para subirla, cambiar CADDY_VERSION (el checksum sale del release).
 CADDY_VERSION="2.11.7"
 
 HOST="${1:?falta host}"

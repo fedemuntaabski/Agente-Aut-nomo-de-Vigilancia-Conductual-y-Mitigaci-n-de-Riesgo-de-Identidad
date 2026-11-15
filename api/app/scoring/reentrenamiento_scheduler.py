@@ -130,7 +130,7 @@ async def correr_reentrenamiento(actor: str, fecha: str) -> tuple[bool, bool]:
     termino bien). Si promovio, borra el respaldo; si no (rechazo, fallo,
     excepcion o CancelledError), restaura. Devuelve (exito_pipeline, promovio).
 
-    ponytail: un SIGKILL/SIGTERM sin handler saltea el finally y deja el disco
+    limitacion conocida: un SIGKILL/SIGTERM sin handler saltea el finally y deja el disco
     a medio pisar; el respaldo queda en scripts/models_backup/ para restaurar a mano."""
     from app.scoring import history_store
 

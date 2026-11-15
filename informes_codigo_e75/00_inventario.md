@@ -13,16 +13,16 @@ Diagnóstico de solo lectura, hecho el 2026-10-09. El único archivo creado en e
     - `scripts/_audit_common.py` (+13/−6), también importado por la API.
     - Los notebooks `scripts/Fase3`–`Fase6` y varios `scripts/*.py`.
   - 15 sin trackear, entre ellos:
-    - `docs/analysis/`, `docs/e75/` y `scripts/benchmark/`.
+    - documentación de trabajo previa (no incluida), documentación de trabajo previa (no incluida) y `scripts/benchmark/`.
     - `scripts/models_snapshot_20261006/`: snapshot completo de artefactos.
-    - `scripts/analysis/*.py` y `scripts/analysis/gap_5a_full_run.pid`.
-  - 2 borrados: `data/summary_of_work.md` y `data/user_profile_entropy.csv`. **La carpeta `data/` no existe en el disco.**
+    - `scripts/evidencia/*.py` y `scripts/evidencia/gap_5a_full_run.pid`.
+  - 2 borrados: `data/summary_of_work.md y `data/user_profile_entropy.csv`. **La carpeta `data/` no existe en el disco.**
   - ⚠️ Las corridas de tests de abajo usan la versión del working tree de `_score_common.py` y `_audit_common.py`, no la commiteada.
 - **Ramas locales con commits que no están en `integracion/plan-b-75`.** El resto de las 40 ramas locales ya están contenidas.
 
   | Rama | Commits fuera | Fecha último | Asunto |
   |---|---|---|---|
-  | `analysis/correlacion-iso-lstm` | 1 | 2026-08-26 | documentacion |
+  | documentación de trabajo previa (no incluida) | 1 | 2026-08-26 | documentacion |
   | `feature/piso-ancla-y-xai` | 1 | 2026-08-26 | commit cambios |
 
 ## Estructura
@@ -166,12 +166,12 @@ Entorno común a todas las corridas:
 
 | Corrida | Raíz de artefactos | Resultado | Duración (pytest / pared) |
 |---|---|---|---|
-| API como CI, árbol limpio emulado | `SCORING_REPO_ROOT` → copia en scratchpad con solo `scripts/_score_common.py`, `_audit_common.py` y `config_score_hibrido.json` | **198 passed, 13 skipped, 0 failed** | 18.8 s / 20.3 s |
-| API suite completa (25 archivos) | `SCORING_REPO_ROOT` → copia en scratchpad de `scripts/models_snapshot_20261006/` (`scripts/models`, `data/feature`, `models/score_hibrido`) | **220 passed, 0 skipped, 0 failed** | 20.4 s / 21.9 s |
+| API como CI, árbol limpio emulado | `SCORING_REPO_ROOT` → copia en carpeta temporal con solo `scripts/_score_common.py`, `_audit_common.py` y `config_score_hibrido.json` | **198 passed, 13 skipped, 0 failed** | 18.8 s / 20.3 s |
+| API suite completa (25 archivos) | `SCORING_REPO_ROOT` → copia en carpeta temporal de `scripts/models_snapshot_20261006/` (`scripts/models`, `data/feature`, `models/score_hibrido`) | **220 passed, 0 skipped, 0 failed** | 20.4 s / 21.9 s |
 | Agente, 4 archivos del CI | n/a | **23 passed** | 0.35 s / 0.9 s |
 | Agente, suite completa | n/a | **86 passed** | 1.1 s / 1.7 s |
 
-Los 13 skips coinciden con lo que documenta CLAUDE.md (198 + 13).
+Los 13 skips coinciden con lo que documenta documentación de trabajo previa (no incluida) (198 + 13).
 
 **Hallazgo sobre el estado real de la raíz del repo** (sin `SCORING_REPO_ROOT`): la corrida no es reproducible tal cual.
 
@@ -216,7 +216,7 @@ Los 13 skips coinciden con lo que documenta CLAUDE.md (198 + 13).
     - Los manda `infra/deploy/instalar_caddy.ps1` por SSM, embebidos en base64.
   - **Otros scripts de deploy** en `infra/deploy/`: `prender`, `apagar`, `estado`, `desplegar_api`, `desplegar_frontend`, `empaquetar_api`, `instalar_release.sh`, `verificar_bootstrap`, `revisar_gastos` y `_comun.ps1`.
   - **Toggle Terraform:** `variable "cloudfront_habilitado"` (`variables.tf:98`). El plan B (false) es el default, y lo usan `count` en `frontend.tf` (×3) y `main.tf` (×1).
-  - **Docs:** `docs/infra/plan_b_caddy_sin_cloudfront.md` y `plan_b_sesion1/1b/2/2b.md`.
+  - **Docs:** documentación de trabajo previa (no incluida) y `plan_b_sesion1/1b/2/2b.md`.
 - **Dónde está el plan B:**
   - `integracion/plan-b-75` **es la rama de partida**. Sus commits del plan B incluyen:
     - `565f7b3`: variable `cloudfront_habilitado`.

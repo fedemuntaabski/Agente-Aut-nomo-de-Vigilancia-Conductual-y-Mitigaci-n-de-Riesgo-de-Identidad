@@ -15,8 +15,7 @@ import { acknowledge, isAcknowledged } from '../lib/alertAck'
 import { formatFechaHora } from '../lib/formatFecha'
 
 // RF-13: "alerta" son los 2 niveles mas severos (ultimas 2 posiciones de la
-// lista ordenada), no una lista fija de 2 nombres — default razonable,
-// marcado para confirmacion del autor en el .md de cierre de esta sesion.
+// lista ordenada), no una lista fija de 2 nombres — default razonable.
 const CANTIDAD_NIVELES_ALERTA = 2
 
 function AlertsPage() {

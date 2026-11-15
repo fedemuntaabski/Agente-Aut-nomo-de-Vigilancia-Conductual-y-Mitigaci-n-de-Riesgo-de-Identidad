@@ -8,7 +8,7 @@ Rama `e75/gate-rf21`. **Estado: sin mergear y sin pushear.** Falta una decisión
 - Sin `feature_set` en el config, todo es v1.
 
 ## 2. Equivalencia con v1
-**a. Replay de 800 eventos.** El script del D1 no está en el repo (se perdió con el scratchpad del informe 10), así que lo reconstruí (2 uids de `clean_valid_001` por orden de aparición, 400 eventos, fechas corridas en días enteros, `POST /eventos` por TestClient). Salida: `risk_score_hibrido`, `nivel_sugerido`, `accion_id`, `cobertura`, `explicacion`.
+**a. Replay de 800 eventos.** El script del D1 no está en el repo (se perdió con la carpeta temporal del informe 10), así que lo reconstruí (2 uids de `clean_valid_001` por orden de aparición, 400 eventos, fechas corridas en días enteros, `POST /eventos` por TestClient). Salida: `risk_score_hibrido`, `nivel_sugerido`, `accion_id`, `cobertura`, `explicacion`.
 
 | Árbol | MD5 | cobertura | niveles | score |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ Base y nuevo son idénticos byte a byte. **No coincide con `ac31d306` del D1**: 
 - Frontend: `oxlint` limpio, `tsc -b` rc=0, `npm run build` ok.
 - `cobertura_local.ps1` exit 0: API 92 % de líneas (`metricas_service.py` 98,8 %), agente 88 %.
 
-## 3. Humo del gate (`gate_promocion.py`, vigente copiado al scratchpad)
+## 3. Humo del gate (`gate_promocion.py`, vigente copiado a la carpeta temporal)
 - **Vigente contra sí mismo: PROMUEVE.** ROC-AUC media 0,7726 (S2_k2 0,7408, S2_k5 0,7778, S2_k10 0,7811, S3 0,7906), FPR ≥ alto 0,0557, n_neg 6127, 62 víctimas. 332 s.
 - **`artifacts_v2` contra vigente: RECHAZA por FPR.** AUC 0,8395 (ok), FPR 0,0734 contra máximo 0,0657 (NO). 353 s.
 
