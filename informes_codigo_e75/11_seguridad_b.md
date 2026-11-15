@@ -279,5 +279,5 @@ Si se llega a implementar mTLS (paquete C), se mantiene el texto original.
     - (b) aceptar transitoriamente keys sin `uids`.
   - Recomendación: (a). El prompt pide explícitamente no aceptarlas en silencio.
 - **Fail-open del nivel admin:** sin `SCORING_ADMIN_KEY` (solo en desarrollo, fuera de `STRICT_AUTH`), un token de operador también pasa los endpoints de admin, porque el nivel está abierto. En la EC2 no aplica (`STRICT_AUTH=1` con las keys cargadas). Se deja así, por coherencia con el fail-open ya documentado.
-- **Tokens que se acumulan:** un token que nunca se vuelve a usar ni se cierra queda en Redis, unos bytes por login, porque `_InMemoryRedis` no tiene `expire`. Está marcado con `ponytail:` en `crear_sesion`. Si molesta, se puede pasar a `SET ex=` con Redis real.
+- **Tokens que se acumulan:** un token que nunca se vuelve a usar ni se cierra queda en Redis, unos bytes por login, porque `_InMemoryRedis` no tiene `expire`. Está marcado como limitación conocida en `crear_sesion`. Si molesta, se puede pasar a `SET ex=` con Redis real.
 - **422 de la ventana temporal con `--hora-simulada`:** lo resuelve D5. Para validar D2, la API local se corrió con `SCORING_DISABLE_TIME_WINDOW=1`.
