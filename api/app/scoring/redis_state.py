@@ -73,6 +73,9 @@ class _InMemoryRedis:
             if prefix is None or key.startswith(prefix):
                 yield key
 
+    def mget(self, keys: list[str]) -> list[str | None]:
+        return [self.get(key) for key in keys]
+
     def pipeline(self, transaction: bool = True) -> "_InMemoryPipeline":
         return _InMemoryPipeline(self._store)
 
@@ -359,7 +362,9 @@ def list_uids() -> list[str]:
     """Uids con estado conocido, via SCAN (nunca KEYS) sobre scoring:*."""
     prefix = "scoring:"
     uids = []
-    for key in get_redis_client().scan_iter(match=f"{prefix}*"):
+    # count=1000: el default de SCAN (10 claves por viaje) recorre las claves de dedup y
+    # sesion de a poco, y contra Redis remoto eso son segundos por GET /usuarios.
+    for key in get_redis_client().scan_iter(match=f"{prefix}*", count=1000):
         suffix = key[len(prefix):]
         if suffix.startswith(CONFIG_KEY_PREFIX):
             continue
@@ -437,6 +442,13 @@ def _deserialize(raw: str | None) -> UserScoringState:
 
 def load_state(uid: str) -> UserScoringState:
     return _deserialize(get_redis_client().get(_redis_key(uid)))
+
+
+def load_states(uids: list[str]) -> list[UserScoringState]:
+    """Estados de varios uids en un solo viaje a Redis (MGET)."""
+    if not uids:
+        return []
+    return [_deserialize(raw) for raw in get_redis_client().mget([_redis_key(uid) for uid in uids])]
 
 
 def save_state(uid: str, state: UserScoringState) -> None:
