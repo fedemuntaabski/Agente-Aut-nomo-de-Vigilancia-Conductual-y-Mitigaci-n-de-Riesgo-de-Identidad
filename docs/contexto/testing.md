@@ -27,4 +27,4 @@ SCORING_FAKE_REDIS=1 SUPABASE_DB_URL= python -m pytest
 
 ## Cobertura
 
-Con artefactos (`scripts/cobertura_local.ps1`): API 94,76 % de líneas / 93,50 % con ramas; agente 90,20 % / 89,12 %; total 93,45 % / 92,21 %. En CI, sin artefactos: 87,10 % combinado. Alcance definido en `.coveragerc`; detalle en `informes_codigo_e75/15_cobertura.md`.
+Medido el 2026-11-14. Con artefactos (`scripts/cobertura_local.ps1`): API 95,25 % de líneas / 93,86 % con ramas; agente 91,90 % / 91,20 %; total 94,40 % / 93,17 %. Configuración de CI (sin artefactos, sobre una copia limpia del repositorio): 508 pruebas aprobadas, 30 omitidas, 86 % combinado. Alcance definido en `.coveragerc`; detalle en `informes_codigo_e75/15_cobertura.md`.
