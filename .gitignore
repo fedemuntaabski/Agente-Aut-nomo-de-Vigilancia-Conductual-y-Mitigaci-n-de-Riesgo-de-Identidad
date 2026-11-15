@@ -154,9 +154,6 @@ data/build_notebook.py
 # ========== Linters ==========
 .ruff_cache/
 
-# ========== Herramientas locales del editor ==========
-.claude/
-
 # ========== Generadores de informes .docx (no aportan valor al sistema) ==========
 scripts/generar_word_*.py
 
