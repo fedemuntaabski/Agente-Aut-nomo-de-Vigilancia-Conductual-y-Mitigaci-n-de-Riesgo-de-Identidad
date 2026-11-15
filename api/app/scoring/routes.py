@@ -81,6 +81,7 @@ from app.scoring.redis_state import (
     list_recent_events,
     list_uids,
     load_state,
+    load_states,
     reset_state,
     update_state,
 )
@@ -430,8 +431,7 @@ def list_usuarios(limit: int = 50, offset: int = 0) -> UsuariosListOut:
     umbral_aprendizaje = get_umbral_aprendizaje()
     items = []
     ahora = time.time()
-    for uid in page:
-        state = load_state(uid)
+    for uid, state in zip(page, load_states(page)):
         sin_eventos = None if state.last_event_epoch is None else max(0, int(ahora - state.last_event_epoch))
         items.append(
             UsuarioResumen(

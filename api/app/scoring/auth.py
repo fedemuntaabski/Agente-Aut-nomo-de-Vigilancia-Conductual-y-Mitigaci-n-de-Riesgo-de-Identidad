@@ -89,7 +89,7 @@ def agent_key_configurada() -> bool:
     volumen real de 2 hosts, costo despreciable. Expuesta para que el
     arranque de la API (`_avisar_modos_degradados`) anuncie el fail-open sin
     duplicar la condicion que usa `require_agent_key` mas abajo."""
-    for _ in get_redis_client().scan_iter(match=f"scoring:{AGENT_KEY_PREFIX}*", count=10):
+    for _ in get_redis_client().scan_iter(match=f"scoring:{AGENT_KEY_PREFIX}*", count=1000):
         return True
     return False
 
