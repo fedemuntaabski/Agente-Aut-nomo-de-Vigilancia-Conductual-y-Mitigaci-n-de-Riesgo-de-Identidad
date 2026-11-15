@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pipeline Fase1-6 (+referencias) de punta a punta en sandbox, kernel limpio por notebook (nbconvert), sin tocar
 # data/ ni scripts/models/. Dos raices: e2e (scalers globales, v1 tal cual) y sct (v1 con scalers solo-train).
-#   bash scripts/analysis/e2e_sandbox.sh     (desde la raiz del repo, Git Bash)
+#   bash scripts/evidencia/e2e_sandbox.sh     (desde la raiz del repo, Git Bash)
 # Reanudable: salta los pasos que ya figuran como "FIN <paso> OK" en e2e_logs/progreso.log; el paso que se corto a la
 # mitad se repite entero. Para empezar de cero: borrar data/sandbox/20261023/e2e, sct y e2e_logs.
 set -u
@@ -22,7 +22,7 @@ paso() { # paso <root> <nombre> <cmd...>
   fi
 }
 nb() { local root=$1 f=$2 tag=$3; mkdir -p $root/notebooks
-  paso $root ${tag}_$f $PY scripts/analysis/medir_ram.py $L/ram_${tag}_$f.json -- $PY -m jupyter nbconvert --to notebook --execute \
+  paso $root ${tag}_$f $PY scripts/evidencia/medir_ram.py $L/ram_${tag}_$f.json -- $PY -m jupyter nbconvert --to notebook --execute \
     --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=python3 --output-dir $root/notebooks scripts/$f.ipynb; }
 E=$S/e2e; C=$S/sct
 nb $E Fase1_analisis e2e

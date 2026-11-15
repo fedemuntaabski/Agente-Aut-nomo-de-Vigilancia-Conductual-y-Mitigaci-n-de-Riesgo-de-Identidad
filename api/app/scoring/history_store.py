@@ -28,8 +28,7 @@ def contar_error_postgres() -> None:
     """RF 2.5: acumulador in-memory de errores Postgres, incrementado en cada
     punto de captura de excepcion que ya existe en este modulo (no agrega
     try/except nuevos). Se resetea en cada reinicio del proceso -- proceso
-    unico sin --workers, sin necesidad de lock (ver relevamiento en
-    docs/general/relevamiento_observabilidad_health.md)."""
+    unico sin --workers, sin necesidad de lock."""
     global _errores_postgres_total
     _errores_postgres_total += 1
 

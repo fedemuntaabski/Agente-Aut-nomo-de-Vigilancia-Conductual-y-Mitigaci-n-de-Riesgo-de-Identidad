@@ -1,8 +1,8 @@
-"""Enmienda 2 de 11e_protocolo_goal5.md: camino Markov de CLUE DEV sin la inferencia LSTM de puntuar.py (su pico de RAM
+"""Camino Markov de CLUE DEV sin la inferencia LSTM de puntuar.py (su pico de RAM
 paso dos veces el piso de 4 GB). ISO sale de Fase6 (isoforest_risk_full), risk_lstm de scores_gate_vigente y el Markov se
 recorre con las funciones de puntuar.py, un worker por grupo de usuarios. Misma salida que puntuar.py --tag g5_markov.
 
-    python scripts/analysis/markov_dev.py SALIDA.parquet [WORKERS]
+    python scripts/evidencia/markov_dev.py SALIDA.parquet [WORKERS]
 """
 import glob
 import json

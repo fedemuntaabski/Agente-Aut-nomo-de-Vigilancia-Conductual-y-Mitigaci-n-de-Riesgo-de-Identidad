@@ -1,4 +1,4 @@
-"""Patron adaptador para IAM (HU-16, ver CLAUDE.md secc. "Mock IAM" / "Extender
+"""Patron adaptador para IAM (HU-16, ver docs/contexto/decisiones.md secc. "Mock IAM" / "Extender
 IAMProvider"). Cada `IAMProvider` hace SOLO la llamada cruda al sistema externo
 y devuelve `(role, department)` o levanta -- nunca cachea, nunca se traga una
 excepcion. Cache Redis + fail-safe (nunca levanta, nunca bloquea POST /eventos)
@@ -64,7 +64,7 @@ class IAMProvider(Protocol):
 
 # 127.0.0.1, no "localhost": en Windows, resolver "localhost" contra un
 # proceso local cuesta ~1-2s (intenta IPv6 antes de caer a IPv4) -- ver
-# docs/general/ensayo_latencia_componentes_pipeline_20260909.md y CLAUDE.md.
+# docs/contexto/configuracion.md.
 IAM_MOCK_URL = os.getenv("IAM_MOCK_URL", "http://127.0.0.1:8002")
 # Corto porque vive en el camino de scoring en caliente (no en notificaciones,
 # donde SMTP_TIMEOUT_SEC/GEMINI_TIMEOUT_SEC pueden ser mas generosos) -- pero
@@ -92,11 +92,9 @@ class MockIAMProvider:
 
 # --- Keycloak provider: proveedor real, no mock. Auth via client-credentials
 # grant contra un client confidencial, consulta a la Admin REST API. Ver
-# docs/general/setup_keycloak_local_iam.md para levantar un Keycloak
-# standalone local (sin Docker) desde cero.
+# iam_keycloak/README.md para levantar un Keycloak local.
 
-# 127.0.0.1, no "localhost": mismo motivo que IAM_MOCK_URL arriba (Windows,
-# ver docs/general/ensayo_latencia_componentes_pipeline_20260909.md).
+# 127.0.0.1, no "localhost": mismo motivo que IAM_MOCK_URL arriba (Windows).
 KEYCLOAK_BASE_URL = os.getenv("KEYCLOAK_BASE_URL", "http://127.0.0.1:8080")
 KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM", "")
 KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID", "")
@@ -181,7 +179,7 @@ class KeycloakIAMProvider:
     (`attributes.role` / `attributes.department`), NO del concepto nativo
     "roles" de Keycloak (realm roles / client roles) -- son conceptos de
     autorizacion distintos de cargo/puesto, no confundir. Ver
-    docs/general/setup_keycloak_local_iam.md para como se cargan en un
+    iam_keycloak/README.md para como se cargan en un
     realm local de prueba. Una instancia por realm/servidor: sin argumentos
     usa las KEYCLOAK_* del entorno."""
 

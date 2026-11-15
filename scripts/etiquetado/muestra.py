@@ -1,4 +1,4 @@
-"""Muestra ciega de usuario-dias de CLUE DEV para etiquetar (docs/revision_modelos_20261028/76_, 11j_).
+"""Muestra ciega de usuario-dias de CLUE DEV para etiquetar (docs/etiquetado/protocolo_etiquetado.md).
 
 Solo lectura sobre los scores del default vigente. Escribe en --out:
   casos.csv     lo unico que ve quien etiqueta: caso_id, usuario enmascarado, fecha
@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 
 RAIZ = Path(__file__).resolve().parents[2]
-SCORES = RAIZ / "data/benchmark/ampliado/scores_g9_iso.parquet"  # default vigente: ISO + novedad (73_)
+SCORES = RAIZ / "data/benchmark/ampliado/scores_g9_iso.parquet"  # default vigente: ISO + novedad
 ALERTA = ["alto", "critico"]
 N_POR_ESTRATO = 60
 PROHIBIDAS = {"nivel", "nivel_decay", "hibrido", "hibrido_decay", "risk_iso", "anom_iso", "novedad_alerta",

@@ -72,7 +72,7 @@ variable "vpc_id" {
   description = "ID de la VPC default de la cuenta EN us-east-2."
   type        = string
   # Obtenido manualmente desde la consola AWS — data source bloqueado por SCP,
-  # ver docs/general/ para contexto (SCP de Organization deniega ec2:DescribeVpcs
+  # (SCP de Organization deniega ec2:DescribeVpcs
   # al usuario pfi-terraform vía CLI/API; la consola web sí puede leerlo).
   default = "vpc-019acf1a7c76ca700"
 }
@@ -81,7 +81,7 @@ variable "subnet_id" {
   description = "ID de una subnet default de la VPC (us-east-2), para la instancia de la API."
   type        = string
   # Obtenido manualmente desde la consola AWS — data source bloqueado por SCP,
-  # ver docs/general/ para contexto (SCP de Organization deniega ec2:DescribeSubnets
+  # (SCP de Organization deniega ec2:DescribeSubnets
   # al usuario pfi-terraform vía CLI/API; la consola web sí puede leerlo).
   default = "subnet-08286f33fc096f0ec"
 }
@@ -90,7 +90,7 @@ variable "ami_id" {
   description = "AMI Amazon Linux 2023, x86_64, EN us-east-2, para la instancia de la API. Los IDs de vpc_id/subnet_id/ami_id son de us-east-2: en otra region no sirven."
   type        = string
   # Obtenido manualmente desde la consola AWS — data source bloqueado por SCP,
-  # ver docs/general/ para contexto (SCP de Organization deniega ssm:GetParameter
+  # (SCP de Organization deniega ssm:GetParameter
   # al usuario pfi-terraform vía CLI/API; la consola web sí puede leerlo).
   default = "ami-08be4b1b8afa29958"
 }

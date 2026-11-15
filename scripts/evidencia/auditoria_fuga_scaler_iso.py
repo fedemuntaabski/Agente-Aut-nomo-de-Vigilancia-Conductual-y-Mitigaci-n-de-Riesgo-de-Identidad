@@ -1,6 +1,6 @@
 """Auditoria de notebooks, punto 3: efecto del StandardScaler de IsolationForest v1 ajustado con todas las filas
 (Fase3 celda 11) frente a uno ajustado solo con date <= 2021-08-02, con el mismo IsolationForest vigente.
-Solo lectura. python scripts/analysis/auditoria_fuga_scaler_iso.py"""
+Solo lectura. python scripts/evidencia/auditoria_fuga_scaler_iso.py"""
 import pickle
 from pathlib import Path
 

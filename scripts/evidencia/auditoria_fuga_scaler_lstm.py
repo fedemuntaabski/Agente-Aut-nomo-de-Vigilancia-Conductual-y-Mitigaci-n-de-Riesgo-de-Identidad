@@ -5,7 +5,7 @@ Solo lectura de artefactos de produccion. Re-escala las secuencias de test con u
 y mide cuanto cambia el error de reconstruccion con el MISMO autoencoder (medida de sensibilidad: el modelo se
 entreno con el scaler "global"). De HOLDOUT solo se mira pertenencia de uid a train/val/test, no metricas.
 
-    python scripts/analysis/auditoria_fuga_scaler_lstm.py data/sandbox/20261023/fuga_scaler_lstm.json
+    python scripts/evidencia/auditoria_fuga_scaler_lstm.py data/sandbox/20261023/fuga_scaler_lstm.json
 """
 import json
 import pickle

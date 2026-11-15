@@ -147,8 +147,7 @@ def reload_artifacts() -> Artifacts:
     campo se construye en variables locales de `_build_artifacts()` y la
     reasignacion final es un swap de referencia unico (atomico por el GIL
     de CPython) — ningun servicio cachea campos individuales de `Artifacts`
-    por fuera del objeto, todos llaman `get_artifacts()` fresco en cada uso
-    (confirmado en docs/general/rf21_diagnostico_metricas_hotswap.md)."""
+    por fuera del objeto, todos llaman `get_artifacts()` fresco en cada uso."""
     global _artifacts
     _artifacts = _build_artifacts()
     return _artifacts

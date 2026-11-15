@@ -1,4 +1,4 @@
-"""Reemplaza a Fase6_score_hibrido.ipynb en el pipeline sin LSTM (sexto /goal, 53_reentrenamiento_sin_lstm.md): solo la
+"""Reemplaza a Fase6_score_hibrido.ipynb en el pipeline sin LSTM: solo la
 parte que el camino por defecto usa, celdas 2 y 4 sin cambios de criterio. Escribe isoforest_risk_full.parquet, que leen
 export_train_references.py --solo-iso y export_markov_reference.py. No toca config_score_hibrido.json: su unico productor
 sigue siendo Fase6.

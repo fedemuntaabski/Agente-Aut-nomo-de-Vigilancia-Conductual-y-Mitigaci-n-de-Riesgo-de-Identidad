@@ -1,7 +1,7 @@
 """Metricas de clasificacion a partir de etiquetas reales (matriz de confusion y tasas derivadas).
 
-Las usa scripts/lanl/clasificacion_lanl.py (red team real de LANL 2015). La evaluacion por escenarios
-construidos (S1-S7) se retiro el 29/10 (docs/revision_modelos_20261028/36_revision_escenarios.md).
+Para evaluar con etiquetas reales (p. ej. el etiquetado de docs/etiquetado/). La evaluacion por escenarios
+construidos (S1-S7) se retiro el 29/10.
 """
 from __future__ import annotations
 

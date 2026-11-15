@@ -126,7 +126,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--target", choices=("local", "upstash"), default="local",
                    help="local (Redis docker, default) o upstash (consume cuota, explicito)")
     p.add_argument("--api-url", default="http://127.0.0.1:8001",
-                   help="base URL de la API de scoring (127.0.0.1, no localhost -- Windows, ver CLAUDE.md)")
+                   help="base URL de la API de scoring (127.0.0.1, no localhost -- Windows)")
     p.add_argument("--api-key", default=os.getenv("SCORING_ADMIN_KEY"),
                    help="key admin para el header X-API-Key (default: env SCORING_ADMIN_KEY)")
     p.add_argument("--dry-run", action="store_true",

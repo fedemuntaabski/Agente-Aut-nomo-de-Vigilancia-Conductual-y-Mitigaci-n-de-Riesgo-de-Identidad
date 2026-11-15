@@ -34,7 +34,7 @@ from app.scoring.paths import REPO_ROOT as _REPO_ROOT
 
 logger = logging.getLogger(__name__)
 
-INTERVALO_CHEQUEO_SEGUNDOS = 300  # fijo, no runtime-editable (ver CLAUDE.md)
+INTERVALO_CHEQUEO_SEGUNDOS = 300  # fijo, no runtime-editable (ver docs/contexto/configuracion.md)
 # E75 C6: tiempo maximo del pipeline completo (una corrida real ~1 h 50 min).
 TIMEOUT_PIPELINE_DEFAULT_SEGUNDOS = 4 * 3600
 
@@ -54,7 +54,7 @@ _NOTEBOOKS_ORDEN = [
     "Fase6_score_hibrido.ipynb",
 ]
 
-# R-1 y R-7 (docs/revision_modelos_20261028/17_reentrenamiento_corregido.md): sin PFI_LOW_MEM, Fase3 supera los
+# R-1 y R-7: sin PFI_LOW_MEM, Fase3 supera los
 # 16 GB de la maquina (con el flag la salida es identica bit a bit); PFI_DETERMINISTA activa enable_op_determinism
 # en Fase5 v1. Se suman al entorno heredado: PFI_CLASIFICACION, PFI_CORTE_TEMPORAL o PFI_SCALER_TRAIN_ONLY se
 # respetan si el proceso de la API los tiene definidos.
@@ -142,7 +142,7 @@ async def correr_reentrenamiento(actor: str, fecha: str) -> tuple[bool, bool]:
     # schema): el resultado va como prefijo "fallido: " en variacion_metrica.
     try:
         cantidad_eventos = history_store.contar_eventos_crudos()
-    except Exception:  # ya logueado: sin Postgres se reentrena igual (39_promocion_planificador.md)
+    except Exception:  # ya logueado: sin Postgres se reentrena igual
         cantidad_eventos = 0
     reentrenamiento_id = history_store.write_reentrenamiento_log(
         fecha=fecha,
@@ -253,8 +253,7 @@ def construir_comandos_pipeline(salida_notebooks=None) -> list[list[str]]:
     referencias de percentil del modelo recien entrenado).
     Nombres de notebook hardcodeados (no glob en runtime) para no correr
     un notebook inesperado si aparece uno nuevo en scripts/.
-    --ExecutePreprocessor.timeout=-1 por precedente documentado de Fase5
-    (docs/agente/ronda2_agente_cambios.md): el timeout default de nbconvert
+    --ExecutePreprocessor.timeout=-1 por precedente documentado de Fase5: el timeout default de nbconvert
     (1800s) no alcanza.
     R-2: los notebooks ejecutados van a `salida_notebooks` (default reports/reentrenamiento/<timestamp>/) con
     --output-dir, no --inplace: el reentrenamiento ya no reescribe los .ipynb versionados. Al final, la referencia
@@ -270,7 +269,7 @@ def construir_comandos_pipeline(salida_notebooks=None) -> list[list[str]]:
             [
                 # sys.executable -m jupyter + kernel python3: el Python del mismo .venv de la API, sin depender del PATH
                 # ni del kernelspec guardado en el notebook (Fase2-6 declaran "pfi-venv", que no existe en todas las
-                # maquinas: el pipeline fallaba en Fase2, docs/revision_modelos_20261028/39_promocion_planificador.md)
+                # maquinas: el pipeline fallaba en Fase2)
                 sys.executable,
                 "-m",
                 "jupyter",

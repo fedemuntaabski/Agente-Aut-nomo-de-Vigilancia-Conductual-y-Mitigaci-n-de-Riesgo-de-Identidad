@@ -1,6 +1,4 @@
-"""Test del guard de evento backdated en hybrid_service._mutate (fix 1.1, ver
-docs/api/hallazgos_api_7.md y docs/general/opciones_fix_1_1_1_2_y_cierre_1_4.md,
-opcion (a)). No hay nada similar en api/tests/ para extender --
+"""Test del guard de evento backdated en hybrid_service._mutate (fix 1.1). No hay nada similar en api/tests/ para extender --
 test_drift_service.py es un test unitario puro de otro modulo, sin I/O.
 
 Mismo patron de sys.path/env que scripts/run_regression_test.py: SCORING_FAKE_REDIS=1

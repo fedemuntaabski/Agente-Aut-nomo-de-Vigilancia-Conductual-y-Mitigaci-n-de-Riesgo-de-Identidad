@@ -29,7 +29,7 @@ CRITERIO DE ÉXITO (ver hallazgo documentado más abajo):
    risk_score_iso desde el primer evento (rampa min(n/N_MIN,1)*W_PERSONAL_MAX),
    y Fase6 nunca lo corre: este test lo apaga (W_PERSONAL_MAX=0) para comparar
    el mismo calculo. Antes se exceptuaba solo con total_events >= N_MIN, lo que
-   dejaba 5 falsas discrepancias en usuarios inmaduros (41_regresion_diagnostico.md).
+   dejaba 5 falsas discrepancias en usuarios inmaduros.
 2. Cobertura 'completa', al final de TODO el historial disponible del
    usuario: se exige que la brecha sea CHICA (tolerancia relajada, ver
    FULL_HISTORY_TOLERANCE) — no exactamente cero. Ver el "por qué" abajo.
@@ -61,7 +61,7 @@ from pathlib import Path
 
 os.environ.setdefault("SCORING_FAKE_REDIS", "1")
 os.environ.setdefault("SCORING_DISABLE_TIME_WINDOW", "1")
-# La referencia offline (Fase6) es el camino v1, que dejo de ser el default de codigo en el sexto /goal.
+# La referencia offline (Fase6) es el camino v1, que ya no es el default de codigo.
 os.environ["SCORING_TERCER_MODELO"] = "lstm"
 
 REPO_DIR = Path(__file__).resolve().parent.parent
@@ -118,8 +118,7 @@ def replay(client: TestClient, uid: str, max_date: str | None = None) -> pd.Data
     corrida anterior."""
     reset_state(uid)
     # Un evento ya enviado vuelve del cache de dedup_service sin procesarse (no muta el estado): sin esto, el
-    # segundo replay de un uid (truncado y despues completo) arranca con estado vacio y saltea esos eventos
-    # (docs/revision_modelos_20261028/41_regresion_diagnostico.md).
+    # segundo replay de un uid (truncado y despues completo) arranca con estado vacio y saltea esos eventos.
     redis = get_redis_client()
     for clave in list(redis.scan_iter(match=f"scoring:{DEDUP_KEY_PREFIX}*")):
         redis.delete(clave)
@@ -223,7 +222,7 @@ def main() -> None:
     }
 
     # Fase6 (la referencia offline) no corre el blend del baseline personal: se apaga solo en este test para
-    # comparar el mismo calculo. No cambia produccion (41_regresion_diagnostico.md).
+    # comparar el mismo calculo. No cambia produccion.
     hybrid_service.W_PERSONAL_MAX = 0.0
     with TestClient(app) as client:
         all_errors: list[str] = []

@@ -15,9 +15,6 @@ trigger BEFORE INSERT (Postgres nunca dispara triggers BEFORE INSERT en un
 UPDATE) -- sin conflicto con el trigger ya instalado, no hace falta
 deshabilitarlo.
 
-Ver docs/general/relevamiento_hash_chain.md (diseno) y
-docs/general/hash_chain_eventos_crudos_implementacion.md (resultado real de
-esta corrida).
 """
 from __future__ import annotations
 

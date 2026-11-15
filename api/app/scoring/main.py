@@ -20,8 +20,8 @@ from app.scoring.paths import REPO_ROOT
 # REDIS_URL y history_store.py lee SUPABASE_DB_URL a nivel de modulo (import-time).
 # Path explicito a la raiz del repo: load_dotenv() sin argumentos busca desde el
 # cwd hacia arriba, y si el proceso arranca con `cd api && uvicorn ...` encuentra
-# api/.env primero y nunca llega al .env real de la raiz (bug reintroducido, ver
-# docs/general/sesiones_7.md). api/.env sigue siendo una capa local opcional,
+# api/.env primero y nunca llega al .env real de la raiz (bug ya visto una vez).
+# api/.env sigue siendo una capa local opcional,
 # pero acotada a SMTP_*/GEMINI_* (lo unico que hoy solo vive ahi): sus otras
 # claves (SCORING_ADMIN_KEY/ADMIN_PASSWORD/SCORING_FAKE_REDIS de ejemplo) son
 # justamente el shadowing que este fix corrige, no algo para heredar.
@@ -112,8 +112,7 @@ async def lifespan(app: FastAPI):
                 await task
 
 
-# RF-validacion-esquema: limite de tamano de body, acotado a POST /eventos
-# (ver docs/general/relevamiento_validacion_esquema.md, seccion 4).
+# RF-validacion-esquema: limite de tamano de body, acotado a POST /eventos.
 MAX_EVENTO_BODY_BYTES = 262144  # 256 KB
 
 

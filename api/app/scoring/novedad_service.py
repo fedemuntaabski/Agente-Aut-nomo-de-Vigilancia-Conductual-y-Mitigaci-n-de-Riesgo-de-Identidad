@@ -1,10 +1,10 @@
 """Detector de novedad por usuario (PDP): "primer acceso a X" para destino de red, proceso y carpeta.
 
-Tercer modelo del camino por defecto desde el sexto /goal (50_tercer_modelo.md): SCORING_DETECTOR_NOVEDAD vacio equivale
+Tercer modelo del camino por defecto: SCORING_DETECTOR_NOVEDAD vacio equivale
 a =nivel, salvo con SCORING_TERCER_MODELO=lstm, donde equivale a =0 (v1 exacto: el servicio no se llama y el estado
 queda None). =0 lo apaga. =1 es **informativo**: suma una entrada a `explicacion`, no cambia score, nivel ni acción.
 =nivel además puede subir el nivel (ver `novedad_al_nivel`).
-Evidencia y diseño: docs/revision_modelos_20261028/28_novedad.md, 38_novedad_nivel.md, 50_tercer_modelo.md.
+Evidencia y diseño: docs/contexto/estado_modelos.md.
 
 Recursos, sacados de campos que ya llegan en `params` (contrato sin cambios):
   destino  public_share_accessed -> params.ip_remota
@@ -16,7 +16,7 @@ Estado por uid (`UserScoringState.novedad`, dict JSON-nativo, None en blobs viej
   vistos  {"clase:recurso": "YYYY-MM-DD"}  última fecha en que se vio, ventana VENTANA_DIAS
   dias    [fechas con actividad anteriores a hoy, dentro de la ventana]
   fecha   día en curso;  nuevos  recursos vistos por primera vez hoy;  distintos  recursos distintos de hoy
-  decaida [fecha, suma] solo con SCORING_NOVEDAD_DECAIDA=1 (V4 de 48_, 61_novedad_decaida_api.md), apagado por defecto
+  decaida [fecha, suma] solo con SCORING_NOVEDAD_DECAIDA=1, apagado por defecto
   info    {"clase:recurso": "YYYY-MM-DD"} solo si llegan params opcionales del agente (P-85): `informativos`
 """
 from __future__ import annotations
@@ -32,7 +32,7 @@ from app.scoring.umbral_movil_service import _env_float, cuantil, registrar_dia
 VENTANA_DIAS = 90
 # Mismo mínimo de historia que el perfil Markov (MARKOV_MIN_DIAS): sin 3 días previos todo sería "nuevo".
 MIN_DIAS = 3
-SEMIVIDA_DIAS = 3.0  # misma que rareza_decaida de scripts/lanl/alertado.py
+SEMIVIDA_DIAS = 3.0  # semivida de la rareza decaida, en dias
 TIPOS_ARCHIVO = ("file_created", "file_written", "file_deleted", "file_renamed")
 
 
@@ -50,7 +50,7 @@ def decaida_activa() -> bool:
 
 
 def novedad_al_nivel() -> bool:
-    """38_novedad_nivel.md, 50_tercer_modelo.md: un primer acceso con mas recursos nuevos hoy que el cuantil movil
+    """Un primer acceso con mas recursos nuevos hoy que el cuantil movil
     poblacional cuenta como anomalia para la regla de piso (nivel >= alto)."""
     return _modo() == "nivel"
 
@@ -93,7 +93,7 @@ def actualizar(estado: dict | None, event: dict, fecha: str) -> tuple[dict, Resu
         return e, ResultadoNovedad(None, False, None, None)
     cerrado = None
     if fecha != e["fecha"]:
-        # solo dias con recursos: los dias en cero bajan el cuantil y la regla validada no los cuenta (59_)
+        # solo dias con recursos: los dias en cero bajan el cuantil y la regla validada no los cuenta
         if e["fecha"] is not None and len(e["dias"]) >= MIN_DIAS and e["distintos"]:
             cerrado = (e["fecha"], len(e["nuevos"]))
             if decaida_activa():
@@ -155,7 +155,7 @@ def _clave() -> str:
 
 def umbral_nuevos(hoy: str) -> float | None:
     """Cuantil movil poblacional de "recursos nuevos por usuario-dia" (None = cold start: no escala). FPR 0,05, 30 dias,
-    minimo 50 muestras (50_tercer_modelo.md; con 0,01 la FPR en CLUE DEV baja de 5,37 % a 4,79 %, 59_)."""
+    minimo 50 muestras (con 0,01 la FPR en CLUE DEV baja de 5,37 % a 4,79 %)."""
     return cuantil(_clave(), hoy, int(_env_float("SCORING_NOVEDAD_NIVEL_VENTANA", 30)),
                    _env_float("SCORING_NOVEDAD_NIVEL_FPR", 0.05), int(_env_float("SCORING_NOVEDAD_NIVEL_MIN", 50)))
 

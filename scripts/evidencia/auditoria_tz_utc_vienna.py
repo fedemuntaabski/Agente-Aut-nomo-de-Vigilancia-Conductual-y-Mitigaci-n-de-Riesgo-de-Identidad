@@ -4,7 +4,7 @@ si las horas se calculan en Europe/Vienna (efecto de v2 'a4') o si ademas el dia
 Solo lectura: lee uid/time de data/processed/clean_{valid,low_activity}_*.parquet (la base del IsolationForest)
 y escribe un JSON en data/sandbox/. No toca artefactos.
 
-    python scripts/analysis/auditoria_tz_utc_vienna.py data/sandbox/20261023/tz_utc_vienna.json
+    python scripts/evidencia/auditoria_tz_utc_vienna.py data/sandbox/20261023/tz_utc_vienna.json
 """
 import glob
 import json

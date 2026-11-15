@@ -61,7 +61,7 @@ data/**/*.csv
 data/**/*.png
 data/benchmark/
 # data/ entera fuera del repo (datasets y artefactos, decenas de GB); los
-# 2 archivos ya trackeados (summary_of_work.md, user_profile_entropy.csv) siguen trackeados.
+# 2 archivos ya trackeados (user_profile_entropy.csv) siguen trackeados.
 /data/
 models/**/*.json
 !models/score_hibrido/config_score_hibrido.json
@@ -71,8 +71,8 @@ models/**/*.png
 scripts/models/**
 scripts/models_backup/
 scripts/models_snapshot_*/
-scripts/analysis/gap_5a_checkpoint/
-scripts/analysis/*.pid
+scripts/evidencia/gap_5a_checkpoint/
+scripts/evidencia/*.pid
 reports/*
 !reports/score_hibrido/
 reports/score_hibrido/*
@@ -154,8 +154,8 @@ data/build_notebook.py
 # ========== Linters ==========
 .ruff_cache/
 
-# ========== Claude skills (local tooling, not project code) ==========
-.claude/skills/ui-ux-pro-max/
+# ========== Herramientas locales del editor ==========
+.claude/
 
 # ========== Generadores de informes .docx (no aportan valor al sistema) ==========
 scripts/generar_word_*.py

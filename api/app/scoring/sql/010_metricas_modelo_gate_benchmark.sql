@@ -1,5 +1,4 @@
--- RF-21, gate de promocion sobre el benchmark DEV (sesion 2026-10-08, ver
--- docs/analysis/sesion_cierre_modelos_20261008.md). Extiende metricas_modelo
+-- RF-21, gate de promocion sobre el benchmark DEV. Extiende metricas_modelo
 -- de la forma minima para registrar, por cada reentrenamiento evaluado, las
 -- metricas del candidato y del vigente y el motivo de la decision.
 --

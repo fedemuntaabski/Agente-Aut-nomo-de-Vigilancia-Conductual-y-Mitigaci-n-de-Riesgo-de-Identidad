@@ -1,4 +1,4 @@
-"""Camino por defecto sin LSTM (51_retiro_lstm.md): no importa TensorFlow y falla claro sin markov_reference.json."""
+"""Camino por defecto sin LSTM: no importa TensorFlow y falla claro sin markov_reference.json."""
 import os
 import subprocess
 import sys

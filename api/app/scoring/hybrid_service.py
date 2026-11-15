@@ -93,14 +93,12 @@ ACCION_FUERA_DE_ALCANCE = "Fuera de alcance del scoring."
 
 # Accion 1 (modo "usuario nuevo"): uids con pocos eventos reciben enforcement mas
 # suave para evitar terminar_procesos/terminar_y_denegar en los primeros eventos por
-# regla_piso + anomalia de horario en un uid sin baseline propio (ver sesiones_19.md
-# S5 y docs/general/accion1_modo_usuario_nuevo.md, sesion 2026-08-11).
+# regla_piso + anomalia de horario en un uid sin baseline propio.
 #
 # RF-24/25: el umbral de eventos que define "usuario en aprendizaje" es
 # runtime-configurable desde esta sesion via PUT/GET /config/aprendizaje
 # (config_store.get_umbral_aprendizaje/set_umbral_aprendizaje, default=20 --
-# justificado con datos reales de poblacion en docs/general/
-# rf24_25_umbral_aprendizaje_configurable.md). Ya no vive como constante en
+# justificado con datos reales de poblacion. Ya no vive como constante en
 # este modulo -- se lee de config_store en cada evento (mismo patron que
 # umbrales/acciones/notif_niveles, ver get_umbrales()/get_acciones() abajo).
 ACCION_USUARIO_NUEVO = "alertar"
@@ -120,15 +118,13 @@ def _accion_para_nivel(nivel_sugerido: str) -> str:
         return ACCION_SIN_MAPEO
     return accion_id
 
-# Fase 2a, blend del baseline personal (ver docs/general/diagnostico_
-# baseline_personal_por_usuario.md punto 6, Opcion A, y docs/general/
-# fase2a_blend_personal_por_usuario.md): peso maximo que el riesgo personal
+# Fase 2a, blend del baseline personal: peso maximo que el riesgo personal
 # puede alcanzar en el blend con el riesgo poblacional, una vez que
 # total_events >= N_MIN. N_MIN reusa el umbral de aprendizaje configurado
 # (get_umbral_aprendizaje(), no una constante propia) -- pedido explicito del
 # encargo original de Fase 2a, vigente tambien tras RF-24/25.
 # W_PERSONAL_MAX=0.7 es un default sin evidencia empirica propia -- mismo
-# criterio de transparencia que w_iso/vida_media_dias/regla_piso (CLAUDE.md,
+# criterio de transparencia que w_iso/vida_media_dias/regla_piso (docs/contexto/decisiones.md,
 # "Configuracion: fija vs runtime"), no un valor calibrado.
 W_PERSONAL_MAX = 0.7
 
@@ -137,8 +133,7 @@ def _peso_personal(total_events: int, umbral_aprendizaje: int) -> float:
     return min(total_events / umbral_aprendizaje, 1.0) * W_PERSONAL_MAX
 
 
-# XAI: 4 campos de solo lectura agregados a EventoScoreOut (ver docs/general/
-# xai_diagnostico_campos_explicabilidad.md). Funciones puras para que
+# XAI: 4 campos de solo lectura agregados a EventoScoreOut. Funciones puras para que
 # routes.py:get_score() pueda derivar los mismos 4 campos sin duplicar la
 # logica -- ese endpoint es el que realmente alimenta el dashboard (poll cada
 # POLL_INTERVAL_MS), _mutate() de aca abajo solo corre en POST /eventos.
@@ -181,13 +176,11 @@ def construir_motivo(regla_piso_aplicada: bool, w_iso_efectivo: float, accion_at
 # vigila EXCLUSIVAMENTE DEMO_ROOT/confidencial por agent/config.py:19-21 y
 # config.validate() en config.py:123-127) no se ablandan aunque el uid sea
 # nuevo: el motivo de Accion 1 es no sobre-reaccionar sin baseline, no bajar
-# la guardia justo sobre el recurso que la demo protege. Ver
-# docs/general/accion1_modo_usuario_nuevo.md (sesion 2026-08-11) y
-# docs/general/accion1_excepcion_recurso_y_ruido_fondo.md (esta sesion).
+# la guardia justo sobre el recurso que la demo protege.
 # No hay campo categoria/colector en EventoIn (schemas.py:8-17) para este
 # colector: el tipo de evento es la unica senal de origen disponible.
 # La excepcion afecta SOLO a la atenuacion de accion_id (accion_atenuada), no
-# al estado en_aprendizaje (docs/verificacion/03_cu04_iam.md, seccion 7).
+# al estado en_aprendizaje.
 EVENTOS_RECURSO_SENSIBLE = {"file_created", "file_written", "file_renamed", "file_deleted"}
 
 
@@ -288,8 +281,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         # correccion de reloj, reordenamiento entre captura y POST /eventos)
         # nunca debe entrar al branch de cierre de abajo: cerraria el dia en
         # curso con un score parcial y resetearia iso_day hacia atras,
-        # corrompiendo hybrid_anchor en silencio (ver docs/api/hallazgos_api_7.md
-        # 1.1 y docs/general/opciones_fix_1_1_1_2_y_cierre_1_4.md, opcion (a)).
+        # corrompiendo hybrid_anchor en silencio.
         # event_date == iso_day.date (mismo dia, sigue acumulando normal) ya
         # cae fuera de ambas ramas de este if/elif sin necesidad de un guard
         # aparte.
@@ -360,7 +352,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             lstm_risk = LstmUserRisk(lstm_risk_user=None, is_anomaly_lstm_user=mk.is_anomaly)
             # Solo ISO congela el perfil Markov: congelar tambien por la anomalia del propio Markov se realimenta
             # (lo nuevo nunca entra al perfil y los dias siguientes salen mas anomalos): FPR >= alto 11,3 % contra
-            # 4,5 % en dias reales DEV (docs/revision_modelos_20261028/43_markov_congelamiento.md).
+            # 4,5 % en dias reales DEV.
             if iso_result.is_anomaly:
                 markov_service.congelar(state.markov)
         elif iso_solo:
@@ -374,8 +366,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         if lstm_features.type_encoded is not None:
             lstm_feature_dict = dict(zip(lstm_cols, lstm_features.as_vector(feature_set)))
 
-        # --- Fase 2a, blend con el baseline personal (ver docs/general/
-        # fase2a_blend_personal_por_usuario.md): calculado ANTES de que
+        # --- Fase 2a, blend con el baseline personal: calculado ANTES de que
         # update_personal_baseline mute state.personal_baseline mas abajo,
         # para no incluir el evento actual en su propia referencia. No toca
         # iso_result.is_anomaly ni lstm_risk.is_anomaly_lstm_user (esos ya
@@ -389,8 +380,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         if lstm_feature_dict is not None:
             personal_risk_lstm = personal_risk_percentile(state.personal_baseline.lstm, lstm_cols, lstm_feature_dict)
 
-        # --- Fase 1, baseline personal (ver docs/general/diagnostico_
-        # baseline_personal_por_usuario.md): side-effect puro sobre
+        # --- Fase 1, baseline personal: side-effect puro sobre
         # state.personal_baseline, se congela si el evento es anomalo segun
         # cualquiera de los dos modelos.
         state.personal_baseline = update_personal_baseline(
@@ -413,7 +403,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
                                       if con_historia else risk_score_iso_ajustado)
             is_anomaly_lstm_user = False
         elif markov_on and mk.risk_markov is not None:
-            # max de percentiles calibrado (15_markov_afinado.md): OR de ISO y Markov con un solo umbral
+            # max de percentiles calibrado: OR de ISO y Markov con un solo umbral
             risk_score_hibrido_dia = float(score_common.markov_calibrar(
                 max(risk_score_iso_ajustado, mk.risk_markov), artifacts.markov.nudos))
             is_anomaly_lstm_user = mk.is_anomaly
@@ -477,8 +467,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         atenuada = accion_atenuada(en_aprendizaje, event["type"])
         accion_id = ACCION_USUARIO_NUEVO if atenuada else _accion_para_nivel(nivel_sugerido)
 
-        # XAI: campos adicionales de solo lectura (ver docs/general/
-        # xai_diagnostico_campos_explicabilidad.md), sin efecto en el calculo
+        # XAI: campos adicionales de solo lectura, sin efecto en el calculo
         # de nivel_sugerido/accion_id de arriba.
         w_iso_ef = w_iso_efectivo(coverage, artifacts)
         piso_aplicado = regla_piso_aplicada(risk_score_hibrido, nivel_sugerido, umbrales)

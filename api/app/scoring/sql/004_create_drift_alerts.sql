@@ -1,5 +1,4 @@
--- Fase 2b: drift alert del baseline personal por-uid (ver drift_service.py
--- y docs/general/diagnostico_baseline_personal_por_usuario.md, Opcion 4).
+-- Fase 2b: drift alert del baseline personal por-uid (ver drift_service.py).
 -- Cada fila es un hallazgo de corrimiento >DRIFT_THRESHOLD_STD desvios
 -- estandar respecto al ancla anterior, detectado al rotar el ancla cada
 -- DRIFT_ROTATION_DAYS dias. Es una capa de auditoria/visibilidad -- no

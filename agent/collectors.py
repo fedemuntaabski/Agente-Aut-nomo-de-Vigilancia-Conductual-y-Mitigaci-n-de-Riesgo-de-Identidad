@@ -227,8 +227,8 @@ class ProcessCollector:
     `denylist` excluye procesos de sistema/ruido de fondo conocidos (ver
     agent/config.py:DEFAULT_PROCESS_NOISE_DENYLIST) que aparecen/desaparecen
     sin accion deliberada del usuario e inflan total_events, agotando el
-    umbral de Accion 1 en 1-2 min de background noise (medido en
-    docs/general/accion1_excepcion_recurso_y_ruido_fondo.md, Parte B). Mismo
+    umbral de Accion 1 en 1-2 min de background noise (medido en ensayo).
+    Mismo
     shape que AppAccessCollector (agent/collectors.py:255-296), invertido:
     excluir en vez de incluir.
 

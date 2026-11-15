@@ -1,4 +1,4 @@
-"""Consistencia propia del etiquetado (F5 de 76_): 40 casos reetiquetados sin ver la primera etiqueta.
+"""Consistencia propia del etiquetado: 40 casos reetiquetados sin ver la primera etiqueta.
 
   python scripts/etiquetado/consistencia.py --muestra     # sortea los 40 y los imprime
   python scripts/etiquetado/consistencia.py               # acuerdo y kappa de Cohen, primera vs. segunda pasada
@@ -11,8 +11,8 @@ import csv
 import random
 from pathlib import Path
 
-DOC = Path("docs/revision_modelos_20261028/etiquetado")
-R1, R2 = DOC / "etiquetas_claude.csv", DOC / "consistencia_r2.csv"
+DOC = Path("docs/etiquetado")
+R1, R2 = DOC / "etiquetas_provisionales.csv", DOC / "consistencia_r2.csv"
 SEMILLA, N, POOL = 20261112, 40, 211
 
 

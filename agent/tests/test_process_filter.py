@@ -1,4 +1,4 @@
-"""Tests para M2 (docs/general/auditoria_seguridad_mantenibilidad_agent.md):
+"""Tests para M2:
 `matches_process_filter` reemplaza el filtro casi-triplicado que antes vivia
 inline en `Enforcer._terminate_marked_processes`, `Enforcer._suspend_marked_processes`
 y `NetworkCollector._matched_pids`. Cubre el helper directamente (una sola

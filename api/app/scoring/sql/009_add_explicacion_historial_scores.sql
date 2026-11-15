@@ -2,7 +2,7 @@
 -- score TAL COMO ERAN al cierre de cada dia -- hoy `historial_scores` solo
 -- guarda el resultado numerico/nivel, la explicacion solo existe en vivo
 -- (recalculada en GET /usuarios/{uid}/score). No se recalcula nunca contra
--- un modelo mas nuevo (ver RF-21, metricas_modelo/hot-swap en CLAUDE.md):
+-- un modelo mas nuevo (ver RF-21, metricas_modelo/hot-swap en docs/contexto/glosario_dominio.md):
 -- se captura en el momento del evento y viaja tal cual hasta esta tabla.
 --
 -- Ejecutar UNA VEZ manualmente (SQL editor de Supabase o

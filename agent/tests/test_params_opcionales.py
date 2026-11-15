@@ -1,4 +1,4 @@
-"""Params opcionales del noveno /goal (P-85): carpeta, process en conexiones, padre. Tolerantes a su ausencia."""
+"""Params opcionales del evento: carpeta, process en conexiones, padre. Tolerantes a su ausencia."""
 from types import SimpleNamespace
 
 import psutil

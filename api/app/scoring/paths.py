@@ -3,8 +3,7 @@
 Antes cada modulo hacia `Path(__file__).resolve().parents[3]`: correcto
 corriendo desde el checkout, pero `docker_config/Dockerfile.api` copiaba
 `api/` directo sobre `/app` (un nivel menos) y `parents[3]` resolvia a `/`,
-con lo que la imagen no llegaba ni al lifespan (ver
-docs/general/fix_dockerfile_api_health_ready_20260910.md).
+con lo que la imagen no llegaba ni al lifespan.
 
 Ancla: `scripts/_score_common.py`, el mismo archivo que `artifacts.py`
 importa via sys.path — si se encuentra, ese import funciona. Los helpers de

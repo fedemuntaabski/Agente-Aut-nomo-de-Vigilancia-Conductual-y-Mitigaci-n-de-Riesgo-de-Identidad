@@ -1,7 +1,7 @@
 """Metricas SIN etiquetas de IsoForest, LSTM y score hibrido sobre los
-artefactos de test existentes (PFI75, informe dataset_metricas_pfi75.md).
+artefactos de test existentes (PFI75).
 
-CLUE-LDS no trae ground truth (docs/general/verificacion_is_anomaly_origen.md),
+CLUE-LDS no trae ground truth,
 asi que precision/recall/F1/ROC-AUC/FPR/matriz de confusion NO son calculables:
 `is_anomaly` en los parquets es la prediccion del modelo, no una etiqueta.
 Este script reporta lo que si se puede medir: tasas de anomalia, distribucion

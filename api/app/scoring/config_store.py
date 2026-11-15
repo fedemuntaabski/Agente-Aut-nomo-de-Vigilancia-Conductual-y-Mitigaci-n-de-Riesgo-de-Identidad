@@ -35,8 +35,7 @@ Umbral de aprendizaje (PUT /config/aprendizaje, RF-24/25): cantidad de eventos
 por debajo de la cual un uid se considera "en aprendizaje" (CU-04) — ablanda
 accion_id a Accion 1, salvo evento sobre recurso sensible. Hasta esta sesion era
 `UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS`, hardcodeada en hybrid_service.py; el default
-=20 se mantiene (ver docs/general/rf24_25_umbral_aprendizaje_configurable.md,
-Parte 0: sobre poblacion real de usuarios "clean_valid" en data/processed/, la
+=20 se mantiene (medido sobre poblacion real de usuarios "clean_valid" en data/processed/, la
 mediana tarda ~68h/~11 eventos en su primer dia calendario para llegar a 20
 eventos — orden de magnitud razonable, no se agota trivialmente con ruido de
 fondo en el caso tipico). `hybrid_service.py` ya no tiene esta constante — lee
@@ -53,7 +52,7 @@ import time
 from app.scoring.artifacts import Artifacts
 from app.scoring.redis_state import get_redis_client
 
-# H7 (tercer /goal): cache en proceso de las lecturas de config, detras de SCORING_CONFIG_CACHE_SEG (segundos;
+# Cache en proceso de las lecturas de config, detras de SCORING_CONFIG_CACHE_SEG (segundos;
 # 0 o sin definir = sin cache, identico a antes). Ahorra ~6 viajes a Redis por evento. Un PUT en este proceso
 # vacia el cache; un PUT en otra API que comparta Redis se ve recien al vencer el TTL.
 _cache: dict[str, tuple[float, object]] = {}

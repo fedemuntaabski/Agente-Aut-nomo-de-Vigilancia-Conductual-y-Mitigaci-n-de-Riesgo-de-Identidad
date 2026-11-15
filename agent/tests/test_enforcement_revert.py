@@ -1,5 +1,4 @@
-"""Tests puntuales para Fix 1 (RNF-06 + S1b) y Fix 2 (S1) de
-docs/general/auditoria_seguridad_mantenibilidad_agent.md: `revert()` y
+"""Tests puntuales para Fix 1 (RNF-06 + S1b) y Fix 2 (S1): `revert()` y
 `resume_suspended_processes()` deben distinguir "nada que hacer" de un fallo
 real, y una falla de `_save_suspended_state` no debe perderse en silencio.
 

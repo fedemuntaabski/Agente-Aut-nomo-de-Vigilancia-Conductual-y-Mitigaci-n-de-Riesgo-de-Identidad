@@ -15,7 +15,7 @@ Es una aproximacion: el agente real sondea (poll ~1 s) y puede sumar eventos de
 red (public_share_accessed) que aca no se modelan.
 
 Uso (desde la raiz del repo):
-    python scripts/analysis/verificacion_demo_vpn_country_changed.py
+    python scripts/evidencia/verificacion_demo_vpn_country_changed.py
 """
 from __future__ import annotations
 

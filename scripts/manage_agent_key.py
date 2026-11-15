@@ -45,7 +45,7 @@ from sqlalchemy.pool import NullPool
 REPO_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(REPO_DIR / ".env")
 SUPABASE_DB_URL = os.getenv("SUPABASE_DB_URL")
-# 127.0.0.1, no "localhost" (Windows resuelve localhost lento, ver CLAUDE.md)
+# 127.0.0.1, no "localhost" (Windows resuelve localhost lento)
 REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
 AGENT_KEY_REDIS_PREFIX = "scoring:agent_key:"
 

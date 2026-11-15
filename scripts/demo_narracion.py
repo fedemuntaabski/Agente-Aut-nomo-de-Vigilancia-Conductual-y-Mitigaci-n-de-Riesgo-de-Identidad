@@ -6,8 +6,7 @@ escena (checklist de infraestructura/limpieza + secuencia de niveles
 observada). Las verificaciones de reporte_auditoria son llamadas HTTP/icacls
 de solo lectura hechas al cierre de la corrida -- nunca deciden nivel de
 riesgo ni accion, solo documentan lo que ya paso. Pensado para grabacion en
-camara -- ver docs/general/hoja_comandos_demo_grabada.md para el guion
-completo de las 6 escenas que lo importan.
+camara -- ver DEMO.md para el guion.
 """
 from __future__ import annotations
 
@@ -23,7 +22,7 @@ from pathlib import Path
 import requests
 
 TOTAL_ESCENAS = 6
-# 127.0.0.1, no "localhost" (Windows resuelve localhost lento, ver CLAUDE.md)
+# 127.0.0.1, no "localhost" (Windows resuelve localhost lento)
 DASHBOARD_URL_DEFAULT = "http://127.0.0.1:5173"
 
 
@@ -97,7 +96,7 @@ def agregar_flag_reporte(parser: argparse.ArgumentParser) -> None:
     """Agrega --no-guardar-reporte a un parser existente."""
     parser.add_argument("--no-guardar-reporte", dest="guardar_reporte", action="store_false",
                          default=True,
-                         help="no guardar el reporte_auditoria en docs/general/reportes/ (igual se imprime)")
+                         help="no guardar el reporte_auditoria en reports/narracion/ (igual se imprime)")
 
 
 # ---------------------------------------------------------------------------
@@ -105,7 +104,7 @@ def agregar_flag_reporte(parser: argparse.ArgumentParser) -> None:
 # ---------------------------------------------------------------------------
 
 REPO_DIR_NARRACION = Path(__file__).resolve().parent.parent
-REPORTES_DIR = REPO_DIR_NARRACION / "docs" / "general" / "reportes"
+REPORTES_DIR = REPO_DIR_NARRACION / "reports" / "narracion"
 
 ESCENA_SLUGS = {
     1: "1_caso_bajo_riesgo",

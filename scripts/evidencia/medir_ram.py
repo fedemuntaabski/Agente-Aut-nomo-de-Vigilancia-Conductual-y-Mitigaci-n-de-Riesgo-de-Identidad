@@ -1,5 +1,5 @@
 """Corre un comando y mide el pico de RAM (RSS sumado del arbol de procesos) y el tiempo.
-    python scripts/analysis/medir_ram.py SALIDA.json -- comando args...
+    python scripts/evidencia/medir_ram.py SALIDA.json -- comando args...
 """
 import json
 import subprocess

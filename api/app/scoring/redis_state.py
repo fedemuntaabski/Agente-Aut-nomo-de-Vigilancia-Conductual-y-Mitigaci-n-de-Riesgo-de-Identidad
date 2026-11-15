@@ -22,7 +22,7 @@ from app.scoring.features import ISOFOREST_FEATURE_COLS, LSTM_SEQUENCE_FEATURES
 
 # 127.0.0.1, no "localhost": en Windows, resolver "localhost" contra un
 # proceso local cuesta ~1-2s (intenta IPv6 antes de caer a IPv4) -- ver
-# docs/general/ensayo_latencia_componentes_pipeline_20260909.md y CLAUDE.md.
+# docs/contexto/configuracion.md.
 REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
 
 
@@ -185,8 +185,7 @@ class WelfordStat:
     """Terna Welford (n, mean, m2) para estadistica incremental de UNA
     feature. m2 es la suma de diferencias al cuadrado respecto a la media
     corrida (varianza = m2/n o m2/(n-1), sin resolver todavia -- Fase 1 del
-    baseline personal solo acumula, no consume esto en ningun calculo, ver
-    docs/general/diagnostico_baseline_personal_por_usuario.md)."""
+    baseline personal solo acumula, no consume esto en ningun calculo)."""
     n: int = 0
     mean: float = 0.0
     m2: float = 0.0

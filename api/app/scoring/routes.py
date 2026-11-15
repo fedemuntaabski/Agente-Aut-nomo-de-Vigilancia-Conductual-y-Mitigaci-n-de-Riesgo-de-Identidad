@@ -252,8 +252,7 @@ def get_score(uid: str) -> EventoScoreOut:
 
     # XAI: mismos 4 campos derivados que _mutate() en hybrid_service.py --
     # este endpoint (no POST /eventos) es el que alimenta el dashboard via
-    # poll, asi que necesita la misma derivacion (ver docs/general/
-    # xai_diagnostico_campos_explicabilidad.md). None cuando la cobertura es
+    # poll, asi que necesita la misma derivacion. None cuando la cobertura es
     # 'sin_score' (no hay risk_score_hibrido/nivel_sugerido contra que
     # derivar nada).
     w_iso_ef = None
@@ -749,7 +748,7 @@ def _chequear_artefactos_y_redis() -> tuple[bool, dict[str, bool], bool]:
 def _es_sano(artefactos_cargados: bool, redis_ok: bool) -> bool:
     """Criterio unico de healthy/degraded (/health) y ready/not_ready
     (/health/ready). Postgres y SCORING_FAKE_REDIS no participan, a
-    proposito: ver pregunta 13 de preguntas_abiertas_migracion_aws_20260905.md."""
+    proposito."""
     return artefactos_cargados and redis_ok
 
 
@@ -783,8 +782,7 @@ def health_ready(response: Response) -> ReadinessStatus:
     code: 503 cuando /health diria "degraded". Endpoint separado en vez de
     cambiar /health porque los 3 callers de /health (dashboard, demo_narracion.py,
     ensayo_carga_pool_hash_chain.py) tratan un no-2xx como error y perderian
-    justo el detalle del estado degradado (ver
-    docs/general/fix_dockerfile_api_health_ready_20260910.md). Sin auth por el
+    justo el detalle del estado degradado. Sin auth por el
     mismo motivo que /health (un health check de ALB no manda headers custom)
     y sin queries a Postgres para que el probe sea barato."""
     artefactos_cargados, _, redis_ok = _chequear_artefactos_y_redis()
@@ -801,7 +799,7 @@ def health_ready(response: Response) -> ReadinessStatus:
 @router.get("/health/metrics", response_model=HealthMetrics, dependencies=[Depends(require_api_key)])
 def health_metrics() -> HealthMetrics:
     """RF 2.5: latencia de process_event(), no poleado por el dashboard (ver
-    HealthMetrics/relevamiento_observabilidad_health.md) -- mismo tier de
+    HealthMetrics) -- mismo tier de
     auth (require_api_key) que el resto de endpoints GET de solo lectura/
     diagnostico del proyecto (/config/auditoria, /config/drift-alerts,
     /usuarios, etc.); /health es la unica excepcion sin auth hoy, no el

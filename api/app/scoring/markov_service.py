@@ -1,8 +1,8 @@
 """Tercer modelo (PDP): perfil de identidad por usuario con una cadena de Markov en línea.
 
-Fuera del default desde el noveno /goal (66_markov_retiro.md); SCORING_TERCER_MODELO=markov lo reactiva, =lstm vuelve a v1 exacto.
+Fuera del camino por defecto; SCORING_TERCER_MODELO=markov lo reactiva, =lstm vuelve a v1 exacto.
 Matemática compartida con el pipeline en `_score_common` (markov_*); variante y evidencia en
-docs/revision_modelos_20261028/15_markov_afinado.md y 16_markov_api.md.
+docs/contexto/estado_modelos.md.
 
 Estado por uid (`UserScoringState.markov`, dict JSON-nativo, None en blobs viejos o con el flag apagado):
   dias      [[fecha, [[a, b, c, n], ...]], ...]  conteos de transición de los días cerrados de la ventana
@@ -36,14 +36,14 @@ TOP_TRANSICIONES = 3
 # 5 % superior de los días reales de train, mismo presupuesto de FPR que los nudos de calibración. Sin evidencia
 # empírica propia más allá de ese presupuesto.
 MARKOV_ANOMALIA_PCT = 95.0
-# Cache en proceso del perfil sumado (33_costo_flag.md): `dias` solo cambia al cerrar el dia, asi que el perfil se
+# Cache en proceso del perfil sumado: `dias` solo cambia al cerrar el dia, asi que el perfil se
 # suma una vez por uid y por dia. La clave es `perfil_id` (uuid que se renueva cada vez que cambia `dias`), no el uid:
 # un reset, otro proceso o un blob viejo sin la clave recalculan. 0 desactiva el cache.
 CACHE_MAX = 4096
 _cache: OrderedDict = OrderedDict()
 
 
-CAMINO_DEFAULT = "iso"  # P-81: sin Markov desde el noveno /goal, 66_markov_retiro.md
+CAMINO_DEFAULT = "iso"  # default sin Markov (ver docs/contexto/estado_modelos.md)
 
 
 def camino() -> str:
@@ -78,7 +78,7 @@ def cargar_nudos_iso(path: str | Path | None = None) -> list[float]:
 
 def piso_markov() -> bool:
     """SCORING_PISO_MARKOV=0: el anomalo Markov deja de elevar al piso; el score sigue usando el Markov. Vacio = hoy.
-    Sin efecto con `lstm` (58_markov_sin_piso.md). El default lo decide el autor."""
+    Sin efecto con `lstm`. El default lo decide el autor."""
     return not (tercer_modelo_markov() and os.environ.get("SCORING_PISO_MARKOV", "").strip() == "0")
 
 

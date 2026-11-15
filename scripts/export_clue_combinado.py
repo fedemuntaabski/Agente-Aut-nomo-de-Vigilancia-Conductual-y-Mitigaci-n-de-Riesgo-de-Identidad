@@ -1,18 +1,16 @@
 """Adapter RF-19: construye data/clue_combinado.json combinando el dataset
 original CLUE-LDS (data/clue.json, JSON-lines; datos reales de la plataforma
 hBOX, seudonimizados, no sintéticos) con los eventos capturados en Postgres (tabla eventos_crudos, ver
-api/app/scoring/sql/005_create_eventos_crudos.sql y
-docs/general/rf19_captura_eventos_crudos.md).
+api/app/scoring/sql/005_create_eventos_crudos.sql).
 
-Por qué existe: docs/general/diagnostico_adapter_rf19_pipeline.md concluyó
+Por qué existe: un diagnóstico previo concluyó
 que Fase1-6 no soporta inyección incremental sin tocar los notebooks, y que
 la única vía sin editarlos es reprocesar el pipeline completo sobre un
 archivo con la misma forma que clue.json que incluya lo real capturado. Este
 script solo construye y valida ese archivo — no corre ningún notebook.
 
 Concatenación simple, sin deduplicar, pero CON filtro de eventos que no son
-captura real de un agente (sesión 2026-10-06, ver
-docs/analysis/sesion_higiene_pipeline_20261006.md). eventos_crudos recibe todo
+captura real de un agente. eventos_crudos recibe todo
 lo que llega a POST /eventos, incluidos tests, smoke tests, demos con guion y
 replays de CLUE-LDS hechos por run_regression_test.py; meterlos al
 reentrenamiento ensucia los datos (y los replays duplican eventos que ya están
@@ -61,7 +59,7 @@ EXPECTED_FIELDS = {
 # Presentes siempre como key en el payload capturado, pero pueden ser None:
 OPTIONAL_FIELDS = ("location", "role", "isLocalIP")
 
-# Último día de CLUE-LDS (2017-07-07 a 2022-09-29, ver CLAUDE.md).
+# Último día de CLUE-LDS (2017-07-07 a 2022-09-29, ver DATASETS.md).
 FIN_CLUE_LDS = "2022-09-29T23:59:59Z"
 PREFIJOS_FIXTURE = ("test-", "smoketest-")
 UIDS_EXCLUIDOS = {
@@ -206,7 +204,7 @@ def validar_muestra_eventos_nuevos(offset: int, expected_count: int) -> None:
 
 
 def origen_reentrenamiento() -> str:
-    """R-6 (docs/revision_modelos_20261028/32_promocion_real.md): PFI_ORIGEN_REENTRENAMIENTO=clue entrena solo con
+    """R-6: PFI_ORIGEN_REENTRENAMIENTO=clue entrena solo con
     CLUE (dominio nube) sin mezclar la telemetria de host del agente; default "combinado" = comportamiento de siempre.
     Un pipeline propio para el dominio host (otro set de artefactos) es decision de arquitectura del autor (P-03)."""
     origen = os.environ.get("PFI_ORIGEN_REENTRENAMIENTO", "combinado").strip().lower() or "combinado"

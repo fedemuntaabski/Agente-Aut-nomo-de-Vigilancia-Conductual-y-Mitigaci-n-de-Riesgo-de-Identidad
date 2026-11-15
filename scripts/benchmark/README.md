@@ -1,9 +1,7 @@
 # Evaluación con datos reales (CLUE-LDS)
 
 Solo días reales. Los escenarios construidos (S1 sustitución de cuenta, S2 exfiltración inyectada, S3 fuera de
-horario, S4-S7 controlados) se retiraron el 29/10 por decisión del autor
-(`docs/revision_modelos_20261028/36_revision_escenarios.md` §6). La detección con ataques reales se mide en LANL 2015
-(red team humano, `scripts/lanl/`).
+horario, S4-S7 controlados) se retiraron el 29/10 por decisión del autor.
 
 Solo lectura: no reentrena, no toca artefactos, Redis ni Postgres. Salidas en `data/benchmark/<run>/` (gitignorado).
 Desde la raíz del repo, con el `.venv`:
@@ -21,7 +19,7 @@ python scripts/benchmark/gate_promocion.py --candidato RAIZ --vigente .       # 
 - HOLDOUT (`--holdout`) ya fue usado: no se vuelve a mirar.
 - Gate de RF-21 (`api/app/scoring/metricas_service.py`): promueve si la FPR ≥ alto en días reales DEV y el p90 de
   esa FPR por semana del candidato no superan los del vigente + 0,01.
-- `clasificacion.py`: matriz de confusión y tasas para etiquetas reales (lo usa `scripts/lanl/clasificacion_lanl.py`).
+- `clasificacion.py`: matriz de confusión y tasas para etiquetas reales.
 
 ```
 SUPABASE_DB_URL= python -m pytest api/tests/test_clasificacion_benchmark.py api/tests/test_gate_promocion.py

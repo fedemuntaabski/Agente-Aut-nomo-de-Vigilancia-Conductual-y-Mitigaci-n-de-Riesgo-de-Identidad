@@ -16,7 +16,7 @@ Reusa las funciones de produccion para no meter skew nuevo:
   variante "decay": apply_temporal_decay sobre la serie diaria (= ancla de produccion
   en el ultimo evento del dia). El blend personal NO se reproduce (requiere replay
   evento a evento).
-- novedad de recurso (P-87, 67_gate_novedad.md): en los caminos sin LSTM, con novedad_service real en orden de tiempo
+- novedad de recurso (P-87): en los caminos sin LSTM, con novedad_service real en orden de tiempo
   entre los usuarios evaluados; un usuario-dia que supera el cuantil movil queda >= alto, como el piso de la API.
 
     python scripts/benchmark/puntuar.py --run ampliado [--artifacts-dir RAIZ] [--tag vigente] [--holdout]
@@ -213,7 +213,7 @@ def markov_por_dia(ev: pd.DataFrame, a: Artifacts, ref, zona: str) -> pd.DataFra
     estado, filas = None, {}
     for t, tipo, an in zip(ev["time_py"], ev["type"], anom_iso):
         estado, mk = markov_service.actualizar(estado, tipo, t.replace(tzinfo=timezone.utc), ref, zona)
-        if an:  # como hybrid_service: solo ISO congela (43_markov_congelamiento.md)
+        if an:  # como hybrid_service: solo ISO congela
             markov_service.congelar(estado)
         filas[t.date().isoformat()] = (mk.risk_markov, mk.is_anomaly)
     return pd.DataFrame([(d, r, x) for d, (r, x) in filas.items()], columns=["date", "risk_markov", "anom_markov"])
@@ -251,7 +251,7 @@ def hibrido_iso(df: pd.DataFrame, a: Artifacts, nudos: list) -> pd.DataFrame:
 
 def novedad_por_dia(usuarios: set, files: list) -> set:
     """Usuario-dias con novedad sobre el cuantil movil, con el servicio real: mismos eventos, en orden de tiempo entre
-    usuarios, como g8/f1_clue.py. El cuantil sale solo de los usuarios evaluados (limite declarado en 67_)."""
+    usuarios, como g8/f1_clue.py. El cuantil sale solo de los usuarios evaluados (limite declarado)."""
     cols = ["uid", "time", "type", "id", "params_json"]
     ev = pd.concat([pd.read_parquet(f, columns=cols, filters=[("uid", "in", sorted(usuarios))]) for f in files], ignore_index=True)
     ev = ev.drop_duplicates("id").sort_values(["time", "uid", "id"], kind="mergesort")

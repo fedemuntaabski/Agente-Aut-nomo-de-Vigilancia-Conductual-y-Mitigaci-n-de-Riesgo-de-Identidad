@@ -2,11 +2,9 @@
 # /app (/app/api, /app/scripts) porque artifacts.py importa scripts/_audit_common.py
 # y scripts/_score_common.py, y esos helpers resuelven data/feature y
 # scripts/models relativo a scripts/. La raiz la resuelve app/scoring/paths.py
-# (SCORING_REPO_ROOT o ancla scripts/_score_common.py), no parents[N] -- ver
-# docs/general/fix_dockerfile_api_health_ready_20260910.md.
+# (SCORING_REPO_ROOT o ancla scripts/_score_common.py), no parents[N].
 #
-# Artefactos de modelo NO van en la imagen (donde viven en AWS sigue abierto,
-# pregunta 10 de docs/general/preguntas_abiertas_migracion_aws_20260905.md).
+# Artefactos de modelo NO van en la imagen (donde viven en AWS sigue abierto).
 # Se montan en runtime, read-only:
 #   /app/scripts/models        (isolation_forest.joblib, lstm_autoencoder.keras, lstm_threshold.pkl, *_test_results.parquet)
 #   /app/data/feature          (scaler_isoforest.pkl, scaler_lstm.pkl, type_encoding.pkl)

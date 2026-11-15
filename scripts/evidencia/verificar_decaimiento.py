@@ -3,7 +3,7 @@
 Manda eventos de un uid en 5 dias (0, 1, 4, 5, 14) contra la API en proceso
 (FakeRedis, sin Postgres, sin ventana de tiempo) y recalcula el score esperado
 con w = 1 - 0.5**(delta_dias/vida_media). Falla (assert) si no coincide.
-Correr desde la raiz: .venv/Scripts/python.exe scripts/analysis/verificar_decaimiento.py
+Correr desde la raiz: .venv/Scripts/python.exe scripts/evidencia/verificar_decaimiento.py
 Doc: docs/api/decaimiento_temporal.md
 """
 import os, sys

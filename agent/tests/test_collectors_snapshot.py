@@ -1,4 +1,4 @@
-"""Tests para P1 (docs/general/auditoria_seguridad_mantenibilidad_agent.md):
+"""Tests para P1:
 `ProcessCollector`, `AppAccessCollector` y `NetworkCollector` dejaron de
 llamar `psutil.process_iter()` cada uno por su cuenta y ahora reciben la
 lista de procesos ya armada (snapshot compartido, tomado una vez por ciclo

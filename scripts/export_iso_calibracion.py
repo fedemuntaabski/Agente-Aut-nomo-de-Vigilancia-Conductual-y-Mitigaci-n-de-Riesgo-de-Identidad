@@ -1,7 +1,7 @@
 """Nudos de calibracion del camino `iso` (ISO + novedad, sin Markov) -> models/score_hibrido/iso_calibracion.json.
 
 Cuantiles 0,80/0,95/0,99 de risk_score ISO en todos los dias reales de train: mismo procedimiento y misma fuente que los
-nudos de export_markov_reference.py, sin el Markov. Evidencia: docs/revision_modelos_20261028/66_markov_retiro.md.
+nudos de export_markov_reference.py, sin el Markov. Evidencia: docs/contexto/estado_modelos.md.
 
     python scripts/export_iso_calibracion.py            (desde scripts/ o la raiz; respeta PFI_OUTPUT_ROOT)
 """

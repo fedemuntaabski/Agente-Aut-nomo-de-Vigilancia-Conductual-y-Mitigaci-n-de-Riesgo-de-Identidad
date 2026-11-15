@@ -1,7 +1,7 @@
 """Cola por cuenta (P-88, SCORING_COLA_CUENTA=1): clases de senal distintas de un uid en los ultimos 7 dias.
 
-Lleva al producto la acumulacion por cuenta de 60_guide_acumulacion.md, con la ventana elegida en GUIDE Train y exigiendo
->= 2 clases (68_cola_cuenta.md). Son clases, no modelos: ISO y cada clase de novedad cuentan aparte. Solo ordena la
+Lleva al producto la acumulacion por cuenta, con la ventana elegida en GUIDE Train y exigiendo
+>= 2 clases. Son clases, no modelos: ISO y cada clase de novedad cuentan aparte. Solo ordena la
 atencion del analista: **no cambia `nivel_sugerido` ni la accion**.
 
 Estado por uid (`UserScoringState.cola`, None con el flag apagado o en blobs viejos): {"clase": "YYYY-MM-DD"}, ultima fecha.

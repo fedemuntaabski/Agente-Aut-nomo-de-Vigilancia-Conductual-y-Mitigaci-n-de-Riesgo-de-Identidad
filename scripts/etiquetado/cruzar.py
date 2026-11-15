@@ -1,8 +1,8 @@
-"""Cruza las etiquetas de triage con las alertas del default (F7 de 76_). Correr SOLO con las etiquetas congeladas.
+"""Cruza las etiquetas de triage con las alertas del default. Correr SOLO con las etiquetas congeladas.
 
-  python scripts/etiquetado/cruzar.py > docs/revision_modelos_20261028/etiquetado/cruce.md
+  python scripts/etiquetado/cruzar.py > docs/etiquetado/cruce.md
 
-veredicto_final = el del analista si llenó la planilla (planilla_analista.csv), si no el de Claude: el mismo
+veredicto_final = el del analista si llenó la planilla (planilla_analista.csv), si no la etiqueta provisional: el mismo
 script sirve antes y después de la confirmación. Las cifras son juicio de revisión sobre CLUE DEV, no verdad
 de ataque: se llaman "precisión de alertas frente al juicio de revisión" y "días sin alerta que merecían
 revisión". Los días sin alerta son una muestra estratificada: todo lo que se dice de ellos va ponderado.
@@ -16,7 +16,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmark"))
 from clasificacion import confusion, tasas  # noqa: E402
 
-DOC = Path("docs/revision_modelos_20261028/etiquetado")
+DOC = Path("docs/etiquetado")
 CLAVE = Path("data/sandbox/20261111/etiquetado/clave.csv")
 SEMILLA, REPS = 20261112, 2000
 M, N, Q = "merece_revision", "no_merece", "no_se_puede_saber"
@@ -50,7 +50,7 @@ def linea(nombre, d, f, escala=1.0, fmt="{:.1%}"):
 
 
 def cargar():
-    e = pd.read_csv(DOC / "etiquetas_claude.csv", dtype=str).fillna("")
+    e = pd.read_csv(DOC / "etiquetas_provisionales.csv", dtype=str).fillna("")
     p = DOC / "planilla_analista.csv"
     if p.exists():
         a = pd.read_csv(p, dtype=str, encoding="utf-8-sig").fillna("").set_index("caso_id")

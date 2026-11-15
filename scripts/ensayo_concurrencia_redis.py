@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 
 import requests
 
-# 127.0.0.1, no "localhost" (Windows resuelve localhost lento, ver CLAUDE.md)
+# 127.0.0.1, no "localhost" (Windows resuelve localhost lento)
 API_URL = os.getenv("SCORING_API_URL", "http://127.0.0.1:8001")
 ADMIN_KEY = os.getenv("SCORING_ADMIN_KEY")
 if not ADMIN_KEY:
