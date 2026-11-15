@@ -1,7 +1,7 @@
 # Explicabilidad en el dashboard: la vista "¿Por qué este nivel?"
 
 Ruta: `/usuarios/:uid/explicacion`. Se llega desde el botón **"¿Por qué este nivel?"** del detalle de usuario.
-Rama: `feature/vista-explicacion-umbral` (2026-10-14). Bitácora de la sesión, con diagnóstico y checklist: documentación de trabajo previa (no incluida).
+Rama: `feature/vista-explicacion-umbral` (2026-10-14).
 
 ## 1. Objetivo
 
