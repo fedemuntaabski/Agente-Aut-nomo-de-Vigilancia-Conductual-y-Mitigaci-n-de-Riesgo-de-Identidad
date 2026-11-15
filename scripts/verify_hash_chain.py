@@ -4,8 +4,7 @@ Recorre eventos_crudos por uid, id ASC, recalcula la cadena hash completa
 de forma independiente (mismo algoritmo exacto que el trigger
 eventos_crudos_hash_chain() y que scripts/backfill_hash_chain.py) y la
 compara contra row_hash/prev_hash almacenados. Herramienta de
-auditoria/diagnostico -- no un endpoint de la API (ver
-docs/general/relevamiento_hash_chain.md, seccion 6).
+auditoria/diagnostico -- no un endpoint de la API.
 
 Ante la primera discrepancia de un uid, TODO lo que sigue en esa cadena
 (por id ASC) se reporta "no verificable" -- no se asume que el resto de la

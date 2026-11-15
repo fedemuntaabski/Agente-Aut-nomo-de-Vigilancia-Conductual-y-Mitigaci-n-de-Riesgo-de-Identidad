@@ -6,7 +6,7 @@ Con --no-spawn usa una API ya corriendo (keys por env SCORING_ADMIN_KEY).
 --redis-real NO fuerza Redis fake: usa el REDIS_URL del .env. Solo si se pasa
 explicitamente.
 
-    python scripts/analysis/bench_rnf01_latencia.py --out scripts/analysis/bench_rnf01_resultado.json
+    python scripts/evidencia/bench_rnf01_latencia.py --out scripts/evidencia/bench_rnf01_resultado.json
 """
 from __future__ import annotations
 

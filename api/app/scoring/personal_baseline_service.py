@@ -1,8 +1,7 @@
-"""Baseline personal por-uid, Fase 1 (ver
-docs/general/diagnostico_baseline_personal_por_usuario.md).
+"""Baseline personal por-uid, Fase 1.
 
 Actualiza estadisticas Welford (n, mean, m2) por feature y por uid y, desde
-Fase 2a (docs/general/fase2a_blend_personal_por_usuario.md), participa del
+Fase 2a, participa del
 score: hybrid_service usa personal_risk_percentile y blend_con_personal para
 mezclar el riesgo personal con el poblacional antes de
 combine_weighted_average. regla_piso no se ve afectada (sigue usando solo los
@@ -91,7 +90,7 @@ def personal_risk_percentile(
 
 
 def blend_con_personal(risk_poblacional: float, risk_personal: float | None, w_personal: float) -> float:
-    """Fase 2a (ver docs/general/fase2a_blend_personal_por_usuario.md):
+    """Fase 2a:
     mezcla el riesgo poblacional con el personal, Opcion A del diagnostico.
     Si risk_personal es None (baseline personal aun sin muestras
     suficientes), devuelve risk_poblacional sin tocar -- equivalente a

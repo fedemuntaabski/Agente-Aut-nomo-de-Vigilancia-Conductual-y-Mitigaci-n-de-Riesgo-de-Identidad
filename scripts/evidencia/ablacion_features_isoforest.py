@@ -10,7 +10,7 @@ ablacion de n_distinct_countries no puede mover nada), se agrega una prueba de
 sensibilidad: forzar n_distinct_countries = 2 (valor crudo) en todo test y
 contar cuantos dias pasan a anomalos. Solo lectura.
 
-Uso (desde la raiz del repo): python scripts/analysis/ablacion_features_isoforest.py
+Uso (desde la raiz del repo): python scripts/evidencia/ablacion_features_isoforest.py
 """
 import pickle
 import sys

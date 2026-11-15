@@ -5,7 +5,7 @@ en la PC (lee .env de la raiz) para comparar. No escribe en ningun servicio y no
 imprime credenciales: solo el host de cada servicio.
 
     python bench_componentes_aws.py --env /etc/scoring/config.env --n 50
-    python scripts/analysis/bench_componentes_aws.py --env .env --n 50 --out salida.json
+    python scripts/evidencia/bench_componentes_aws.py --env .env --n 50 --out salida.json
 """
 from __future__ import annotations
 

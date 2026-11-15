@@ -1,4 +1,4 @@
-"""Tercer modelo (markov_service.py, SCORING_TERCER_MODELO=markov). Ver docs/revision_modelos_20261028/16_markov_api.md.
+"""Tercer modelo (markov_service.py, SCORING_TERCER_MODELO=markov).
 
 Unitarios sin artefactos: estado, actualizacion en linea, ventana de 90 dias, congelamiento, blob viejo y paridad
 exacta con el exportador del pipeline (scripts/export_markov_reference.py). Integracion con artefactos reales
@@ -257,7 +257,7 @@ def test_sin_piso_markov_la_regla_no_recibe_su_anomalia(monkeypatch, flag, visto
 
 
 def test_cache_del_perfil_da_el_mismo_score(monkeypatch):
-    """33_costo_flag.md: con y sin cache, mismo score exacto; el cache se invalida al cerrar el dia."""
+    """Con y sin cache, mismo score exacto; el cache se invalida al cerrar el dia."""
     ref = _ref([HABITUAL, RARO])
     secuencia = [(d, HABITUAL if d % 3 else RARO) for d in range(8)]
 
@@ -281,7 +281,7 @@ def test_cache_del_perfil_da_el_mismo_score(monkeypatch):
 @reales
 @pytest.mark.skipif(not REF_SANDBOX.exists(), reason="sin markov_reference.json de sandbox (export_markov_reference.py)")
 def test_la_anomalia_del_markov_no_congela_su_propio_perfil(monkeypatch):
-    """43_markov_congelamiento.md: congelar por la anomalia del propio Markov se realimentaba (FPR 11,3 % vs 4,5 %).
+    """Congelar por la anomalia del propio Markov se realimentaba (FPR 11,3 % vs 4,5 %).
     Solo la anomalia de ISO congela."""
     os.environ["SCORING_API_KEY"] = ""
     os.environ["SCORING_ADMIN_KEY"] = ""

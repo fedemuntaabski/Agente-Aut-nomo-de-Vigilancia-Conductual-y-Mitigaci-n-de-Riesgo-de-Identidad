@@ -1,7 +1,7 @@
 """RF-21: decision de promocion/hot-swap de un reentrenamiento, con un gate de
 no-inferioridad sobre datos reales (dias de usuarios DEV, nunca HOLDOUT).
 
-Solo datos reales (decision del autor, 29/10, docs/revision_modelos_20261028/36_revision_escenarios.md):
+Solo datos reales (decision del autor, 29/10):
 los escenarios construidos S1/S2/S3 y los controles S4-S7 se retiraron, junto con el flag SCORING_GATE.
 
 Candidato = artefactos recien entrenados en disco (REPO_ROOT). Vigente = el
@@ -11,7 +11,7 @@ pipeline. Los dos se puntuan con `scripts/benchmark/puntuar.py --artifacts-dir`
 los usuarios DEV de `data/benchmark/ampliado/manifest.json`, y se promueve solo si:
   (1) FPR de nivel >= alto (hibrido con decay) en esos dias: candidato <= vigente + MARGEN_FPR;
   (2) estabilidad: p90 de esa FPR por semana: candidato <= vigente + MARGEN_FPR.
-Desde P-87 (67_gate_novedad.md) el puntuado evalua el default completo, novedad de recurso incluida.
+Desde P-87 el puntuado evalua el default completo, novedad de recurso incluida.
 Fail-safe (no promueve, con motivo): falta el manifiesto, el corte temporal del
 candidato no es CORTE_TEMPORAL (dias DEV podrian haber pasado a train), o el
 puntuado falla. R-10: el SHA-256 de los artefactos de cada rol va en `metricas`."""
@@ -39,7 +39,7 @@ CORTE_TEMPORAL = "2021-08-02"  # Fase4 entrena con date <= corte
 PRIMER_DIA_TEST = "2021-08-03"
 NIVELES_ALTO = {"alto", "critico"}  # niveles de config_score_hibrido.json (40/70/90)
 # Margen fijado antes de correr nada, del orden de la variacion entre
-# corridas/seeds observada en modelos_v2_20261008.md §4.6; sin calibracion propia.
+# corridas/seeds observada en el benchmark; sin calibracion propia.
 MARGEN_FPR = 0.01
 MODELO = "benchmark_dev"  # valor de metricas_modelo.modelo para este gate
 

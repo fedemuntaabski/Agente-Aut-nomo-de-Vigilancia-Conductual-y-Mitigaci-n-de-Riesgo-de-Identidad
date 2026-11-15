@@ -8,8 +8,7 @@
 # Dockerfile.api en docker-compose.yml).
 #
 # Base scripts/requirements.txt (Python 3.12, numpy 1.26.4, tensorflow 2.16.1,
-# psycopg2 2.9.9 -- entorno confirmado sano en
-# docs/general/diagnostico_migracion_aws_reentrenamiento_20260902.md), no
+# psycopg2 2.9.9 -- entorno confirmado sano), no
 # api/requirements.txt (numpy/tensorflow sin pin, deriva confirmada).
 # Ya trae requests + python-dotenv (usados por run_reentrenamiento_task.py)
 # y redis/sqlalchemy/psycopg2-binary (usados por config_store.py/history_store.py/

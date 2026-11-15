@@ -1,7 +1,7 @@
 """RNF-02: consumo del agente (CPU %, RSS MB, hilos) muestreado con psutil.
 
     # con el agente corriendo (python -m agent.main --dry-run-enforcement):
-    python scripts/analysis/bench_rnf02_agente.py --name agent.main --duration 1800 --csv rnf02.csv
+    python scripts/evidencia/bench_rnf02_agente.py --name agent.main --duration 1800 --csv rnf02.csv
 
 CPU % normalizado por nucleos logicos (0-100 = % de la maquina entera).
 Ctrl+C corta y igual imprime el resumen.

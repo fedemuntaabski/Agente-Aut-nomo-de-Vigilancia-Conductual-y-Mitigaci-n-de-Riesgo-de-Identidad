@@ -1,5 +1,4 @@
-"""RF 2.3, iteracion 2, prerequisito 2 (docs/general/diagnostico_auth_por_agente_parte2_20260828.md,
-seccion 2): circuit breaker de ScoringClient para distinguir 401/403 (key
+"""RF 2.3, iteracion 2, prerequisito 2: circuit breaker de ScoringClient para distinguir 401/403 (key
 revocada, permanente) de 5xx/timeout (servidor caido, transitorio).
 
 Mismo patron de sys.path que el resto de agent/tests/.

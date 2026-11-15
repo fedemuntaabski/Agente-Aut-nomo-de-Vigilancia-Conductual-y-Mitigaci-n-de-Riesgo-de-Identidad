@@ -1,7 +1,5 @@
 -- Hash chain verificable sobre eventos_crudos (rama
--- feature/hash-chain-eventos-crudos), ver docs/general/relevamiento_hash_chain.md
--- para el diagnostico completo y docs/general/hash_chain_eventos_crudos_
--- implementacion.md para el resultado real de esta migracion.
+-- feature/hash-chain-eventos-crudos).
 --
 -- Objetivo: detectar edicion, borrado o reordenamiento de filas de
 -- eventos_crudos despues del hecho. Cadena POR-UID (no global) -- decision

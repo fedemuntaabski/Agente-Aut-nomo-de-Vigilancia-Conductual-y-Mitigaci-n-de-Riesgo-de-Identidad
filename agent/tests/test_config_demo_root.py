@@ -1,6 +1,5 @@
 """Tests puntuales para Fix 3 (S3, watch_dirs sin guardia DEMO_ROOT) y Fix 7
-(B2, override AGENT_DEMO_ROOT) de
-docs/general/auditoria_seguridad_mantenibilidad_agent.md.
+(B2, override AGENT_DEMO_ROOT).
 
 `DEMO_ROOT` es estado de modulo, calculado una sola vez al importar
 `agent.config` -- los tests de Fix 7 usan `importlib.reload` para ejercitar

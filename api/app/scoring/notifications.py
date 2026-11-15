@@ -57,7 +57,7 @@ logger = logging.getLogger("app.scoring.notifications")
 SMTP_TIMEOUT_SEC = 3
 NOTIF_COOLDOWN_SEC = int(os.getenv("NOTIF_COOLDOWN_SEC", "600"))
 
-# Verificado contra la API real de Gemini en sesiones_14.md: gemini-3.1-flash-lite
+# Verificado contra la API real de Gemini: gemini-3.1-flash-lite
 # y gemini-2.5-flash responden 200 con esta key. gemini-2.5-flash-lite esta
 # retirado para cuentas nuevas (404) y gemini-3.5-flash-lite no se pudo confirmar
 # como gratuito con certeza — ninguno de los dos entra en la lista.
@@ -374,8 +374,7 @@ def notificar_admin_si_corresponde(
     # 1.2: get_emails_admin()/notif_cooldown_activo() son lecturas Redis --
     # movidas dentro de este try (antes corrian afuera, sin proteccion) para
     # que un blip transitorio de Redis nunca se propague como excepcion no
-    # manejada hacia routes.py:post_evento (ver docs/api/hallazgos_api_7.md
-    # 1.2 y docs/general/opciones_fix_1_1_1_2_y_cierre_1_4.md, opcion (a)).
+    # manejada hacia routes.py:post_evento.
     try:
         emails = get_emails_admin()
         host = os.getenv("SMTP_HOST")

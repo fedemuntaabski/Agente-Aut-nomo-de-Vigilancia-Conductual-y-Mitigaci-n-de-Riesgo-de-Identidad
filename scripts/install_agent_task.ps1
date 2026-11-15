@@ -8,7 +8,7 @@ param(
     [string]$Uid = "demo-pfi",
     [string]$Country = "AR",
     # 127.0.0.1, no "localhost": en Windows resolver "localhost" contra un
-    # proceso local cuesta ~1-2s (IPv6 antes de IPv4) -- ver CLAUDE.md.
+    # proceso local cuesta ~1-2s (IPv6 antes de IPv4).
     [string]$ApiUrl = "http://127.0.0.1:8001"
 )
 $ErrorActionPreference = "Stop"

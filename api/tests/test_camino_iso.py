@@ -1,4 +1,4 @@
-"""Camino `iso` de SCORING_TERCER_MODELO: ISO + novedad, sin Markov (noveno /goal, 66_markov_retiro.md)."""
+"""Camino `iso` de SCORING_TERCER_MODELO: ISO + novedad, sin Markov."""
 import json
 
 import numpy as np

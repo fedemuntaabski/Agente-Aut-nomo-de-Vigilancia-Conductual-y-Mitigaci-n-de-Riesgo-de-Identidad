@@ -1,8 +1,7 @@
 """Demuestra RF-13/14/15/16 (CU-02) para `/config/umbrales`, el lado que
 `catalogo_acciones.py` no cubre: ese script solo ejercita el mapeo
 nivel->accion_id (`/config/acciones`); los umbrales numéricos
-bajo/medio/alto/critico no tenían ningún script que los tocara
-(gap documentado en `docs/general/sesiones_24.md`).
+bajo/medio/alto/critico no tenían ningún script que los tocara.
 
 A diferencia de `catalogo_acciones.py` (in-process, `TestClient` +
 `SCORING_FAKE_REDIS=1` forzado), este script habla HTTP real contra una API

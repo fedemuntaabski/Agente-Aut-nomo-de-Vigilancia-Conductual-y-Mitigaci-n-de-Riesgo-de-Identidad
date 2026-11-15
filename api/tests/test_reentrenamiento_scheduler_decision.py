@@ -71,8 +71,7 @@ def test_a_naive_local_quita_tz_sin_correr_la_hora_local():
 # --- pipeline -----------------------------------------------------------------------------
 
 def test_construir_comandos_pipeline_adapter_primero_y_notebooks_en_orden(tmp_path):
-    """R-2 (--output-dir, no --inplace), R-3 (Auditoria2 antes de Fase6) y la referencia Markov al final
-    (docs/revision_modelos_20261028/17_reentrenamiento_corregido.md)."""
+    """R-2 (--output-dir, no --inplace), R-3 (Auditoria2 antes de Fase6) y la referencia Markov al final."""
     comandos = sched.construir_comandos_pipeline(tmp_path)
     assert comandos[0] == [sys.executable, str(sched._REPO_ROOT / "scripts" / "export_clue_combinado.py")]
     notebooks = [Path(c[-1]).name for c in comandos[1:-2]]

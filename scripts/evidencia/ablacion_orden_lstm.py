@@ -12,7 +12,7 @@ tres condiciones:
 Reporta Spearman(error original, error permutado) y el cambio del error medio.
 Solo lectura: no reentrena ni escribe artefactos.
 
-Uso (desde la raiz del repo): python scripts/analysis/ablacion_orden_lstm.py
+Uso (desde la raiz del repo): python scripts/evidencia/ablacion_orden_lstm.py
 """
 import pickle
 import sys

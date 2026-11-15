@@ -2,8 +2,7 @@
 
 Ademas del status code de /health/ready, cada caso degradado verifica que
 /health siga devolviendo 200 con status="degraded": ese es el contrato que
-justifica tener un endpoint separado (ver
-docs/general/fix_dockerfile_api_health_ready_20260910.md).
+justifica tener un endpoint separado.
 """
 import os
 import sys

@@ -1,4 +1,4 @@
-"""Umbral por cuantil móvil (umbral_movil_service.py, SCORING_UMBRAL_MOVIL=1). Ver 29_umbral_movil_api.md."""
+"""Umbral por cuantil móvil (umbral_movil_service.py, SCORING_UMBRAL_MOVIL=1)."""
 import os
 from datetime import date, datetime, timedelta, timezone
 

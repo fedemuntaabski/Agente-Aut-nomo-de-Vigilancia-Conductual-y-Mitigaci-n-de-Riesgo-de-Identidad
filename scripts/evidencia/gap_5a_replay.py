@@ -6,7 +6,7 @@ del dia tambien dispara -> el fix de ANCLA_PISO_MINIMO ya protege) vs.
 categoria B (solo un evento intermedio dispara, el ultimo no -> el fix no
 cubre ese caso).
 
-Extraido del Apendice de docs/general/gap_5a_dia_intermedio_20260826.md
+Extraido de un analisis previo
 (rama analysis/gap-5a-dia-intermedio), donde vivia solo en el scratch de esa
 sesion. Reusa TAL CUAL las funciones puras de produccion
 (api/app/scoring/features.py, isoforest_service.py, lstm_service.py,
@@ -261,8 +261,7 @@ def replay_pass2_ensamblar(event_rows, chunks_raw, uid_chunk_ranges, chunk_error
 def replay_secuencial_referencia(df: pd.DataFrame, artifacts) -> pd.DataFrame:
     """Camino ORIGINAL sin batchear (update_lstm_buffer llama al modelo una
     vez por chunk) -- solo para --verify-parity sobre una muestra chica, no
-    para la corrida real. Identico al Apendice de
-    docs/general/gap_5a_dia_intermedio_20260826.md."""
+    para la corrida real. Identico al analisis original."""
     w_iso = artifacts.config["w_iso"]
     uid_col = df["uid"].to_numpy()
     time_col = df["time"].to_numpy()

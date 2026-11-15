@@ -1,6 +1,6 @@
 """CU-04 (RF-23..RF-27, HU-11..HU-13): `en_aprendizaje` es un estado (total_events
 < umbral) y la excepcion de recurso sensible solo afecta a la atenuacion de
-`accion_id`. Ver docs/verificacion/03_cu04_iam.md.
+`accion_id`.
 
 Ejercita el scoring real (POST /eventos), asi que necesita los artefactos de
 modelo no versionados: sin ellos el modulo se saltea (el lifespan de la API

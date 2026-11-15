@@ -5,7 +5,7 @@
 vacio en os.environ no lo pisa ni load_dotenv ni el merge de api/.env, asi que
 se fija aca, antes de que cualquier test importe `app.*`. SCORING_TERCER_MODELO
 se fija en lstm: la suite corre el camino v1 salvo los tests que eligen otro con
-monkeypatch (el default de codigo es Markov desde el sexto /goal).
+monkeypatch (el default de codigo no es v1).
 """
 import json
 import os

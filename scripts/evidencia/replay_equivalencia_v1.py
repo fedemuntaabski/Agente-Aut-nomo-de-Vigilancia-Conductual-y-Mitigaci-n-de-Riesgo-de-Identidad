@@ -15,9 +15,9 @@ Uso, desde la raiz del repo (un arbol a la vez; el MD5 solo tiene sentido
 contra otra corrida del mismo script):
 
     git archive <rev_base> api | tar -x -C <dir_base>
-    .venv/Scripts/python.exe -I scripts/analysis/replay_equivalencia_v1.py \
+    .venv/Scripts/python.exe -I scripts/evidencia/replay_equivalencia_v1.py \
         --api-dir <dir_base>/api --salida base.jsonl
-    .venv/Scripts/python.exe -I scripts/analysis/replay_equivalencia_v1.py \
+    .venv/Scripts/python.exe -I scripts/evidencia/replay_equivalencia_v1.py \
         --api-dir api --salida nuevo.jsonl --esperado <md5_de_la_base>
 
 `--repo-root` (default: la raiz de este repo) es de donde se leen los

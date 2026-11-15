@@ -1,5 +1,4 @@
-"""Mock IAM standalone (Eje 3, interpretacion (b), ver docs/general/
-diagnostico_rnf13_hu15_iam_20260831.md): simula un IAM/IdP real que expone
+"""Mock IAM standalone (Eje 3, interpretacion (b)): simula un IAM/IdP real que expone
 rol/departamento por uid. Proceso propio, sin Docker, mismo stack (FastAPI)
 que la API real pero deliberadamente minimo -- es un test double para la
 demo, no un servicio productivo.
@@ -34,7 +33,7 @@ def health() -> dict:
 @app.get("/Users/{uid}")
 def get_user(uid: str) -> dict:
     """Contrato pensado para ser intercambiable por un IdP real: misma forma
-    GET /Users/{uid} -> {id, role, department}. Ver CLAUDE.md, seccion de
+    GET /Users/{uid} -> {id, role, department}. Ver docs/contexto/decisiones.md, seccion de
     limitaciones conocidas, para que cambiaria si se conecta contra uno de
     verdad (base URL + auth, nada mas)."""
     entry = _dataset.get(uid)

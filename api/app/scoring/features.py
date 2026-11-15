@@ -29,7 +29,7 @@ ISOFOREST_FEATURE_COLS = [
     "n_file_events", "n_login_events", "avg_hour", "off_hours_ratio", "type_entropy",
 ]
 
-# Feature set v2 (docs/analysis/modelos_v2_20261008.md). Espejo de las
+# Feature set v2. Espejo de las
 # constantes de scripts/_score_common.py que usan los notebooks (no se importa
 # de ahí porque arrastra pandas antes que TensorFlow); el test de paridad
 # api/tests/test_paridad_features_v2.py verifica que coincidan.

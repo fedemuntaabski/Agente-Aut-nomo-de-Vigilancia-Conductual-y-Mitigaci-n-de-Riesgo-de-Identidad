@@ -26,7 +26,7 @@ OUTPUT_DATA_DIR = OUTPUT_ROOT / "data" / "processed" / "score_hibrido"
 OUTPUT_MODEL_DIR = OUTPUT_ROOT / "models" / "score_hibrido"
 OUTPUT_REPORT_DIR = OUTPUT_ROOT / "reports" / "score_hibrido"
 
-# Feature set v2 (docs/analysis/modelos_v2_20261008.md). Fuente única: los
+# Feature set v2. Fuente única: los
 # notebooks y api/app/scoring/features.py leen estas constantes.
 CORTE_TEMPORAL = os.environ.get("PFI_CORTE_TEMPORAL", "2021-08-02")  # último día de train, inclusive (R-5)
 TZ_DATOS = "Europe/Vienna"     # CLUE-LDS: hora local para avg_hour/off_hours_ratio
@@ -138,7 +138,7 @@ def assign_nivel_con_piso(
     return nivel_base
 
 
-# Clasificación de usuarios por comportamiento (U-1, docs/revision_modelos_20261028/15b_usuarios_clue.md).
+# Clasificación de usuarios por comportamiento (U-1).
 # Fase2 la usa solo con PFI_CLASIFICACION=comportamiento; sin el flag sigue el corte por volumen total.
 SERVICE_ACCOUNT_VOLUME_THRESHOLD = 500_000
 LOW_ACTIVITY_THRESHOLD = 20
@@ -195,7 +195,7 @@ def clasificar_usuarios(profile: pd.DataFrame) -> pd.Series:
 
 
 # Perfil de identidad por usuario: cadena de Markov en línea (tercer modelo, reemplazo del LSTM detrás de
-# SCORING_TERCER_MODELO=markov). Variante elegida en docs/revision_modelos_20261028/15_markov_afinado.md: orden 2
+# SCORING_TERCER_MODELO=markov). Variante elegida: orden 2
 # con backoff a orden 1 y a la distribución poblacional, símbolo = tipo x franja de 6 h (hora local), perfil con los
 # días de los últimos 90 (mínimo 3). Score de un día = LLR media por transición, población - usuario (> 0 = el día
 # se explica peor con el perfil propio que con el de todos). Una sola definición para el pipeline
@@ -233,14 +233,14 @@ def markov_logp(conteos: tuple, q: np.ndarray, a: int, b: int, c: int, alpha: fl
 def markov_calibrar(score_max: np.ndarray | float, nudos: list) -> np.ndarray:
     """Mapea max(percentil ISO, percentil Markov) a la escala 0-100 de los umbrales: los nudos son los cuantiles
     0,80 / 0,95 / 0,99 de ese máximo en días reales de entrenamiento, así medio/alto/crítico = 20 % / 5 % / 1 % de
-    los días reales (presupuesto de FPR de 11_protocolo.md)."""
+    los días reales."""
     xp = np.maximum.accumulate(np.array([0.0, *nudos, 100.0]) + np.arange(5) * 1e-9)
     return np.interp(score_max, xp, [0.0, 40.0, 70.0, 90.0, 100.0])
 
 
 def corte_para(fechas: pd.Series):
     """CORTE_TEMPORAL en el tipo de la columna de fechas (date de Python o Timestamp). Reemplaza el percentil 80
-    dinámico de Fase3/4/6 (R-5, docs/revision_modelos_20261028/17_reentrenamiento_corregido.md): con los datos
+    dinámico de Fase3/4/6 (R-5): con los datos
     actuales el p80 era exactamente 2021-08-02; con datos nuevos el p80 se mueve y el gate rechazaba todo."""
     c = pd.Timestamp(CORTE_TEMPORAL)
     return c if pd.api.types.is_datetime64_any_dtype(fechas) else c.date()

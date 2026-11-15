@@ -1,4 +1,4 @@
-"""Detector de novedad por usuario (novedad_service.py). La suite corre en lstm (conftest): novedad apagada salvo flag. Ver 28_ y 50_."""
+"""Detector de novedad por usuario (novedad_service.py). La suite corre en lstm (conftest): novedad apagada salvo flag."""
 import json
 import os
 from datetime import datetime, timedelta, timezone
@@ -101,7 +101,7 @@ def test_recursos_nuevos_y_dia_cerrado():
 
 
 def test_dia_sin_recursos_no_entra_al_cuantil():
-    """59_: registrar dias en cero bajaba el cuantil; N1 en CLUE DEV daba 7,08 % contra los 5,46 % validados."""
+    """Registrar dias en cero bajaba el cuantil; N1 en CLUE DEV daba 7,08 % contra los 5,46 % validados."""
     e = _historia(4)
     e, _ = ns.actualizar(e, _ev("login_successful"), _f(4))
     e, r = ns.actualizar(e, _ev("login_successful"), _f(5))

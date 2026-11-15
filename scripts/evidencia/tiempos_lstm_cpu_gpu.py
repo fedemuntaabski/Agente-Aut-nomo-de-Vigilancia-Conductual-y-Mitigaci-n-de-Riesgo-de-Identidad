@@ -1,6 +1,6 @@
 """Tiempo de 1 epoca y del puntuado del LSTM v1 (copia en memoria del modelo vigente; NO se guarda nada).
 
-    python scripts/analysis/tiempos_lstm_cpu_gpu.py SALIDA.json [cpu|gpu]
+    python scripts/evidencia/tiempos_lstm_cpu_gpu.py SALIDA.json [cpu|gpu]
 `cpu` oculta la GPU (CUDA_VISIBLE_DEVICES=-1). Guarda tambien los errores de reconstruccion de test para comparar
 CPU contra GPU (paridad binaria con el umbral vigente) con --comparar A.npy B.npy.
 """

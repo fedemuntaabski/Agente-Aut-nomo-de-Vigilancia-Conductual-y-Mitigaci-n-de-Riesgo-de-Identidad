@@ -370,7 +370,7 @@ def monitorear(
     ultimo_conteo = 0
     # max_nivel_orden/nombre: el decay puede hacer que una lectura de nivel
     # objetivo ya haya bajado para la proxima consulta (mismo hallazgo que
-    # caso_app_no_monitoreada.py, sesiones_22.md #4) - cortar por el maximo
+    # caso_app_no_monitoreada.py) - cortar por el maximo
     # visto en cualquier lectura, no solo por la ultima.
     max_nivel_orden = -1
     max_nivel_nombre: str | None = None

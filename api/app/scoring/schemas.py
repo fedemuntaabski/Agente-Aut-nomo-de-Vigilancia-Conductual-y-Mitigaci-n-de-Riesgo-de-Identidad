@@ -13,7 +13,7 @@ RESERVED_UID_PREFIXES = ("config:", "dedup:")
 RESERVED_UID_SUFFIXES = (":eventos", ":notif_cooldown")
 
 # RF-validacion-esquema: rango razonable de `time` respecto al reloj del
-# servidor (ver docs/general/relevamiento_validacion_esquema.md).
+# servidor.
 TIME_MAX_FUTURE = timedelta(minutes=5)
 TIME_MAX_PAST = timedelta(days=90)
 
@@ -91,8 +91,7 @@ class EventoScoreOut(BaseModel):
     en_aprendizaje: bool
     total_events: int
     umbral_aprendizaje: int
-    # XAI: 4 campos de solo lectura adicionales (ver docs/general/
-    # xai_diagnostico_campos_explicabilidad.md). Opcionales/con default,
+    # XAI: 4 campos de solo lectura adicionales. Opcionales/con default,
     # mismo patron aditivo que en_aprendizaje/total_events/umbral_aprendizaje
     # (CU-04) -- None cuando la cobertura es 'sin_score' (uidType
     # ipaddress/cuenta de servicio).
@@ -290,7 +289,7 @@ class AprendizajeConfig(BaseModel):
     "usuario en aprendizaje" (CU-04) -- ablanda accion_id a Accion 1 mientras
     total_events este por debajo, salvo evento sobre recurso sensible.
     Default 20 (config_store.UMBRAL_APRENDIZAJE_DEFAULT), justificado con
-    datos reales en docs/general/rf24_25_umbral_aprendizaje_configurable.md."""
+    datos reales de poblacion."""
     umbral_usuario_nuevo_total_events: int
 
 

@@ -1,6 +1,4 @@
--- RF-19 (recopilar eventos crudos para reentrenamiento, ver docs/general/
--- rf19_captura_eventos_crudos.md y docs/general/diagnostico_rf19_20_21_
--- reentrenamiento_automatico.md). Esta migracion cubre EXCLUSIVAMENTE la
+-- RF-19 (recopilar eventos crudos para reentrenamiento). Esta migracion cubre EXCLUSIVAMENTE la
 -- captura: guarda cada evento recibido en POST /eventos tal cual llego, para
 -- que un futuro pipeline de reentrenamiento pueda consumirlo igual que hoy
 -- consume clue.json. NO incluye adapter a Fase1-6, scheduler, ni hot-swap de
@@ -17,11 +15,10 @@
 -- Mismo criterio que 001/002/003/004: append-only, Redis sigue siendo la
 -- unica fuente de verdad operacional, esta tabla es solo historial. Nota:
 -- esto NO modifica la invariante "Redis sin persistir eventos crudos"
--- (CLAUDE.md, "Decisiones de diseno y trade-offs aceptados") -- esa
+-- (docs/contexto/decisiones.md) -- esa
 -- invariante es sobre Redis, esta tabla vive en Postgres.
 --
--- Retencion/poda: DEFERIDO, deuda conocida (ver CLAUDE.md y docs/general/
--- rf19_captura_eventos_crudos.md). No hay TTL ni job de borrado todavia.
+-- Retencion/poda: DEFERIDO, deuda conocida (ver docs/contexto/limitaciones.md). No hay TTL ni job de borrado todavia.
 --
 -- Ejecutar UNA VEZ manualmente (SQL editor de Supabase o
 -- `psql "$SUPABASE_DB_URL" -f 005_create_eventos_crudos.sql`).

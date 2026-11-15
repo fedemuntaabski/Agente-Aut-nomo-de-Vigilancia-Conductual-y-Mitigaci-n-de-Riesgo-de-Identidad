@@ -6,7 +6,7 @@ corte temporal y escribe, bajo PFI_OUTPUT_ROOT (models/score_hibrido/markov_refe
   - conteos poblacionales de transicion de orden 2 (los de orden 1 se derivan),
   - llr_ref: LLR por usuario-dia de train con perfil en linea (ventana 90 dias, minimo 3), para el percentil,
   - nudos de calibracion: cuantiles 0,80/0,95/0,99 de max(percentil ISO, percentil Markov) en dias de train,
-Variante y razones: docs/revision_modelos_20261028/15_markov_afinado.md y 16_markov_api.md.
+Variante y razones: docs/contexto/estado_modelos.md.
 
     python scripts/export_markov_reference.py            (desde scripts/ o la raiz; respeta PFI_OUTPUT_ROOT)
 """

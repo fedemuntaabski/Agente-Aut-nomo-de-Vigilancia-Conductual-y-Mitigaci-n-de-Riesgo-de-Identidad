@@ -21,7 +21,7 @@ para poder imprimir en vivo el nivel/score/accion y el reporte final.
 Este script SI orquesta el marcador liviano (Notepad por default): abre y
 cierra la ventana real en primer plano en un hilo aparte, en paralelo al
 monitoreo, para que la camara vea el efecto sin depender de que el operador lo
-haga a mano (ver `ciclo_app_no_monitoreada`/`sesiones_31.md`).
+haga a mano (`ciclo_app_no_monitoreada`).
 
 Importante para el guion de grabacion: el enforcement de `terminar_procesos`
 solo mata procesos que matchean `process_markers` (default `demo_exfil`,
@@ -43,19 +43,18 @@ Uso tipico (dos terminales, ademas de esta):
 
 `--app-marker` acepta cualquier ejecutable ya validado como estable para un
 guion reproducible: sin comportamiento de multi-proceso ni relanzamiento
-propio. `docs/general/sesiones_22.md` documenta por que se descarto
+propio. Se descarto
 `outlook.exe` real como default (rafaga de eventos en el cold-start de perfil,
 flapping espontaneo del proceso minutos despues de cerrado sin accion del
 operador, transiciones de nivel mas rapidas de lo que el poll puede capturar)
 -no reintroducir un marcador de ese tipo como default sin repetir esa
 validacion.
 
-Nota de calibracion (corrida de validacion real contra Redis, 2026-08-16, ver
-docs/general/sesiones_20.md): abrir/cerrar el marcador repetidamente, sin
+Nota de calibracion (corrida de validacion real contra Redis, 2026-08-16): abrir/cerrar el marcador repetidamente, sin
 ningun otro factor de riesgo activo, hace subir el score de forma asintotica y
 se estabiliza en nivel 'medio' (no llega a 'alto'; el objetivo default de este
 script es 'medio' por eso). El caso historico donde un app_disabled solo
-alcanzo 'alto' via regla_piso (docs/general/diagnostico_score_alto_visual.md)
+alcanzo 'alto' via regla_piso
 tenia un override de pais/VPN activo en simultaneo. Para una toma corta que
 llegue a 'alto', combinar con el mismo mecanismo de VPN que usa
 `demo_exfil.py --vpn` (escribir COUNTRY_OVERRIDE_FILE/ISLOCALIP_OVERRIDE_FILE)
@@ -93,7 +92,7 @@ APP_MARKER_DEFAULT = "notepad.exe"
 NIVEL_ORDEN = {"bajo": 0, "medio": 1, "alto": 2, "critico": 3}
 CICLOS_APP_DEFAULT = 8
 # Ritmo pensado para camara (abrir visible + cerrado = ~8s/ciclo), distinto del
-# cadence rapido de sesiones_23.md paragraph 4 (~55 ciclos, tuneado para velocidad
+# cadence rapido de validacion (~55 ciclos, tuneado para velocidad
 # de score, no para narracion en video).
 PAUSA_APP_SEG = 4.0
 
@@ -139,8 +138,7 @@ def _abrir_notepad_foreground() -> subprocess.Popen:
 
     El PID de este Popen es el del stub de la app empaquetada de Windows 11:
     se relanza a si misma y termina casi de inmediato, mientras el proceso real
-    vive bajo otro PID (confirmado en docs/general/sesiones_20.md, parrafo
-    'irrelevante para el script final...'). No usar este handle para cerrar.
+    vive bajo otro PID (confirmado en prueba real). No usar este handle para cerrar.
     """
     return subprocess.Popen(["notepad.exe"])
 
@@ -149,7 +147,7 @@ def _pids_con_ventana_visible() -> set[int]:
     """PIDs duenios de al menos una ventana top-level visible y con titulo,
     via WinAPI EnumWindows. Distingue el proceso real de notepad.exe del
     stub de la app empaquetada de Windows 11, que no tiene ventana propia
-    (confirmado en verificacion real, sesiones_31.md: process_iter() por
+    (confirmado en verificacion real: process_iter() por
     nombre solo devolvia indistintamente cualquiera de los dos PIDs y a
     veces cerraba el stub dejando la ventana visible abierta)."""
     import ctypes
@@ -253,8 +251,7 @@ def monitorear(
     inicio = time.monotonic()
     ultimo_conteo = 0
     # max_nivel_orden/nombre: el decay puede hacer que una lectura de nivel
-    # objetivo ya haya bajado para la proxima consulta (sesiones_22.md,
-    # hallazgo #4) - cortar por el maximo visto en cualquier lectura, no solo
+    # objetivo ya haya bajado para la proxima consulta - cortar por el maximo visto en cualquier lectura, no solo
     # por la ultima, para no perderse la ventana.
     max_nivel_orden = -1
     max_nivel_nombre: str | None = None
@@ -438,7 +435,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if hilo_app is not None:
             # monitorear() puede cortar mucho antes de que termine la
-            # automatizacion (validado en sesiones_31.md: 2.4s vs. ciclos
+            # automatizacion (validado: 2.4s vs. ciclos
             # de varios segundos) -- esperar el tiempo total que puede
             # necesitar el hilo, no un timeout fijo corto, para no dejar
             # a Notepad abierto a mitad de un ciclo cuando el proceso sale.

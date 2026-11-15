@@ -1,9 +1,9 @@
-"""F1 del sexto /goal (11f_protocolo_goal6.md): elegir el tercer modelo en tres dominios reales. Exploratorio.
+"""Elegir el tercer modelo en tres dominios reales. Exploratorio.
 
-    python scripts/analysis/tercer_modelo.py selftest
-    python scripts/analysis/tercer_modelo.py lanl2015 SALIDA.json
-    python scripts/analysis/tercer_modelo.py lanl2017 DIR_DIAS SALIDA.json
-    python scripts/analysis/tercer_modelo.py clue SALIDA.json
+    python scripts/evidencia/tercer_modelo.py selftest
+    python scripts/evidencia/tercer_modelo.py lanl2015 SALIDA.json
+    python scripts/evidencia/tercer_modelo.py lanl2017 DIR_DIAS SALIDA.json
+    python scripts/evidencia/tercer_modelo.py clue SALIDA.json
 """
 import glob
 import json

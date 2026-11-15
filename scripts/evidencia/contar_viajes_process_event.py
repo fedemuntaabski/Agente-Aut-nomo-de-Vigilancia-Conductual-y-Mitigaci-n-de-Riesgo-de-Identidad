@@ -8,7 +8,7 @@ eventos son los primeros de un uid real de data/clue.json (time re-estampado).
 Postgres no se ejecuta (SUPABASE_DB_URL vacia); sus viajes se cuentan leyendo
 history_store.write_evento_crudo (ver el informe).
 
-    python scripts/analysis/contar_viajes_process_event.py --n 40
+    python scripts/evidencia/contar_viajes_process_event.py --n 40
 """
 from __future__ import annotations
 

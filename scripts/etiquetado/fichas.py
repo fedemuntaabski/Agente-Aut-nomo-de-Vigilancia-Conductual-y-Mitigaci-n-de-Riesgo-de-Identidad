@@ -1,4 +1,4 @@
-"""Ficha Markdown por caso para el etiquetado ciego de CLUE DEV (docs/revision_modelos_20261028/76_, 11j_).
+"""Ficha Markdown por caso para el etiquetado ciego de CLUE DEV (docs/etiquetado/protocolo_etiquetado.md).
 
 Lee casos.csv (caso_id, usuario, fecha) y mapa_uid.csv de --dir y los eventos reales de
 data/processed/clean_valid_*.parquet. No lee scores ni la clave. Dia = dia UTC, como lo puntua el modelo;
@@ -219,7 +219,7 @@ def ficha(caso: str, usuario: str, fecha: str, u: pd.DataFrame, dias: pd.DataFra
                  f"{contenido(g['params'].iloc[0])}{veces}")
     if len(grupos) > 40:
         L.append(f"- … y {sum(len(g) for _, g in grupos[40:])} más: {cuenta(pd.concat([g for _, g in grupos[40:]])['type'])}")
-    if len(sens):  # enmienda 1 de 11j_: sin esto no se sabe si compartir o sacar una clave es habitual en el usuario
+    if len(sens):  # sin esto no se sabe si compartir o sacar una clave es habitual en el usuario
         hs = h[h["type"].isin(sens["type"].unique())]
         L.append("- En su historia previa (veces / días): " + " · ".join(
             f"{t} {int((hs['type'] == t).sum())} / {hs.loc[hs['type'] == t, 'fecha'].nunique()}" for t in sens["type"].unique()))

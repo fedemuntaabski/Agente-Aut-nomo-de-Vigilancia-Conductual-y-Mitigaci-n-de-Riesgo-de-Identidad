@@ -1,10 +1,8 @@
 """Mide cuanto tarda un uid real en cerrar el primer chunk LSTM (50 eventos
 sin solape, `SEQUENCE_LENGTH` en `api/app/scoring/lstm_service.py:19`).
 
-Follow-up puntual a docs/general/diagnostico_critico_hibrido_iso_lstm_20260927.md
-seccion 3, que estimo esto por proxy (usando la medicion real de
-umbral_aprendizaje=20, docs/general/rf24_25_umbral_aprendizaje_configurable.md
-Parte 0) porque nadie habia corrido el calculo directo. El script de esa
+Follow-up puntual a un diagnostico previo, que estimo esto por proxy (usando la medicion real de
+umbral_aprendizaje=20) porque nadie habia corrido el calculo directo. El script de esa
 medicion de umbral=20 no existe en el repo (era ad-hoc, no versionado) -- no
 hay nada que adaptar de ese lado.
 

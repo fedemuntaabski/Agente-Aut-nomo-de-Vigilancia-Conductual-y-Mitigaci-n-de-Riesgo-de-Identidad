@@ -412,4 +412,4 @@ No se encontró un archivo de licencia en la raíz del repositorio. Tampoco hay 
 
 No versionar archivos de secretos, llaves o `.env`. La autenticación del motor se controla por API keys y el agente usa rutas acotadas por `DEMO_ROOT` para evitar impacto fuera del escenario previsto.
 
-El sistema no implementa anonimización, integridad HMAC ni criptografía propia: los módulos que las esbozaban nunca se integraron y se eliminaron (recuperables desde git). Ver `CLAUDE.md`.
+El sistema no implementa anonimización, integridad HMAC ni criptografía propia: los módulos que las esbozaban nunca se integraron y se eliminaron (recuperables desde git). Ver `docs/contexto/limitaciones.md`.

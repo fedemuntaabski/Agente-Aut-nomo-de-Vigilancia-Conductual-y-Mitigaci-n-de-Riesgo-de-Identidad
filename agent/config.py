@@ -50,7 +50,7 @@ DEFAULT_EVENT_BUFFER_PATH = DEMO_ROOT / "event_buffer.jsonl"
 
 # 127.0.0.1, no "localhost": en Windows, resolver "localhost" contra un
 # proceso local cuesta ~1-2s (intenta IPv6 antes de caer a IPv4) -- ver
-# docs/general/ensayo_latencia_componentes_pipeline_20260909.md y CLAUDE.md.
+# docs/contexto/configuracion.md.
 DEFAULT_API_URL = "http://127.0.0.1:8001"
 DEFAULT_COUNTRY = "AR"
 DEFAULT_PROCESS_MARKERS = ("demo_exfil",)
@@ -70,8 +70,7 @@ DEFAULT_APP_MARKERS = (
 # sistema que aparecen/desaparecen sin accion deliberada del usuario e
 # inflan total_events, agotando el umbral de Accion 1 (UMBRAL_USUARIO_NUEVO_
 # TOTAL_EVENTS, api/app/scoring/hybrid_service.py) en 1-2 min de background
-# noise (medido en docs/general/accion1_excepcion_recurso_y_ruido_fondo.md,
-# Parte B). Mismo shape que DEFAULT_APP_MARKERS, invertido (excluir en vez
+# noise (medido en ensayo). Mismo shape que DEFAULT_APP_MARKERS, invertido (excluir en vez
 # de incluir).
 DEFAULT_PROCESS_NOISE_DENYLIST = (
     "svchost.exe", "explorer.exe", "dllhost.exe", "runtimebroker.exe",
@@ -90,11 +89,9 @@ DEFAULT_PROCESS_NOISE_DENYLIST = (
 # listas queda muteado, la denylist gana.
 #
 # Motivo: la denylist cubre ruido de sistema (svchost.exe-clase) pero no
-# procesos de navegador del mismo usuario/sesion - medido el 2026-09-09
-# (docs/general/resumen_sesion_3_tareas_20260909.md, tarea 3): brave.exe
+# procesos de navegador del mismo usuario/sesion - medido el 2026-09-09: brave.exe
 # aporto 5 de 13 eventos en 90.2s, ~2.3 min para agotar umbral_aprendizaje.
-# Filtrar por dueño de sesion ya se evaluo y rechazo antes
-# (docs/general/sesion_cu04_en_aprendizaje.md): tapaba señal legitima.
+# Filtrar por dueño de sesion ya se evaluo y rechazo antes: tapaba señal legitima.
 #
 # python.exe NO va aca y no debe agregarse: el agente mismo corre como
 # python.exe, asi que su cuenta nunca baja a 0, y scripts/demo_exfil.py
@@ -122,15 +119,14 @@ DEFAULT_POLL_INTERVAL_SEC = 1.0
 DEFAULT_DEBOUNCE_SEC = 2.0
 # 180, no 40: el default viejo (40) causaba no-determinismo severo de nivel de
 # riesgo entre corridas idénticas de demo_exfil.py (descartes de eventos
-# dependientes del timing de cada corrida). Ver docs/general/sesiones_2.md.
+# dependientes del timing de cada corrida).
 # 180 = 4.5x el viejo default, con margen sobre el volumen real observado en esos
 # ensayos (demo_exfil.py se mantuvo <300/min, 0 descartes con tope en 300).
 DEFAULT_MAX_EVENTS_PER_MINUTE = 180
 
 # 3h: suficiente para cubrir una desconexion larga de demo sin, en la mayoria
 # de los casos, cruzar una medianoche calendario y disparar los huecos de
-# is_backdated conocidos en la API (ver docs/general/diagnostico_idempotencia_api.md,
-# seccion 5-6).
+# is_backdated conocidos en la API.
 DEFAULT_BUFFER_TTL_HOURS = 3.0
 # Orden de magnitud "decenas de miles" que el diagnostico de resiliencia
 # estimo para una desconexion de horas al tope duro de DEFAULT_MAX_EVENTS_PER_MINUTE;

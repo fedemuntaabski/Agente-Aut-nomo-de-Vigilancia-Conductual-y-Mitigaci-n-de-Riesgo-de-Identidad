@@ -1,14 +1,14 @@
 """Umbral por cuantil móvil (PDP), solo con SCORING_UMBRAL_MOVIL=1 (default apagado = v1 exacto).
 
-Validado sin etiquetas en LANL 2015 (23_validacion_umbral_movil.md) y medido offline en CLUE DEV con el pipeline del
-flag Markov (29_umbral_movil_api.md). En esta entrega es **informativo**: `GET /usuarios/{uid}/score` expone el
+Validado sin etiquetas en LANL 2015 y medido offline en CLUE DEV con el pipeline del
+flag Markov. En esta entrega es **informativo**: `GET /usuarios/{uid}/score` expone el
 umbral del día y si el score lo supera; `nivel_sugerido` no cambia (decide el autor).
 
 - Cada cierre de día de cualquier uid agrega `[fecha, score]` a la lista Redis global `scoring:umbral_movil:scores`
   (LPUSH + LTRIM a MAX_MUESTRAS). Es estado de la API, igual que el resto de `scoring:*`.
 - Umbral = cuantil (1 - FPR) de los scores de días cerrados en los últimos VENTANA_DIAS días, sin el día en curso.
 - Cold start (la demo tiene pocos usuarios): con menos de MIN_MUESTRAS en la ventana se usa COLD_START, el cuantil
-  0,95 de los scores decaídos de días reales de train de CLUE con el flag Markov (60,88, `29_` §2); configurable.
+  0,95 de los scores decaídos de días reales de train de CLUE con el flag Markov (60,88); configurable.
 """
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
-"""Eje 3 (b), ver docs/general/diagnostico_rnf13_hu15_iam_20260831.md: la API
+"""Eje 3 (b): la API
 (nunca el agente) resuelve rol/departamento de un uid consultando un IAM.
-Desde el refactor a patron adaptador (HU-16, ver CLAUDE.md), este modulo NO
+Desde el refactor a patron adaptador (HU-16, ver docs/contexto/decisiones.md), este modulo NO
 sabe como hablarle a ningun IAM en particular -- eso vive en
 `iam_providers.py` (`IAMProvider`, seleccionado via `IAM_PROVIDER`). Este
 modulo es solo la capa compartida: cache Redis + fail-safe, envolviendo a

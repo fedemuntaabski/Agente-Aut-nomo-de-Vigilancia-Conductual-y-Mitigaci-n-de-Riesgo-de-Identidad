@@ -1,6 +1,6 @@
 """Contrato del evento agente->API (EventFactory.build): los modelos se
 entrenaron contra este feature set exacto y el agente solo manda metadatos.
-Cambiar estas keys implica reentrenar (CLAUDE.md, invariantes).
+Cambiar estas keys implica reentrenar (docs/contexto/decisiones.md, invariantes).
 
 Mismo patron de sys.path que el resto de agent/tests/.
 """

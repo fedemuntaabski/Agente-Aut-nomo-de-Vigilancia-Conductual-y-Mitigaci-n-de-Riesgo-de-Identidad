@@ -1,7 +1,6 @@
 """scripts/smoketest_jsonb_determinism.py
 
-Smoke test de un solo uso (rama feature/hash-chain-eventos-crudos, ver
-docs/general/relevamiento_hash_chain.md, seccion 4): confirma que
+Smoke test de un solo uso (rama feature/hash-chain-eventos-crudos): confirma que
 `payload::text` leido de `eventos_crudos` es bit-identico para el mismo
 contenido logico insertado con dos ordenes de keys distintos en el dict
 Python. El diseno del hash chain depende de este supuesto (`payload` es

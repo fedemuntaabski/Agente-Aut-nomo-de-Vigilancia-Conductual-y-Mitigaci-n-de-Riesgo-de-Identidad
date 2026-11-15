@@ -31,8 +31,7 @@ notificaciones nativas del SO) -- por eso cada pasada monitorea en vivo y corta 
 observar 'critico' (o al agotar --max-ciclos/--timeout), en vez de asumir un numero
 fijo de ciclos.
 
-**Limitacion real confirmada en vivo (docs/general/sesiones_29.md,
-sesiones_34.md), no teorica**: en esta calibracion, el nivel 'alto' NO
+**Limitacion real confirmada en vivo, no teorica**: en esta calibracion, el nivel 'alto' NO
 aparece como una lectura de score estable -- una vez que la transicion de
 pais dispara la señal de anomalia, el score salta de 'medio' directo a
 'critico' en un unico evento (confirmado en 5 corridas reales distintas: 3
@@ -115,7 +114,7 @@ PASADAS = (
 )
 
 HORA_SIMULADA_DEFAULT = 11
-PAUSA_DEFAULT_SEG = 1.2  # misma calibracion confirmada en demo_exfil.py (ver hoja_comandos_demo_grabada.md)
+PAUSA_DEFAULT_SEG = 1.2  # misma calibracion confirmada en demo_exfil.py
 VPN_PAIS_DEFAULT = "RU"
 VPN_DESDE_CICLO_DEFAULT = 4  # ciclos 1-3 sin VPN: baseline de pais local + tiempo para que 'medio' estabilice su accion_id real antes de la transicion
 MAX_CICLOS_DEFAULT = 20  # tope de seguridad por pasada, no un objetivo fijo
@@ -203,7 +202,7 @@ def correr_pasada(
                     # primero): mientras state.total_events es bajo la API puede
                     # forzar accion_id="alertar" para eventos no-archivo aunque
                     # el mapeo configurado sea otro (hybrid_service.py, regla de
-                    # "usuario nuevo", ver docs/general/sesiones_28.md #7).
+                    # "usuario nuevo").
                     accion_por_nivel[nivel] = accion
                 if nivel != nivel_anterior:
                     print(f"  nivel={nivel} score={score.get('risk_score_hibrido')} accion={accion}", flush=True)
@@ -253,7 +252,7 @@ def correr_pasada(
             # 'critico' (~97-98) en este mismo ciclo, igual que con el
             # ciclo liviano original. La causa de por que el mismo mecanismo
             # funciona para demo-pfi y no para catalogo-acciones-demo quedo
-            # sin resolver (ver docs/general/sesiones_34.md) -- candidato no
+            # sin resolver -- candidato no
             # descartado: en las 2 corridas de sesion 34 habia un segundo
             # agente real (uid=demo-pfi) corriendo en paralelo sobre la
             # MISMA carpeta vigilada, algo que sesion 32 no tenia. Se deja

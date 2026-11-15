@@ -11,8 +11,8 @@ Variables de entorno: SCORING_AGENT_KEY (key del agente, alta con
 manage_agent_key.py para --uid y --agent-id) y, opcional, SCORING_ADMIN_KEY (para
 leer /health/metrics).
 
-    python scripts/analysis/bench_aws_latencia.py --base-url https://<ip>.sslip.io/api \
-        --out scripts/analysis/bench_aws_resultado.json
+    python scripts/evidencia/bench_aws_latencia.py --base-url https://<ip>.sslip.io/api \
+        --out scripts/evidencia/bench_aws_resultado.json
 """
 from __future__ import annotations
 

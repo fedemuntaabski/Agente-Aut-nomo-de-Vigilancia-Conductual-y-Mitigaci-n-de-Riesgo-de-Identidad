@@ -1,9 +1,9 @@
-"""Paquete para el analista (F8 de 76_): planilla, página de revisión y zip.
+"""Paquete para el analista: planilla, página de revisión y zip.
 
   python scripts/etiquetado/paquete.py --dir data/sandbox/20261111/etiquetado
 
 Lee las etiquetas congeladas, casos.csv y las fichas ya generadas. No lee la clave ni ningún score: el analista
-ve la etiqueta de Claude y su evidencia, no si el día fue alerta. La fuente de verdad es planilla_analista.csv;
+ve la etiqueta provisional y su evidencia, no si el día fue alerta. La fuente de verdad es planilla_analista.csv;
 revision.html es una forma cómoda de llenarla (un archivo, sin servidor ni librerías, exporta el mismo CSV).
 """
 import argparse
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-DOC = Path("docs/revision_modelos_20261028")
+DOC = Path("docs/etiquetado")
 ANALISTA = ["analista_confirma", "veredicto_analista", "categoria_analista", "comentario", "analista", "fecha_revision"]
 PROHIBIDAS = ("score", "nivel", "hibrido", "risk_", "alerta", "estrato", "novedad")  # las mismas de fichas.py
 
@@ -85,7 +85,7 @@ lista();caso();
 
 LEEME = """# Revisión de etiquetas de comportamiento (CLUE)
 
-Gracias por revisar esto. Son **403 usuario-día** reales de una nube de archivos (logs seudonimizados). Para cada uno ya hay una etiqueta propuesta, hecha por un modelo de lenguaje (Claude) leyendo solo la ficha del día. Tu tarea es **confirmarla o corregirla**.
+Gracias por revisar esto. Son **403 usuario-día** reales de una nube de archivos (logs seudonimizados). Para cada uno ya hay una etiqueta propuesta, hecha leyendo solo la ficha del día. Tu tarea es **confirmarla o corregirla**.
 
 ## La pregunta
 > Con esta ficha delante, ¿un analista SOC razonable abriría el caso para mirarlo?
@@ -96,7 +96,7 @@ No se pregunta si hubo un ataque: no hay dueño de cuenta a quien preguntarle. E
 - `no_merece`: rutina, o un desvío que se explica solo. Si lo descartás como rutina en medio minuto, es `no_merece`.
 - `no_se_puede_saber`: la cuenta casi no tiene historia o falta un dato que la ficha no puede traer.
 
-Los criterios completos están en `11j_protocolo_etiquetado.md` (secciones 3 a 5 y los casos ancla de la 9).
+Los criterios completos están en `protocolo_etiquetado.md` (secciones 3 a 5 y los casos ancla de la 9).
 
 ## Cómo hacerlo
 1. Abrí `revision.html` con doble clic (no necesita internet ni instalar nada). Escribí tu nombre arriba.
@@ -122,14 +122,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", type=Path, required=True)
     d = ap.parse_args().dir
-    e = pd.read_csv(DOC / "etiquetado/etiquetas_claude.csv", dtype=str).fillna("")
+    e = pd.read_csv(DOC / "etiquetas_provisionales.csv", dtype=str).fillna("")
     casos = pd.read_csv(d / "casos.csv", dtype=str)
     p = casos.merge(e, on="caso_id", validate="1:1").sort_values("caso_id")
     assert len(p) == 403
     texto = " ".join(p.motivo + " " + p.evidencia).lower()
     assert not any(w in texto for w in PROHIBIDAS), [w for w in PROHIBIDAS if w in texto]
 
-    planilla = DOC / "etiquetado/planilla_analista.csv"
+    planilla = DOC / "planilla_analista.csv"
     if planilla.exists():  # nunca pisar lo que ya llenó el analista
         llenas = pd.read_csv(planilla, dtype=str).fillna("")[ANALISTA].ne("").any().any()
         assert not llenas, f"{planilla} ya tiene respuestas del analista: no se regenera"
@@ -148,7 +148,7 @@ def main():
 
     with zipfile.ZipFile(d / "paquete_analista.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for ruta, nombre in [(d / "LEEME_analista.md", "LEEME_analista.md"), (d / "revision.html", "revision.html"),
-                             (planilla, "planilla_analista.csv"), (DOC / "11j_protocolo_etiquetado.md", "11j_protocolo_etiquetado.md")]:
+                             (planilla, "planilla_analista.csv"), (DOC / "protocolo_etiquetado.md", "protocolo_etiquetado.md")]:
             z.write(ruta, nombre)
         for f in sorted((d / "fichas").glob("C*.md")):
             z.write(f, f"fichas/{f.name}")

@@ -1,5 +1,4 @@
-"""Deduplicacion server-side de POST /eventos (ver
-docs/general/diagnostico_idempotencia_api.md, seccion 3, Opcion B).
+"""Deduplicacion server-side de POST /eventos.
 
 Sin cambio de contrato: el hash se calcula sobre campos ya existentes del
 evento (uid, time, type, params, location, role, isLocalIP) -- excluye `id`

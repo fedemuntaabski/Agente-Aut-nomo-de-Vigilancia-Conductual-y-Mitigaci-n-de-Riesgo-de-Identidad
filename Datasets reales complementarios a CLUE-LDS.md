@@ -26,9 +26,9 @@ Lo que verifiqué en el repo de código (rama más reciente, `estudio/defensa-27
 
 - **Campos que lee el motor** (`agent/collectors.py`, `EventFactory.build`): `uid`, `uidType`, `time`, `type` y `location.countryCode`. Nada más.
 - **Señales del agente → tipo CLUE**: archivo creado/modificado/renombrado/borrado → `file_created`/`file_written`/`file_renamed`/`file_deleted`; proceso iniciado/terminado → `app_enabled`/`app_disabled`; conexión saliente → `public_share_accessed`; arranque/parada del agente → `login_successful`/`logout_occured`. Las lecturas de archivo no generan señal.
-- **Isolation Forest** (unidad usuario-día, 8 variables): `n_events`, `n_distinct_types`, `n_distinct_countries`, `n_file_events`, `n_login_events`, `avg_hour`, `off_hours_ratio`, `type_entropy` (`dataset_metricas_pfi75.md`).
+- **Isolation Forest** (unidad usuario-día, 8 variables): `n_events`, `n_distinct_types`, `n_distinct_countries`, `n_file_events`, `n_login_events`, `avg_hour`, `off_hours_ratio`, `type_entropy`.
 - **LSTM Autoencoder** (ventanas de 50 eventos, 8 variables): tipo codificado, hora y día de semana en seno/coseno, segundos desde el evento previo, cambio de país y cambio de tipo.
-- **CLUE-LDS**: el repo ya registra la cita (Landauer, Skopik, Höld y Wurzenberger, 2022, Zenodo, DOI 10.5281/zenodo.7119953) y la licencia CC BY 4.0 (`CLAUDE.md:174`), y el LaTeX la cita en `chapters/datos.tex`. Ojo: `docs/data/arquitectura_data.md:64` todavía describe `clue.json` como sintético, lo que contradice al resto del repo y al documento. Conviene corregirlo antes de la defensa.
+- **CLUE-LDS**: el repo ya registra la cita (Landauer, Skopik, Höld y Wurzenberger, 2022, Zenodo, DOI 10.5281/zenodo.7119953) y la licencia CC BY 4.0 (`DATASETS.md`), y el LaTeX la cita en `chapters/datos.tex`. Ojo: `docs/data/arquitectura_data.md:64` todavía describe `clue.json` como sintético, lo que contradice al resto del repo y al documento. Conviene corregirlo antes de la defensa.
 
 Consecuencia práctica: de cada dataset alternativo sólo sirven los eventos que se puedan mapear a archivo, proceso, red y login, con usuario, hora y (si existe) país. Teclado, mouse, registro, DNS o grafos de procedencia completos no entran en el modelo tal como está.
 

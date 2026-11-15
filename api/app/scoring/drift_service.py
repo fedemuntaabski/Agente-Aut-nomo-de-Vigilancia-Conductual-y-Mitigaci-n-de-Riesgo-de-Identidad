@@ -1,6 +1,4 @@
-"""Drift alert del baseline personal por-uid, Fase 2b (ver
-docs/general/diagnostico_baseline_personal_por_usuario.md, punto 6 del
-diagnostico original, Opcion 4).
+"""Drift alert del baseline personal por-uid, Fase 2b.
 
 Fase 1 (personal_baseline_service.update_personal_baseline) puede sufrir
 "self-poisoning": si un uid comprometido pasa desapercibido (ningun modelo lo
@@ -21,7 +19,7 @@ from app.scoring.features import ISOFOREST_FEATURE_COLS, LSTM_SEQUENCE_FEATURES
 from app.scoring.redis_state import PersonalBaselineState, WelfordStat
 
 # Fase 2b, sin evidencia empirica propia -- mismo criterio de transparencia
-# que w_iso/vida_media_dias/regla_piso/W_PERSONAL_MAX (CLAUDE.md,
+# que w_iso/vida_media_dias/regla_piso/W_PERSONAL_MAX (docs/contexto/decisiones.md,
 # "Configuracion: fija vs runtime"). Periodo entre rotaciones del ancla.
 DRIFT_ROTATION_DAYS = 7
 
