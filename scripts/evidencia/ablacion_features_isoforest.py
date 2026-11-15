@@ -1,4 +1,4 @@
-"""Verificacion B (b), sesion 2026-10-06: ¿alguna feature domina IsolationForest
+"""Verificacion B (b): ¿alguna feature domina IsolationForest
 como country_changed domina el error del LSTM?
 
 Sobre data/feature/isoforest_features.parquet (ya escalado), split temporal p80

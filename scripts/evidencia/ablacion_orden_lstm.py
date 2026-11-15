@@ -1,4 +1,4 @@
-"""Verificacion B (a), sesion 2026-10-06: ¿el orden de los 50 pasos importa
+"""Verificacion B (a): ¿el orden de los 50 pasos importa
 cuando se saca country_changed del medio?
 
 Sobre TODO el split test del LSTM (usuarios de scripts/models/lstm_split_users.pkl)

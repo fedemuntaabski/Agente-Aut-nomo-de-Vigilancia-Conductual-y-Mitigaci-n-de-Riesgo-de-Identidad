@@ -1,4 +1,4 @@
-"""Verificacion A (sesion 2026-10-06): ¿la deteccion de la demo VPN depende de
+"""Verificacion A: ¿la deteccion de la demo VPN depende de
 country_changed?
 
 Reproduce OFFLINE la secuencia de eventos que el agente emitiria durante
