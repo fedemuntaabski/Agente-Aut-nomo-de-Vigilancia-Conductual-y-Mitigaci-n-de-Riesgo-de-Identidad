@@ -138,6 +138,7 @@ responde `503` en vez de quedar abierta.
 | `ADMIN_PASSWORD` / `OPERADOR_PASSWORD` | Login del dashboard. Obligatorias: vacías, con `admin`/`operador` o con un placeholder (`TU_PASSWORD_ACA`, `PLACEHOLDER_CARGAR_MANUALMENTE`) el login se rechaza. |
 | `SMTP_USER` / `SMTP_PASSWORD` | Acción `notificar_admin` (App Password de Gmail). |
 | `GEMINI_API_KEY` | Módulo de notificaciones. |
+| `HMAC_SECRET_KEY` / `ANONYMIZATION_SALT` | Módulos de seguridad hoy **no integrados**. |
 
 La key del agente **no** es un parámetro SSM: se da de alta en Upstash con
 `scripts/manage_agent_key.py alta` (la API resuelve `sha256(key)` contra Redis).

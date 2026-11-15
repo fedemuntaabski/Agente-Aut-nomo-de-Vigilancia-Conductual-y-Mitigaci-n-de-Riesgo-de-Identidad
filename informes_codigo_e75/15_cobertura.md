@@ -32,7 +32,7 @@ Reglas que se respetaron:
 
 **Exclusiones:** solo las dos de C1 §4.3, vía `exclude_also`:
 - `if __name__ == .__main__.:`;
-- `def load_lstm_split_arrays` (solo la usa `scripts/analysis/`, offline).
+- `def load_lstm_split_arrays` (solo la usa `scripts/evidencia/`, offline).
 
 No se aplicó ninguna de las rechazadas en §4.4: `history_store`, `reentrenamiento_scheduler`, `metricas_service`, `notifications`, `collectors` y `enforcement` siguen medidos.
 

@@ -1,6 +1,6 @@
 # E75 / 10: consolidación de la base
 
-Fecha: 2026-10-09. Rama `e75/consolidacion`, sin push. Nada con efecto real: ni AWS ni terraform, ni Supabase ni Upstash, ni SMTP ni Gemini. No se copió ningún valor de secreto: los valores se reemplazaron leyéndolos de dentro del propio script, sin imprimirlos.
+Fecha: 2026-10-09. Rama documentación de trabajo previa (no incluida), sin push. Nada con efecto real: ni AWS ni terraform, ni Supabase ni Upstash, ni SMTP ni Gemini. No se copió ningún valor de secreto: los valores se reemplazaron leyéndolos de dentro del propio script, sin imprimirlos.
 
 ## 0. Punto de partida (difiere del prompt)
 
@@ -8,11 +8,11 @@ Fecha: 2026-10-09. Rama `e75/consolidacion`, sin push. Nada con efecto real: ni 
 
   | Commit | Contenido |
   |---|---|
-  | `f55268d` | `informes_codigo_e75/00_inventario.md` y `01_cobertura.md` |
-  | `09cf485` | `_score_common.py`, `_audit_common.py`, notebooks Fase3-6, `export_clue_combinado.py`, `export_train_references.py`, `scripts/benchmark/` y `scripts/analysis/` (los nuevos) |
-  | `cfa154b` | `docs/analysis/`, `docs/e75/`, `glosario_dominio.md` y 2 docs de `docs/general/` |
+  | `f55268d` | `informes_codigo_documentación de trabajo previa (no incluida) y `01_cobertura.md` |
+  | `09cf485` | `_score_common.py`, `_audit_common.py`, notebooks Fase3-6, `export_clue_combinado.py`, `export_train_references.py`, `scripts/benchmark/` y `scripts/evidencia/` (los nuevos) |
+  | `cfa154b` | documentación de trabajo previa (no incluida), documentación de trabajo previa (no incluida), `glosario_dominio.md` y 2 docs de documentación de trabajo previa (no incluida) |
 
-- **Decisión del autor** (consultada antes de empezar): `e75/consolidacion` sale de `cfa154b`, conservando esos 3 commits. Los puntos 1a y 1b se verificaron sobre lo ya commiteado.
+- **Decisión del autor** (consultada antes de empezar): documentación de trabajo previa (no incluida) sale de `cfa154b`, conservando esos 3 commits. Los puntos 1a y 1b se verificaron sobre lo ya commiteado.
 - Quedaban 84 entradas sin commitear: 76 modificados, `.gitignore` y 7 sin trackear.
 
 Commits de esta sesión (`git log cfa154b..`):
@@ -34,10 +34,10 @@ Ningún commit lleva atribución. `git status` quedó limpio.
 |---|---|---|
 | a. Código que importa la API | `scripts/_score_common.py` (+38/−7) y `scripts/_audit_common.py` (+13/−6) | Ya estaban en `09cf485`. Verificados: **no cambian el scoring** (§2). Sin [DECISIÓN] |
 | b. Notebooks y `scripts/*.py` | Fase3-6, `export_clue_combinado.py`, `export_train_references.py` | Ya estaban en `09cf485`. Son de los dos tipos (detalle abajo). Sin [DECISIÓN] |
-| c. Docs y análisis | `informes_codigo_e75/02-05`, `informes_codigo_e75/modelo/` (329 KB: script, curva csv/md/pdf/png, replay) | Commit `dbfec45` |
-| c'. 76 "modificados" en `docs/` y `scripts/*.py` (`caso_*.py`, `catalogo_acciones.py`, `ensayo_*hash_chain.py`, `analysis/lstm_chunk1_timing.py`) | | **Sin diff de contenido**: solo fin de línea (LF en disco, `core.autocrlf=true`; `git diff` vacío). Al stagearlos desaparecieron sin generar cambios. Nada que commitear |
-| d. Pesados sin trackear | `scripts/models_snapshot_20261006/` (16 MB), `scripts/analysis/gap_5a_checkpoint/` (1 GB, `.pkl`) y `scripts/analysis/gap_5a_full_run.pid` | **Ignorados** (decisión del autor), commit `5eb2852`. El mismo commit agrega `/data/` explícito e incluye el `data/benchmark/` que estaba pendiente |
-| e. Los 2 borrados de `data/` | `data/summary_of_work.md` y `data/user_profile_entropy.csv` | Ya no figuran como borrados: la `data/` restaurada los trae idénticos a lo commiteado. Nada que hacer |
+| c. Docs y análisis | `informes_codigo_documentación de trabajo previa (no incluida), `informes_codigo_documentación de trabajo previa (no incluida) (329 KB: script, curva csv/md/pdf/png, replay) | Commit `dbfec45` |
+| c'. 76 "modificados" en `docs/` y `scripts/*.py` (`caso_*.py`, `catalogo_acciones.py`, `ensayo_*hash_chain.py`, documentación de trabajo previa (no incluida)) | | **Sin diff de contenido**: solo fin de línea (LF en disco, `core.autocrlf=true`; `git diff` vacío). Al stagearlos desaparecieron sin generar cambios. Nada que commitear |
+| d. Pesados sin trackear | `scripts/models_snapshot_20261006/` (16 MB), `scripts/evidencia/gap_5a_checkpoint/` (1 GB, `.pkl`) y `scripts/evidencia/gap_5a_full_run.pid` | **Ignorados** (decisión del autor), commit `5eb2852`. El mismo commit agrega `/data/` explícito e incluye el `data/benchmark/` que estaba pendiente |
+| e. Los 2 borrados de `data/` | `data/summary_of_work.md y `data/user_profile_entropy.csv` | Ya no figuran como borrados: la `data/` restaurada los trae idénticos a lo commiteado. Nada que hacer |
 
 **Detalle de 1b**, comparando las celdas de código de `ff2c5dc` contra `09cf485`:
 
@@ -47,7 +47,7 @@ Ningún commit lleva atribución. `git status` quedó limpio.
   - Fase5: seeds determinísticas, `lstm_split_seq` y `lstm_history.json`.
   - Fase6: referencia LSTM por secuencia y `feature_set` en el JSON.
 - **Rutas:** `../data/feature` y `models` pasan a `sc.FEATURE_DIR` / `sc.ISOFOREST_MODEL_DIR`. Sin `PFI_OUTPUT_ROOT` resuelven al mismo lugar.
-- **Higiene del camino v1** (sesión del 06/10, `docs/analysis/sesion_higiene_pipeline_20261006.md`):
+- **Higiene del camino v1** (sesión del 06/10):
   - Fase6 reemplaza los `assert == 234 / == 674` fijos por chequeos de partición, porque rompían el pipeline automático con cada uid nuevo.
   - Fase5 protege los índices de ejemplo fijos.
   - `export_clue_combinado.py` filtra fixtures, demos y replays de CLUE-LDS.
@@ -148,7 +148,7 @@ Diff completo de `ff2c5dc` a HEAD:
 
 **Ninguna de esas funciones cambió.** Las rutas de los artefactos la API las arma sola desde `REPO_ROOT` (`artifacts.py:29-44`), sin usar `FEATURE_DIR`/`MODEL_DIR` de los scripts. Las constantes v2 y `load_lstm_split_arrays` no las usa la API. `.env` no define ninguna `PFI_*`.
 
-**Comprobación**, con el entorno aislado de C0 y dos mirrors en el scratchpad (`api/` + artefactos vigentes + los dos módulos de `ff2c5dc` o de HEAD, `SCORING_REPO_ROOT` → mirror, sin `.env`):
+**Comprobación**, con el entorno aislado de C0 y dos mirrors en la carpeta temporal (`api/` + artefactos vigentes + los dos módulos de `ff2c5dc` o de HEAD, `SCORING_REPO_ROOT` → mirror, sin `.env`):
 
 | Comprobación | `ff2c5dc` | HEAD |
 |---|---|---|
@@ -171,7 +171,7 @@ Matiz: si alguien exportara `PFI_OUTPUT_ROOT` en el entorno del proceso de la AP
 - el working tree;
 - con `git log --all -S MARGEN_AUC`.
 
-Solo figura en docs (`cfa154b`: glosario y `docs/analysis/*`). Tampoco existe la migración `010_metricas_modelo_gate_benchmark.sql`: `api/app/scoring/sql/` llega hasta `009`. Probablemente esté en la otra PC.
+Solo figura en docs (`cfa154b`: glosario y documentación de trabajo previa (no incluida)*`). Tampoco existe la migración `010_metricas_modelo_gate_benchmark.sql`: `api/app/scoring/sql/` llega hasta `009`. Probablemente esté en la otra PC.
 
 Evidencia de que el gate corrió allá:
 - En `data/benchmark/ampliado/` están `gate_vig_vs_vig.log` y `gate_v2_vs_vig.log` (08/10, 10:13 y 10:21) y `{scores,dias,chunks,secuencias}_gate_{candidato,vigente}.parquet`.
@@ -181,7 +181,7 @@ Evidencia de que el gate corrió allá:
 
 **Plan de merge** (cuando consigas el código):
 1. Traerlo en una rama propia: `git fetch` desde la otra PC, o un bundle o patch.
-2. Diff contra `e75/consolidacion` en:
+2. Diff contra documentación de trabajo previa (no incluida) en:
    - `metricas_service.py` (sale `bootstrap_metricas_vigentes`/`get_metrica_vigente`; entra `evaluar_gate`/`comparar_y_promover` nuevo);
    - `main.py:44,93` (import y llamada de `bootstrap_metricas_vigentes` en el lifespan);
    - `reentrenamiento_scheduler.py` (respaldo → `comparar_y_promover(reentrenamiento_id, respaldo)`);
@@ -226,7 +226,7 @@ Evidencia de que el gate corrió allá:
 - **`run_regression_test.py`** lee `reports/score_hibrido/regresion_fase7/*.jsonl` (presentes) y `data/processed/score_hibrido/score_hibrido_final.csv` (presente, `9380aa16` = vigente). Usa `TestClient` en proceso: no necesita la API levantada aparte. No lo corrí (no estaba pedido).
 - **`data/benchmark/ampliado/`** (`mundos`/`escenarios`) ahora existe: el gate nuevo y `x4_cifras_vigentes.py` tendrían sus entradas. HOLDOUT sigue siendo de un solo uso (el `manifest.json` ya registra el uso del 08/10).
 
-**e. `.gitignore`.** Antes `data/` estaba cubierta solo por patrones (`*.parquet`, `*.pkl`, `*.npy`, `data/**/*.{json,csv,png}`, `data/benchmark/`). Ahora también por `/data/` explícito (commit `5eb2852`). `git status --ignored` muestra `data/` entera como ignorada. Solo siguen trackeados `data/summary_of_work.md` y `data/user_profile_entropy.csv` (ya lo estaban, sin cambios). Nada de `data/` entró a ningún commit.
+**e. `.gitignore`.** Antes `data/` estaba cubierta solo por patrones (`*.parquet`, `*.pkl`, `*.npy`, `data/**/*.{json,csv,png}`, `data/benchmark/`). Ahora también por `/data/` explícito (commit `5eb2852`). `git status --ignored` muestra `data/` entera como ignorada. Solo siguen trackeados `data/summary_of_work.md y `data/user_profile_entropy.csv` (ya lo estaban, sin cambios). Nada de `data/` entró a ningún commit.
 
 ## 5. Tests desde la raíz
 
@@ -252,14 +252,14 @@ Los 13 skips son los esperados: 2 de `requiere_artefactos_reales` (`config_auth_
 ## 6. Secreto y docs (puntos 5 y 6)
 
 **Secreto (`d64d26d`).**
-- `docs/general/backlog_viejo_20260827.md`: en la línea 28, `SMTP_PASSWORD=<REDACTADO>`. En la línea 60, los tres valores reales que listaba (la App Password, la cuenta de Gmail y el prefijo de la key de Gemini) pasaron a `<REDACTADO>`.
-- `docs/audit-secrets-history.md`: 15 valores pasaron de `xx****N` a `****N`. Además se quitó la mención al prefijo de formato de la key de Google y se actualizó la línea 6, que describe el formato.
+- documentación de trabajo previa (no incluida): en la línea 28, `SMTP_PASSWORD=<REDACTADO>`. En la línea 60, los tres valores reales que listaba (la App Password, la cuenta de Gmail y el prefijo de la key de Gemini) pasaron a `<REDACTADO>`.
+- `documentación de trabajo previa (no incluida): 15 valores pasaron de `xx****N` a `****N`. Además se quitó la mención al prefijo de formato de la key de Google y se actualizó la línea 6, que describe el formato.
 - Verificado con un grep del valor (leído del propio archivo, sin imprimirlo): 0 coincidencias en archivos versionados. Solo queda en `api/.env`, ignorado por git.
 - **El historial de git no se reescribió.**
 
 **Docs (`210a732`).**
 - `notifications.py:1-7`: el docstring ahora dice que el disparador es `notif_niveles[nivel]` (`hybrid_service.py:446`) y que `accion_id='notificar_admin'` es un no-op para el agente. Solo texto.
-- `auditoria_codigo_pre50.md` (líneas 284, 388 y 406) y `actualizacion_docs_post_corrida_automatica_20260825.md:145`: el bug de exit 0 de `--revert` queda marcado como resuelto el 2026-08-24 (`RevertOutcome.ok` → `return 0 if ok else 1`, `agent/main.py:344`, `test_enforcement_revert.py`). El texto original se conserva como registro.
+- documentación de trabajo previa (no incluida) (líneas 284, 388 y 406) y documentación de trabajo previa (no incluida): el bug de exit 0 de `--revert` queda marcado como resuelto el 2026-08-24 (`RevertOutcome.ok` → `return 0 if ok else 1`, `agent/main.py:344`, `test_enforcement_revert.py`). El texto original se conserva como registro.
 
 ## 7. [DECISIÓN] pendientes y avisos
 
@@ -267,7 +267,7 @@ Los 13 skips son los esperados: 2 de `requiere_artefactos_reales` (`config_auth_
 2. **`scripts/benchmark/gate_promocion.py` está roto** en esta rama hasta que llegue el gate. Si el gate no aparece: ¿se deja así, o se saca del repo hasta entonces?
 3. **Rotar la App Password de Gmail** (acción tuya, del lado de Google). Según el propio `backlog_viejo`, es la misma que sigue en `api/.env` y está en el historial de 49 ramas remotas. Redactar el doc no la invalida.
 4. **Avisos de alcance (no tocados):**
-   - la cuenta de Gmail real sigue en `docs/archivo/hoja_comandos_demo_grabada.md:75,404,410` y en `docs/general/parte_a_historial_y_parte_b_notif_independiente.md:156`, según `audit-secrets-history.md`;
+   - la cuenta de Gmail real sigue en documentación de trabajo previa (no incluida),404,410` y en documentación de trabajo previa (no incluida), según documentación de trabajo previa (no incluida);
    - el glosario describe el gate nuevo como si estuviera en el código.
 5. **Informe 00, dos correcciones:**
    - la `data/` de esta PC ya no está incompleta;
@@ -492,5 +492,5 @@ Los 13 skips son los esperados: 2 de `requiere_artefactos_reales` (`config_auth_
 | `data/processed/score_hibrido/resumen_normalizacion_full.csv` | 172 B | 2026-09-02 11:38 | `03543664` |
 | `data/processed/score_hibrido/score_hibrido_final.csv` | 4.6 MB | 2026-09-02 11:38 | `9380aa16` |
 | `data/processed/score_hibrido/score_hibrido_final.parquet` | 723.2 KB | 2026-09-02 11:38 | `26b0d28f` |
-| `data/summary_of_work.md` | 5.2 KB | 2026-08-02 13:44 | `64213212` |
+| `data/summary_of_work.md | 5.2 KB | 2026-08-02 13:44 | `64213212` |
 | `data/user_profile_entropy.csv` | 54.9 KB | 2026-10-06 14:23 | `d5ce4162` |

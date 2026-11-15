@@ -293,7 +293,7 @@ en su sección de enumeración de Redis (`redis_state.py:187,202`) — la refere
 
 ## Limitaciones actuales (no cubiertas por este documento en su versión original)
 
-Añadido 2026-08-12 a partir de `docs/general/analisis_sistema_completo_post50.md` (sección 4,
+Añadido 2026-08-12 a partir de documentación de trabajo previa (no incluida) (sección 4,
 "XAI incompleto — gravedad media") para que este documento quede como referencia completa del
 estado actual del XAI, no solo del cambio que lo introdujo:
 
@@ -310,7 +310,7 @@ estado actual del XAI, no solo del cambio que lo introdujo:
   misma explicación "por encima de lo habitual" que un caso de riesgo real.
 - **Sin endpoint dedicado de explicabilidad.** La explicación viaja únicamente como campo
   `explicacion` dentro de `POST /eventos` y `GET /usuarios/{uid}/score`; se descartó a propósito
-  un endpoint narrativo separado (ver `docs/general/sesiones_14.md`) porque la narrativa Gemini
+  un endpoint narrativo separado (ver documentación de trabajo previa (no incluida)) porque la narrativa Gemini
   vive dentro de `notifications.py`, no como servicio independiente.
 - **Sin explicación retroactiva.** Solo se explica el score vigente en el momento de la
   consulta; no se persiste una justificación por evento en el historial (`historial_scores` en
@@ -323,6 +323,6 @@ estado actual del XAI, no solo del cambio que lo introdujo:
   explicación como texto plano ("Por qué: ..."); no hay gráfico de barras/tipo SHAP.
 
 Ninguna de estas limitaciones es un bug: son recortes de alcance conscientes del hito 50% (ver
-`CLAUDE.md`, "Configuración: fija vs. runtime" y "Roadmap"). Se documentan acá para que quien
-retome el trabajo (incluido un LLM sin memoria de sesiones previas) sepa qué es explicable hoy
+documentación de trabajo previa (no incluida), "Configuración: fija vs. runtime" y "Roadmap"). Se documentan acá para que quien
+retome el trabajo sepa qué es explicable hoy
 y qué no, sin tener que inferirlo leyendo el código de cero.

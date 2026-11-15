@@ -21,7 +21,7 @@ Pasos ejecutados esta sesión:
 3. Corrido el escenario completo de demo (`scripts/demo_exfil.py --ciclos 14 --pausa 1.2 --vpn RU
    --vpn-desde-ciclo 7`, dry-run) contra Upstash real: `risk_score_hibrido=92.27`,
    `nivel_sugerido=critico`, `accion_id=terminar_y_denegar` — dentro del rango ya visto con Redis
-   fake (ver `docs/general/sesiones_1.md`). Confirmado además que la key `scoring:demo-pfi`
+   fake (ver documentación de trabajo previa (no incluida)). Confirmado además que la key `scoring:demo-pfi`
    existe de verdad en Upstash (leída con un cliente Redis aparte, no solo vía la API).
 4. **Hallazgo real (el único punto de esta migración que no estaba garantizado de antemano):**
    `scripts/ensayo_concurrencia_redis.py` (nuevo) dispara N `POST /eventos` concurrentes para el
@@ -39,7 +39,7 @@ Pasos ejecutados esta sesión:
      una sesión futura con evidencia — subir `max_retries`, agregar backoff entre reintentos, o
      ambos.
    - RNF-07 pasa de "Implementado, verificado solo por lectura de código" (estado previo, ver
-     `docs/general/sesiones_1.md`) a **"Implementado, verificado contra Redis real — con gap de
+     documentación de trabajo previa (no incluida)) a **"Implementado, verificado contra Redis real — con gap de
      margen bajo concurrencia alta conocido y documentado"**.
 5. Plan B si Upstash falla el día de la demo: `SCORING_FAKE_REDIS=1` en `.env` + reiniciar la
    API — es instantáneo (un solo valor de env var, sin dependencias adicionales). Recomendado
@@ -104,7 +104,7 @@ esta sesión. Nada de lo demás en §0 cambió: la migración a Upstash real seg
 ## 1. Redis — qué guarda y en qué modo corre hoy
 
 Según `README.md`, Redis guarda estado operacional por usuario (`scoring:{uid}`) — confirmado,
-es la única fuente de verdad operativa (invariante de `CLAUDE.md`).
+es la única fuente de verdad operativa (invariante de).
 
 Dos modos posibles, decididos por una sola variable:
 
@@ -179,8 +179,7 @@ log + continuar, nunca 500 en `POST /eventos`) es el mismo que describe el módu
 
 ### 3.1. Diagnóstico del bloqueo con conexión directa (2026-08-04) — histórico
 
-Contexto completo del bug de `.env` y la corrección aplicada: ver `docs/general/sesiones_1.md`
-§3 (changelog 2026-08-04) y §5 (corrección de la auditoría de `.env`).
+Contexto completo del bug de `.env` y la corrección aplicada: ver documentación de trabajo previa (no incluida) (changelog 2026-08-04) y §5 (corrección de la auditoría de `.env`).
 Resumen:
 
 1. `.env` tenía `SUPABASE_DB_URL` duplicada (valor real en línea 5, placeholder en línea 18);
@@ -219,7 +218,7 @@ El autor aplicó el fix del punto 6 de §3.1: `SUPABASE_DB_URL` en el `.env` de 
 `db.<project_ref>.supabase.co:5432` (directa, IPv6-only) a
 `postgresql://postgres.kfpmfvrfggaqeeiyujnt:***@aws-1-sa-east-1.pooler.supabase.com:5432/...`
 (Session Pooler, IPv4, password enmascarada acá y en todo el repo). Sesión de verificación
-completa, con comandos y salidas exactas: `docs/api/hallazgos_api_3.md`.
+completa, con comandos y salidas exactas: documentación de trabajo previa (no incluida).
 
 | Prueba | Resultado |
 |---|---|
@@ -264,7 +263,7 @@ El autor aplicó a mano, en el SQL Editor de Supabase, el contenido de
 `api/app/scoring/sql/002_create_historial_politicas.sql` **más** un
 `ALTER TABLE historial_politicas ENABLE ROW LEVEL SECURITY` que no estaba en el archivo (esa
 sentencia se versionó después, en el mismo `.sql`, para que archivo y base no diverjan). Sesión de
-verificación completa, con salidas exactas: `docs/api/hallazgos_api_4.md`.
+verificación completa, con salidas exactas: documentación de trabajo previa (no incluida).
 
 | Prueba | Resultado |
 |---|---|
@@ -294,7 +293,7 @@ verificación completa, con salidas exactas: `docs/api/hallazgos_api_4.md`.
 
 ## 4. Frontend — dependencia indirecta
 
-El frontend no accede a Redis ni a Postgres directo — invariante de `CLAUDE.md` respetado, sin
+El frontend no accede a Redis ni a Postgres directo — invariante de documentación de trabajo previa (no incluida) respetado, sin
 evidencia en contra en esta auditoría. Toda lectura pasa por la API:
 - `/alertas` y `/usuarios` → `GET /usuarios` (estado Redis, vía API).
 - `/auditoria` (`AuditoriaPage.tsx`) → `GET /config/auditoria` (Postgres, vía API, con
@@ -309,9 +308,9 @@ evidencia en contra en esta auditoría. Toda lectura pasa por la API:
 | Redis | **Real (Upstash)**, `SCORING_FAKE_REDIS=0` | §0, `GET /health` → `redis_modo=real`, key `scoring:demo-pfi` confirmada en Upstash |
 | Retry ante `WatchError` (RNF-07) bajo concurrencia real | **Corregido y reverificado**: `max_retries=5→20` + backoff con jitter, 70/70 escrituras concurrentes sin error tras el fix, sin gaps conocidos | §0.6, `redis_state.py:222-254`, `scripts/ensayo_concurrencia_redis.py` |
 | Plan B (volver a fake) | `SCORING_FAKE_REDIS=1` + reiniciar API — verificado en vivo, `redis_modo=fake` confirmado por `GET /health` en ~5s | §0.5, §0.6.5 |
-| Postgres (Supabase, **Session Pooler** IPv4) | **Conecta**, `postgres_ok=true` en `GET /health`, `historial_scores` legible (1922 filas, 4 uids) | §3.2, verificado 2026-08-05, `docs/api/hallazgos_api_3.md` |
+| Postgres (Supabase, **Session Pooler** IPv4) | **Conecta**, `postgres_ok=true` en `GET /health`, `historial_scores` legible (1922 filas, 4 uids) | §3.2, verificado 2026-08-05, documentación de trabajo previa (no incluida) |
 | Postgres (Supabase, conexión directa `db.<ref>.supabase.co`) | Ya no se usa — no conectaba por bloqueo IPv6 de red, no de config | §3.1, verificado 2026-08-04 |
-| Tabla `historial_politicas` (auditoría RF-17) | **Creada y verificada** (migración `sql/002_*.sql` aplicada a mano el 2026-08-05): 6 columnas + índice `created_at DESC`, **RLS habilitado sin políticas** (owner `postgres` conserva acceso). `GET /config/auditoria` → `postgres_ok=true` | §3.3, `docs/api/hallazgos_api_4.md` |
+| Tabla `historial_politicas` (auditoría RF-17) | **Creada y verificada** (migración `sql/002_*.sql` aplicada a mano el 2026-08-05): 6 columnas + índice `created_at DESC`, **RLS habilitado sin políticas** (owner `postgres` conserva acceso). `GET /config/auditoria` → `postgres_ok=true` | §3.3, documentación de trabajo previa (no incluida) |
 | Auditoría de políticas end-to-end (RF-17) | **Implementado** — escritura verificada (fila real en la base) y lectura vía `GET /config/auditoria`. Salvedad: el POST de auditoría lo dispara el frontend, no el `PUT /config/*` | §3.3 |
 | Degradación de Postgres | Silenciosa, no rompe `POST /eventos` | `history_store.py:1-5,76-77,157-158` |
 | Frontend → Redis/Postgres | Siempre indirecto, vía API | §4 |

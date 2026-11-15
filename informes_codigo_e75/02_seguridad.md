@@ -22,7 +22,7 @@ Señala dos huecos:
 | Aspecto | Qué hay | Dónde |
 |---|---|---|
 | URL base | Flag `--api-url`. **No hay variable de entorno.** Default `http://127.0.0.1:8001` | `agent/main.py:90`, `agent/config.py:52` |
-| URL en el runbook de AWS | `--api-url https://3-147-149-208.sslip.io/api` | `docs/infra/plan_b_sesion2.md` §4 |
+| URL en el runbook de AWS | `--api-url https://3-147-149-208.sslip.io/api` | documentación de trabajo previa (no incluida) |
 | Tarea programada del agente | Default `http://127.0.0.1:8001` | `scripts/install_agent_task.ps1:12` |
 | Verificación del certificado | `requests.Session` sin `verify=`, o sea el default `verify=True` contra el bundle de `certifi`. **Correcto:** no hay `verify=False` en ningún lado (grep en `agent/` y `scripts/`) | `agent/api_client.py:65,89` |
 | Timeout | `timeout_sec=30.0`, un solo valor que cubre conexión y lectura | `agent/api_client.py:56,89` |
@@ -49,7 +49,7 @@ Archivos: `infra/deploy/caddy/Caddyfile` e `infra/deploy/caddy/instalar_caddy.sh
 | Aspecto | Qué hay |
 |---|---|
 | Dominio | `{$PFI_HOST}`, que vale `<ip-con-guiones>.sslip.io`. Lo calcula `instalar_caddy.ps1:56` a partir de la Elastic IP. El host se valida contra la regex `^[0-9]+-[0-9]+-[0-9]+-[0-9]+\.sslip\.io$` (`instalar_caddy.sh:31`) |
-| Certificado | HTTPS automático de Caddy: Let's Encrypt por HTTP-01, con ZeroSSL de respaldo. Verificado en `docs/infra/plan_b_sesion2.md` §3c: `CN=3-147-149-208.sslip.io`, emisor LE `YE2`, vence el 2027-01-04. `tls internal` está comentado como emergencia (`Caddyfile:12-15`) |
+| Certificado | HTTPS automático de Caddy: Let's Encrypt por HTTP-01, con ZeroSSL de respaldo. Verificado en documentación de trabajo previa (no incluida): `CN=3-147-149-208.sslip.io`, emisor LE `YE2`, vence el 2027-01-04. `tls internal` está comentado como emergencia (`Caddyfile:12-15`) |
 | HTTP → HTTPS | Redirección automática de Caddy con `308`, verificada en sesión 2 §3d |
 | Proxy | `handle_path /api/*` → `reverse_proxy 127.0.0.1:8001`, quitando el prefijo `/api` (`Caddyfile:19-21`). El resto es la SPA desde `/srv/pfi-frontend` |
 | Bind de la API | La unit del `user_data` arranca con `--host 0.0.0.0` (`infra/user_data.sh.tftpl:230`). El drop-in que crea `instalar_caddy.sh:104-113` la reescribe a `--host 127.0.0.1`. Verificado con `ss` (sesión 2 §3e): `LISTEN 127.0.0.1:8001`, y Caddy en `*:80` y `*:443` |
@@ -214,15 +214,15 @@ Con (a), la `SCORING_ADMIN_KEY` queda solo en SSM, en la EC2 y en las herramient
 
 ### Commiteados
 
-Repo público, según `docs/audit-secrets-history.md`. Ningún valor se reproduce acá.
+Repo público, según `documentación de trabajo previa (no incluida). Ningún valor se reproduce acá.
 
 | # | Tipo | Dónde está hoy en HEAD | Commit de entrada | ¿Sigue vigente? |
 |---|---|---|---|---|
-| 1 | **Gmail App Password** (`SMTP_PASSWORD`, 16 caracteres) | **SÍ:** `docs/general/backlog_viejo_20260827.md:28` y `:60` | `c3e0534` (2026-08-10) en `api/.env.example:17`. Siguió en `b223379`, `f5c353f` y `6d93398` (2026-08-27, fecha en que entró el doc de backlog) | **Sí, y no se rotó: es el mismo valor que hoy está en SSM (según el tfstate) y en `api/.env`.** 67 de 72 ramas remotas contienen `c3e0534` |
+| 1 | **Gmail App Password** (`SMTP_PASSWORD`, 16 caracteres) | **SÍ:** documentación de trabajo previa (no incluida) y `:60` | `c3e0534` (2026-08-10) en `api/.env.example:17`. Siguió en `b223379`, `f5c353f` y `6d93398` (2026-08-27, fecha en que entró el doc de backlog) | **Sí, y no se rotó: es el mismo valor que hoy está en SSM (según el tfstate) y en `api/.env`.** 67 de 72 ramas remotas contienen `c3e0534` |
 | 2 | Google / Gemini API key (53) | No | `c3e0534`, en `api/.env.example:22` | **Rotada:** el valor del historial no coincide con el actual de SSM ni de `api/.env`. Sigue en el historial público, conviene confirmar que la vieja esté revocada en AI Studio |
-| 3 | Email personal (`SMTP_USER`) | Sí, en 10 docs (`docs/archivo/hoja_comandos_demo_grabada.md`, `docs/general/fix_notificar_admin_smtp.md`, `docs/infra/plan_b_sesion2.md`, entre otros) | `c3e0534` y siguientes | Es PII, no un secreto |
-| 4 | Admin key de **desarrollo local** (18) | Sí: `docs/general/diagnostico_migracion_aws_20260902.md`, `docs/general/manual_grabacion_6_escenas.md`, `docs/general/preguntas_abiertas_migracion_aws_20260905.md` | `e068605` y siguientes | Es la del `.env` raíz y `frontend/.env`. **No es la de producción.** Abre solo la API local (loopback), pero esa API apunta al mismo Upstash y Supabase |
-| 5 | Prefijos de 2 caracteres más longitud de los secretos 1 a 3 | `docs/audit-secrets-history.md` | — | Filtra poco, pero conviene dejar solo la longitud |
+| 3 | Email personal (`SMTP_USER`) | Sí, en 10 docs (, entre otros) | `c3e0534` y siguientes | Es PII, no un secreto |
+| 4 | Admin key de **desarrollo local** (18) | Sí: documentación de trabajo previa (no incluida), documentación de trabajo previa (no incluida), documentación de trabajo previa (no incluida) | `e068605` y siguientes | Es la del `.env` raíz y `frontend/.env`. **No es la de producción.** Abre solo la API local (loopback), pero esa API apunta al mismo Upstash y Supabase |
+| 5 | Prefijos de 2 caracteres más longitud de los secretos 1 a 3 | `documentación de trabajo previa (no incluida) | — | Filtra poco, pero conviene dejar solo la longitud |
 
 Otros resultados:
 
@@ -255,7 +255,7 @@ En Caddy, la política TLS (`tls { client_auth { … } }`) es **por sitio**, y e
 
 | Opción | Cómo | A favor | En contra | ¿`terraform apply`? |
 |---|---|---|---|---|
-| **1. Subdominio en :443 (recomendada)** | Segundo sitio `agente.{$PFI_HOST}`. sslip.io resuelve prefijos: `agente.3-147-149-208.sslip.io` → misma IP. Lleva `client_auth require_and_verify` y proxy solo a `/eventos` y `/usuarios/*/confirmar-accion` | El navegador nunca recibe un pedido de certificado. Usa el 443, que es lo único que pasa en la facultad. El SG no cambia | Un segundo certificado de LE sobre `sslip.io` (riesgo R1 de rate limit, `docs/infra/plan_b_caddy_sin_cloudfront.md`). Hay que aflojar la regex de host de `instalar_caddy.sh:31` o pasar el subdominio aparte. Con client auth, Caddy exige que el Host coincida con el SNI (bien: no se puede saltear el sitio con mTLS) | **No** |
+| **1. Subdominio en :443 (recomendada)** | Segundo sitio `agente.{$PFI_HOST}`. sslip.io resuelve prefijos: `agente.3-147-149-208.sslip.io` → misma IP. Lleva `client_auth require_and_verify` y proxy solo a `/eventos` y `/usuarios/*/confirmar-accion` | El navegador nunca recibe un pedido de certificado. Usa el 443, que es lo único que pasa en la facultad. El SG no cambia | Un segundo certificado de LE sobre `sslip.io` (riesgo R1 de rate limit). Hay que aflojar la regex de host de `instalar_caddy.sh:31` o pasar el subdominio aparte. Con client auth, Caddy exige que el Host coincida con el SNI (bien: no se puede saltear el sitio con mTLS) | **No** |
 | 2. Otro puerto (8443) | Sitio `{$PFI_HOST}:8443` con client auth. Reusa el mismo certificado, porque va por hostname | No pide un certificado de LE nuevo | **La red de la facultad solo deja pasar el 443** (`main.tf:24-25`). Hace falta una regla nueva en el SG | **Sí** (no reemplaza la instancia; cuesta USD 0) |
 | 3. `verify_if_given` en el sitio actual más un matcher | `client_auth { mode verify_if_given … }` y en `/api/eventos*` y `/api/usuarios/*/confirmar-accion` un `@sincert expression {http.request.tls.client.fingerprint} == ""` → `respond 403` | Sin certificado nuevo ni apply | El servidor manda CertificateRequest a todos: en Windows, Chrome y Edge pueden mostrar el **diálogo de selección de certificado** en el dashboard si el usuario tiene alguno instalado. Mezcla las dos políticas en un solo sitio | No |
 
@@ -432,7 +432,7 @@ Para correr después, **con tu autorización**. Todo desde la raíz del repo, en
 
 **1. Ya, sin código (urgente):**
 
-- Revocar y regenerar la **App Password de Gmail**, cargar la nueva en SSM y en `api/.env`, y borrarla de `docs/general/backlog_viejo_20260827.md:28,60`. Hoy está viva en un repo público.
+- Revocar y regenerar la **App Password de Gmail**, cargar la nueva en SSM y en `api/.env`, y borrarla de documentación de trabajo previa (no incluida),60`. Hoy está viva en un repo público.
 - Cargar `ADMIN_PASSWORD` y `OPERADOR_PASSWORD` reales en SSM.
 - Confirmar que la Gemini key vieja esté revocada.
 

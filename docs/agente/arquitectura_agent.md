@@ -2,8 +2,8 @@
 
 Relevamiento del código tal como está hoy. No describe intención ni diseño original.
 Documento de análisis, no documentación oficial del proyecto. Para el historial de qué
-cambió en cada ronda de trabajo y por qué, ver [ronda1_agente_cambios.md](ronda1_agente_cambios.md)
-y [ronda2_agente_cambios.md](ronda2_agente_cambios.md) (este archivo no se actualiza con
+cambió en cada ronda de trabajo y por qué, ver documentación de trabajo previa (no incluida)
+y documentación de trabajo previa (no incluida) (este archivo no se actualiza con
 ese detalle, solo con el estado resultante).
 
 **Precondición (mitigada):** `C:/PFI_DEMO` sigue sin existir por defecto en un clon limpio, y
@@ -41,7 +41,7 @@ nivel→acción **configurable** vía `PUT /config/acciones` (`config_store.get_
 `set_acciones`, default en `ACCIONES_DEFAULT`; ver `arquitectura_api.md`), que el agente
 ejecuta directamente sin conocer el mapeo. `suspender_proceso` (pausa reversible) y
 `notificar_admin` (resuelto enteramente del lado de la API, no-op para el agente) se
-agregaron en la sesión documentada en `docs/general/sesiones_5.md`. Si la respuesta no
+agregaron en la sesión documentada en documentación de trabajo previa (no incluida). Si la respuesta no
 trae `accion_id` (API vieja o degradada), el agente cae a un fallback local
 (`_apply_nivel`, `enforcement.py:123-129`) que replica el mapeo *default* a partir de
 `nivel_sugerido` — ese fallback no ve cambios hechos vía `PUT /config/acciones`, solo
@@ -295,7 +295,7 @@ lo demás es stdlib: `argparse`, `logging` (+ `logging.handlers.RotatingFileHand
 **Sí hay carga de `.env`**: `agent/config.py:15,17` importa `load_dotenv` y lo llama sin
 argumentos (`load_dotenv()`) al importar el módulo — busca `.env` hacia arriba desde el
 directorio de trabajo actual. A diferencia del bug corregido en
-`api/app/scoring/main.py` el 2026-08-07 (ver `docs/general/sesiones_8.md`, no repetido
+`api/app/scoring/main.py` el 2026-08-07 (ver documentación de trabajo previa (no incluida), no repetido
 acá), esto no es explotable de la misma forma: el agente siempre se invoca como
 `python -m agent.main ...` desde la **raíz del repo** (ver `README.md`/`DEMO.md`), así
 que `cwd` ya es la raíz cuando `load_dotenv()` corre, y la búsqueda hacia arriba encuentra
@@ -319,7 +319,7 @@ Header `X-API-Key` seteado en `__post_init__` solo si `api_key` es truthy
 Payload construido en `EventFactory.build` (`collectors.py:391-402`):
 `id`, `time`, `uid`, `uidType="name"`, `type`, `params`, `location.countryCode`,
 `role=None`, `isLocalIP=<detect_real_is_local_ip()/override>`. `isLocalIP` ya no es
-literal fijo (fix `docs/agente/hallazgos_agente_1.md` §2): se
+literal fijo (fix): se
 calcula por detección real de rangos RFC1918 vía `psutil.net_if_addrs()`
 (`detect_real_is_local_ip`, `collectors.py:484`), con override de demo opcional
 (`resolve_is_local_ip`/`is_local_ip_provider`, `collectors.py:508,527`), mismo patrón
@@ -334,7 +334,7 @@ de la API, configurable vía `PUT /config/acciones` (`config_store.get_acciones`
 seis valores posibles en `ACCIONES_VALIDAS` — `api/app/scoring/config_store.py:101-108` —
 de los cuales el default solo usa `alertar`/`terminar_procesos`/`terminar_y_denegar`;
 el mapeo **vigente hoy** en Redis, override post-50%, es distinto — `alto` pasó a
-`alertar`, ver `CLAUDE.md`). `ACCION_ALERTAR`/`ACCION_TERMINAR_PROCESOS`/
+`alertar`, ver documentación de trabajo previa (no incluida)). `ACCION_ALERTAR`/`ACCION_TERMINAR_PROCESOS`/
 `ACCION_DENEGAR_CARPETA`/`ACCION_TERMINAR_Y_DENEGAR`/`ACCION_SUSPENDER_PROCESO`/
 `ACCION_NOTIFICAR_ADMIN` (`enforcement.py:63-68`) son las 6 etiquetas válidas de
 despacho (`Enforcer._apply_accion`), no una copia del mapeo. Lo que sigue siendo una
@@ -419,7 +419,7 @@ retroactiva de conexiones ya abiertas al arrancar).
 propio, así que un `OSError` crudo (`WinError 87` de Windows, disparado por
 `cmdline()`/`ReadProcessMemory` sobre un proceso que cambia de estado a mitad de lectura)
 escapaba sin capturar. El fix — y el detalle completo del crash — está documentado en
-`docs/agente/hallazgos_agente_3.md` (no repetido acá); esta sección solo refleja el
+documentación de trabajo previa (no incluida) (no repetido acá); esta sección solo refleja el
 comportamiento resultante.
 
 Traduce a `type=public_share_accessed` (ver tabla de traducción SO→CLUE-LDS al inicio
@@ -525,7 +525,7 @@ envía a la API, se pierde. `suspended_procesos.json` es la única excepción: e
 
 `DEFAULT_MAX_EVENTS_PER_MINUTE` pasó de `40` a `180` (`config.py:53-58`, ver comentario en
 la constante): el default viejo causaba descartes no determinísticos de eventos durante
-`demo_exfil.py`; detalle en `docs/general/sesiones_2.md` (no repetido acá).
+`demo_exfil.py`; detalle en documentación de trabajo previa (no incluida) (no repetido acá).
 
 ### Configurables sin flag de CLI
 
@@ -728,7 +728,7 @@ Sin corregir. Ubicación exacta en cada punto.
     incluye el mapeo vigente hoy en Redis (post-50%, `alto→alertar`): el fallback local
     (`NIVEL_TERMINAR_PROCESO = "alto"`, `enforcement.py:64`) sigue apuntando al `alto→
     terminar_procesos` viejo, no al override actual — riesgo conocido, aceptado, no
-    corregido en esta entrega (ver `CLAUDE.md`).
+    corregido en esta entrega.
 
 14. **`accion_id` es editable desde el dashboard** — `GET`/`PUT /config/acciones` (mismo
     patrón y tier de auth que `PUT /config/umbrales`, ver `arquitectura_api.md`),
@@ -763,7 +763,7 @@ Sin corregir. Ubicación exacta en cada punto.
     entorno de desarrollo** — `schtasks /create` devuelve "Acceso denegado" en la cuenta
     local incluso sin argumentos del script, restricción de la máquina, no bug del
     código. Detalle de la verificación en
-    [ronda2_agente_cambios.md](ronda2_agente_cambios.md).
+    documentación de trabajo previa (no incluida).
 
 20. **Archivos eliminados, ya commiteados (no pendientes)** — `agent/ingestor.py`
     (generador `ijson` del ingestor batch anterior) y `docker_config/Dockerfile.agent`
@@ -787,19 +787,19 @@ Sin corregir. Ubicación exacta en cada punto.
 
 **2026-08-03** — Corregida sección "HTTP — comunicación con `api/`": el payload ya no
 describe `isLocalIP=True` como literal fijo (desactualizado tras el fix documentado en
-`docs/agente/hallazgos_agente_1.md` §2); ahora referencia
+documentación de trabajo previa (no incluida)); ahora referencia
 `detect_real_is_local_ip`/`resolve_is_local_ip`/`is_local_ip_provider`.
 
 **2026-08-04** — Agregada fila faltante a la tabla HTTP (§"HTTP — comunicación con `api/`"):
 `POST {api_url}/usuarios/{uid}/confirmar-accion` (RF-11) no estaba documentada pese a tener
 llamador real en `agent/main.py:136-151,176-177`. No se tocó código, solo el doc quedó
-desactualizado respecto al fix documentado en `docs/agente/hallazgos_agente_1.md` §4.
+desactualizado respecto al fix documentado en documentación de trabajo previa (no incluida)
 
 **2026-08-08** — Repasado línea por línea contra `agent/*.py` tal como está hoy (el código
 creció bastante desde la última pasada: `main.py` 216→263 líneas, `enforcement.py`
 283→429, `collectors.py` 450→545, `config.py` 135→152). Cambios de fondo, no solo
 renumeración: (1) documentado el catálogo completo de 6 `accion_id` (se sumaron
-`suspender_proceso`/`notificar_admin`, sesión en `docs/general/sesiones_5.md`), con
+`suspender_proceso`/`notificar_admin`, sesión en documentación de trabajo previa (no incluida)), con
 mecanismo completo de `suspender_proceso`/`resume_suspended_processes` y persistencia en
 `suspended_procesos.json` — no estaba documentado en absoluto; (2) agregada nota de
 seguridad al inicio del documento: `--dry-run-enforcement` es `False` por default, correr
@@ -807,9 +807,9 @@ sin el flag ejecuta enforcement real; (3) corregida la sección "Librerías": el
 **sí** carga `.env` vía `load_dotenv()` (`config.py:15-17`), afirmación anterior
 ("no depende de python-dotenv") estaba desactualizada; explicado por qué esto no es
 explotable como el bug de `api/app/scoring/main.py` corregido el 2026-08-07 (cita a
-`docs/general/sesiones_8.md`, sin repetir contenido); (4) corregida la descripción de
+documentación de trabajo previa (no incluida), sin repetir contenido); (4) corregida la descripción de
 `psutil.process_iter` en varios colectores y en `Enforcer`: ya no usa `attrs=[...]`
-(fix documentado en `docs/agente/hallazgos_agente_3.md`, WinError 87); (5) documentado
+ (fix documentado en , WinError 87); (5) documentado
 que `--revert` ahora también reanuda procesos suspendidos y limpia
 `islocalip_override.txt` (antes solo se documentaba el país); (6) agregado el paso de
 confirmación a la API (RF-11) al pseudocódigo de `handle_signal`, que antes lo omitía;

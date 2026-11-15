@@ -102,7 +102,7 @@ if ($null -ne $dist_cf) {
 
 # --- Plan B (sin CloudFront): dist/ -> bucket de deploy -> /srv/pfi-frontend por SSM ----------------
 # La instancia ya puede leer todo el bucket de deploy (IAM LeerBucketDeDeploy); el bucket del
-# frontend no es legible por ella. ponytail: no se borran los dist/ viejos del bucket (pesan poco).
+# frontend no es legible por ella. limitacion conocida: no se borran los dist/ viejos del bucket (pesan poco).
 $bucket = Get-BucketDeploy $cuenta
 $id = Get-Date -Format 'yyyyMMdd-HHmmss'
 $instancia = Get-InstanciaId

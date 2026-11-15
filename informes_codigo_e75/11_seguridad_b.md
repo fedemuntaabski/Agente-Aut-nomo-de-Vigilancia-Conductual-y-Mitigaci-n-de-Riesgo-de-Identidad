@@ -1,6 +1,6 @@
 # E75 / 11: seguridad, paquete B (D2)
 
-Rama `e75/seguridad-b`, creada desde `e75/consolidacion`. Implementa el paquete B de `02_seguridad.md` (C2). Fecha: 2026-10-09.
+Rama documentación de trabajo previa (no incluida), creada desde documentación de trabajo previa (no incluida). Implementa el paquete B de `02_seguridad.md` (C2). Fecha: 2026-10-09.
 
 Reglas respetadas:
 
@@ -18,7 +18,7 @@ Reglas respetadas:
 | `d5844e7` | Key de agente atada a `agent_id` y `uids`; `manage_agent_key.py alta --uid`; README del agente |
 | `03273da` | Revisión: la auditoría RF-17 registra el rol del token; README e `infra/README.md` sin la variable eliminada |
 | `0fb1054` | Revisión: `DEMO.md` y `README.md` arrancan el agente con key propia o `--allow-admin-key` |
-| `37e21d2` | Guía del proyecto (`CLAUDE.md`): decisiones de auth actualizadas |
+| `37e21d2` | Guía del proyecto: decisiones de auth actualizadas |
 
 ## 1. Cambios por punto
 
@@ -155,7 +155,7 @@ En esta rama el script ya fija `SCORING_DISABLE_TIME_WINDOW=1` con `setdefault`,
 
 - API: `uvicorn --app-dir api` en `127.0.0.1:8766`, con FakeRedis, sin Postgres y con una admin key ficticia.
 - Agente: `--dry-run-enforcement --allow-admin-key --hora-simulada 11`.
-- `AGENT_DEMO_ROOT` apuntaba a una carpeta temporal del scratchpad, así que no se tocó `C:\PFI_DEMO` ni su `event_buffer.jsonl`.
+- `AGENT_DEMO_ROOT` apuntaba a una carpeta temporal, así que no se tocó `C:\PFI_DEMO` ni su `event_buffer.jsonl`.
 - `demo_exfil.py` no ejecuta `icacls` ni enforcement: solo escribe archivos en la carpeta vigilada.
 - Antes se revisó que con `--dry-run-enforcement` el agente solo registra en el log lo que haría.
 
@@ -167,7 +167,7 @@ Resultado:
   - Enforcement solo en dry-run.
   - Limpieza verificada por el propio reporte: reset, `notif_niveles` y ACL sin DENY.
 
-  El reporte automático que el script escribe en `docs/general/reportes/` se borró: no se versiona.
+  El reporte automático que el script escribe en documentación de trabajo previa (no incluida) se borró: no se versiona.
 
 ### 4.3 Comprobaciones en vivo contra la API local
 

@@ -2,7 +2,7 @@
 
 Fecha: 2026-10-09. Rama `revision-codigo-e75`, sin commits ni push. Diagnóstico de solo lectura: no se modificó ningún script, notebook ni artefacto, no se reentrenó, y nada corrió contra Supabase, Upstash, SMTP, Gemini ni AWS. Lo único nuevo en el repo es este informe y `informes_codigo_e75/modelo/`.
 
-**Juego vigente:** corrida del 02/09 con las referencias de percentil del 06/10. En esta PC los MD5 coinciden con `docs/e75/x2b_origen_cifras.md` §1 y no cambiaron después de las corridas:
+**Juego vigente:** corrida del 02/09 con las referencias de percentil del 06/10. En esta PC los MD5 coinciden con documentación de trabajo previa (no incluida) y no cambiaron después de las corridas:
 
 | Grupo | Archivo | MD5 |
 |---|---|---|
@@ -32,7 +32,7 @@ Fecha: 2026-10-09. Rama `revision-codigo-e75`, sin commits ni push. Diagnóstico
 - `data/benchmark/ampliado/` **no existe en esta PC** (se buscó en G:, E: y el perfil del usuario).
 
 **Mirror de solo lectura:**
-- Los scripts fijan `REPO = parents[2]`, y `curva_umbral.py` escribe en `reports/`. Para no tocar el repo, se armó un mirror en el scratchpad con copias exactas (`cmp` idéntico) de:
+- Los scripts fijan `REPO = parents[2]`, y `curva_umbral.py` escribe en `reports/`. Para no tocar el repo, se armó un mirror en la carpeta temporal con copias exactas (`cmp` idéntico) de:
   - `api/`, `_score_common.py` y `_audit_common.py`;
   - los 4 scripts de análisis y `scripts/benchmark/metricas.py`;
   - los artefactos vigentes y el `clean_valid` del 23/08.
@@ -59,11 +59,11 @@ Entorno: Windows 10 19045, Python 3.12.3 (`.venv`, TF 2.16.1). Variable usada: `
 
 | Cifra (sección) | Script / notebook | Artefactos que lee | ¿Juego vigente? | Cómo se corre |
 |---|---|---|---|---|
-| ISO 0,81 %, LSTM 4,18 %, error medio 0,1225, umbral 0,1180, Jaccard 0,111 (10.5) | `scripts/analysis/metricas_sin_etiquetas.py` | `scripts/models/{isoforest,lstm}_test_results.parquet`, `lstm_threshold.pkl`, `models/score_hibrido/*` | Sí, si se corre hoy; las cifras viejas (0,79 % / 3,99 %) eran del 23/08 | `.venv/Scripts/python scripts/analysis/metricas_sin_etiquetas.py` (solo stdout) |
+| ISO 0,81 %, LSTM 4,18 %, error medio 0,1225, umbral 0,1180, Jaccard 0,111 (10.5) | `scripts/evidencia/metricas_sin_etiquetas.py` | `scripts/models/{isoforest,lstm}_test_results.parquet`, `lstm_threshold.pkl`, `models/score_hibrido/*` | Sí, si se corre hoy; las cifras viejas (0,79 % / 3,99 %) eran del 23/08 | `.venv/Scripts/python scripts/evidencia/metricas_sin_etiquetas.py` (solo stdout) |
 | Mediana 42,0 / p95 69,3 / p99 82,8 (10.5) | Celda 32 de `scripts/Fase6_score_hibrido.ipynb`; **no hay script**. Re-ejecutar Fase6 sobrescribe artefactos | `data/processed/score_hibrido/score_hibrido_final.csv` (02/09) | Sí | Lectura de cuantiles (subcomando `cuantiles`) |
-| Pearson IF↔LSTM (10.5) | `scripts/analysis/x4_cifras_vigentes.py::correlacion()` | `data/processed/score_hibrido/{isoforest,lstm}_risk_full.parquet` y la referencia LSTM de la raíz | Sí | `.venv/Scripts/python scripts/analysis/x4_cifras_vigentes.py` (también necesita `data/benchmark`) o el subcomando `pearson` |
-| Escenarios E1-E4, atribuibles y tasa en días normales (10.6) | `scripts/analysis/validacion_escenarios.py` (replay in-process por `POST /eventos`, FakeRedis) | La API completa con los artefactos vigentes, `data/processed/clean_valid_*.parquet` y `isoforest_test_results.parquet` | Sí | `validacion_escenarios.py --n-uids 15 --seed 42` (escribe en `reports/validacion_escenarios/` salvo `--out-dir`) |
-| Curva por umbral (10.6) | `scripts/analysis/curva_umbral.py` | Los CSV de la fila anterior | Sí | `curva_umbral.py` (escribe en `reports/`) |
+| Pearson IF↔LSTM (10.5) | `scripts/evidencia/x4_cifras_vigentes.py::correlacion()` | `data/processed/score_hibrido/{isoforest,lstm}_risk_full.parquet` y la referencia LSTM de la raíz | Sí | `.venv/Scripts/python scripts/evidencia/x4_cifras_vigentes.py` (también necesita `data/benchmark`) o el subcomando `pearson` |
+| Escenarios E1-E4, atribuibles y tasa en días normales (10.6) | `scripts/evidencia/validacion_escenarios.py` (replay in-process por `POST /eventos`, FakeRedis) | La API completa con los artefactos vigentes, `data/processed/clean_valid_*.parquet` y `isoforest_test_results.parquet` | Sí | `validacion_escenarios.py --n-uids 15 --seed 42` (escribe en `reports/validacion_escenarios/` salvo `--out-dir`) |
+| Curva por umbral (10.6) | `scripts/evidencia/curva_umbral.py` | Los CSV de la fila anterior | Sí | `curva_umbral.py` (escribe en `reports/`) |
 | Benchmark HOLDOUT (10.7) | `scripts/benchmark/generar_escenarios.py --run ampliado` → `puntuar.py --run ampliado --tag v1_holdout --holdout` → `metricas.py ... --holdout` | Artefactos vigentes, `clean_valid` y `data/benchmark/ampliado/{mundos,escenarios}.parquet` | Sí (puntuado el 08/10 con el v1) | **HOLDOUT es de un solo uso**: `metricas.py` se niega a repetirlo si `manifest.json` ya registra el uso, y escribe en `data/benchmark/`. No se volvió a correr |
 
 **Ojo con el replay:** el `reports/validacion_escenarios/` que hay hoy en el repo es la corrida del **04/10** con el juego del 23/08 (4 atribuibles, 16,8 %). **No es la vigente.** La vigente está ahora en `informes_codigo_e75/modelo/replay/`.
@@ -159,7 +159,7 @@ Ninguna llegó a crítico (0/60). Las tres explicaciones son 100 % de variables 
 | 14,3 % de alertas, cobertura completa | 79/553 = 14,29 % por **nivel** (con piso); 12,8 % por puntaje | Coincide. Aclarar que es por nivel ≥ alto |
 | 21,6 % de alertas, cobertura parcial | 21/97 = 21,65 % (igual por nivel que por puntaje) | Coincide |
 | ISO 0,81 %, LSTM 4,18 %, Jaccard 0,111 (si están en la tabla) | 99/12.236 = 0,81 %; 1.558/37.254 = 4,18 %; 6/54 = 0,111 | Coincide |
-| HOLDOUT (ROC-AUC, recall, FPR) | **No reverificable en esta PC**: no existe `data/benchmark/ampliado/`, y HOLDOUT es de un solo uso. Valores de referencia verificados contra el CSV el 08/10 en la otra PC (`docs/e75/x2b_origen_cifras.md` §4, `x4_cifras.md` §3): ROC-AUC del híbrido S2 k=10 sin país **0,80 [0,76–0,84]**; recall ≥ alto S2 k=5 con país **0,99 [0,98–1,00]**; FPR ≥ alto del híbrido en los negativos HOLDOUT **4,3 %** (253/5.894); FPR ISO ≥ 70 **0,31 [0,19–0,44]** | Comparar a mano con la tesis; no tengo el `.tex` |
+| HOLDOUT (ROC-AUC, recall, FPR) | **No reverificable en esta PC**: no existe `data/benchmark/ampliado/`, y HOLDOUT es de un solo uso. Valores de referencia verificados contra el CSV el 08/10 en la otra PC: ROC-AUC del híbrido S2 k=10 sin país **0,80 [0,76–0,84]**; recall ≥ alto S2 k=5 con país **0,99 [0,98–1,00]**; FPR ≥ alto del híbrido en los negativos HOLDOUT **4,3 %** (253/5.894); FPR ISO ≥ 70 **0,31 [0,19–0,44]** | Comparar a mano con la tesis; no tengo el `.tex` |
 
 **Diferencias y avisos:**
 1. **"CLUE-LDS más 92 eventos reales del agente" es incorrecto** (X5 §4, confirmado allí por conteo). Ninguno de los 92 es un evento real del agente: 65 son de uids de test o verificación, que no llegan a los datos limpios, y 27 son reproducciones de eventos de CLUE que entran como duplicados. Texto sugerido: "CLUE-LDS (50.522.931 eventos; 8.494.616 tras la limpieza), con 27 eventos duplicados por reproducciones de prueba, sin efecto práctico".

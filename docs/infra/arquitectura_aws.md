@@ -157,6 +157,6 @@ Terraform (`infra/*.tf`): `main.tf` (Security Group, EC2, Elastic IP, estado de 
 
 - `infra/README.md`: guía de uso del Terraform y los scripts.
 - `docs/infra/runbook_demo.md`: runbook de la demo.
-- `docs/infra/plan_b_caddy_sin_cloudfront.md` y `plan_b_sesion*.md`: diagnóstico y ejecución del plan B.
-- `docs/infra/revision_terraform_20260929.md`: revisión del Terraform.
+- documentación de trabajo previa (no incluida) y `plan_b_sesion*.md`: diagnóstico y ejecución del plan B.
+- documentación de trabajo previa (no incluida): revisión del Terraform.
 - `iam_keycloak/README.md`: realm y flujo de IAM bidireccional.

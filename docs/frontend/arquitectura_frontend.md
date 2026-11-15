@@ -2,7 +2,7 @@
 
 Relevamiento del código tal como está hoy. Documento de análisis, no documentación oficial
 del proyecto. Para el historial de cambios por ronda de trabajo, ver
-[ronda2_agente_cambios.md](../agente/ronda2_agente_cambios.md).
+documentación de trabajo previa (no incluida).
 
 Stack: React 19 + TypeScript + Vite 8 + Tailwind 4, con TanStack Query v5, React Router v7,
 zod v4, recharts v3, lucide-react y sonner v2 (toasts de la capa de notificaciones demo, ver
@@ -29,7 +29,7 @@ umbrales de nivel, edición del mapeo nivel→acción (`AccionesForm`), edición
 periodicidad de reentrenamiento, y edición del email de admin para `accion_id="notificar_admin"`
 (`NotificacionesForm`, ver §2/§3). Actualizado en esta sesión — el doc anterior contaba tres
 (faltaba notificaciones, agregado en la sesión de
-[docs/general/sesiones_1-10.md](../general/sesiones_1-10.md)).
+documentación de trabajo previa (no incluida)).
 
 **Qué NO hace (límites explícitos frente a las otras carpetas):**
 
@@ -69,7 +69,7 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 | `frontend/src/main.tsx` | `createRoot(...).render(<StrictMode><App/></StrictMode>)`. |
 | `frontend/src/App.tsx` | `QueryClient` a nivel de módulo (`App.tsx:17`, sin opciones por defecto), `Navbar` (`App.tsx:26-65`, 6 `NavLink` + `NotificationPermissionButton` + `ThemeToggle`), y `App` (`App.tsx:67-92`) que envuelve todo en `DemoNotificationsProvider` y monta `<Toaster>` de sonner condicionado a `DEMO_TOASTS_ENABLED` (`App.tsx:70,86-88`). `BrowserRouter` + 7 rutas (`App.tsx:74-82`). Sin ruta catch-all `*`. |
 | `frontend/src/index.css` | Import de fuentes, `@import "tailwindcss"`, tokens de diseño como custom properties para tema oscuro (`:root`) y claro (`:root[data-theme='light']`), y mapeo a `@theme` de Tailwind. |
-| `frontend/src/lib/queryConfig.ts` | Existe (`:1`, ver precondición al inicio del documento — la causa raíz ya se resolvió). Una sola línea: `export const POLL_INTERVAL_MS = 2000` (bajado de 7000 el 2026-08-17, ver `docs/general/sesiones_34.md`), importado por 6 hooks con polling. |
+| `frontend/src/lib/queryConfig.ts` | Existe (`:1`, ver precondición al inicio del documento — la causa raíz ya se resolvió). Una sola línea: `export const POLL_INTERVAL_MS = 2000` (bajado de 7000 el 2026-08-17, ver), importado por 6 hooks con polling. |
 | `frontend/src/vite-env.d.ts` | Tipa `VITE_API_URL` (obligatoria) y `VITE_SCORING_ADMIN_KEY` (opcional, `:5`). Ya **no** declara `VITE_SCORING_API_KEY` — esa variable fue retirada del todo del código y de esta interfaz (ver §4/§8). |
 | `frontend/.env.example` | Plantilla de las 2 env vars de Vite reales (`VITE_API_URL`, `VITE_SCORING_ADMIN_KEY`) + comentario de 8 líneas explicando que el login está desconectado y que la key admin viaja horneada en el bundle, solo aceptable en dev local. |
 | `frontend/.oxlintrc.json` | Config de oxlint — plantilla de Vite sin modificar (2 reglas: `react/rules-of-hooks`, `react/only-export-components`). |
@@ -90,7 +90,7 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 | `umbrales.ts` | `getUmbrales()` y `putUmbrales(config)` → `GET`/`PUT /config/umbrales`. |
 | `acciones.ts` | `getAcciones()` y `putAcciones(config)` → `GET`/`PUT /config/acciones`, calco exacto de `umbrales.ts`. |
 | `reentrenamiento.ts` | `getReentrenamiento()` (`:5`) y `putReentrenamiento(periodoDias)` (`:9`) → `GET`/`PUT /config/reentrenamiento`. `putReentrenamiento` manda **solo** `{periodo_dias}`, un body parcial respecto del schema de respuesta (ver §8). |
-| `notificaciones.ts` | **No documentado hasta esta sesión.** `getNotificaciones()`/`putNotificaciones(config)` (`:5-11`) → `GET`/`PUT /config/notificaciones`, para `email_admin` de `accion_id="notificar_admin"` (ver `docs/general/sesiones_5.md`). Calco del mismo patrón que `umbrales.ts`/`acciones.ts`. |
+| `notificaciones.ts` | **No documentado hasta esta sesión.** `getNotificaciones()`/`putNotificaciones(config)` (`:5-11`) → `GET`/`PUT /config/notificaciones`, para `email_admin` de `accion_id="notificar_admin"` (ver documentación de trabajo previa (no incluida)). Calco del mismo patrón que `umbrales.ts`/`acciones.ts`. |
 | `auditoria.ts` | **No documentado hasta esta sesión.** `getAuditoria()` → `GET /config/auditoria`; `postAuditoria(entry)` (`:9-11`) → `POST /config/auditoria` vía `postWithKey`. |
 | `auth.ts` | **No documentado hasta esta sesión.** `login(username, password)` (`:5-7`) → `POST /auth/login` sin `X-API-Key`. Único consumidor: `useLogin.ts`, que a su vez no tiene ningún consumidor vivo (ver §3). |
 | `eventosRecientes.ts` | **No documentado hasta esta sesión.** `getUserEventosRecientes(uid)` (`:5-7`) → `GET /usuarios/{uid}/eventos-recientes` (RF-09). Sí se consume — ver §3, `UserDetailPage.tsx`. |
@@ -117,7 +117,7 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 
 | Archivo | Qué hace |
 |---|---|
-| `UsersListPage.tsx` | Vista principal (`/`). Tabla de uids con nivel, **columna "Acción"** (`accion_sugerida`, `UsersListPage.tsx:70,89`, agregada en la sesión de `docs/frontend/columna_accion_alertas_20260803.md`), cobertura y última actividad; filtro por nivel y ordenamiento, ambos del lado del cliente (`UsersListPage.tsx:29-37`). Monta `RecentActivityPanel` (`:62`) y usa `useRowPulse()` (`:27`) para resaltar filas recién actualizadas — ver "Capa de notificaciones demo" en §3. |
+| `UsersListPage.tsx` | Vista principal (`/`). Tabla de uids con nivel, **columna "Acción"** (`accion_sugerida`, `UsersListPage.tsx:70,89`, agregada en la sesión de), cobertura y última actividad; filtro por nivel y ordenamiento, ambos del lado del cliente (`UsersListPage.tsx:29-37`). Monta `RecentActivityPanel` (`:62`) y usa `useRowPulse()` (`:27`) para resaltar filas recién actualizadas — ver "Capa de notificaciones demo" en §3. |
 | `UserDetailPage.tsx` | Detalle de un uid (`/usuarios/:uid`): tarjeta de score + explicación XAI + gráfico de evolución + **tabla "Eventos recientes"** (nuevo, RF-09, `:94-143`, hasta 20 eventos vía `useUserEventosRecientes`, muestra `accion_id` por evento) + botón **"Borrar usuario (demo)"** (nuevo, DEMO/DEV-ONLY, `:26-31,56-65`, llama `DELETE /usuarios/{uid}` y navega a `/` al confirmar). |
 | `HistorialUsuariosPage.tsx` | Pestaña "Con historial" (`/historial`): uids con historial cerrado en Postgres. |
 | `AlertsPage.tsx` | Vista de alertas (`/alertas`), tabla similar a `UsersListPage` con columna "Acción" (`AlertsPage.tsx:53,79-81`), consume el mismo `GET /usuarios` que `/` (no hay endpoint de alertas dedicado). También monta `RecentActivityPanel` y usa `useRowPulse`. |
@@ -134,11 +134,11 @@ Excluidos: `node_modules/`, `dist/` (ya no existe, ver §8), `frontend/README.md
 | `UserScoreCard.tsx` | Tarjeta con el score numérico grande, badges y `accion_sugerida` (texto libre, no `accion_id`), más un bloque XAI "Por qué: …" cuando `explicacion` no está vacía (`UserScoreCard.tsx:14-21`, `:46-50`). |
 | `RiskTimeline.tsx` | `LineChart` de recharts, eje Y fijo en `[0, 100]` (`RiskTimeline.tsx:12`), colores por CSS custom properties. |
 | `ThresholdsForm.tsx` | Estado local + validación zod previa + submit (`ThresholdsForm.tsx:36-53`); `handleRangeChange` propaga los límites a los niveles vecinos para mantener contigüidad (`ThresholdsForm.tsx:17-34`). Acepta `readOnly` (`:9`) pero ningún padre lo pasa hoy. |
-| `AccionesForm.tsx` | 4 `<select>` (uno por nivel de `NIVEL_ORDEN`), opciones = `ACCION_ID_VALUES` — **6 valores**, no 4: `alertar`, `terminar_procesos`, `denegar_carpeta`, `terminar_y_denegar`, `suspender_proceso`, `notificar_admin` (`AccionesForm.tsx:11-18`, los dos últimos agregados en `docs/general/sesiones_5.md`). Mismo esqueleto de estado/status/errores que `ThresholdsForm`, sin lógica de contigüidad. Validación con `AccionesConfigSchema.safeParse`. |
+| `AccionesForm.tsx` | 4 `<select>` (uno por nivel de `NIVEL_ORDEN`), opciones = `ACCION_ID_VALUES` — **6 valores**, no 4: `alertar`, `terminar_procesos`, `denegar_carpeta`, `terminar_y_denegar`, `suspender_proceso`, `notificar_admin` (`AccionesForm.tsx:11-18`, los dos últimos agregados en documentación de trabajo previa (no incluida)). Mismo esqueleto de estado/status/errores que `ThresholdsForm`, sin lógica de contigüidad. Validación con `AccionesConfigSchema.safeParse`. |
 | `NotificacionesForm.tsx` | **No documentado hasta esta sesión.** Único campo `email_admin` (`:12-49`), validado con una regex simple de email (`:4`, no zod — segundo formulario del proyecto, después de `RetrainingPeriodForm`, que no usa `safeParse`). Guarda vía `PUT /config/notificaciones`. |
 | `ThresholdRangeEditor.tsx` | Una fila de rango `[low, high)`, con `lowDisabled` para `bajo`. |
 | `RetrainingPeriodForm.tsx` | Input numérico + validación de rango **manual** (`:16-22`, sin zod) + estados idle/saving/success/error. |
-| `AdminKeyForm.tsx` | Formulario usuario/contraseña (63 líneas) para `POST /auth/login`. Importado por `LoginPage.tsx` — conectado desde el commit `27ed13a` (2026-08-09, ver §3.0.1 y `docs/general/sesiones_17.md`). |
+| `AdminKeyForm.tsx` | Formulario usuario/contraseña (63 líneas) para `POST /auth/login`. Importado por `LoginPage.tsx` — conectado desde el commit `27ed13a` (2026-08-09, ver §3.0.1 y documentación de trabajo previa (no incluida)). |
 | `RecentActivityPanel.tsx` | **No documentado hasta esta sesión.** Lista los últimos eventos detectados por el polling (`DemoNotificationsProvider`, vía `useDemoEvents()`), más nuevo primero; se oculta si no hay eventos o si `DEMO_ACTIVITY_PANEL_ENABLED` es `false`. No consulta la API directamente — es puramente derivado de lo que ya trae `GET /usuarios`. Montado en `UsersListPage` y `AlertsPage`. |
 | `DemoNotificationsProvider.tsx` / `DemoToast.tsx` / `NotificationPermissionButton.tsx` | **No documentados hasta esta sesión.** Ver "Capa de notificaciones demo" en §3. |
 | `LoadingState.tsx` | Spinner + etiqueta. |
@@ -221,10 +221,10 @@ leyendo el campo `detail` de FastAPI si el body es JSON parseable (`client.ts:23
 ### 3.0.1 Autenticación — estado actual: gate activo en todas las rutas del dashboard
 
 **El dashboard completo, incluido `/umbrales`, pide login.** Desde el commit `27ed13a`
-(2026-08-09, ver `docs/general/sesiones_17.md`), `App.tsx` monta la ruta `/login`
+(2026-08-09, ver documentación de trabajo previa (no incluida)), `App.tsx` monta la ruta `/login`
 (`App.tsx:115`) y envuelve las demás rutas en `ProtectedShell()` (`App.tsx:87-90`), que
 redirige a `/login` si no hay rol de sesión activo. Esto revierte la decisión documentada en
-`docs/frontend/login_admin_gate_historia.md` Parte 3/3 (2026-08-01) — esa parte ya no describe
+documentación de trabajo previa (no incluida) Parte 3/3 (2026-08-01) — esa parte ya no describe
 el estado actual del código, solo un estado intermedio ya superado.
 
 El login usuario/contraseña (`POST /auth/login`, `api/auth.ts:5-7`) está **conectado de punta
@@ -397,7 +397,7 @@ ThresholdsConfigPage (useNotificaciones → GET /config/notificaciones)
 ```
 
 Configura el email de admin que usa `accion_id="notificar_admin"` (agregado junto con
-`suspender_proceso` en la sesión de [docs/general/sesiones_1-10.md](../general/sesiones_1-10.md)).
+`suspender_proceso` en la sesión de documentación de trabajo previa (no incluida)).
 El envío real depende de credenciales SMTP del proceso de la API (variables de entorno, no
 runtime-editables); sin ellas, la acción sigue siendo válida pero no envía nada, solo loguea
 — el frontend no tiene forma de saber si el email efectivamente salió, solo de configurar el
@@ -472,7 +472,7 @@ URLs base hardcodeadas fuera de `.env`: `docker_config/docker-compose.yml:45`.
 
 | Contraparte | Medio | Detalle |
 |---|---|---|
-| `api/app/scoring/` | HTTP saliente | 12 lecturas + 5 escrituras (4 `PUT /config/*` + `DELETE /usuarios/{uid}`, dev-only) + `POST /auth/login` (en uso real, gatea el dashboard desde `sesiones_17.md`) — ver §3. Requiere que la API tenga `SCORING_CORS_ORIGINS` incluyendo el origen del dashboard. |
+| `api/app/scoring/` | HTTP saliente | 12 lecturas + 5 escrituras (4 `PUT /config/*` + `DELETE /usuarios/{uid}`, dev-only) + `POST /auth/login` (en uso real, gatea el dashboard desde documentación de trabajo previa (no incluida)) — ver §3. Requiere que la API tenga `SCORING_CORS_ORIGINS` incluyendo el origen del dashboard. |
 | `agent/` | **Ninguno directo** | Influencia indirecta: `PUT /config/umbrales` y `PUT /config/acciones` cambian qué `nivel_sugerido`/`accion_id` devuelve la API y por lo tanto qué hace el agente. |
 | `scripts/` | **Ninguno** | |
 
@@ -520,7 +520,7 @@ un build viejo quedó obsoleta).
 
 | Valor | Dónde | Default |
 |---|---|---|
-| Intervalo de polling | `lib/queryConfig.ts:1` | `2000` ms (bajado de `7000` el 2026-08-17, ver `docs/general/sesiones_34.md`), compartido por 6 de las 11 queries (las que pollean: health, usuarios, userScore, userHistorial, usuariosHistorial, userEventosRecientes) |
+| Intervalo de polling | `lib/queryConfig.ts:1` | `2000` ms (bajado de `7000` el 2026-08-17, ver), compartido por 6 de las 11 queries (las que pollean: health, usuarios, userScore, userHistorial, usuariosHistorial, userEventosRecientes) |
 | Tamaño de página del listado | `UsersListPage.tsx:26` | `{limit: 100, offset: 0}`, hardcodeado |
 | Tema inicial | `ThemeToggle.tsx:9` | `'dark'` si no hay nada en `localStorage` |
 | Dominio del eje Y del gráfico | `RiskTimeline.tsx:12` | `[0, 100]` |
@@ -538,7 +538,7 @@ mapeo nivel→acción sobre el enforcement del agente, y el hecho de que el rese
 vigente para la demo del 18/08 (`bajo→alertar, medio→alertar, alto→terminar_procesos,
 critico→terminar_y_denegar`) se aplicó y confirmó persistido en Redis + reflejado en el
 frontend el 2026-08-07 — ver
-[docs/general/sesiones_8.md](../general/sesiones_8.md). La periodicidad de reentrenamiento no
+documentación de trabajo previa (no incluida). La periodicidad de reentrenamiento no
 tiene efecto ejecutable — ver §3.6 y
 [docs/xai_y_reentrenamiento.md](../api/xai_y_reentrenamiento.md).
 
@@ -688,7 +688,7 @@ Sin corregir.
     (`PUT /config/umbrales`, `/config/acciones`, `/config/reentrenamiento`,
     `/config/notificaciones`, `routes.py:225,239,253,269`) usan `require_admin_key`, no
     `require_api_key` — ya corregido respecto de una versión anterior de este hallazgo (ver
-    `docs/frontend/login_admin_gate_historia.md` Parte 1/3). El riesgo de fondo persiste en otra forma: la
+    documentación de trabajo previa (no incluida) Parte 1/3). El riesgo de fondo persiste en otra forma: la
     key admin se hornea en el bundle vía `VITE_SCORING_ADMIN_KEY` (§3.0.1), así que cualquiera
     con devtools puede seguir reescribiendo los umbrales/acciones que gobiernan el enforcement
     del agente si esa variable estuvo definida al buildear. Detallado en
@@ -771,7 +771,7 @@ Sin corregir.
     anterior de este documento).** `ACCION_ID_VALUES` (`schemas.ts:115-122`) hoy es
     `alertar`, `terminar_procesos`, `denegar_carpeta`, `terminar_y_denegar`,
     `suspender_proceso`, `notificar_admin` — los dos últimos se agregaron en la sesión de
-    [docs/general/sesiones_1-10.md](../general/sesiones_1-10.md). El componente (`AccionesForm.tsx:60-64`)
+    documentación de trabajo previa (no incluida). El componente (`AccionesForm.tsx:60-64`)
     itera `ACCION_ID_VALUES` sin hardcodear la cantidad, así que ya reflejaba las 6 antes de
     esta corrección de doc — el desfase estaba solo en el texto de arquitectura.
 
@@ -807,7 +807,7 @@ reestructurado en 5 helpers (`get`/`put`/`post`/`postWithKey`/`del`, §2), `vite
 `.env.example` ya sin `VITE_SCORING_API_KEY` (§2/§4/§6, obs. 13 actualizada), y confirmación
 explícita de que, en ese momento, `/umbrales` seguía sin gate de login (§3.0.1, nueva — este
 documento nunca había tenido una sección de autenticación propia). Se agregó una sección de
-auditoría de "Autenticación" (§3.0.1) que antes solo vivía en `review_funcionamiento_frontend.md`.
+auditoría de "Autenticación" (§3.0.1) que antes solo vivía en documentación de trabajo previa (no incluida).
 **Actualización 2026-08-19**: §3.0.1 fue reescrita para reflejar que el gate de login está
 activo desde el commit `27ed13a` (2026-08-09) — ver esa sección para el estado actual. Se
 revisaron y corrigieron todas las citas archivo:línea tocadas por este pase, leyendo el

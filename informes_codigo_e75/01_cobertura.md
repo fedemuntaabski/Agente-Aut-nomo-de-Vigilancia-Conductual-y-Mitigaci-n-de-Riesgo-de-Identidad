@@ -40,17 +40,17 @@ export SCORING_FAKE_REDIS=1 REDIS_URL=redis://127.0.0.1:1/0 \
   ADMIN_PASSWORD= OPERADOR_PASSWORD= SMTP_HOST= GEMINI_API_KEY= \
   IAM_PROVIDER=none SCORING_DISABLE_SCHEDULER=1
 C=informes_codigo_e75/cobertura
-S=<scratchpad de la sesión>   # fuera del repo
+S=<carpeta temporal>   # fuera del repo
 ```
 
 ### Raíces de artefactos para la API (`SCORING_REPO_ROOT`, override documentado en `api/app/scoring/paths.py`)
 
-`data/feature/` no existe en el repo (ver el inventario), así que la API se corre contra dos copias armadas en el scratchpad:
+`data/feature/` no existe en el repo (ver el inventario), así que la API se corre contra dos copias armadas en la carpeta temporal:
 
 - **`$S/root_ci`:** solo `scripts/_score_common.py`, `scripts/_audit_common.py` y `models/score_hibrido/config_score_hibrido.json`. Emula el árbol limpio del CI, sin artefactos de modelo.
 - **`$S/root_snap`:** lo mismo, más los artefactos de `scripts/models_snapshot_20261006/` (`scripts/models`, `data/feature`, `models/score_hibrido`). `scripts/models` es idéntico al del repo.
 - Las copias de los dos `_*_common.py` son **idénticas** a las del working tree (verificado con `diff -q`).
-- En los reportes HTML y XML esos dos archivos aparecen con la ruta del scratchpad. En las tablas de abajo se normalizan a `scripts/...`.
+- En los reportes HTML y XML esos dos archivos aparecen con la ruta de la carpeta temporal. En las tablas de abajo se normalizan a `scripts/...`.
 
 ### Configuración de coverage
 
@@ -108,7 +108,7 @@ COVERAGE_FILE=$C/.coverage.producto coverage html/xml ... -> html_producto_alcan
 COVERAGE_FILE=$C/.coverage.ci_comb  coverage combine --keep <copias de .coverage.api_ci y .coverage.agent_ci>
 ```
 
-Las tablas por archivo salen de los JSON con un script auxiliar en el scratchpad (`cov_tablas.py`, fuera del repo). Lee `num_statements`, `missing_lines`, `num_branches`, `covered_branches` y `percent_covered`.
+Las tablas por archivo salen de los JSON con un script auxiliar en la carpeta temporal (`cov_tablas.py`, fuera del repo). Lee `num_statements`, `missing_lines`, `num_branches`, `covered_branches` y `percent_covered`.
 
 **Artefactos generados en `informes_codigo_e75/cobertura/`:**
 - `term_*.txt`: salida `term-missing`.
@@ -235,14 +235,14 @@ No son exclusiones con `omit`: estas piezas no son parte de los paquetes medidos
 
 | Qué | Justificación | Riesgo de lectura "inflar" |
 |---|---|---|
-| `frontend/` | Otro lenguaje y otra herramienta (vitest). No contiene lógica de negocio (invariante de CLAUDE.md). Ver la sección 6. Se propone declararlo con un umbral propio. | **Medio.** Hay que declararlo explícitamente, no omitirlo en silencio. |
-| `scripts/` demos y casos (`demo_*.py`, `caso_*.py`, `simulator.py`, `simulate_day_pass.py`, `ensayo_*.py`), `scripts/benchmark/`, `scripts/analysis/` | Herramientas de demo, ensayo y análisis offline. No forman parte del sistema desplegado. | Bajo |
+| `frontend/` | Otro lenguaje y otra herramienta (vitest). No contiene lógica de negocio (invariante de). Ver la sección 6. Se propone declararlo con un umbral propio. | **Medio.** Hay que declararlo explícitamente, no omitirlo en silencio. |
+| `scripts/` demos y casos (`demo_*.py`, `caso_*.py`, `simulator.py`, `simulate_day_pass.py`, `ensayo_*.py`), `scripts/benchmark/`, `scripts/evidencia/` | Herramientas de demo, ensayo y análisis offline. No forman parte del sistema desplegado. | Bajo |
 | `scripts/generar_word_*.py` (15), `catalogo_acciones.py`, `extract_user_events.py` | Generadores de documentos y utilidades de análisis. No forman parte del sistema. | Ninguno |
 | Notebooks `Fase1`–`Fase6` y `Auditoria*`, más `export_clue_combinado.py` y `export_train_references.py` | Pipeline de entrenamiento offline, no testeable de forma unitaria como código de aplicación. Se valida con `Auditoria*` y `run_regression_test.py`, que conviene citar como evidencia de otro tipo. Los dos `export_*` los dispara el scheduler (RF-20) como subproceso. | **Bajo-medio.** `export_clue_combinado.py` es el adapter de RF-19 hacia el pipeline. Conviene nombrarlo explícitamente como parte del pipeline offline. |
 | `scripts/run_regression_test.py`, `smoketest_jsonb_determinism.py` | Son tests o herramientas de validación, no código bajo prueba. | Ninguno |
 | `scripts/manage_agent_key.py`, `backfill_hash_chain.py`, `verify_hash_chain.py`, `run_reentrenamiento_task.py` | CLIs de mantenimiento que escriben en Redis/Postgres reales. No los carga la API ni el agente. | **Medio.** `manage_agent_key.py` es la única forma de dar de alta y revocar credenciales de agente (RF 2.3), así que un evaluador puede considerarlo parte del producto. Recomendación: declararlo como herramienta operativa fuera de alcance o, mejor, sumarle 2-3 tests unitarios (lógica de hash y alta/revocación con Redis falso, esfuerzo S). |
 | `iam_mock/` | Doble de prueba del IAM (servicio mock), no producto. | Bajo |
-| `ml_core/` | Entrenamiento offline aparte. CLAUDE.md lo deja fuera de alcance. | Bajo |
+| `ml_core/` | Entrenamiento offline aparte. documentación de trabajo previa (no incluida) lo deja fuera de alcance. | Bajo |
 | `legacy/`, `docker_config/` | Código muerto y Docker deprioritizado. | Ninguno |
 
 ### 4.3 Exclusiones dentro del código medido (`.coveragerc_alcance`)
@@ -250,7 +250,7 @@ No son exclusiones con `omit`: estas piezas no son parte de los paquetes medidos
 | Exclusión | Justificación | Efecto | Riesgo |
 |---|---|---|---|
 | `if __name__ == "__main__":` (`agent/main.py:353`) | Es solo el envoltorio `sys.exit(main())` del entrypoint. Es una exclusión estándar de coverage. | −1 línea | Ninguno |
-| `def load_lstm_split_arrays` (`scripts/_audit_common.py:18-48`) | La API no la llama. Su único uso es `scripts/analysis/ablacion_orden_lstm.py`, que es offline. Vive en el módulo compartido por conveniencia. | −19 líneas y −4 ramas | **Bajo-medio.** Es código no ejecutado por el producto, no código sin test. Lo más limpio, en otra sesión, sería mover la función a `scripts/analysis/`. |
+| `def load_lstm_split_arrays` (`scripts/_audit_common.py:18-48`) | La API no la llama. Su único uso es `scripts/evidencia/ablacion_orden_lstm.py`, que es offline. Vive en el módulo compartido por conveniencia. | −19 líneas y −4 ramas | **Bajo-medio.** Es código no ejecutado por el producto, no código sin test. Lo más limpio, en otra sesión, sería mover la función a `scripts/evidencia/`. |
 
 ### 4.4 Exclusiones rechazadas (RIESGO ALTO, no aplicar)
 
@@ -348,7 +348,7 @@ Con el resto (5, 7, 8, 11) se tiene margen. El ítem 8 conviene hacerlo después
 4. Componentes y páginas: de último, o sin hacer.
 
 **Recomendación:** dejar el frontend **fuera del umbral del 85 %, declarándolo explícitamente** en la entrega.
-- Justificación: por invariante (CLAUDE.md, "el frontend no contiene lógica de negocio"), el riesgo funcional vive en la API y el agente.
+- Justificación: por invariante ("el frontend no contiene lógica de negocio"), el riesgo funcional vive en la API y el agente.
 - Para que no se lea como omisión: agregar tests de `lib/` y de `useNivelOrden` con un umbral propio sobre `src/lib/**` (por ejemplo, 80 %). Son ~1-2 días.
 - **Riesgo medio** si se omite sin decirlo: el objetivo 9 habla de "código" sin distinguir componentes.
 

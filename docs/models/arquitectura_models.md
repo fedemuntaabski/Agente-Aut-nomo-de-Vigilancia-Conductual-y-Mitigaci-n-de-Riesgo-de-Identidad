@@ -5,7 +5,7 @@ análisis, no documentación oficial del proyecto. Para quién genera cada artef
 [arquitectura_scripts.md](../scripts/arquitectura_scripts.md); para el dataset de origen, ver
 [arquitectura_data.md](../data/arquitectura_data.md); para cómo se consumen en runtime, ver
 [arquitectura_api.md](../api/arquitectura_api.md). Para el análisis de staleness entre estos
-artefactos, ver [diagnostico_pipeline_datos.md](../data/diagnostico_pipeline_datos.md).
+artefactos, ver documentación de trabajo previa (no incluida).
 
 **Precondición crítica — nada de esto viene en un clon limpio.** `git ls-files models/` no
 devuelve ningún archivo: la carpeta entera está gitignoreada
@@ -83,7 +83,7 @@ reentrenar nada**, solo re-exporta distribuciones ya calculadas.
 | `regla_piso.nivel_minimo` | `"alto"` | Nivel mínimo forzado si IsoForest o LSTM marcan anomalía de forma independiente, sin importar el score numérico combinado |
 | `regla_piso.condicion` | string descriptivo | Documenta la condición OR entre los dos flags de anomalía independiente |
 
-Invariante (`CLAUDE.md`): `w_iso`, `vida_media_dias` y `regla_piso` son constantes de negocio
+Invariante: `w_iso`, `vida_media_dias` y `regla_piso` son constantes de negocio
 fijas — cualquier cambio requiere evidencia empírica documentada (notebook/test de
 regresión), no se ajustan a mano. Solo `umbrales` (vía Redis) y el mapeo `nivel`→`accion_id`
 son runtime-editables.

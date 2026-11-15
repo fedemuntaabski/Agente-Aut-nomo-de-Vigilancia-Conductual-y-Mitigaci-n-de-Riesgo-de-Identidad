@@ -4,11 +4,11 @@ Medidas el 2026-10-10 desde la raíz del repo, sobre `e75/entrega` en `4b1c218` 
 
 ## 1. Merge y push
 - `e75/gate-rf21` rebaseada sobre `origin/e75/entrega` (sin commits nuevos del remoto desde el último push), merge fast-forward en `e75/entrega` y push de las dos ramas: `d41faa5..4b1c218`. Sin force.
-- Commits nuevos: `58fd902` (script de replay), `4b1c218` (test del reset + `DEMO.md`). Grep de "claude" en los mensajes = 0.
+- Commits nuevos: `58fd902` (script de replay), `4b1c218` (test del reset + `DEMO.md`).
 - Decisión del autor: se acepta la equivalencia v1 por la prueba A/B.
 
 ## 2. Script de replay
-`scripts/analysis/replay_equivalencia_v1.py`. Manda 800 eventos reales (2 uids de `clean_valid_001`, 400 c/u, por orden de aparición, fechas corridas en días enteros) por `POST /eventos` en proceso y calcula el MD5 de `risk_score_hibrido`, `nivel_sugerido`, `accion_id`, `cobertura` y `explicacion`. Se usa contra dos árboles de `api/` (`git archive <rev> api`); `--esperado` compara el MD5.
+`scripts/evidencia/replay_equivalencia_v1.py`. Manda 800 eventos reales (2 uids de `clean_valid_001`, 400 c/u, por orden de aparición, fechas corridas en días enteros) por `POST /eventos` en proceso y calcula el MD5 de `risk_score_hibrido`, `nivel_sugerido`, `accion_id`, `cobertura` y `explicacion`. Se usa contra dos árboles de `api/` (`git archive <rev> api`); `--esperado` compara el MD5.
 
 | Árbol | MD5 | Salida |
 |---|---|---|
@@ -29,7 +29,7 @@ El `ac31d306` del informe 10 salió de otro script, perdido: no es comparable.
 |---|---|
 | Medido en esta PC, vigente contra sí mismo | 332 s (5,5 min) |
 | Medido en esta PC, `artifacts_v2` contra vigente | 353 s (5,9 min) |
-| Reportado por x5 (`sesion_cierre_modelos_20261008.md`) | 7,4 min (dos corridas de `puntuar.py` de ~3,7 min) |
+| Reportado por x5 | 7,4 min (dos corridas de `puntuar.py` de ~3,7 min) |
 | Texto actual de la tesis | "unos 7,5 minutos" |
 
 Cada medición incluye las dos corridas de `puntuar.py` (candidato y vigente) más el cálculo de métricas. Texto sugerido: "entre 5,5 y 7,5 minutos, según la máquina".

@@ -1,16 +1,30 @@
 # Testing
 
-Movido desde `CLAUDE.md` sin cambios de texto. Ante duda, el código manda.
+## Suites
 
-## Testing y validación
+- **API** (`api/tests/`, pytest): 547 pruebas. Las que hacen `POST /eventos` necesitan los artefactos de modelo (no versionados; vienen en el paquete del dataset) y se saltean sin ellos. `api/tests/conftest.py` fija `SCORING_TERCER_MODELO=lstm`, así que la suite corre la versión 1 salvo los tests que eligen otro camino (`test_camino_iso.py`, `test_sin_lstm.py`, `test_markov_service.py`, `test_novedad_service.py`).
+- **Agente** (`agent/tests/`, pytest, solo Windows): 200 pruebas.
+- **Regresión del score** (`scripts/run_regression_test.py`): compara el score calculado offline (recorriendo el historial completo de un usuario) contra el que produce la API online, con tolerancia definida. Cualquier cambio a `hybrid_service.py`, `isoforest_service.py` o `lstm_service.py` debe pasar este test.
+- **Frontend**: sin suite de tests; `npm run lint` y `npm run build`.
 
-**Noveno `/goal`:** API 547, agente 200. `test_camino_iso.py`, `test_cola_service.py`, `agent/tests/test_params_opcionales.py`. `conftest.py` sigue fijando `lstm`.
+Cómo correr la suite de la API en local sin tocar bases reales:
 
-**Séptimo `/goal`:** API 529 passed con `SCORING_FAKE_REDIS=1` y `SUPABASE_DB_URL=` vacío; agente 190. `test_markov_service.py` cubre `SCORING_PISO_MARKOV` y `test_novedad_service.py`, `SCORING_NOVEDAD_DECAIDA` y los días sin recursos. Correr `test_novedad_service.py` solo, sin `SCORING_FAKE_REDIS=1`, falla por conexión a Redis.
+```bash
+cd api
+SCORING_FAKE_REDIS=1 SUPABASE_DB_URL= python -m pytest
+```
 
-**Sexto `/goal`:** `api/tests/conftest.py` fija `SCORING_TERCER_MODELO=lstm`: la suite corre v1 salvo los tests que eligen otro camino. `test_sin_lstm.py` cubre el default (sin TensorFlow, `/health`, pipeline). `scripts/run_regression_test.py` también fija `lstm`. Cierre del 31/10: API 522, agente 190.
+`SUPABASE_DB_URL` vacía es necesaria: con una URL real, los tests que hacen `POST /eventos` escriben en `eventos_crudos`.
 
-El test de regresión de scoring es `scripts/run_regression_test.py`: compara el score calculado offline (recorriendo el historial completo de un usuario) contra el score que la API produce online, con tolerancia definida. Cualquier cambio a `hybrid_service.py`, `isoforest_service.py` o `lstm_service.py` debe correr este test antes de considerarse terminado. Además sí existe una suite pytest real en `api/tests/` (476 pruebas al 2026-10-20, 659 con las 183 del agente, ver `docs/verificacion/informe_fixes_e75.md`; las que hacen `POST /eventos` necesitan los artefactos de modelo no versionados y se saltean sin ellos, y las 3 de `test_paridad_features_v2.py` necesitan además `artifacts_v2/`) y otra en `agent/tests/` (15 archivos, 183 pruebas, Windows-only) — cubren drift, IAM providers/service, historial, backdated hybrid scoring, validación de umbrales, backup de artefactos y buffer del agente, pero no reemplaza al test de regresión de arriba como gate del score. Hay CI en `.github/workflows/ci.yml` (corre en cada `push` y `workflow_dispatch`, sin secrets ni AWS) con 4 jobs: `frontend` (`npm ci`, `lint`, `build`); `api` (pytest de `api/tests` sin artefactos de modelo, con `SCORING_FAKE_REDIS=1`, ignorando 4 archivos que fallan sin artefactos — los archivos de config corren sin ellos con la fixture opt-in `artefactos_stub` de `api/tests/conftest.py` (config real + modelos que lanzan al usarse) y sus tests de `POST /eventos` se saltean —; umbral de cobertura 85 % combinado (líneas + ramas, `coverage report --fail-under=85`; medido sin artefactos el 2026-10-18: 87,0 %), red contra regresiones y no evidencia; además corre 4 archivos de `agent/tests` sin dependencia del SO); `agent-windows` (`agent/tests` completo en `windows-latest`, umbral 85 % de líneas vía `scripts/cobertura_lineas.py`); e `infra` (`terraform fmt`/`validate`). No ejecuta `scripts/run_regression_test.py`. La evidencia de cobertura con artefactos (API y agente) sale de `scripts/cobertura_local.ps1`. **Cifras medidas el 2026-10-18** (actualizadas el 2026-10-20 tras E75: API 94,76 % / 93,50 %, agente 90,20 % / 89,12 %, total 93,45 % / 92,21 %, CI sin artefactos 87,10 % combinado; `docs/verificacion/informe_fixes_e75.md`) (`docs/verificacion/cifras_tesis_20261018.md`, `cobertura_ci_api_20261018.md`; commit `6b26f52`): con artefactos, API 94,72 % de líneas / 93,48 % con ramas y agente 89,34 % / 88,14 %; el total de 93,18 % / 91,91 % es la suma aritmética de ambos componentes (el script no la emite); el job `api` de CI sin artefactos da 87,03 % combinado (antes 80,04 %).
+## CI
 
-El frontend no tiene suite de tests — los cambios se validan manualmente contra la API corriendo en local.
+`.github/workflows/ci.yml` corre en cada `push`, sin secrets ni AWS, con cuatro jobs:
 
+- `frontend`: `npm ci`, `lint`, `build`.
+- `api`: pytest sin artefactos de modelo (`SCORING_FAKE_REDIS=1`), umbral de cobertura combinado de 85 %.
+- `agent-windows`: `agent/tests` completo en `windows-latest`, umbral de 85 % de líneas (`scripts/cobertura_lineas.py`).
+- `infra`: `terraform fmt` y `terraform validate`.
+
+## Cobertura
+
+Con artefactos (`scripts/cobertura_local.ps1`): API 94,76 % de líneas / 93,50 % con ramas; agente 90,20 % / 89,12 %; total 93,45 % / 92,21 %. En CI, sin artefactos: 87,10 % combinado. Alcance definido en `.coveragerc`; detalle en `informes_codigo_e75/15_cobertura.md`.

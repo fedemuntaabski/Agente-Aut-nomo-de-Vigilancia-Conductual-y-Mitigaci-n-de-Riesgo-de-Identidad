@@ -33,7 +33,7 @@ retroactivamente lo ya persistido para un uid.
 
 Umbral de aprendizaje (PUT /config/aprendizaje, RF-24/25): cantidad de eventos
 por debajo de la cual un uid se considera "en aprendizaje" (CU-04) — ablanda
-accion_id a Accion 1, salvo evento sobre recurso sensible. Hasta esta sesion era
+accion_id a Accion 1, salvo evento sobre recurso sensible. Antes era
 `UMBRAL_USUARIO_NUEVO_TOTAL_EVENTS`, hardcodeada en hybrid_service.py; el default
 =20 se mantiene (medido sobre poblacion real de usuarios "clean_valid" en data/processed/, la
 mediana tarda ~68h/~11 eventos en su primer dia calendario para llegar a 20

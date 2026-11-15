@@ -1,21 +1,56 @@
 # Configuración
 
-Movido desde `CLAUDE.md` sin cambios de texto. Ante duda, el código manda.
+Ante cualquier duda, el código es la fuente de verdad.
 
-## Configuración: fija vs. runtime
+## Dónde va cada variable
 
-- **`SCORING_TERCER_MODELO`** (env, `51_retiro_lstm.md`, `66_markov_retiro.md`): vacío o `iso` = camino por defecto desde el noveno `/goal`, ISO + novedad, sin Markov ni TensorFlow; `markov` = ISO + Markov + novedad; `lstm` = v1 exacto. Rama `analysis/datos-reales`: EC2 sigue en v1. El `.env` local de la raíz fija `markov`: hay que cambiarlo a mano para usar el default.
-- **`models/score_hibrido/iso_calibracion.json`** (`scripts/export_iso_calibracion.py`, versionado): nudos de ISO solo. Sin ≥ 3 días previos en 90 días el score es ISO sin calibrar. `SCORING_ISO_CALIBRACION` cambia la ruta.
-- **`SCORING_COLA_CUENTA`** (env, `68_cola_cuenta.md`): `1` activa la cola por cuenta, 7 días, ≥ 2 clases (`cola_service.COLA_DIAS`, `MIN_CLASES`). Solo lectura: no cambia nivel ni acción. Apagado.
-- **`SCORING_PISO_MARKOV`** (env, séptimo `/goal`, `58_`): `0` = el anómalo Markov no eleva al piso; vacío = hoy. Solo tiene efecto con `markov`. También lo respeta `puntuar.py`. Cambiar el default lo decide el autor.
-- **`SCORING_NOVEDAD_DECAIDA`** (env, `61_`): `1` = compara una suma decaída con semivida 3 días, en clave Redis propia; vacío = N1. Apagado y sin recomendación.
-- **`SCORING_DETECTOR_NOVEDAD`** (env, `50_tercer_modelo.md`): vacío = `nivel` en el camino por defecto y `0` con `lstm`; `0` apaga; `1` informativo; `nivel` puede elevar al piso. **`SCORING_NOVEDAD_NIVEL_FPR`** (=0,05, ventana 30 días, mínimo 50 muestras): con 0,01 baja la FPR en CLUE DEV de 5,37 % a 4,79 % (servicio real, `59_`; 5,46 % offline en `50_`) (la cifra de recall de LANL 2015 que acompañaba este dato se retiró, P-80).
-- **Fija (constante de negocio, no editable en runtime)**: `w_iso`, `vida_media_dias`, umbrales base y `regla_piso`, definidos en `models/score_hibrido/config_score_hibrido.json`. El respaldo empírico es desparejo entre constantes (ver auditoría `docs/api/hallazgos_api_2.md`, sección 3): `vida_media_dias` parte de un estadístico real (mediana de gap de actividad de la población = 3.0 días), aunque la selección final entre candidatos fue juicio cualitativo sobre 2 usuarios, no un criterio cuantitativo. `w_iso`, el nivel de `regla_piso` y los umbrales 40/70/90 son puntos de partida razonados (racionalización cualitativa en `Fase6_score_hibrido.ipynb`) pero sin sweep/CV/análisis de distribución que los respalde — su calibración empírica completa queda pendiente para la entrega final. Cualquier cambio a estas constantes requiere evidencia documentada (notebook o test de regresión); hoy eso es la vara a cumplir, no un estado ya alcanzado para las tres últimas.
-- **Runtime-editable (vía API/dashboard, persistido en Redis)**: umbrales por nivel, mapeo `nivel`→`accion_id`, período de reentrenamiento, ventana horaria de reentrenamiento (RF-18), `reentrenamiento_automatico` (RF-20, **con efecto real** desde esta entrega — ver entrada de glosario `ventana_horaria`/`reentrenamiento_automatico`, dispara el pipeline sola si está en `True`), email de admin para `accion_id="notificar_admin"` (`PUT /config/notificaciones`), umbral de aprendizaje (RF-24/25, `PUT /config/aprendizaje` — ver entrada de glosario `en_aprendizaje`). **Proveedores de IAM** (`GET/PUT /config/iam`, `POST /config/iam/probar`, 2026-10-15): lista ordenada (máx. 5) de `keycloak`/`entra`/`mock` en Redis `scoring:config:iam`, editable desde el dashboard (`ThresholdsConfigPage`); sin items rige `IAM_PROVIDER` del entorno, y `GET /config/iam` lo muestra (`origen: "entorno"`, sin secretos): así el dashboard presenta el Keycloak de la EC2 como ya desplegado y prueba su conexión al abrir `/umbrales`, sin escribir en el Redis compartido; el default de código sigue siendo `none`; el PUT recarga la cadena en caliente (`iam_providers.reset_provider`, solo el proceso que recibe el PUT). **El client secret nunca se guarda**: cada item lleva `secret_env`, nombre de una variable `KEYCLOAK_*` del servidor (el prefijo es obligatorio: evita apuntar a `SMTP_PASSWORD`/`REDIS_URL` y mandarlos a un `base_url` propio). La config de Redis gana sobre el entorno y la comparten la API local y la de AWS (mismo Redis): `base_url` de un entorno no sirve en el otro. Estos sí están pensados para ajustarse operativamente sin tocar código. Las credenciales SMTP que efectivamente envían el email (`SMTP_HOST`/`PORT`/`USER`/`PASSWORD`/`FROM`) no son runtime-editables — son variables de entorno del proceso de la API, nunca hardcodeadas; sin ellas configuradas, `notificar_admin` sigue siendo una acción válida pero no envía nada (solo loguea), sin romper `POST /eventos`.
-- **`config_store.UMBRAL_APRENDIZAJE_DEFAULT`** (=20, `api/app/scoring/config_store.py`): default del umbral de aprendizaje cuando nunca se configuró nada vía `PUT /config/aprendizaje` (RF-24/25, sesión 2026-08-27) — el umbral efectivo (`get_umbral_aprendizaje()`) gobierna `en_aprendizaje`/Acción 1, y desde Fase 2a también `N_MIN` del blend de `personal_baseline` (ver entrada de glosario `en_aprendizaje`/`personal_baseline`). El valor 20 en sí sigue siendo un punto de partida razonado, no calibrado con sweep/CV — mismo criterio de transparencia que el resto de esta sección — pero desde RF-24/25 sí tiene una justificación de orden de magnitud documentada (`docs/general/rf24_25_umbral_aprendizaje_configurable.md`, Parte 0: datos reales de la población `clean_valid` en `data/processed/`), a diferencia de `w_iso`/`vida_media_dias`/`regla_piso` de arriba, que siguen sin ella.
-- **`W_PERSONAL_MAX`** (=0.7, constante en `api/app/scoring/hybrid_service.py`, Fase 2a): peso máximo que el riesgo personal alcanza en el blend con el poblacional una vez `total_events >= get_umbral_aprendizaje()`. Fija, no runtime-editable, **sin evidencia empírica propia** — mismo criterio de transparencia que el resto de esta sección. Ver entrada de glosario `personal_baseline` para la fórmula completa.
-- **`DRIFT_ROTATION_DAYS`** (=7) y **`DRIFT_THRESHOLD_STD`** (=2.0), constantes en `api/app/scoring/drift_service.py`, Fase 2b: período entre rotaciones del ancla de drift y umbral de corrimiento (en desvíos estándar del ancla) para considerar un finding. Fijas, no runtime-editables, **ambas sin evidencia empírica propia** — mismo criterio de transparencia que el resto de esta sección. Ver entrada de glosario `personal_baseline` (bullet "Fase 2b, drift alert") para el mecanismo completo.
-- **`INTERVALO_CHEQUEO_SEGUNDOS`** (=300, constante en `api/app/scoring/reentrenamiento_scheduler.py`, RF-20): cada cuánto el loop periódico chequea si corresponde reentrenar. Fija, no runtime-editable, mismo criterio de transparencia que el resto de esta sección. Ver entrada de glosario `ventana_horaria`/`reentrenamiento_automatico`.
-- **`SCORING_DISABLE_SCHEDULER`** y **`SCORING_DISABLE_DOCS`** (env vars del proceso de la API, default apagado, sesión 2026-09-29, ver `docs/infra/sesion_infra_deploy_v1_20260929.md`): con `=1`, la primera hace que el `lifespan` de `main.py` no arranque el loop de reentrenamiento periódico (`loop_reentrenamiento_periodico`, lo loguea con warning) y la segunda crea la app sin `/docs`, `/redoc` ni `/openapi.json`. Pensadas para la EC2 (sin Docker, solo API + artefactos, sin el pipeline de notebooks, y con Redis/Supabase compartidos con la API local): ahí `infra/user_data.sh.tftpl` las fija en `/etc/scoring/config.env`. Sin ellas el comportamiento es el de siempre. No son de negocio ni runtime-editables; `reentrenamiento_automatico` sigue viviendo en Redis y hay que confirmarlo en `False` antes de una demo con dos APIs contra el mismo Redis.
-- **`IAM_CACHE_TTL_SECONDS`** (=1800, 30 min), constante en `api/app/scoring/iam_service.py`, Eje 3 (b): TTL del cache de rol/departamento por uid, compartido por cualquier `IAMProvider`. Fija, no runtime-editable, **sin evidencia empírica propia** — mismo criterio de transparencia que el resto de esta sección. `IAM_PROVIDER` (default `"none"`, sesión 2026-09-28; valores `mock`/`keycloak`/`none`), `IAM_FAIL_CACHE_TTL` (default 60s, TTL del cache de fallas del provider, separado de `IAM_CACHE_TTL_SECONDS`; ver bullet "Latencia IAM"), `IAM_MOCK_URL` (default `http://127.0.0.1:8002`), `KEYCLOAK_BASE_URL`/`KEYCLOAK_REALM`/`KEYCLOAK_CLIENT_ID`/`KEYCLOAK_CLIENT_SECRET` (HU-16, `api/app/scoring/iam_providers.py`, ver `docs/general/setup_keycloak_local_iam.md`) sí son env vars (mismo patrón que `SMTP_HOST`/`SMTP_PASSWORD`), no constantes de negocio — `KEYCLOAK_CLIENT_SECRET` nunca hardcodeado ni commiteado. `IAM_TIMEOUT_SEC`, `KEYCLOAK_TIMEOUT_SEC` y `KEYCLOAK_TOKEN_REFRESH_MARGIN_SEC` (=30s, margen de renovación antes del vencimiento real del token) son constantes fijas en `iam_providers.py`, **sin evidencia empírica propia**, mismo criterio de transparencia.
+- `.env` de la raíz: todo lo del proceso de la API (`ADMIN_PASSWORD`, `OPERADOR_PASSWORD`, `SCORING_*`, `REDIS_URL`, `SUPABASE_DB_URL`, `IAM_*`, `KEYCLOAK_*`). Plantilla: `.env.example`.
+- `api/.env`: capa local opcional, **solo** `SMTP_*` y `GEMINI_*` (`api/app/scoring/main.py`). Cualquier otra variable puesta ahí se ignora. Síntoma típico: `POST /auth/login` responde 401 con el log `Login rechazado: ADMIN_PASSWORD no está definida o es el valor de ejemplo`.
+- `frontend/.env`: `VITE_*` (plantilla `frontend/.env.example`).
+- uvicorn se corre desde `api/` (o con `--app-dir api`): `uvicorn app.scoring.main:app`.
+- En la máquina de desarrollo Windows se usa `127.0.0.1`, no `localhost`: resolver `localhost` intenta IPv6 primero y cuesta ~1–2 s por conexión.
 
+## Constantes de negocio (fijas)
+
+Definidas en `models/score_hibrido/config_score_hibrido.json`: `w_iso`, `vida_media_dias`, umbrales base y `regla_piso`. Cualquier cambio requiere evidencia documentada (notebook o test de regresión).
+
+- `vida_media_dias = 3` parte de un estadístico real (mediana del intervalo de actividad de la población).
+- `w_iso`, el nivel de `regla_piso` y los umbrales 40/70/90 son puntos de partida razonados en `Fase6_score_hibrido.ipynb`, sin un barrido que los calibre.
+
+Otras constantes fijas, sin evidencia empírica propia:
+
+| constante | valor | dónde |
+|---|---|---|
+| `W_PERSONAL_MAX` | 0,7 | `hybrid_service.py` (peso máximo del baseline personal) |
+| `DRIFT_ROTATION_DAYS` / `DRIFT_THRESHOLD_STD` | 7 / 2,0 | `drift_service.py` |
+| `INTERVALO_CHEQUEO_SEGUNDOS` | 300 | `reentrenamiento_scheduler.py` |
+| `IAM_CACHE_TTL_SECONDS` | 1800 | `iam_service.py` |
+| `SIN_REPORTAR_SEGUNDOS` | 900 | `routes.py` |
+| `UMBRAL_APRENDIZAJE_DEFAULT` | 20 | `config_store.py` (dimensionado con la población `clean_valid` de `data/processed/`) |
+
+## Configuración editable en runtime
+
+Vía API o dashboard, persistida en Redis: umbrales por nivel (3 a 6 niveles), mapeo `nivel` → `accion_id`, período y ventana horaria de reentrenamiento, `reentrenamiento_automatico`, email de admin para `notificar_admin`, umbral de aprendizaje y proveedores de IAM (`GET/PUT /config/iam`, máximo 5, `keycloak`/`entra`/`mock`). El client secret de IAM nunca se guarda: cada proveedor referencia por nombre una variable `KEYCLOAK_*` del servidor.
+
+Mapeo de acciones por defecto (`ACCIONES_DEFAULT`): `bajo`/`medio`/`alto` → `alertar`, `critico` → `terminar_y_denegar`.
+
+## Variables de entorno del scoring
+
+| variable | default | efecto |
+|---|---|---|
+| `SCORING_TERCER_MODELO` | vacío (= `iso`) | `iso`: ISO + novedad; `markov`: suma el perfil Markov (exige `markov_reference.json`); `lstm`: versión 1 |
+| `SCORING_ISO_CALIBRACION` | `models/score_hibrido/iso_calibracion.json` | ruta de la calibración de ISO |
+| `SCORING_MARKOV_REFERENCE` | `models/score_hibrido/markov_reference.json` | ruta de la referencia Markov |
+| `SCORING_DETECTOR_NOVEDAD` | `nivel` (`0` con `lstm`) | `0` apaga, `1` solo informativo, `nivel` puede elevar al piso |
+| `SCORING_NOVEDAD_NIVEL_FPR` | 0,05 | FPR objetivo del cuantil móvil (ventana 30 días, mínimo 50 muestras) |
+| `SCORING_NOVEDAD_DECAIDA` | apagado | `1`: suma decaída con semivida de 3 días |
+| `SCORING_PISO_MARKOV` | vacío | `0`: el anómalo Markov no eleva al piso (solo con `markov`) |
+| `SCORING_COLA_CUENTA` | apagado | `1`: cola por cuenta (7 días, ≥ 2 clases), solo lectura |
+| `SCORING_UMBRAL_MOVIL` | apagado | `1`: expone un umbral por cuantil móvil en `GET /usuarios/{uid}/score`, informativo |
+| `SCORING_CONFIG_CACHE_SEG` | apagado | cache en proceso de las lecturas de config |
+| `SCORING_DISABLE_SCHEDULER` / `SCORING_DISABLE_DOCS` | apagado | sin loop de reentrenamiento / sin `/docs` (usadas en la EC2) |
+| `SCORING_FAKE_REDIS` | apagado | Redis en memoria (tests) |
+| `SCORING_API_KEY` / `SCORING_AGENT_KEY` / `SCORING_ADMIN_KEY` | vacío | tiers de autenticación; sin ellas la API queda abierta |
+| `IAM_PROVIDER` | `none` | `mock`, `keycloak` o `none` |
+
+Variables del pipeline offline: `PFI_CORTE_TEMPORAL` (default `2021-08-02`), `PFI_LOW_MEM`, `PFI_DETERMINISTA`, `PFI_CLASIFICACION=comportamiento`, `PFI_ORIGEN_REENTRENAMIENTO=clue`.

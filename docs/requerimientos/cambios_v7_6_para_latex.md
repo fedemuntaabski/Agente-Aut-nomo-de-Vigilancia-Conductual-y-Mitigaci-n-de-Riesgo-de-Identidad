@@ -1,6 +1,6 @@
 # Cambios de texto v7.5 → v7.6 (para pasar al LaTeX)
 
-Fecha: 2026-10-17. Base: `Requerimientos_CasosDeUso_HistoriasUsuario_v7_5.docx` y `cierre_v7_5.md`.
+Fecha: 2026-10-17. Base: `Requerimientos_CasosDeUso_HistoriasUsuario_v7_5.docx` y documentación de trabajo previa (no incluida).
 
 Este documento lista qué hay que reescribir para que el texto no afirme nada que el sistema no hace. Cada punto trae la ubicación, el texto actual, el texto nuevo (listo para pegar) y el motivo, con la evidencia en el código.
 
@@ -126,7 +126,7 @@ Nuevo estado:
 
 Actualizar el resumen: ``15 RNF — **8** Implementado, **7** Parcial (RNF-01, 03, 05, 06, 09, **10**, 11).''
 
-*Motivo:* no hay medición de latencia durante un reentrenamiento; la auditoría v7 (`auditoria_requerimientos_v7_20260928.md`) ya lo había marcado como Parcial. Para pasarlo a Implementado haría falta repetir la medición de RNF-01 con el \emph{pipeline} corriendo en paralelo.
+*Motivo:* no hay medición de latencia durante un reentrenamiento; la auditoría v7 ya lo había marcado como Parcial. Para pasarlo a Implementado haría falta repetir la medición de RNF-01 con el \emph{pipeline} corriendo en paralelo.
 
 ### 1.8 Re-login: RF-10, HU-03 y CU-01 contra RF-32 y HU-17 (A7)
 
@@ -187,4 +187,4 @@ Si se prefiere mantener RF-19 como Implementado, la limitación de la partición
 ## 5. Pendiente
 
 - No se corrió el \emph{pipeline} completo con el arreglo A4 (dura unas 2 h y sobrescribe los modelos). Quedó verificado por test que la cadena termina en `export_train_references.py` y que el respaldo incluye las referencias.
-- El .docx v7.5 sigue sin abrirse en Word (ver `cierre_v7_5.md`).
+- El .docx v7.5 sigue sin abrirse en Word.

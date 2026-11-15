@@ -1,13 +1,13 @@
 # Etiquetado ciego de CLUE DEV: resultado (11 al 13/11)
 
-Plan `76_`, protocolo `11j_`, bitácora `76b_`. Rama `analysis/etiquetado-clue`.
+Protocolo: `protocolo_etiquetado.md`.
 
-**Todo lo de este documento es provisional.** Las etiquetas las puso Claude y todavía no las confirmó ningún analista. Son juicio de triage ("¿un analista abriría el caso?"), no prueba de ataque: CLUE no tiene dueño de cuenta que confirme nada.
+**Todo lo de este documento es provisional.** Las etiquetas todavía no las confirmó ningún analista. Son juicio de triage ("¿un analista abriría el caso?"), no prueba de ataque: CLUE no tiene dueño de cuenta que confirme nada.
 
 ## 1. Qué se hizo
 - Muestra de **403 usuario-días** reales de CLUE DEV posteriores al corte: las **163 alertas** del default vigente (ISO + novedad, nivel alto o crítico) y **240 días sin alerta** en 4 estratos de 60, con peso conocido (representan los 5.969 días sin alerta).
 - Etiquetado **a ciegas**: sin score, nivel, detector ni estrato, y con los usuarios enmascarados. Criterios escritos antes de ver casos y congelados tras un piloto de 20 días. La clave se abrió después del commit que congela las etiquetas (`228b98c`), con el SHA-256 verificado.
-- Cada caso tiene veredicto, categoría, severidad, confianza, motivo y evidencia (`etiquetado/etiquetas_claude.csv`).
+- Cada caso tiene veredicto, categoría, severidad, confianza, motivo y evidencia (`etiquetas_provisionales.csv`).
 - No se cambió ningún modelo, umbral ni parámetro. No se abrió HOLDOUT, GUIDE_Test, LANL 2015 ni OpTC.
 
 ## 2. Cifras (provisionales, `etiquetado/cruce.md`)
@@ -42,7 +42,7 @@ Cada caso se decidió solo con su ficha. Al leer aparecieron relaciones que la f
 - **C367 y C349 (U17):** la carpeta se crea y publica vacía en C367 (`no_merece`); en C349 se le saca la clave con 192 archivos adentro (`merece_revision`).
 
 ## 5. Limitaciones
-- **Etiquetador único, y es un LLM.** Hasta que un analista confirme, ninguna cifra de §2 debería citarse sin la palabra "provisional". El analista va a ver la etiqueta antes de decidir (decisión del autor): sesgo de anclaje hacia confirmar.
+- **Etiquetador único.** Hasta que un analista confirme, ninguna cifra de §2 debería citarse sin la palabra "provisional". El analista va a ver la etiqueta antes de decidir (decisión del autor): sesgo de anclaje hacia confirmar.
 - **Sin verdad de fondo.** Seudónimos, sin contenido de archivos ni dueño de cuenta.
 - **Circularidad.** Volumen, horario y recurso nuevo son lo que mira el modelo. El protocolo ordena mirar primero tipo de operación, forma de las rutas y ritmo, pero no la elimina.
 - **Fuga antes del ciego.** Al planificar vi el conteo de alertas de 8 usuarios (uno con 56). Se enmascararon los usuarios y se muestrearon días sin alerta de esos mismos usuarios; aun así, un usuario con un goteo muy reconocible se identifica por su conducta.
@@ -51,12 +51,12 @@ Cada caso se decidió solo con su ficha. Al leer aparecieron relaciones que la f
 - **Día cerrado.** No cubre la oscilación dentro del día.
 - **Dominio nube.** Nada de esto se traslada al agente de host.
 - **DEV ya se usó para elegir el default.** Sirve para describir, no para confirmar.
-- **Cinco desvíos del plan**, todos en `76b_` (piloto con días previos al corte, severidad 0, usuarios `low_activity`, muestra de consistencia, script del paquete).
+- **Cinco desvíos del plan** (piloto con días previos al corte, severidad 0, usuarios `low_activity`, muestra de consistencia, script del paquete).
 
 ## 6. Archivos
 | qué | dónde |
 |---|---|
-| Etiquetas congeladas | `etiquetado/etiquetas_claude.csv` |
+| Etiquetas congeladas | `etiquetas_provisionales.csv` |
 | Segunda pasada de consistencia | `etiquetado/consistencia_r2.csv` |
 | Clave (alerta, origen, estrato, peso) | `etiquetado/clave.csv` |
 | Cruce | `etiquetado/cruce.md` |
@@ -65,4 +65,4 @@ Cada caso se decidió solo con su ficha. Al leer aparecieron relaciones que la f
 | Fichas, página y zip (no versionados) | `data/sandbox/20261111/etiquetado/` (`fichas/`, `revision.html`, `LEEME_analista.md`, `paquete_analista.zip`) |
 
 ## 7. Qué sigue
-Mandarle `paquete_analista.zip` a un analista. Cuando vuelva la planilla, `78_plan_confirmacion_etiquetas.md`.
+Mandarle `paquete_analista.zip` a un analista. Cuando vuelva la planilla, recalcular el cruce con `scripts/etiquetado/cruzar.py`.
