@@ -30,9 +30,9 @@
 | Camino | Usuarios | Eventos | Usuario-días | Δ máx. | Diferencias de nivel | Resultado | Tiempo |
 |---|---|---|---|---|---|---|---|
 | `iso` (por defecto) | 3 | 67.066 | 1.923 | 0,0 | 0 | **pasa** | 22 min |
-| `lstm` (v1) | 3 | 67.066 | ver `t1_regresion_lstm` abajo | | | | |
+| `lstm` (v1) | 3 | 67.066 | 1.923 | 0,0 | 0 | **pasa** | 23 min |
 
-Una sola tabla con la configuración final (novedad informativa y regla de ubicación) queda en la sección "Corrida final".
+Ambas corridas son del 16/11 con la configuración final (IF sin país, regla de ubicación y novedad informativa), después de la promoción de T4. `iso` también pasó con la configuración anterior, antes de promover. Salidas: `reports/regresion/regresion_{iso,lstm}.{csv,json}`; logs en `data/sandbox/20261116/t1/final_*.log`.
 
 ## Dónde corre
 
