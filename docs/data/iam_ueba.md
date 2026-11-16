@@ -87,6 +87,24 @@ El autor descargó el depósito. Está en `data/iam_ueba/` (`events.csv` y `READ
    - Se reporta también el % de usuarios con al menos un disparo, y el % por año.
 3. **Novedad de recurso:** no se mide en este uso. En el default es informativa (no cambia el nivel), así que su tasa no mueve ninguna cifra del sistema. Si se quisiera medir: `recurso_de` acepta `params.path`, y con `{"type": action, "params": {"path": action_data}}` cada app o rol queda como un recurso `carpeta:<app:N>`, sin tocar código.
 
+### Resultados del uso 1 (16/11)
+
+`python scripts/evidencia/iam_ueba_uso1.py` → `reports/iam_ueba/uso1.json`.
+
+| medida | valor |
+|---|---|
+| Filas por canal | `system_jobs` 1.468.953 · `provisioning_api` 546.290 · `login_portal` 152.971 · `service_api` 15.000 · `admin_console` 1.058 (coincide con la ficha) |
+| % con país por canal | `login_portal` 95,3 % · `admin_console` 79,7 % · `service_api` 10,2 % · `provisioning_api` 0,02 % · `system_jobs` 0 % |
+| Actores humanos / con ≥ 3 días activos | 27.892 / 6.703 |
+| Eventos humanos / % con país | 666.583 / 15,2 % |
+| Hora de `log_in` (si es UTC) | Pico entre las 7 y las 10 (11–12 % por hora); de las 0 a las 4, menos del 0,3 % por hora. Es compatible con una jornada europea en UTC, así que se mantiene el supuesto UTC [I] |
+| **Regla de ubicación: usuario-días que disparan** | **1.120 de 61.539 = 1,82 %** (2022: 1,79 %; 2023: 1,57 %; 2024: 2,12 %; los usuario-días con país empiezan en 2022) |
+| Usuarios con al menos un disparo | 845 de 26.287 con país (3,2 %) |
+
+**Veredicto con el criterio fijado antes (> 1 %): ruidosa.** En telemetría real de identidad, un país conocido nuevo para el usuario aparece en casi 2 de cada 100 usuario-días con país. Sin etiquetas, toda alerta cuenta como falso positivo, aunque parte puede ser legítima (viajes, VPN, roaming móvil). Con el nivel mínimo en `critico`, eso serían unos 2 críticos por cada 100 usuario-días. **El default no se cambia con esta evidencia** (protocolo). Queda como limitación de la regla y argumento para bajar `SCORING_PAIS_NUEVO_NIVEL` a `alto` en un despliegue IAM real, una decisión que es del autor.
+
+Salvedades: es otro dominio (SSO, no archivos ni host), con país como token y zona horaria supuesta. La historia de la regla se cuenta sobre días con cualquier evento humano, igual que en la API.
+
 ## Otros candidatos revisados el 16/11 y descartados
 
 - **TRACE IT** (IEEE DataPort, 10.21227/bdg8-0565): 10 usuarios en un "entorno de laboratorio institucional", features usuario-día ya derivadas, etiquetas por reglas y acceso con suscripción [V].
