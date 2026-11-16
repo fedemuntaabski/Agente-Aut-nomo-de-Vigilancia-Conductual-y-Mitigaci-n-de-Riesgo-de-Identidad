@@ -17,7 +17,7 @@ Commits por mes: abr 4, may 3, jul 17, ago 119, sep 26, oct 359, nov 46 (al 16/1
 | 6. Endurecimiento | 28/08 | 20/10 | Resiliencia agente↔API, dedup, key por agente, hash chain, sesión del dashboard, paquete E75 (merges del 09/10) | Entrega E75 (20/10) | — | `3ec1dfb` "diagnostico resiliencia agente" → `f9f5632` "fix(auth): rechazar la clave de administración…" |
 | 7. Despliegue en AWS | 10/09 | 14/11 | Terraform, EC2, Caddy y releases | Releases `20261108-175917-5c36b9d`, `20261114-221354-3634c38` y `20261116-103416-4e85d1d` | Empaquetar `iso_calibracion.json` para el camino `iso` (`5c36b9d`, 08/11) | `34acc33` "terraform" → `8ef581f` "demo/README: release vigente en la EC2" |
 | 8. Revisión de modelos | 04/10 | 13/11 | Benchmark DEV/HOLDOUT, gate de no inferioridad, tercer modelo, novedad, etiquetado de triage | Tag `pre-limpieza-entrega` (13/11) | Ver la tabla siguiente | `3bb99a2` "benchmark y validaciones" → `89f6f3a` "Etiquetado CLUE DEV: lote 21" (12/11) |
-| 9. Limpieza y entrega | 13/11 | 16/11 | Limpieza de documentos de proceso, devolución del 90 % (este goal) | — | — | tag `pre-limpieza-entrega` → `HEAD` |
+| 9. Limpieza y entrega | 13/11 | 16/11 | Limpieza de documentos de proceso, devolución del 90 % (esta iteración) | — | — | tag `pre-limpieza-entrega` → `HEAD` |
 
 ## Ajustes que salieron de los resultados del modelo
 
@@ -32,7 +32,7 @@ Commits por mes: abr 4, may 3, jul 17, ago 119, sep 26, oct 359, nov 46 (al 16/1
 | Markov fuera del default (camino `iso`, A2b) | El piso de Markov explicaba 177 de 189 días transitorios | 31/10 | `919de73` |
 | LANL 2015 retirado como evidencia | Una sola intrusión, casi toda desde un host | 31/10 | `d7572b1` |
 | Umbral de aprendizaje configurable | Datos de la población `clean_valid` (orden de magnitud) | 27/08 | `70bf9ec` |
-| Regresión del puntaje contra la simulación del default; duplicados de `clean_valid_*` | El oráculo de Fase 6 estaba desactualizado (T1) | 16/11 | este goal |
+| Regresión del puntaje contra la simulación del default; duplicados de `clean_valid_*` | El oráculo de Fase 6 estaba desactualizado (T1) | 16/11 | esta iteración |
 
 ## Cómo reproducir
 

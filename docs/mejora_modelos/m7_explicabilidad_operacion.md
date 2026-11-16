@@ -24,7 +24,7 @@ Una alerta es **coherente** si cumple todo lo siguiente:
    - si `nivel_sugerido == nivel_score`, la causa es el score (ISO) y basta el punto 2;
    - si `nivel_sugerido > nivel_score`, el `motivo` tiene que nombrar lo que lo subió: "Piso aplicado", "ubicacion nueva" o "primer acceso".
 
-Se reporta el % de eventos con alerta y el % de usuario-días con alguna alerta que cumplen 1 a 3, desglosado por causa. **La meta es el 100 %.** Si no se llega, se listan los casos y la causa en el código. No se corrige nada en este goal sin pasar la regresión.
+Se reporta el % de eventos con alerta y el % de usuario-días con alguna alerta que cumplen 1 a 3, desglosado por causa. **La meta es el 100 %.** Si no se llega, se listan los casos y la causa en el código. No se corrige nada en esta iteración sin pasar la regresión.
 
 ## Resultado de la explicabilidad (16/11)
-**No se midió.** El autor cortó el goal antes de que terminara el replay de M8 (sin promoción, las cifras del replay no cambian). El script queda listo: `data/sandbox/20261116/mejora/m8/replay_m8.py` (6 shards) y `m7_explicabilidad.py`, con el criterio de arriba. Por construcción del código (`hybrid_service.py`), toda subida de nivel por piso, regla de ubicación o novedad agrega su frase al `motivo`, y desde M1 el `GET /score` la conserva. Es una garantía de código, no una medición.
+**No se midió.** El autor cortó la iteración antes de que terminara el replay de M8 (sin promoción, las cifras del replay no cambian). El script queda listo: `data/sandbox/20261116/mejora/m8/replay_m8.py` (6 shards) y `m7_explicabilidad.py`, con el criterio de arriba. Por construcción del código (`hybrid_service.py`), toda subida de nivel por piso, regla de ubicación o novedad agrega su frase al `motivo`, y desde M1 el `GET /score` la conserva. Es una garantía de código, no una medición.

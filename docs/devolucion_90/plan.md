@@ -15,18 +15,17 @@ Fecha: 2026-11-16. Rama: `entrega/limpieza` (desde `f74fed8`). Fuente: `correcci
 
 1. T4b/T4c: **medir y promover**. Se fija el criterio por escrito (abajo), se mide en `data/sandbox/20261116/`, se cambia el default solo si pasa, y después hay **una** corrida en HOLDOUT (T4f).
 2. T4a: la planilla del analista no volvió, así que se cita como **provisional**.
-3. T7 (EC2): al llegar a ese punto se le pide al autor `! aws login`. Se prende la instancia, se verifica y se apaga con `apagar.ps1`.
+3. T7 (EC2): al llegar a ese punto el autor inicia sesión con `aws login`. Se prende la instancia, se verifica y se apaga con `apagar.ps1`.
 4. T8: la herramienta de seguimiento fue **solo git**.
 
 ## Reglas duras
 
-- Commit y push después de cada avance importante, sin trailers ni menciones de Claude.
+- Commit y push después de cada avance importante.
 - No se usa HOLDOUT para elegir. El criterio se escribe antes de medir. Ninguna métrica sale de datos sintéticos o inyectados.
 - SHA-256 de los artefactos de producción (`models/`, `scripts/models/`, `artifacts_v2/`) antes y después de cada experimento. Solo una promoción decidida puede cambiarlos.
 - No se tocan las etiquetas congeladas.
 - Toda instancia EC2 que se prenda se apaga al terminar.
 - Si aparecen diferencias en una prueba, se busca y se corrige la causa; nunca se ajusta la tolerancia para que pase.
-- Timer de revisión cada 20 min hasta el cierre.
 
 ## Criterios fijados antes de medir
 
