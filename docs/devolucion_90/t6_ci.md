@@ -4,7 +4,7 @@
 
 | Prueba | Resultado |
 |---|---|
-| Workflow mínimo `hello.yml` (un solo `echo`, sin actions ni `uses:`), rama `diag/ci-hello`, sin `ci.yml` (`c3e1…`, corrida 43868561491) | `startup_failure`, `path: BuildFailed` y 0 jobs |
+| Workflow mínimo `hello.yml` (un solo `echo`, sin actions ni `uses:`), rama `diag/ci-hello`, sin `ci.yml` (commit `5411111`, corrida 43868561491) | `startup_failure`, `path: BuildFailed` y 0 jobs |
 | Última corrida de `ci.yml` en `entrega/limpieza` (43795155605) | `startup_failure`, `path: BuildFailed` |
 | `workflow_dispatch` del 15/11 (43706419315) | `queued` durante más de 24 h, sin jobs creados |
 | `GET actions/permissions` | `enabled: true`, `allowed_actions: all`, `sha_pinning_required: false` |
