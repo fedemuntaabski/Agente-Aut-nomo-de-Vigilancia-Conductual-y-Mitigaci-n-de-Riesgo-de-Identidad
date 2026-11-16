@@ -22,8 +22,9 @@ SCORING_DISABLE_TIME_WINDOW, a cualquier hora.
 `--hora-art` sólo simula el reloj de la máquina; con el override de hora el
 resultado no cambia. Sin override (`--sin-override`) el score depende de
 `avg_hour`/`off_hours_ratio` del agregado diario y la curva cambia con el
-horario. El país simulado lleva a 'critico' (~98): dos países distintos en el
-mismo día es la señal más fuerte del IsolationForest.
+horario. El país simulado lleva a 'critico' por la regla de ubicación
+(ubicacion_service, país nuevo -> nivel mínimo critico), no por el
+IsolationForest: el IF del default no usa el país y el score queda en ~77-90.
 
 Usa el stand-in de Redis en memoria (SCORING_FAKE_REDIS=1), igual que
 scripts/run_regression_test.py, así que no necesita infraestructura levantada.
