@@ -31,4 +31,19 @@ Ficha y revisión: `relevamiento_datasets.md`, sección "Revisión de HEIAuthRis
 
 ## Resultados
 
-(se completan después de medir)
+`python scripts/evidencia/heiauthrisk_regla.py` → `reports/heiauthrisk/regla.json` (16/11). El recorrido por evento coincide exactamente con `puntuar.ubicacion_por_dia` (assert).
+
+**Control:** el 80,5 % de los eventos marcados tiene `is_new_country` o `country_changed` = 1. La simulación está bien armada. El resto se explica por la ventana de 90 días de la regla, que el dataset no tiene.
+
+| unidad | n | marcados por la regla | prevalencia de la etiqueta | precisión | recall | FPR | lift (IC 95 %) |
+|---|---|---|---|---|---|---|---|
+| evento | 73.527 | 349 (0,47 %) | 9,79 % | 8,0 % | 0,39 % | 0,48 % | 0,82 (0,51 a 1,18) |
+| **usuario-día** | 57.389 | 256 (0,45 %) | 10,55 % | 10,2 % (6,6 a 14,5) | 0,43 % | 0,45 % | **0,96 (0,62 a 1,37)** |
+
+**Veredicto con el criterio previo: no concuerda.** La regla de ubicación no marca los logins que Google considera sospechosos más de lo que marcaría al azar. Cubre menos del 0,5 % de los positivos, y su precisión (10 %) es la misma que la prevalencia.
+
+Lectura:
+- La señal de Google no está guiada por el país. Coincide con el análisis de los autores, donde pesan más el tipo de login y la red que el país.
+- En este dominio real, el país nuevo es raro (0,45 % de los usuario-días). Ahí es más tranquila que en IAM-UEBA (1,82 %): la tasa de disparos depende de la población.
+- Sin verdad de ataque, esto **no dice que la regla falle en detectar ataques**: dice que es independiente del detector de Google. Lo que sí descarta es usar esta etiqueta como validación de la regla.
+- La pregunta que no se contestó ("¿el sistema completo concuerda?") necesitaría un modelo de logins propio, porque el ISO de CLUE no aplica a un dominio de solo logins.
