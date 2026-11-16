@@ -18,5 +18,19 @@ Se cambia una cosa por vez respecto de la base (contamination 0,02, 200 árboles
 3. Gana el de **menor FPR ≥ alto** entre los que cumplen 1 y 2, **solo si mejora a la base en al menos 0,002**. Ante un empate (< 0,002), queda la base.
 4. Si el ganador genera alertas sin etiqueta, se etiquetan con el mismo procedimiento ciego de M3 antes de promover, y la precisión provisional no puede bajar.
 
-## Resultado
-(se completa después de medir)
+## Resultado (16/11)
+
+`data/sandbox/20261116/mejora/m4/ablacion.py` → `resultado_m4.json`. La base es `v1c` (M3 pasa el gate y el criterio de precisión). La base reproduce exacto el candidato de M3: 2,310 %, 142 alertas, 15 `merece` con alerta.
+
+| variante | FPR ≥ alto DEV | p90 semanal | alertas | `merece` con alerta (de 17) | criterio 1 | criterio 2 (≥ 15) | mejora ≥ 0,002 |
+|---|---|---|---|---|---|---|---|
+| base (0,02; 200) | 2,310 % | 5,479 % | 142 | 15 | — | — | — |
+| h1 (0,01; 200) | 1,610 % | 4,000 % | 99 | **13** | sí | **no** (pierde 2) | sí |
+| h2 (0,03; 200) | 2,765 % | 6,557 % | 170 | 15 | sí | sí | no (sube) |
+| h3 (0,02; 500) | 2,407 % | 5,319 % | 148 | 15 | sí | sí | no (sube) |
+| zona Viena (solo medición) | 2,472 % | 6,481 % | 152 | 15 | | | |
+
+**Decisión: queda la base** (contamination 0,02, 200 árboles). Resultado negativo para la tesis:
+- bajar la contamination a 0,01 baja la carga un 30 %, pero pierde 2 casos que merecían revisión, porque se apoyan en la `regla_piso`: el umbral de `is_anomaly` es el que los sostiene;
+- más árboles o más contamination no mejoran;
+- pasar la hora a Viena empeora la FPR (2,47 % contra 2,31 %). Además no se puede promover en v1, así que la limitación de la zona horaria sigue declarada como está.
