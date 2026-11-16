@@ -1,0 +1,22 @@
+{
+ "items": [
+  {
+   "uid": "structural-teal-starfish-homeeconomist",
+   "risk_score_hibrido": 64.83519612683521,
+   "nivel_sugerido": "medio",
+   "cobertura": "parcial",
+   "accion_sugerida": "Registrar para revision periodica. Sin alerta activa.",
+   "ultima_actividad": "2017-12-11T09:24:14+00:00",
+   "en_aprendizaje": false,
+   "total_events": 38,
+   "umbral_aprendizaje": 20,
+   "segundos_sin_eventos": 0,
+   "sin_reportar": false,
+   "cola_clases": [],
+   "en_cola": false
+  }
+ ],
+ "total": 1,
+ "limit": 50,
+ "offset": 0
+}
