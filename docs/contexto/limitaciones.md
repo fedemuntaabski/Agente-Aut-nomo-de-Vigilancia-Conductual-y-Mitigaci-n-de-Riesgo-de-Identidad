@@ -33,7 +33,7 @@ Limitaciones deliberadas o aceptadas, no bugs. Ante cualquier duda, el código e
 ## Persistencia y operación
 
 - **`eventos_crudos` crece sin límite**: no hay retención ni poda. La escritura es síncrona en cada evento.
-- **Latencia en la nube**: p95 de 3.110 ms en `POST /eventos` con la API en EC2 y Redis/Postgres gestionados en otra región (~20 viajes secuenciales de ~124 ms). Local: p95 14,9 ms.
+- **Latencia en la nube**: p95 de 3.110 ms en `POST /eventos` con la API en EC2 y Redis/Postgres gestionados en otra región (~20 viajes secuenciales de ~124 ms). Local (camino por defecto, 16/11): p95 13,51 ms.
 - **Resolución de IAM síncrona** dentro de `POST /eventos`: el enforcement no la espera (nivel y acción ya están decididos), y el cache por uid (TTL 30 min) y el cache de fallas (60 s) acotan su costo.
 - **Docker no se mantiene activamente**: `docker_config/` sirve de referencia; el despliegue usado es el de `infra/`.
 
