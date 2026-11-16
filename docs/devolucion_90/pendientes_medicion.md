@@ -78,6 +78,19 @@ Máximo **54,12 ms**; **78,5 eventos/s** secuenciales. Ya estaba en `scripts/evi
 
 El máximo cae **siempre en el evento 280** (en la semilla 42 era `file_written`; en la 43 y la 44, `app_disabled`). Es un costo sistemático en ese punto del guion, no ruido: lo esperable es el primer cierre de día, que no se verificó. Sin ese evento, ningún valor pasa de 22 ms. Salida: `n6_bench_seed{43,44}.json`.
 
+### #7. Cadena de decisión (guion de `demo_exfil`, en proceso)
+
+`scripts/ensayo_demo_pep.py` corre el motor real y el código real del agente, con un enforcer en memoria y Redis falso, y `SCORING_TERCER_MODELO=iso` explícito. Logs: `n7_con_vpn.log` y `n7_sin_vpn.log`.
+
+| variante | primer medio | primer alto | primer crítico | acción | resultado |
+|---|---|---|---|---|---|
+| **con VPN `RU`** (default del guion) | evento 1 | evento 15 (75–79) | **evento 41, el primero desde RU (score 77,4)** | `terminar_y_denegar`, 6 confirmaciones, la última `ejecutado` | **OK**: ciclo PDP→PEP cerrado |
+| **sin VPN** (`--ciclos-vpn 0`) | evento 1 | evento 15 (75–79) | **no llega** | solo `alertar` | el script sale con "no alcanza critico" |
+
+- **El crítico sale de la regla de ubicación**, no del modelo: el score es 77,4, menor que 90.
+- **El criterio previo falló en un punto:** esperaba que sin VPN no pasara de medio (~57, `demo/ensayos.md`), y el guion en proceso llega a **alto**. La diferencia es que este guion no siembra historia: sin 3 días previos, el ISO va sin calibrar. La demo de la nube siembra 12 días, y con el ISO calibrado queda en ~57. Ninguna de las dos variantes llega a crítico sin cambio de país.
+- El docstring del script ("el país simulado lleva a crítico (~98) por dos países en el IsolationForest") **quedó desactualizado**: hoy el crítico viene de la regla, con un score de ~77–90.
+
 ### #8. Agente real contra la EC2 (release `20261116-103416-4e85d1d`)
 
 Procedimiento: `infra/deploy/prender.ps1`, `demo/reset_toma.ps1`, `demo/iniciar_agente.ps1`, `demo/ensayo_completo.ps1` y `infra/deploy/apagar.ps1` (confirmado `stopped`). Log: `n8_ensayo.log`.
