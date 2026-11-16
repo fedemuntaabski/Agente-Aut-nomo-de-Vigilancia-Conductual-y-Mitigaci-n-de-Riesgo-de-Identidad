@@ -35,6 +35,13 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      # vitest + Testing Library (jsdom); cobertura v8 en frontend/coverage/.
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cobertura-frontend
+          path: frontend/coverage/
       - run: npm run build
         env:
           VITE_API_URL: /api
