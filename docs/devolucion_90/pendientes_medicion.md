@@ -36,7 +36,21 @@ Todo del 16/11, sobre el código del commit `bae1b53`, que no cambió código de
 
 ### #1. Días con algún evento ≥ alto / días que cierran en alto (51 usuarios DEV)
 
-(pendiente: replay en curso)
+Replay real por `POST /eventos` de los mismos 51 usuarios (462.024 eventos puntuados), con los días posteriores al 2021-08-03.
+
+| | días con algún evento ≥ alto | días que cierran en alto | transitorios | algún evento crítico |
+|---|---|---|---|---|
+| Control (artefactos anteriores, novedad al nivel, sin regla) | 2,66 % | 1,29 % | 53 | 0,08 % — **reproduce exacto** |
+| **Vigente** | **1,55 %** | **1,21 %** | **13** | 0,10 % |
+| … usuarios chicos (43) / medianos (8) | 2,34 % / 0,48 % | 1,80 % / 0,42 % | 12 / 1 | |
+
+- La oscilación dentro del día casi desaparece: la brecha entre "algún evento" y "cierre" pasa de 1,37 a 0,34 puntos.
+- Scripts: `n1/replay.py` (copia de `g9/replay_g9.py` con el modo `ctrl` por `SCORING_REPO_ROOT`) y `n1/compara.py`. El control corrió en 6 shards (`n1/replay6.py`, mismos usuarios y mismo código) para acortar el tiempo. Salidas: `n1/compara_{nuevo,ctrl6}.json`.
+- **El 2,66 / 1,29 es del 31/10** (noveno goal), no del 15/11.
+
+### Integridad
+
+SHA-256 de `models/score_hibrido/*`, `scripts/models/*` y `data/feature/*.pkl`: **iguales antes y después** (`hash_antes.txt` = `hash_despues.txt`). Las mediciones no tocaron artefactos ni código de producción.
 
 ### #2. Arranque en frío (FPR ≥ alto en los primeros 3 días, 130 usuarios sin HOLDOUT)
 
