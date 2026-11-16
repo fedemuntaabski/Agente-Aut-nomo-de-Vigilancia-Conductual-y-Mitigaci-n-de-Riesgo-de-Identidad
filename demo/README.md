@@ -2,8 +2,9 @@
 
 **Para grabar, empezar por [`PASO_A_PASO.md`](PASO_A_PASO.md)** (hoja única para imprimir).
 
-Runbook para grabar la demo de 4:15 (máximo 4:30) contra la EC2 (`us-east-2`, release `20261114-221354-3634c38`,
-Isolation Forest + novedad de recurso). Guion con tiempos y frases: [`guion_demo.md`](guion_demo.md). Resultados de los
+Runbook para grabar la demo de 4:15 (máximo 4:30) contra la EC2 (`us-east-2`, release `20261116-103416-4e85d1d`,
+Isolation Forest sin país + regla de ubicación + novedad informativa; el crítico del ataque con VPN sale de la regla
+de ubicación, con motivo visible en el panel). Los ensayos de `ensayos.md` son de la release anterior (IF con país). Guion con tiempos y frases: [`guion_demo.md`](guion_demo.md). Resultados de los
 ensayos: [`ensayos.md`](ensayos.md).
 
 **Qué se ve:** Lucía Fernández (Administración, PyME ficticia) trabaja normal → alguien con su sesión empaqueta y
