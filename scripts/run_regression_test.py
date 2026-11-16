@@ -1,250 +1,172 @@
-"""Test de regresión obligatorio de la Fase 7 (punto 4 del encargo): reproduce
-cronológicamente, vía POST /eventos, el historial real de usuarios ya
-documentados y compara el risk_score_hibrido contra el valor offline.
+"""Regresion del puntaje (Fase 7): reproduce por POST /eventos el historial real de tres usuarios
+y compara, por usuario-dia cerrado, el risk_score_hibrido y el nivel contra la simulacion fuera de
+linea del mismo camino (scripts/benchmark/puntuar.py, la que da las metricas del benchmark).
 
-Requiere haber corrido antes:
-    scripts/export_train_references.py
-    scripts/extract_user_events.py
+    python scripts/run_regression_test.py                 # camino por defecto (IF + novedad)
+    python scripts/run_regression_test.py --camino lstm   # version 1 (IF + autoencoder LSTM)
 
-IMPORTANTE: correr con SCORING_API_KEY y SCORING_ADMIN_KEY vacias/sin setear en
-el entorno de esta terminal, aunque el .env de la raiz tenga valores reales
-(load_dotenv() no pisa una env var ya seteada, aunque sea vacia). TestClient
-nunca manda header X-API-Key - con keys reales configuradas, el primer POST
-/eventos devuelve 403 y el script corta con un traceback casi de inmediato (no
-es un cuelgue). Ejemplo (bash): SCORING_API_KEY= SCORING_ADMIN_KEY= python
-scripts/run_regression_test.py
+Correr con SCORING_API_KEY y SCORING_ADMIN_KEY vacias (TestClient no manda X-API-Key; con keys
+reales el primer POST da 403), p. ej. en bash: SCORING_API_KEY= SCORING_ADMIN_KEY= python ...
+Requiere los artefactos de modelo y los eventos de reports/score_hibrido/regresion_fase7/
+(scripts/extract_user_events.py). Redis en memoria (SCORING_FAKE_REDIS=1).
 
-No hay servidor Redis disponible en este entorno, así que se usa el stand-in
-en memoria (SCORING_FAKE_REDIS=1) definido en api/app/scoring/redis_state.py
-solo para poder ejecutar este test; en producción se usa Redis real (ya
-provisto por docker_config/docker-compose.yml).
+Que compara:
+- Online: cada evento por la API, los tres usuarios intercalados en orden de tiempo (como en
+  produccion, porque el cuantil de novedad es poblacional); el ultimo evento de cada dia es el dia
+  cerrado.
+- Offline: puntuar.py sobre los mismos eventos, por dia cerrado: agregado, ISO (calibrado con
+  historia en el camino iso), LSTM con la media acumulada de chunks (camino lstm), decaimiento y
+  novedad con el servicio real. Antes el oraculo era el CSV de Fase 6 del 02/09: otros artefactos y
+  los eventos de digital-harlequin duplicados en clean_valid_*, de ahi las 6 diferencias.
+- Mismos eventos que ve la API: se descartan los duplicados de contenido que dedup_service no
+  procesa (44 en structural-teal, 422 en big-maroon).
+- La linea base personal se apaga (W_PERSONAL_MAX=0) porque puntuar.py no la reproduce.
 
-CRITERIO DE ÉXITO (ver hallazgo documentado más abajo):
-1. Cobertura 'parcial' (sin LSTM): match exacto obligatorio en TODAS las
-   fechas documentadas — si falla acá, es un bug real. (Validado, pre-Fase
-   2a: 8/8 fechas de 'digital-harlequin-possum-procuratorfiscal',
-   diff=0.000000.)
-
-   Fase 2a: el blend con personal_baseline (hybrid_service.py) ajusta
-   risk_score_iso desde el primer evento (rampa min(n/N_MIN,1)*W_PERSONAL_MAX),
-   y Fase6 nunca lo corre: este test lo apaga (W_PERSONAL_MAX=0) para comparar
-   el mismo calculo. Antes se exceptuaba solo con total_events >= N_MIN, lo que
-   dejaba 5 falsas discrepancias en usuarios inmaduros.
-2. Cobertura 'completa', al final de TODO el historial disponible del
-   usuario: se exige que la brecha sea CHICA (tolerancia relajada, ver
-   FULL_HISTORY_TOLERANCE) — no exactamente cero. Ver el "por qué" abajo.
-3. Cobertura 'completa', en cualquier otro punto (típicamente los primeros
-   días de actividad, antes de completar el historial de chunks LSTM): NO se
-   exige match. Es solo diagnóstico ([WARMUP]).
-
-   Por qué: `lstm_risk_user` offline (Fase 6) es el promedio del error de
-   reconstrucción sobre TODOS los chunks de 50 eventos que el usuario generó
-   en TODA su historia (pasado y futuro respecto al día evaluado, porque
-   Fase 6 corre en batch sobre el dataset ya cerrado). El online (Fase 7)
-   sólo puede promediar los chunks completados HASTA ESE MOMENTO. El error de
-   reconstrucción por-chunk y el promedio final SÍ coinciden al bit contra
-   offline (0.0411953771009061 vs 0.04119537710090615, para
-   'big-maroon-lynx-radiocontroller', 1184 chunks) — pero el promedio online
-   estuvo CAMBIANDO durante toda la vida del usuario, mientras que offline es
-   constante desde el día 1. Como el decaimiento exponencial es una
-   recursión que nunca "olvida" del todo (solo asintóticamente), queda un
-   residuo pequeño y permanente aunque el agregado ya haya convergido — no es
-   un defecto de implementación, es una propiedad matemática de aplicar
-   decaimiento sobre una señal que estuvo evolucionando. Por eso el punto 2
-   pide "chico", no "cero".
+Criterio (fijado antes de correr, docs/devolucion_90/plan.md): 0 diferencias de nivel y
+|delta puntaje| <= TOLERANCIA[camino] en todos los usuario-dias.
 """
+import argparse
 import json
 import os
 import sys
 import time
 from pathlib import Path
 
+ap = argparse.ArgumentParser()
+ap.add_argument("--camino", choices=["iso", "lstm"], default="iso")
+ap.add_argument("--salida", type=Path, default=None, help="CSV por usuario-dia (default: reports/regresion/)")
+ARGS = ap.parse_args()
+
 os.environ.setdefault("SCORING_FAKE_REDIS", "1")
 os.environ.setdefault("SCORING_DISABLE_TIME_WINDOW", "1")
-# La referencia offline (Fase6) es el camino v1, que ya no es el default de codigo.
-os.environ["SCORING_TERCER_MODELO"] = "lstm"
+os.environ["SCORING_TERCER_MODELO"] = "" if ARGS.camino == "iso" else "lstm"
 
 REPO_DIR = Path(__file__).resolve().parent.parent
-API_DIR = REPO_DIR / "api"
-sys.path.insert(0, str(API_DIR))
+sys.path.insert(0, str(REPO_DIR / "api"))
+sys.path.insert(0, str(REPO_DIR / "scripts" / "benchmark"))
 
+# puntuar importa artifacts (y tensorflow en el camino lstm) antes que pandas: orden obligatorio en Windows.
+import puntuar  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-# app.scoring.main (via artifacts.py -> _audit_common.py) importa tensorflow.
-# En Windows, si pandas/numpy cargan primero, su DLL de MKL/OpenMP pisa la
-# que tensorflow necesita y su init falla (0x45A) - hay que importar
-# tensorflow (indirectamente, acá) antes que pandas.
-from app.scoring import hybrid_service  # noqa: E402
+from app.scoring import hybrid_service, markov_service, novedad_service  # noqa: E402
+from app.scoring.dedup_service import compute_event_hash  # noqa: E402
+from app.scoring.features import feature_set_de  # noqa: E402
 from app.scoring.main import app  # noqa: E402
-from app.scoring.redis_state import DEDUP_KEY_PREFIX, get_redis_client, reset_state  # noqa: E402
+from app.scoring.redis_state import get_redis_client  # noqa: E402
 
 import pandas as pd  # noqa: E402
 
 EVENTS_DIR = REPO_DIR / "reports" / "score_hibrido" / "regresion_fase7"
-DECAIMIENTO_CSV = REPO_DIR / "reports" / "score_hibrido" / "ejemplos_decaimiento.csv"
-SCORE_HIBRIDO_FINAL_CSV = REPO_DIR / "data" / "processed" / "score_hibrido" / "score_hibrido_final.csv"
-TOLERANCE = 0.05
-# Tolerancia relajada solo para la convergencia de historial completo (punto 2
-# del criterio de éxito): un residuo chico y permanente es esperado ahí, ver
-# el "por qué" en el docstring del módulo.
-FULL_HISTORY_TOLERANCE = 0.5
-
-# Usuario data-rich (5 años, 59k eventos) usado para probar convergencia con
-# el historial completo — ver punto 2 del criterio de éxito.
-FULL_HISTORY_CONVERGENCE_UID = "big-maroon-lynx-radiocontroller"
-
-# Cada cuántos eventos loguear progreso/latencia durante replay() — visibilidad
-# necesaria contra Redis/Postgres reales (round-trips TLS por evento), donde
-# una corrida larga puede tardar horas y cortarse a mitad de camino.
-PROGRESS_EVERY = 500
+USUARIOS = [
+    "digital-harlequin-possum-procuratorfiscal",  # puntual, 24 eventos, todo cobertura parcial
+    "structural-teal-starfish-homeeconomist",  # sostenido, 8259 eventos
+    "big-maroon-lynx-radiocontroller",  # serie larga, 59249 eventos, 5 anios
+]
+TOLERANCIA = {"iso": 0.5, "lstm": 0.05}
+PROGRESS_EVERY = 5000
 
 
-def load_events(uid: str, max_date: str | None = None) -> list[dict]:
-    path = EVENTS_DIR / f"{uid}.jsonl"
-    events = []
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            event = json.loads(line)
-            if max_date is not None and event["time"][:10] > max_date:
-                break
-            events.append(event)
-    return events
+def cargar_eventos() -> list[dict]:
+    """Eventos de los tres usuarios en orden (time, uid, id), sin los duplicados de contenido."""
+    eventos, vistos = [], set()
+    for uid in USUARIOS:
+        with open(EVENTS_DIR / f"{uid}.jsonl", encoding="utf-8") as f:
+            for linea in f:
+                e = json.loads(linea)
+                h = compute_event_hash(e)
+                if h not in vistos:
+                    vistos.add(h)
+                    eventos.append(e)
+    return sorted(eventos, key=lambda e: (e["time"], e["uid"], e["id"]))
 
 
-def replay(client: TestClient, uid: str, max_date: str | None = None) -> pd.DataFrame:
-    """Reproduce el historial del uid DESDE CERO — resetea el estado antes de
-    empezar para que llamar replay() dos veces para el mismo uid (p. ej. una
-    vez truncado y otra con el historial completo) no arrastre estado de la
-    corrida anterior."""
-    reset_state(uid)
-    # Un evento ya enviado vuelve del cache de dedup_service sin procesarse (no muta el estado): sin esto, el
-    # segundo replay de un uid (truncado y despues completo) arranca con estado vacio y saltea esos eventos.
-    redis = get_redis_client()
-    for clave in list(redis.scan_iter(match=f"scoring:{DEDUP_KEY_PREFIX}*")):
-        redis.delete(clave)
-    events = load_events(uid, max_date)
-    total = len(events)
-    rows = []
-    start = time.monotonic()
-    for i, event in enumerate(events, start=1):
-        resp = client.post("/eventos", json=event)
-        resp.raise_for_status()
-        data = resp.json()
-        rows.append({"date": event["time"][:10], **data})
-        if i % PROGRESS_EVERY == 0 or i == total:
-            elapsed = time.monotonic() - start
-            print(
-                f"    ... {uid} evento {i}/{total} "
-                f"(elapsed={elapsed:.1f}s, {elapsed / i * 1000:.1f} ms/evento)",
-                flush=True,
-            )
-    df = pd.DataFrame(rows)
-    # último valor por día calendario = día ya cerrado, comparable al agregado
-    # completo offline (ver hybrid_service.py para el porqué).
-    return df.groupby("date", as_index=False).last()
+def oraculo(eventos: list[dict]) -> pd.DataFrame:
+    a = puntuar.cargar_artefactos(REPO_DIR)
+    puntuar.FS, puntuar.TZ = feature_set_de(a.config), a.config.get("zona_horaria_datos")
+    ev = pd.DataFrame(eventos)
+    ev["location_country"] = [(l or {}).get("countryCode", "unknown") for l in ev["location"]]
+    ev["params_json"] = [json.dumps(p or {}) for p in ev["params"]]
+    ev["time"] = pd.to_datetime(ev["time"], utc=True)
+    ev = puntuar.preparar(ev)
+    dias, chunks = [], []
+    for uid, g in ev.groupby("uid", sort=True):
+        dias += [{"uid": uid, **r} for r in puntuar.agregados_diarios(g)]
+        if ARGS.camino == "lstm":
+            flujo, ch = puntuar.FlujoLstm(a.type_encoding), []
+            for t, tipo, pais in zip(g["time_py"], g["type"], g["location_country"]):
+                flujo.evento(t, tipo, pais, False, ch)
+            chunks += [(uid, c[0].isoformat(), c[1]) for c in ch]
+    df = puntuar.puntuar_iso(pd.DataFrame(dias), a)
+    if ARGS.camino == "lstm":
+        err = puntuar.errores_chunks([c[2] for c in chunks], a)
+        ch = pd.DataFrame({"uid": [c[0] for c in chunks], "fin": [c[1] for c in chunks], "err": err})
+        df["chunks_cum"], df["risk_lstm"] = 0, float("nan")
+        for uid, idx in df.groupby("uid").groups.items():
+            g = ch[ch["uid"] == uid]
+            if len(g):
+                n, r = puntuar.lstm_por_dia(list(df.loc[idx, "date"]), list(g["fin"]), g["err"].to_numpy(), a)
+                df.loc[idx, "chunks_cum"], df.loc[idx, "risk_lstm"] = n, r
+        df = puntuar.hibrido(df, a)
+    else:
+        nudos = markov_service.cargar_nudos_iso(REPO_DIR / "models" / "score_hibrido" / "iso_calibracion.json")
+        df = puntuar.hibrido_iso(df, a, nudos)
+    df["hibrido_decay"] = float("nan")
+    for _, idx in df.groupby("uid").groups.items():
+        df.loc[idx, "hibrido_decay"] = puntuar.decay(df.loc[idx, "date"], df.loc[idx, "hibrido"], a.config["vida_media_dias"])
+    df["nivel_decay"] = puntuar.niveles(df, "hibrido_decay", a)
+    if novedad_service.novedad_al_nivel():
+        alertas = puntuar.novedad_alertas(ev)
+        df["novedad"] = [(u, d) in alertas for u, d in zip(df["uid"], df["date"])]
+        df["nivel_decay"] = df["nivel_decay"].where(~df["novedad"] | df["nivel_decay"].isin(["alto", "critico"]), "alto")
+    get_redis_client().delete(novedad_service.NOVEDAD_KEY)  # el replay arranca con el cuantil vacio
+    return df[["uid", "date", "hibrido_decay", "nivel_decay"]]
 
 
-def compare_documented_dates(uid: str, actual: pd.DataFrame, expected: pd.DataFrame, offline_cobertura: dict) -> list[str]:
-    """Compara contra ejemplos_decaimiento.csv. Solo cuenta como falla real
-    si la cobertura OFFLINE (no la que devuelve la API, que en los primeros
-    días de un usuario 'completa' puede ser legítimamente 'parcial' porque
-    todavía no completó ni un chunk LSTM) es 'parcial': ahí no hay brecha de
-    calentamiento posible, porque no hay LSTM de por medio en ningún lado."""
-    errors = []
-    for _, exp_row in expected.iterrows():
-        date = exp_row["date"]
-        match = actual[actual["date"] == date]
-        if match.empty:
-            msg = f"{uid} {date}: la API no devolvio ninguna respuesta para esta fecha"
-            errors.append(msg)
-            print(f"[FALTA] {msg}")
-            continue
-
-        actual_score = match.iloc[0]["risk_score_hibrido"]
-        online_cobertura = match.iloc[0]["cobertura"]
-        expected_score = exp_row["risk_score_hibrido"]
-        diff = abs(actual_score - expected_score)
-        is_match = diff <= TOLERANCE
-        es_parcial_offline = offline_cobertura.get((uid, date)) == "parcial"
-        if is_match:
-            status = "OK"
-        elif es_parcial_offline:
-            status = "MISMATCH"
-        else:
-            status = "WARMUP"  # esperado, ver docstring del modulo
-
-        print(
-            f"[{status}] {uid} {date} (online={online_cobertura}, offline={offline_cobertura.get((uid, date))}): "
-            f"esperado={expected_score:.6f} actual={actual_score:.6f} diff={diff:.6f}"
-        )
-        if not is_match and es_parcial_offline:
-            errors.append(f"{uid} {date}: esperado={expected_score:.6f} actual={actual_score:.6f} diff={diff:.6f}")
-    return errors
-
-
-def check_full_history_convergence(client: TestClient) -> list[str]:
-    """Repite TODO el historial disponible de un usuario data-rich y compara
-    el ultimo dia contra score_hibrido_final.csv: en ese punto, online y
-    offline tienen exactamente la misma informacion (todos los chunks LSTM
-    completados), asi que el match debe ser exacto."""
-    uid = FULL_HISTORY_CONVERGENCE_UID
-    print(f"\n--- Convergencia con historial completo: {uid} ---")
-    actual = replay(client, uid)  # sin max_date: reproduce TODO el archivo
-
-    final_scores = pd.read_csv(SCORE_HIBRIDO_FINAL_CSV)
-    expected_row = final_scores[final_scores["uid"] == uid].sort_values("timestamp").iloc[-1]
-    expected_date = expected_row["timestamp"]
-    expected_score = expected_row["risk_score_hibrido"]
-
-    match = actual[actual["date"] == expected_date]
-    if match.empty:
-        msg = f"{uid} {expected_date}: la API no devolvio respuesta para la ultima fecha del historial"
-        print(f"[FALTA] {msg}")
-        return [msg]
-
-    actual_score = match.iloc[0]["risk_score_hibrido"]
-    diff = abs(actual_score - expected_score)
-    status = "OK" if diff <= FULL_HISTORY_TOLERANCE else "MISMATCH"
-    print(
-        f"[{status}] {uid} {expected_date}: esperado={expected_score:.6f} actual={actual_score:.6f} "
-        f"diff={diff:.6f} (tolerancia={FULL_HISTORY_TOLERANCE}, ver docstring del modulo)"
-    )
-    if diff > FULL_HISTORY_TOLERANCE:
-        return [f"{uid} {expected_date}: esperado={expected_score:.6f} actual={actual_score:.6f} diff={diff:.6f}"]
-    return []
+def replay(client: TestClient, eventos: list[dict]) -> pd.DataFrame:
+    filas, t0 = {}, time.monotonic()
+    for i, e in enumerate(eventos, start=1):
+        r = client.post("/eventos", json=e)
+        r.raise_for_status()
+        d = r.json()
+        filas[(e["uid"], e["time"][:10])] = (d["risk_score_hibrido"], d["nivel_sugerido"], d["cobertura"])
+        if i % PROGRESS_EVERY == 0 or i == len(eventos):
+            s = time.monotonic() - t0
+            print(f"    ... evento {i}/{len(eventos)} ({s:.0f}s, {s / i * 1000:.1f} ms/evento)", flush=True)
+    return pd.DataFrame([(u, f, *v) for (u, f), v in filas.items()],
+                        columns=["uid", "date", "risk_score_hibrido", "nivel_sugerido", "cobertura"])
 
 
 def main() -> None:
-    decaimiento = pd.read_csv(DECAIMIENTO_CSV)
-    final_scores = pd.read_csv(SCORE_HIBRIDO_FINAL_CSV)
-    offline_cobertura = {
-        (row["uid"], row["timestamp"]): row["cobertura"] for _, row in final_scores.iterrows()
-    }
-
-    # Fase6 (la referencia offline) no corre el blend del baseline personal: se apaga solo en este test para
-    # comparar el mismo calculo. No cambia produccion.
+    t0 = time.monotonic()
+    eventos = cargar_eventos()
+    print(f"camino={ARGS.camino}: {len(eventos)} eventos de {len(USUARIOS)} usuarios", flush=True)
+    esperado = oraculo(eventos)
+    print(f"oraculo offline: {len(esperado)} usuario-dias ({time.monotonic() - t0:.0f}s)", flush=True)
     hybrid_service.W_PERSONAL_MAX = 0.0
     with TestClient(app) as client:
-        all_errors: list[str] = []
-
-        for uid in decaimiento["uid"].unique():
-            expected = decaimiento[decaimiento["uid"] == uid]
-            max_date = expected["date"].max()
-            print(f"\n--- Replay: {uid} (hasta {max_date}) ---", flush=True)
-            actual = replay(client, uid, max_date)
-            all_errors.extend(compare_documented_dates(uid, actual, expected, offline_cobertura))
-
-        all_errors.extend(check_full_history_convergence(client))
-
-    print()
-    if all_errors:
-        print(f"FALLO: {len(all_errors)} discrepancia(s) real(es) (cobertura parcial o convergencia de historial completo)")
-        for error in all_errors:
-            print(" -", error)
+        actual = replay(client, eventos)
+    m = esperado.merge(actual, on=["uid", "date"], how="outer", indicator=True)
+    m["delta"] = (m["risk_score_hibrido"] - m["hibrido_decay"]).abs()
+    tol = TOLERANCIA[ARGS.camino]
+    m["falla"] = (m["_merge"] != "both") | ~(m["delta"] <= tol) | (m["nivel_sugerido"] != m["nivel_decay"])  # NaN falla
+    salida = ARGS.salida or REPO_DIR / "reports" / "regresion" / f"regresion_{ARGS.camino}.csv"
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    m.drop(columns="_merge").to_csv(salida, index=False)
+    resumen = {
+        "camino": ARGS.camino, "eventos": len(eventos), "usuario_dias": len(m), "tolerancia": tol,
+        "max_delta": round(float(m["delta"].max()), 6), "diferencias_nivel": int((m["nivel_sugerido"] != m["nivel_decay"]).sum()),
+        "fallas": int(m["falla"].sum()), "por_usuario": m.groupby("uid").size().to_dict(),
+        "segundos": round(time.monotonic() - t0),
+    }
+    salida.with_suffix(".json").write_text(json.dumps(resumen, indent=1), encoding="utf-8")
+    print(json.dumps(resumen, indent=1))
+    for _, f in m[m["falla"]].head(20).iterrows():
+        print(f"[FALLA] {f.uid} {f.date}: esperado={f.hibrido_decay:.6f}/{f.nivel_decay} "
+              f"actual={f.risk_score_hibrido:.6f}/{f.nivel_sugerido} delta={f.delta:.6f}")
+    if resumen["fallas"]:
         sys.exit(1)
-
-    print("Test de regresion OK: cobertura parcial exacta y convergencia de historial completo exacta.")
-    print("(las discrepancias [WARMUP] en cobertura completa son esperadas, ver docstring del modulo)")
+    print(f"Regresion OK ({ARGS.camino}): 0 diferencias de nivel, max |delta| {resumen['max_delta']} <= {tol}")
 
 
 if __name__ == "__main__":
