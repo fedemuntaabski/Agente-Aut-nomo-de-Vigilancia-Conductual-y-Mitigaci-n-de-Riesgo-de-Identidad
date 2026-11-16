@@ -4,10 +4,11 @@ Ante cualquier duda, el código es la fuente de verdad. Solo se usan datos reale
 
 ## Camino por defecto
 
-**IsolationForest + novedad de recurso**, sin Markov ni LSTM (`SCORING_TERCER_MODELO` vacío o `iso`).
+**IsolationForest sin país + regla de ubicación + novedad de recurso informativa**, sin Markov ni LSTM (`SCORING_TERCER_MODELO` vacío o `iso`). Cambió el 16/11 (T4b y T4c de la devolución del 90 %, `docs/devolucion_90/t4_modelo.md`).
 
-- **IsolationForest** sobre el agregado usuario-día (8 variables: `n_events`, `n_distinct_types`, `n_distinct_countries`, `n_file_events`, `n_login_events`, `avg_hour`, `off_hours_ratio`, `type_entropy`; ver `api/app/scoring/features.py`). Con ≥ 3 días de historia en los últimos 90 el riesgo se calibra con `models/score_hibrido/iso_calibracion.json` (cuantiles 0,80/0,95/0,99 en días reales de train, `scripts/export_iso_calibracion.py`); sin esa historia se usa ISO sin calibrar.
-- **Novedad de recurso** (`novedad_service.py`): recursos (destino, proceso, carpeta) que el usuario no tocó en 90 días, con ≥ 3 días de historia. Si el conteo del día supera el cuantil móvil poblacional (FPR 0,05, 30 días, mínimo 50 muestras; solo entran días con recursos) cuenta para `regla_piso`. No cambia el score.
+- **IsolationForest** sobre el agregado usuario-día (8 columnas, 7 efectivas: `n_distinct_countries` fue constante en train y ningún árbol la usa; la explicación la omite. Columnas: `n_events`, `n_distinct_types`, `n_distinct_countries`, `n_file_events`, `n_login_events`, `avg_hour`, `off_hours_ratio`, `type_entropy`; ver `api/app/scoring/features.py`). Con ≥ 3 días de historia en los últimos 90 el riesgo se calibra con `models/score_hibrido/iso_calibracion.json` (cuantiles 0,80/0,95/0,99 en días reales de train, `scripts/export_iso_calibracion.py`); sin esa historia se usa ISO sin calibrar.
+- **Regla de ubicación** (`ubicacion_service.py`): un país conocido que el usuario no usó en 90 días (con ≥ 3 días de historia, o con otro país conocido en la ventana) fija el nivel mínimo `SCORING_PAIS_NUEVO_NIVEL` (default `critico`; `0` la apaga) por el resto del día, con explicación y motivo.
+- **Novedad de recurso** (`novedad_service.py`): recursos (destino, proceso, carpeta) que el usuario no tocó en 90 días, con ≥ 3 días de historia. Por defecto es informativa: va a la explicación y no cambia ni el score ni el nivel. Con `SCORING_DETECTOR_NOVEDAD=nivel` vuelve el comportamiento anterior: si el conteo del día supera el cuantil móvil poblacional (FPR 0,05, 30 días, mínimo 50 muestras), cuenta para `regla_piso`.
 - **Decaimiento exponencial** con `vida_media_dias = 3` y umbrales 40/70/90 (`models/score_hibrido/config_score_hibrido.json`).
 
 Caminos alternativos (mismo código, misma API):
@@ -21,7 +22,8 @@ Partición: usuarios DEV (63) y HOLDOUT (60), corte temporal fijo `2021-08-02` (
 
 | medida | valor |
 |---|---|
-| FPR ≥ alto, CLUE DEV / p90 semanal | **2,66 % / 4,95 %** (antes, con Markov + novedad: 5,37 % / 8,08 %; v1: 5,59 % / 10,09 %) |
+| FPR ≥ alto, CLUE DEV / p90 semanal | **1,81 % / 5,19 %** (16/11; hasta el 15/11, con novedad al nivel e IF con país: 2,66 % / 4,95 %; con Markov + novedad: 5,37 % / 8,08 %; v1: 5,59 % / 10,09 %) |
+| FPR ≥ alto, HOLDOUT / p90 semanal (default del 16/11, una corrida) | **1,05 % / 2,48 %**; crítico 0,03 % |
 | Días con algún evento ≥ alto / al cierre del día, 51 usuarios | **2,66 % / 1,29 %** (antes 14,04 % / 4,95 %) |
 | Arranque en frío (FPR ≥ alto, primeros 3 días, 130 usuarios) | 11,43 % |
 | Gate RF-21, candidato reentrenado contra vigente | 2,95 % contra 2,66 %: promueve |
