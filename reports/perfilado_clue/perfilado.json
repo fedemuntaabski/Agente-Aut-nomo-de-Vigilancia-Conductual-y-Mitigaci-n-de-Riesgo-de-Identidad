@@ -1,0 +1,207 @@
+{
+ "entrada": "data\\clue.json",
+ "eventos": 50522931,
+ "segundos": 624,
+ "rango_tiempo": [
+  "2017-07-07T08:57:57Z",
+  "2022-09-29T08:26:05Z"
+ ],
+ "ids_no_crecientes": 0,
+ "completitud": {
+  "id": {
+   "falta_pct": 0.0,
+   "nulo_o_unknown_pct": 0.0,
+   "sin_dato_pct": 0.0
+  },
+  "time": {
+   "falta_pct": 0.0,
+   "nulo_o_unknown_pct": 0.0,
+   "sin_dato_pct": 0.0
+  },
+  "uid": {
+   "falta_pct": 0.0,
+   "nulo_o_unknown_pct": 0.0,
+   "sin_dato_pct": 0.0
+  },
+  "uidType": {
+   "falta_pct": 0.0,
+   "nulo_o_unknown_pct": 0.0,
+   "sin_dato_pct": 0.0
+  },
+  "type": {
+   "falta_pct": 0.0,
+   "nulo_o_unknown_pct": 0.0,
+   "sin_dato_pct": 0.0
+  },
+  "params": {
+   "falta_pct": 0.0,
+   "nulo_o_unknown_pct": 0.4918,
+   "sin_dato_pct": 0.4918
+  },
+  "location": {
+   "falta_pct": 99.7578,
+   "nulo_o_unknown_pct": 0.0,
+   "sin_dato_pct": 99.7578
+  },
+  "role": {
+   "falta_pct": 87.8033,
+   "nulo_o_unknown_pct": 0.0,
+   "sin_dato_pct": 87.8033
+  },
+  "isLocalIP": {
+   "falta_pct": 99.4528,
+   "nulo_o_unknown_pct": 0.0,
+   "sin_dato_pct": 99.4528
+  },
+  "location.countryCode": {
+   "falta_pct": 0.0,
+   "nulo_o_unknown_pct": 99.7579,
+   "sin_dato_pct": 99.7579
+  },
+  "location.city": {
+   "falta_pct": 0.0,
+   "nulo_o_unknown_pct": 99.7847,
+   "sin_dato_pct": 99.7847
+  },
+  "location.latitude": {
+   "falta_pct": 0.0,
+   "nulo_o_unknown_pct": 99.7578,
+   "sin_dato_pct": 99.7578
+  },
+  "location.longitude": {
+   "falta_pct": 0.0,
+   "nulo_o_unknown_pct": 99.7578,
+   "sin_dato_pct": 99.7578
+  }
+ },
+ "cardinalidad": {
+  "uidType": 2,
+  "type": 49,
+  "role": 7,
+  "isLocalIP": 3,
+  "location.countryCode": 52,
+  "uid": 5389,
+  "location.city": 584
+ },
+ "valores": {
+  "uidType": {
+   "'name'": 50377040,
+   "'ipaddress'": 145891
+  },
+  "role": {
+   "'<falta>'": 44360791,
+   "'technical'": 3116537,
+   "'management'": 1750946,
+   "'administration'": 859096,
+   "'external'": 337607,
+   "'consulting'": 84587,
+   "'sales'": 13367
+  },
+  "isLocalIP": {
+   "'<falta>'": 50246488,
+   "True": 154059,
+   "False": 122384
+  },
+  "location.countryCode": {
+   "<null>": 50400620,
+   "AT": 102108,
+   "DE": 9213,
+   "IR": 3117,
+   "NL": 2512,
+   "US": 2151,
+   "HU": 600,
+   "IT": 395,
+   "HR": 274,
+   "GB": 213,
+   "CN": 209,
+   "CH": 201,
+   "FR": 190,
+   "IE": 171,
+   "RU": 139
+  }
+ },
+ "eventos_por_tipo": {
+  "'file_accessed'": 18447579,
+  "'login_attempt'": 13227628,
+  "'login_successful'": 12920800,
+  "'file_written'": 1796064,
+  "'admin_settings_changed'": 1091611,
+  "'file_updated'": 920986,
+  "'file_created'": 876081,
+  "'version_deleted'": 629589,
+  "'user_data_viewed'": 198431,
+  "'login_failed'": 130552,
+  "'deleted_from_trashbin'": 110222,
+  "'file_deleted'": 86895,
+  "'public_share_accessed'": 28502,
+  "'file_renamed'": 28018,
+  "'public_share_password_changed'": 9516,
+  "'logout_occured'": 4069,
+  "'command_executed'": 4024,
+  "'shared_user'": 2666,
+  "'shared_link'": 2505,
+  "'unshared_link'": 1793,
+  "'public_share_update_permission'": 863,
+  "'restored_from_trashbin'": 831,
+  "'permission_changed'": 674,
+  "'public_share_expiration_date_changed'": 627,
+  "'unshared_user'": 519,
+  "'user_added_to_group'": 519,
+  "'user_removed_from_group'": 190,
+  "'user_created'": 145,
+  "'user_deleted'": 144,
+  "'email_changed'": 136,
+  "'shared_group'": 103,
+  "'password_changed'": 74,
+  "'quota_changed'": 73,
+  "'file_copied'": 69,
+  "'user_became_groupadmin'": 62,
+  "'user_assign'": 57,
+  "'shared_email'": 52,
+  "'app_enabled'": 50,
+  "'group_created'": 47,
+  "'unshared_email'": 36,
+  "'app_disabled'": 34,
+  "'unshared_group'": 27,
+  "'fullname_changed'": 20,
+  "'version_restored'": 19,
+  "'groupadmin_removed_from_group'": 13,
+  "'group_deleted'": 10,
+  "'comment_added'": 4,
+  "'user_disabled'": 1,
+  "'comment_deleted'": 1
+ },
+ "params_claves": {
+  "user": 26280353,
+  "path": 22823115,
+  "app": 1091695,
+  "value": 1091611,
+  "key": 1091611,
+  "trigger": 629589,
+  "run": 323517,
+  "ip": 130552,
+  "uidOwner": 47673,
+  "itemSource": 47673,
+  "itemType": 47673,
+  "token": 40566,
+  "errorCode": 28502,
+  "newpath": 28087,
+  "oldpath": 28087,
+  "fileTarget": 17638,
+  "successful": 12627,
+  "loginName": 12623,
+  "disabled": 9516,
+  "shareType": 9238,
+  "id": 7706,
+  "fileSource": 7701,
+  "permissions": 6863,
+  "itemTarget": 5342,
+  "shareWith": 4356,
+  "arguments": 3959,
+  "deletedShares": 2359,
+  "expiration": 1781,
+  "group": 841,
+  "trashPath": 831
+ },
+ "claves_fuera_de_esquema": {}
+}
