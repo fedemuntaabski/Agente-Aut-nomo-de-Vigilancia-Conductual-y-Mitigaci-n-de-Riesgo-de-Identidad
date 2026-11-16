@@ -5,3 +5,12 @@ Decisiones del autor (16/11): HOLDOUT (a) solo si hay promoción; regla de ubica
 | hora | paso | avance | último push |
 |---|---|---|---|
 | 16/11 ~14:00 | M0 | Timer cada 20 min; rama `modelos/mejora`; `hash_inicial.txt` (15 archivos); `.env` local pasado de `markov` a `iso`; suites API 557 ok, agente 203 ok; RAM libre ~9 GB | 4d6f27c (en entrega/limpieza) |
+| 16/11 ~14:45 | M1–M4, M7 (parcial) | M1 corregido, con regresión 0 diferencias. M2 negativo. M3 enmendado (7 tipos de compartición, sin `public_share_accessed`): pasa gate y precisión; falta el criterio 5 (demo) para promover. M4 negativo. M7: docstring y pruebas sin artefactos (cobertura de CI 85,55 % antes de las pruebas nuevas). Se corta por el presupuesto del autor. | este commit |
+
+## Para retomar (próxima sesión)
+1. Promover M3 v7: respaldar `data/sandbox/20261116/mejora/respaldo_vigente/` (ya está) y copiar desde `data/sandbox/20261116/mejora/m3/v7/cand/` estos 5 archivos: `scripts/models/isolation_forest.joblib`, `data/feature/scaler_isoforest.pkl`, `models/score_hibrido/{iso_train_reference.pkl,iso_calibracion.json,config_score_hibrido.json}`.
+2. Criterio 5: API en 127.0.0.1:8011 con `SCORING_ADMIN_KEY` de prueba, agente `--allow-admin-key --dry-run-enforcement` y `demo_exfil.py` sin y con `--vpn RU`. Niveles desde el log del agente. Borrar después `C:\PFI_DEMO\*_override.txt`.
+3. Si pasa: `run_regression_test.py --camino iso`, suites y `ensayo_demo_pep.py`. Si no: restaurar el respaldo y dejarlo como resultado negativo.
+4. M7: volver a medir la cobertura de CI en un worktree limpio y medir la explicabilidad en el replay de M8.
+5. M8: HOLDOUT (4.º uso, solo si se promovió), replay6 + frío, hash final, `estado_modelos.md`, `limitaciones.md` (agregar: la regla de ubicación es ruidosa en IAM-UEBA, 1,82 %, y en el host la red se mapea a `public_share_accessed`), `cierre.md` y el plan del próximo goal (M5, M6, techo `alto` en frío para el crítico).
+6. Al terminar, borrar el worktree `git worktree remove` en el scratchpad `ci_wt`.

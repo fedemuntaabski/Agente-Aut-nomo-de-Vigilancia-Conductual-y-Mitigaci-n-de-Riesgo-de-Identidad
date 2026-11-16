@@ -51,7 +51,9 @@ LSTM_SEQUENCE_FEATURES_V2 = [
     "time_delta_sec", "type_changed",
 ]
 # v1c: v1 sin cambios + n_share_events como 9.ª columna (docs/mejora_modelos/m3_comparticion.md). Hora UTC, como v1.
+# En v1c la cuenta excluye NETWORK_SHARE_TYPE (agent/collectors.py NETWORK_CONNECTION).
 ISOFOREST_FEATURE_COLS_V1C = [*ISOFOREST_FEATURE_COLS, "n_share_events"]
+NETWORK_SHARE_TYPE = "public_share_accessed"
 FEATURE_SETS = {
     "v1": (ISOFOREST_FEATURE_COLS, LSTM_SEQUENCE_FEATURES),
     "v1c": (ISOFOREST_FEATURE_COLS_V1C, LSTM_SEQUENCE_FEATURES),
@@ -240,5 +242,6 @@ class DailyAggregateAccumulator:
             "type_entropy": self.type_entropy(),
         }
         if feature_set == "v1c":
-            d["n_share_events"] = float(self.n_share_events)
+            # sin public_share_accessed: el agente manda ahí cada conexión de red (m3_comparticion.md, enmienda 1)
+            d["n_share_events"] = float(self.n_share_events - self.type_counts.get(NETWORK_SHARE_TYPE, 0))
         return d

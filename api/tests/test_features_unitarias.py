@@ -155,12 +155,15 @@ def test_agregado_v2_cuenta_share_y_usa_la_zona_horaria():
 def test_agregado_v1c_es_v1_mas_share_en_utc():
     # docs/mejora_modelos/m3_comparticion.md: v1 sin cambios + n_share_events al final, hora UTC
     acc, acc1 = F.DailyAggregateAccumulator(date="2026-10-05"), F.DailyAggregateAccumulator(date="2026-10-05")
-    for e in (_ev("file_updated", "23:00:00"), _ev("shared_link", "23:00:00"), _ev("shared_email", "10:00:00")):
+    for e in (_ev("file_updated", "23:00:00"), _ev("shared_link", "23:00:00"), _ev("shared_email", "10:00:00"),
+              _ev("public_share_accessed", "11:00:00")):  # la conexion de red del agente no cuenta
         acc.add_event(e, feature_set="v1c")
         acc1.add_event(e)
     d = acc.as_feature_dict("v1c")
     assert list(d) == F.columnas("v1c")[0] == [*F.ISOFOREST_FEATURE_COLS, "n_share_events"]
     assert d["n_share_events"] == 2.0
+    from agent.collectors import NETWORK_CONNECTION
+    assert F.NETWORK_SHARE_TYPE == NETWORK_CONNECTION
     assert {k: v for k, v in d.items() if k != "n_share_events"} == acc1.as_feature_dict()
     assert F.columnas("v1c")[1] == F.columnas("v1")[1]
 

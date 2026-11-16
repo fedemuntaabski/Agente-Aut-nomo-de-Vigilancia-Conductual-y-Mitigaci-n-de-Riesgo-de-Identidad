@@ -91,3 +91,10 @@ Salvedades declaradas:
   4. precisión provisional ≥ 12,61 %;
   5. **nuevo:** `demo_exfil.py` sin VPN, con el agente, no pasa de `alto` (como el vigente) y con VPN llega a `critico` con la regla.
 - Sigue siendo una elección con DEV, optimista; y ya es la segunda versión del candidato (se declara).
+
+### Resultado de la enmienda 1 (16/11)
+`m3/v7/factibilidad.py` y `puntuar.py --artifacts-dir data/sandbox/20261116/mejora/m3/v7/cand --tag m3_v7`:
+- **Gate: promueve.** FPR ≥ alto DEV 2,316 % y p90 semanal 4,854 %, contra el vigente 1,810 % y 5,185 %.
+- Conserva las 14 más C138. Hubo una sola alerta sin etiqueta; con un lote ciego de 2 casos (`v7/clave_v7.csv`, `v7/lote/etiquetas_v7.csv`) quedó `merece`, y el señuelo `no_merece`.
+- **Precisión provisional: 15,49 %** (22 de 142, IC 9,7–27,3 %), contra 12,61 %. Pasa.
+- **Pendiente** para promover: criterio 5 (`demo_exfil.py` con agente, sin VPN ≤ alto y con VPN crítico), regresión `iso`, suites y cierre M8. Hasta ahora el default **no cambió** (hash = inicial).
