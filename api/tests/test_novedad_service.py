@@ -32,6 +32,9 @@ def test_recurso_de_cada_clase_y_sin_recurso():
     assert ns.recurso_de(_ev("file_written", file="d/c.txt", path="/otra")) == "carpeta:d"  # file tiene prioridad
     assert ns.recurso_de(_ev("permission_changed", path="/seudo-a")) == "carpeta:seudo-a"
     assert ns.recurso_de(_ev("file_written", file="c.txt")) == "carpeta:."
+    # contrato del agente: solo el nombre, la carpeta vigilada en params.carpeta
+    assert ns.recurso_de(_ev("file_written", file="c.txt", carpeta="Administracion/Sueldos")) == "carpeta:Administracion/Sueldos"
+    assert ns.recurso_de(_ev("file_written", file="d/c.txt", carpeta="otra")) == "carpeta:d"  # la ruta de file gana
     assert ns.recurso_de(_ev("login_successful")) is None
     assert ns.recurso_de(_ev("app_disabled", process="x")) is None
 
@@ -75,6 +78,7 @@ def test_blob_viejo_sin_novedad_y_roundtrip():
     assert _deserialize(json.dumps(viejo)).novedad == viejo["novedad"]
 
 
+@pytest.mark.usefixtures("camino_v1")
 def test_flag_apagado_por_defecto(monkeypatch):
     monkeypatch.delenv("SCORING_DETECTOR_NOVEDAD", raising=False)
     assert not ns.detector_novedad() and not ns.novedad_al_nivel()
@@ -191,6 +195,7 @@ def _correr(monkeypatch, uid, flag, eventos=None):
 
 
 @reales
+@pytest.mark.usefixtures("camino_v1")
 def test_flag_apagado_identico_y_servicio_no_se_llama(monkeypatch):
     off, s_off = _correr(monkeypatch, "test-novedad-off-a", False)
     monkeypatch.setattr(ns, "actualizar", lambda *a, **k: (_ for _ in ()).throw(AssertionError("novedad apagada")))
@@ -210,6 +215,19 @@ def test_flag_prendido_explica_primer_acceso_sin_cambiar_score(monkeypatch):
                (b["risk_score_hibrido"], b["nivel_sugerido"], b.get("accion_id"))
     feats = [c["feature"] for c in on[-1].get("explicacion") or []]
     assert "primer acceso a proceso:rclone.exe" in feats
+
+
+@reales
+def test_carpeta_del_agente_cuenta_como_novedad_sin_duplicar_explicacion(monkeypatch):
+    uid = "test-novedad-carpeta"
+    eventos = [_evento(uid, d * 3 + m, _tr(d, 9, m), tipo="file_written", file="a.xlsx",
+                       carpeta="Administracion/Sueldos" if (d, m) == (3, 2) else "Administracion/Proveedores")
+               for d in range(4) for m in range(3)]
+    on, s = _correr(monkeypatch, uid, True, eventos)
+    assert "carpeta:Administracion/Sueldos" in s.novedad["nuevos"]
+    feats = [c["feature"] for c in on[-1].get("explicacion") or []]
+    assert feats.count("primer acceso a carpeta:Administracion/Sueldos") == 1
+    assert not any("carpeta_vigilada:" in f for f in feats)
 
 
 def _eventos_destino(uid):

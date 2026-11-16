@@ -70,6 +70,7 @@ def test_a_naive_local_quita_tz_sin_correr_la_hora_local():
 
 # --- pipeline -----------------------------------------------------------------------------
 
+@pytest.mark.usefixtures("camino_v1")
 def test_construir_comandos_pipeline_adapter_primero_y_notebooks_en_orden(tmp_path):
     """R-2 (--output-dir, no --inplace), R-3 (Auditoria2 antes de Fase6) y la referencia Markov al final."""
     comandos = sched.construir_comandos_pipeline(tmp_path)

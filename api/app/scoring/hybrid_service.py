@@ -437,9 +437,12 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
                 explicacion = explicacion + [FeatureContribucion(
                     feature=f"primer acceso a {nov.recurso}", z_score=float(nov.nuevos_hoy), direccion=DIRECCION_ENCIMA)]
             informativos = novedad_service.informativos(state.novedad, event, event_date)
+            # la carpeta vigilada ya salio arriba como "carpeta:<x>": no repetirla (la cola si la sigue recibiendo)
+            repetida = ("carpeta_vigilada:" + nov.recurso.split(":", 1)[1]
+                        if nov.es_nuevo and nov.recurso.startswith("carpeta:") else None)
             explicacion = explicacion + [
                 FeatureContribucion(feature=f"primer acceso a {c} (informativo)", z_score=1.0, direccion=DIRECCION_ENCIMA)
-                for c in informativos]
+                for c in informativos if c != repetida]
         escala_novedad = False
         if nov is not None and novedad_service.novedad_al_nivel():
             if nov.dia_cerrado is not None:

@@ -172,6 +172,7 @@ def _evento(uid, i, t, tipo="file_accessed"):
 
 
 @reales
+@pytest.mark.usefixtures("camino_v1")
 def test_flag_apagado_el_lstm_corre_y_markov_no_se_toca(monkeypatch):
     os.environ["SCORING_API_KEY"] = ""
     os.environ["SCORING_ADMIN_KEY"] = ""
@@ -194,6 +195,7 @@ def test_flag_apagado_el_lstm_corre_y_markov_no_se_toca(monkeypatch):
 
 @reales
 @pytest.mark.skipif(not REF_SANDBOX.exists(), reason="sin markov_reference.json de sandbox (export_markov_reference.py)")
+@pytest.mark.usefixtures("camino_v1")
 def test_flag_prendido_markov_reemplaza_al_lstm(monkeypatch):
     os.environ["SCORING_API_KEY"] = ""
     os.environ["SCORING_ADMIN_KEY"] = ""
@@ -231,6 +233,7 @@ def test_piso_markov_flag(monkeypatch):
 
 @reales
 @pytest.mark.parametrize("flag,visto", [("", True), ("0", False)])
+@pytest.mark.usefixtures("camino_v1")
 def test_sin_piso_markov_la_regla_no_recibe_su_anomalia(monkeypatch, flag, visto):
     os.environ["SCORING_API_KEY"] = ""
     os.environ["SCORING_ADMIN_KEY"] = ""
@@ -280,6 +283,7 @@ def test_cache_del_perfil_da_el_mismo_score(monkeypatch):
 
 @reales
 @pytest.mark.skipif(not REF_SANDBOX.exists(), reason="sin markov_reference.json de sandbox (export_markov_reference.py)")
+@pytest.mark.usefixtures("camino_v1")
 def test_la_anomalia_del_markov_no_congela_su_propio_perfil(monkeypatch):
     """Congelar por la anomalia del propio Markov se realimentaba (FPR 11,3 % vs 4,5 %).
     Solo la anomalia de ISO congela."""

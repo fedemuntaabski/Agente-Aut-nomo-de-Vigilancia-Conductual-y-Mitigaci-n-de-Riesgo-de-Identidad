@@ -9,7 +9,7 @@ Evidencia y diseño: docs/contexto/estado_modelos.md.
 Recursos, sacados de campos que ya llegan en `params` (contrato sin cambios):
   destino  public_share_accessed -> params.ip_remota
   proceso  app_enabled           -> params.process
-  carpeta  file_*                -> carpeta de params.file ("." si el agente manda solo el nombre)
+  carpeta  file_*                -> carpeta de params.file; si trae solo el nombre, params.carpeta del agente; si no, "."
   carpeta  cualquiera con params.path -> primer segmento de params.path (nivel 1, el medido en CLUE)
 
 Estado por uid (`UserScoringState.novedad`, dict JSON-nativo, None en blobs viejos o con el flag apagado):
@@ -72,7 +72,9 @@ def recurso_de(event: dict) -> str | None:
     if tipo == "app_enabled" and params.get("process"):
         return f"proceso:{str(params['process']).lower()}"
     if tipo in TIPOS_ARCHIVO and params.get("file"):
-        return f"carpeta:{posixpath.dirname(str(params['file']).replace(chr(92), '/')) or '.'}"
+        # el agente manda solo el nombre del archivo: la carpeta viene en params.carpeta (etiqueta del watch dir)
+        d = posixpath.dirname(str(params["file"]).replace(chr(92), "/"))
+        return f"carpeta:{d or params.get('carpeta') or '.'}"
     if params.get("path"):
         return f"carpeta:{str(params['path']).replace(chr(92), '/').strip('/').split('/')[0] or '.'}"
     return None
