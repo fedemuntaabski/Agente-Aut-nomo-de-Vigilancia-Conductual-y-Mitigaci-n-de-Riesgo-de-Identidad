@@ -152,6 +152,19 @@ def test_agregado_v2_cuenta_share_y_usa_la_zona_horaria():
     assert d["type_entropy"] == pytest.approx(esperado)
 
 
+def test_agregado_v1c_es_v1_mas_share_en_utc():
+    # docs/mejora_modelos/m3_comparticion.md: v1 sin cambios + n_share_events al final, hora UTC
+    acc, acc1 = F.DailyAggregateAccumulator(date="2026-10-05"), F.DailyAggregateAccumulator(date="2026-10-05")
+    for e in (_ev("file_updated", "23:00:00"), _ev("shared_link", "23:00:00"), _ev("shared_email", "10:00:00")):
+        acc.add_event(e, feature_set="v1c")
+        acc1.add_event(e)
+    d = acc.as_feature_dict("v1c")
+    assert list(d) == F.columnas("v1c")[0] == [*F.ISOFOREST_FEATURE_COLS, "n_share_events"]
+    assert d["n_share_events"] == 2.0
+    assert {k: v for k, v in d.items() if k != "n_share_events"} == acc1.as_feature_dict()
+    assert F.columnas("v1c")[1] == F.columnas("v1")[1]
+
+
 def test_misma_hora_en_utc_si_es_fuera_de_horario():
     acc = F.DailyAggregateAccumulator(date="2026-10-05")
     acc.add_event(_ev("file_updated", "23:00:00"), feature_set="v2", tz="UTC")

@@ -50,8 +50,11 @@ LSTM_SEQUENCE_FEATURES_V2 = [
     "type_encoded", "hour_sin", "hour_cos", "dow_sin", "dow_cos",
     "time_delta_sec", "type_changed",
 ]
+# v1c: v1 sin cambios + n_share_events como 9.ª columna (docs/mejora_modelos/m3_comparticion.md). Hora UTC, como v1.
+ISOFOREST_FEATURE_COLS_V1C = [*ISOFOREST_FEATURE_COLS, "n_share_events"]
 FEATURE_SETS = {
     "v1": (ISOFOREST_FEATURE_COLS, LSTM_SEQUENCE_FEATURES),
+    "v1c": (ISOFOREST_FEATURE_COLS_V1C, LSTM_SEQUENCE_FEATURES),
     "v2": (ISOFOREST_FEATURE_COLS_V2, LSTM_SEQUENCE_FEATURES_V2),
 }
 
@@ -180,8 +183,8 @@ class DailyAggregateAccumulator:
         if feature_set == "v2":
             hour = event_time.astimezone(ZoneInfo(tz or zona_horaria())).hour
             file_types = FILE_EVENT_TYPES_V2
-            if event_type in SHARE_EVENT_TYPES_V2:
-                self.n_share_events += 1
+        if event_type in SHARE_EVENT_TYPES_V2:  # lo usan v2 y v1c; en v1 no entra al vector
+            self.n_share_events += 1
 
         self.n_events += 1
         self.distinct_types.add(event_type)
@@ -226,7 +229,7 @@ class DailyAggregateAccumulator:
                 "off_hours_ratio": off_hours_ratio,
                 "type_entropy": self.type_entropy("v2"),
             }
-        return {
+        d = {
             "n_events": float(self.n_events),
             "n_distinct_types": float(len(self.distinct_types)),
             "n_distinct_countries": float(len(self.distinct_countries)),
@@ -236,3 +239,6 @@ class DailyAggregateAccumulator:
             "off_hours_ratio": off_hours_ratio,
             "type_entropy": self.type_entropy(),
         }
+        if feature_set == "v1c":
+            d["n_share_events"] = float(self.n_share_events)
+        return d

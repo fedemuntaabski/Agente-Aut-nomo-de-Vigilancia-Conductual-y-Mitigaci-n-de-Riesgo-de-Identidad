@@ -256,7 +256,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
     country = location_country(event)
     feature_set = feature_set_de(artifacts.config)
     iso_cols, lstm_cols = columnas(feature_set)
-    tz = zona_horaria() if feature_set != "v1" else None
+    tz = zona_horaria() if feature_set == "v2" else None
 
     response: dict = {}
     closed_day: dict = {}

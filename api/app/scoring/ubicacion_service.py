@@ -37,7 +37,8 @@ def actualizar(estado: dict | None, pais: str | None, fecha: str, con_historia: 
     e["paises"] = {p: f for p, f in e["paises"].items() if (hoy - date.fromisoformat(f)).days <= VENTANA_DIAS}
     if pais not in DESCONOCIDOS:
         # cambio de pais (ya hay otro conocido en la ventana) o primer pais con historia; un uid nuevo no dispara
-        if pais not in e["paises"] and (con_historia or e["paises"]):
+        # estado None con historia = blob anterior a la regla (m1_criticos_sin_causa.md): se inicializa, no dispara
+        if pais not in e["paises"] and ((con_historia and estado is not None) or e["paises"]):
             e["alerta"] = [fecha, pais]
         e["paises"][pais] = fecha
     if e["alerta"] is not None and e["alerta"][0] != fecha:

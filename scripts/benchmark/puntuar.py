@@ -345,7 +345,7 @@ def main() -> None:
     a = cargar_artefactos(raiz)
     FS = feature_set_de(a.config)
     TZ = a.config.get("zona_horaria_datos")
-    assert FS == "v1" or TZ, "config v2 sin zona_horaria_datos"
+    assert FS != "v2" or TZ, "config v2 sin zona_horaria_datos"
     print(f"feature_set={FS} zona_horaria_datos={TZ}")
     # H5: con SCORING_TERCER_MODELO=markov se puntua el camino del flag (la referencia de esta raiz de artefactos, o
     # SCORING_MARKOV_REFERENCE). La hora del simbolo es la de los datos (Viena), como export_markov_reference.py.
