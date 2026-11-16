@@ -17,10 +17,18 @@
 
 El fallo **no está en `ci.yml`**: un workflow sin ninguna action falla igual, antes de crear un job. Tampoco vienen de ahí las actions pinneadas, las políticas (no hay organización y está `allowed_actions: all`) ni la cuota de minutos (noviembre casi no tiene consumo). La causa está del lado de la cuenta o del repo en GitHub, con lo que la consulta abierta con soporte es el camino.
 
+## Reintento autorizado (16/11, 11:11 ART)
+
+Con autorización del autor, por la API se deshabilitó y se volvió a habilitar Actions en el repo (`PUT actions/permissions`: `enabled=false` y después `enabled=true`, `allowed_actions=all`). Después se disparó una corrida nueva de `hello.yml` con un commit vacío (`acee9b3`, corrida 43883082662).
+
+Resultado: **otra vez `startup_failure`**, con 0 jobs y un check suite de `github-actions` sin check runs ni mensaje. La corrida anterior no se puede re-ejecutar (403, "This workflow run cannot be retried").
+
+Conclusión: se agotó lo que se puede hacer desde el repo. Queda la consulta de soporte de GitHub.
+
 ## Pendiente del autor
 
 1. Sumar esta evidencia a la consulta de soporte: el número de corrida 43868561491 con `hello.yml` y `path: BuildFailed`.
-2. Probar a mano en Settings → Actions → General: deshabilitar Actions, guardar, volver a habilitar y re-ejecutar la corrida de `diag/ci-hello`. No se hizo desde la sesión porque el cambio de configuración quedó bloqueado por permisos.
+2. ~~Deshabilitar y rehabilitar Actions~~: hecho el 16/11 por la API, sin efecto (ver arriba).
 3. Revisar Settings → Billing → Budgets and alerts (un presupuesto de US$ 0 que corte el producto Actions) y el método de pago. La API devolvió 404 para los presupuestos.
 4. Cuando vuelva a correr: borrar la rama `diag/ci-hello` (`git push origin --delete diag/ci-hello`).
 
