@@ -24,8 +24,10 @@ Partición: usuarios DEV (63) y HOLDOUT (60), corte temporal fijo `2021-08-02` (
 |---|---|
 | FPR ≥ alto, CLUE DEV / p90 semanal | **1,81 % / 5,19 %** (16/11; hasta el 15/11, con novedad al nivel e IF con país: 2,66 % / 4,95 %; con Markov + novedad: 5,37 % / 8,08 %; v1: 5,59 % / 10,09 %) |
 | FPR ≥ alto, HOLDOUT / p90 semanal (default del 16/11, una corrida) | **1,05 % / 2,48 %**; crítico 0,03 % |
-| Días con algún evento ≥ alto / al cierre del día, 51 usuarios | 2,66 % / 1,29 % con el default anterior (15/11), sin re-medir con el del 16/11 (antes 14,04 % / 4,95 %) |
-| Arranque en frío (FPR ≥ alto, primeros 3 días, 130 usuarios) | 11,43 % |
+| Días con algún evento ≥ alto / al cierre del día, 51 usuarios DEV | **1,55 % / 1,21 %**, 13 transitorios (16/11; default anterior, 31/10: 2,66 % / 1,29 %, 53; con Markov: 14,04 % / 4,95 %) |
+| Arranque en frío (FPR ≥ alto, primeros 3 días, 130 usuarios sin HOLDOUT) | **10,00 %** (IC 6,0–14,1; 16/11; antes 11,43 %) |
+| IF en el test de Fase 4 / IF sin calibrar como único detector en DEV | 0,83 % de anomalías (101 de 12.236) / FPR ≥ alto de 16,59 % (16/11; con país: 0,81 % / 15,17 %) |
+| Evidencia externa real (no decide) | Regla de ubicación: dispara en el 1,82 % de los usuario-días en IAM-UEBA y no concuerda con la marca de Google en HEIAuthRisk (lift 0,96) (`docs/data/`) |
 | Gate RF-21, candidato reentrenado contra vigente | 2,95 % contra 2,66 %: promueve |
 | HOLDOUT (usado una sola vez, v1) | FPR ≥ alto 4 % en negativos, 5 % en la población de test; crítico ~0 % |
 | ISO de CLUE aplicado a telemetría de host (LANL 2017) contra un ISO de host | **53,66 % contra 4,13 %**, Spearman −0,15 (ver limitaciones) |
