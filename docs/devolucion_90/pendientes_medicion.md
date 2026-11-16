@@ -78,6 +78,38 @@ Máximo **54,12 ms**; **78,5 eventos/s** secuenciales. Ya estaba en `scripts/evi
 
 El máximo cae **siempre en el evento 280** (en la semilla 42 era `file_written`; en la 43 y la 44, `app_disabled`). Es un costo sistemático en ese punto del guion, no ruido: lo esperable es el primer cierre de día, que no se verificó. Sin ese evento, ningún valor pasa de 22 ms. Salida: `n6_bench_seed{43,44}.json`.
 
+### #8. Agente real contra la EC2 (release `20261116-103416-4e85d1d`)
+
+Procedimiento: `infra/deploy/prender.ps1`, `demo/reset_toma.ps1`, `demo/iniciar_agente.ps1`, `demo/ensayo_completo.ps1` y `infra/deploy/apagar.ps1` (confirmado `stopped`). Log: `n8_ensayo.log`.
+
+| hito, desde el ataque | 16/11, release nueva | antes (3 ensayos, release anterior) |
+|---|---|---|
+| medio | 22,9 s (42,2) | — |
+| alto | **no pasó por alto** (de medio a crítico) | 21,4–33,8 s |
+| **crítico** | **34,2 s, score 50,2** | 33,8–40,3 s, score 89,5–91,6 |
+| agente confirma `terminar_y_denegar` | **38,0 s** | 46,3–49,1 s |
+| ventana del ataque cerrada / carpeta denegada | sí / sí | sí / sí |
+| sesión de Keycloak revocada | sí (1 → 0) | sí |
+| reversión | OK (`icacls /restore` sale con 1300 y se usa `/remove:d`, lo conocido) | OK |
+
+- **El crítico ahora sale de la regla de ubicación** (score 50,2, muy por debajo de 90), como anticipaba T4c.
+- **No comparable 1:1:** se apagó el correo durante el ensayo, para no mandar mails reales a terceros, y se restauró después (`critico: true`). Antes, el evento crítico armaba el correo dentro del request (~3 s de Gemini + SMTP). Eso explica parte de la confirmación más rápida.
+- Una corrida, no tres.
+
+**Hallazgo abierto:** después del reset, los 6 compañeros quedaron en `critico` con score 37–38 y motivo "Piso aplicado. Score ISO calibrado.", sin "ubicación nueva" en el motivo ni en la explicación. `regla_piso` tope en `alto`, y la regla de ubicación agrega su motivo en todos los eventos del día. Ninguna de las dos explica el crítico visible. Por eso `preparar_estado.ps1` termina con "Usuarios fuera de bajo" (Lucía sí quedó en bajo, y el ensayo corrió). **Hay que investigarlo antes de grabar la demo:** el panel muestra 6 críticos sin causa visible.
+
+### #9. Suite en la instancia (release nueva)
+
+**506 aprobadas, 4 omitidas, 7 con error** (antes 496 / 4 / 7). Cobertura de la API: **91,53 % de líneas / 90,00 % combinada** (antes 91,38 / 89,63). Python 3.11.
+
+- Los 7 errores son esperables: 5 archivos fallan en la recolección porque la release no empaqueta los scripts offline (`manage_agent_key`, `export_markov_reference`, etc.), y 2 pruebas e2e necesitan el agente, que no va en la release.
+- Aislamiento: Supabase, Upstash, keys, SMTP y Gemini vacíos (`load_dotenv` no pisa variables definidas), Redis en memoria, `PYTHONDONTWRITEBYTECODE=1`, sin caché.
+- `coverage` y `pytest-cov` se instalaron temporalmente en `/tmp/covpkgs` (no en el venv de producción) y se borraron al final.
+
+### #10. Rearranque de la instancia
+
+**43,3 s** desde `reboot-instances` hasta `/api/health/ready` 200 por HTTPS (antes 41 s), con la caída observada. Una medición.
+
 ### #11. Cobertura combinada del total (API + agente, con artefactos)
 
 | | líneas | combinada (líneas + ramas) |
