@@ -47,6 +47,7 @@ def _gate(e):
     return asyncio.run(ms.evaluar_gate(e["cand"], e["tmp"] / "vig"))
 
 
+@pytest.mark.usefixtures("camino_v1")
 def test_vigente_contra_si_mismo_promueve(entorno):
     r = _gate(entorno)
     assert r["pasa"] and r["motivo"].startswith("promueve")
@@ -74,6 +75,7 @@ def test_failsafe_falta_manifiesto_no_puntua(entorno):
     assert entorno["llamadas"] == []
 
 
+@pytest.mark.usefixtures("camino_v1")
 def test_failsafe_corte_distinto(entorno):
     pd.DataFrame({"date": ["2021-09-10"]}).to_parquet(entorno["cand"] / "scripts/models/isoforest_test_results.parquet")
     r = _gate(entorno)
@@ -88,6 +90,7 @@ def test_failsafe_precondicion_levanta(entorno, monkeypatch):
     assert not r["pasa"] and "precondiciones" in r["motivo"] and entorno["llamadas"] == []
 
 
+@pytest.mark.usefixtures("camino_v1")
 def test_failsafe_puntuado_falla(entorno, monkeypatch):
     async def puntuar_falla(_comandos):
         return False, "fallo en paso 'python' (returncode=1)"
@@ -96,6 +99,7 @@ def test_failsafe_puntuado_falla(entorno, monkeypatch):
     assert not r["pasa"] and "fallo el puntuado" in r["motivo"] and r["candidato"] is None
 
 
+@pytest.mark.usefixtures("camino_v1")
 def test_failsafe_metricas_levantan(entorno, monkeypatch):
     def rompe(_tag):
         raise FileNotFoundError("scores_gate_candidato.parquet")
@@ -116,6 +120,7 @@ def test_metricas_benchmark_solo_dias_dev(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("pasa", [True, False])
+@pytest.mark.usefixtures("camino_v1")
 def test_comparar_y_promover_hot_swap_y_registro(entorno, monkeypatch, pasa):
     entorno["metricas"]["gate_candidato"] = _m(0.05, 0.08) if pasa else _m(0.09, 0.08)
     recargas, filas, variacion, desmarcas = [], [], [], []
@@ -150,6 +155,7 @@ def test_comparar_y_promover_failsafe_registra_solo_motivo(entorno, monkeypatch)
     assert a[1] is None and kw["rol"] == "candidato" and "usuarios DEV" in kw["motivo"]
 
 
+@pytest.mark.usefixtures("camino_v1")
 def test_hashes_artefactos_en_las_metricas(entorno):
     raiz = entorno["tmp"] / "raiz"
     rel = ms.ARTIFACT_PATHS["config_score_hibrido"].relative_to(ms._RAIZ_ARTEFACTOS)

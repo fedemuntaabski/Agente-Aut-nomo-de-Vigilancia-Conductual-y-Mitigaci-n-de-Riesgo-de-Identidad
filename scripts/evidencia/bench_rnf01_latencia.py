@@ -6,7 +6,7 @@ Con --no-spawn usa una API ya corriendo (keys por env SCORING_ADMIN_KEY).
 --redis-real NO fuerza Redis fake: usa el REDIS_URL del .env. Solo si se pasa
 explicitamente.
 
-    python scripts/evidencia/bench_rnf01_latencia.py --out scripts/evidencia/bench_rnf01_resultado.json
+    python scripts/evidencia/bench_rnf01_latencia.py --camino iso --out scripts/evidencia/bench_rnf01_resultado_iso_20261115.json
 """
 from __future__ import annotations
 
@@ -39,7 +39,8 @@ TIPOS = [
 def _params(tipo: str, rng: random.Random) -> dict:
     p = {"agent_id": "bench-agent"}
     if tipo.startswith("file_"):
-        p["path"] = f"C:/demo/docs/f{rng.randint(1, 500)}.txt"
+        # contrato del agente (collectors.py): solo el nombre y la etiqueta de la carpeta vigilada
+        p.update(file=f"f{rng.randint(1, 500)}.txt", carpeta="docs")
     elif tipo.startswith("app_"):
         p.update(process=rng.choice(["notepad.exe", "winword.exe", "code.exe"]),
                  categoria="app_vigilada")
@@ -50,8 +51,9 @@ def pct(sorted_ms: list[float], q: float) -> float:
     return sorted_ms[min(len(sorted_ms) - 1, max(0, int(round(q / 100 * len(sorted_ms) + 0.5)) - 1))]
 
 
-def spawn_api(port: int, redis_real: bool) -> subprocess.Popen:
+def spawn_api(port: int, redis_real: bool, camino: str) -> subprocess.Popen:
     env = {**os.environ,
+           "SCORING_TERCER_MODELO": camino,  # explicito: si no, la API toma el del .env local
            "SCORING_DISABLE_TIME_WINDOW": "1",
            "SUPABASE_DB_URL": "",  # nada a Postgres real
            "SCORING_ADMIN_KEY": BENCH_KEY, "SCORING_API_KEY": BENCH_KEY,
@@ -88,10 +90,12 @@ def main() -> None:
     ap.add_argument("--no-spawn", action="store_true")
     ap.add_argument("--redis-real", action="store_true")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--camino", choices=("iso", "markov", "lstm"), default="iso",
+                    help="SCORING_TERCER_MODELO de la API spawneada (default: iso, el camino por defecto)")
     a = ap.parse_args()
 
     port = int(a.base_url.rsplit(":", 1)[1])
-    proc = None if a.no_spawn else spawn_api(port, a.redis_real)
+    proc = None if a.no_spawn else spawn_api(port, a.redis_real, a.camino)
     key = os.getenv("SCORING_ADMIN_KEY", "") if a.no_spawn else BENCH_KEY
     s = requests.Session()
     if key:
@@ -130,6 +134,8 @@ def main() -> None:
                 "cpu": platform.processor(), "nucleos_logicos": psutil.cpu_count(),
                 "ram_gb": round(psutil.virtual_memory().total / 2**30, 1),
                 "redis": "real" if a.redis_real else "fake (in-memory)",
+                "camino": "no fijado (--no-spawn)" if a.no_spawn else a.camino,
+                "fecha": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                 "n": a.n, "warmup": a.warmup, "uids": a.uids, "seed": a.seed,
                 "health": health,
             },

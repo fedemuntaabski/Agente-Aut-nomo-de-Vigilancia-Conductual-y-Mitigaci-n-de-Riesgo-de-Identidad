@@ -47,6 +47,7 @@ def _escribir(dirs, version="a"):
             pickle.dump(valor, f)
 
 
+@pytest.mark.usefixtures("camino_v1")
 def test_build_arma_cada_campo_desde_su_archivo(dirs_temporales):
     _escribir(dirs_temporales)
     a = artifacts._build_artifacts()
@@ -59,6 +60,7 @@ def test_build_arma_cada_campo_desde_su_archivo(dirs_temporales):
     assert a.iso_train_reference == [1.0, 2.0] and a.lstm_user_mean_error_train_reference == [3.0]
 
 
+@pytest.mark.usefixtures("camino_v1")
 def test_build_con_un_archivo_faltante_nombra_el_archivo(dirs_temporales):
     _escribir(dirs_temporales)
     (dirs_temporales[1] / "scaler_lstm.pkl").unlink()

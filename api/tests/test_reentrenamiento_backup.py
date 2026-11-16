@@ -137,6 +137,7 @@ def test_sin_postgres_el_conteo_no_corta_el_reentrenamiento(repo, monkeypatch):
     assert filas[0]["cantidad_eventos"] == 0
 
 
+@pytest.mark.usefixtures("camino_v1")
 def test_referencias_se_regeneran_y_se_respaldan_con_el_modelo():
     """Sesion 2026-10-06: un rechazo tiene que devolver el set completo, no un
     modelo viejo con referencias de percentil de la corrida rechazada. El gate

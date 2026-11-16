@@ -4,9 +4,10 @@
 `history_store` lee SUPABASE_DB_URL al importarse. Un valor presente pero
 vacio en os.environ no lo pisa ni load_dotenv ni el merge de api/.env, asi que
 se fija aca, antes de que cualquier test importe `app.*`. SCORING_TERCER_MODELO
-se fija en lstm: la suite corre el camino v1 salvo los tests que eligen otro con
-monkeypatch (el default de codigo no es v1).
+se fija en iso, el camino por defecto (el .env local puede traer otro): la suite
+corre ese camino; los tests propios de v1 piden la fixture `camino_v1`.
 """
+import importlib.util
 import json
 import os
 import sys
@@ -14,7 +15,10 @@ from pathlib import Path
 
 for _var in ("SUPABASE_DB_URL", "SMTP_HOST", "GEMINI_API_KEY"):
     os.environ[_var] = ""
-os.environ["SCORING_TERCER_MODELO"] = "lstm"
+os.environ["SCORING_TERCER_MODELO"] = "iso"
+# camino_v1 carga el LSTM a mitad de la suite: en Windows tensorflow tiene que cargar antes que numpy/pandas
+if importlib.util.find_spec("tensorflow") is not None:
+    import tensorflow  # noqa: F401,E402
 
 import pytest  # noqa: E402
 
@@ -103,6 +107,20 @@ def artefactos_stub():
     mp.setattr(artifacts, "_artifacts", stub)
     yield
     mp.undo()
+
+
+@pytest.fixture
+def camino_v1(monkeypatch):
+    """Tests del camino v1 (SCORING_TERCER_MODELO=lstm). Si ya hay artefactos cargados con el camino por defecto,
+    los recarga con el LSTM y al final deja los de antes."""
+    monkeypatch.setenv("SCORING_TERCER_MODELO", "lstm")
+    from app.scoring import artifacts
+
+    previos = artifacts._artifacts
+    if previos is not None and _artefactos_reales():
+        artifacts.reload_artifacts()
+    yield
+    artifacts._artifacts = previos
 
 
 @pytest.fixture

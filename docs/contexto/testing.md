@@ -2,7 +2,7 @@
 
 ## Suites
 
-- **API** (`api/tests/`, pytest): 547 pruebas. Las que hacen `POST /eventos` necesitan los artefactos de modelo (no versionados; vienen en el paquete del dataset) y se saltean sin ellos. `api/tests/conftest.py` fija `SCORING_TERCER_MODELO=lstm`, así que la suite corre la versión 1 salvo los tests que eligen otro camino (`test_camino_iso.py`, `test_sin_lstm.py`, `test_markov_service.py`, `test_novedad_service.py`).
+- **API** (`api/tests/`, pytest): 548 pruebas. Las que hacen `POST /eventos` necesitan los artefactos de modelo (no versionados; vienen en el paquete del dataset) y se saltean sin ellos. `api/tests/conftest.py` fija `SCORING_TERCER_MODELO=iso`, el camino por defecto (el `.env` local puede traer otro), así que la suite corre ese camino. Las 18 pruebas propias de la versión 1 piden la fixture `camino_v1`, que fija `lstm` y recarga los artefactos solo para ese test.
 - **Agente** (`agent/tests/`, pytest, solo Windows): 200 pruebas.
 - **Regresión del score** (`scripts/run_regression_test.py`): compara el score calculado offline (recorriendo el historial completo de un usuario) contra el que produce la API online, con tolerancia definida. Cualquier cambio a `hybrid_service.py`, `isoforest_service.py` o `lstm_service.py` debe pasar este test.
 - **Frontend**: sin suite de tests; `npm run lint` y `npm run build`.
@@ -27,4 +27,4 @@ SCORING_FAKE_REDIS=1 SUPABASE_DB_URL= python -m pytest
 
 ## Cobertura
 
-Medido el 2026-11-14. Con artefactos (`scripts/cobertura_local.ps1`): API 95,25 % de líneas / 93,86 % con ramas; agente 91,90 % / 91,20 %; total 94,40 % / 93,17 %. Configuración de CI (sin artefactos, sobre una copia limpia del repositorio): 508 pruebas aprobadas, 30 omitidas, 86 % combinado. Alcance definido en `.coveragerc`; detalle en `informes_codigo_e75/15_cobertura.md`.
+Medido el 2026-11-15, con la suite en el camino por defecto. Con artefactos (`scripts/cobertura_local.ps1`): API 95,29 % de líneas / 94,01 % con ramas; agente 91,90 % / 91,20 %; total 94,43 % / 93,28 %. Copia limpia del repositorio en Windows (sin artefactos): 508 aprobadas, 31 omitidas y 9 que fallan igual que en el commit anterior (`test_health_ready.py`, `test_reload_artifacts_endpoint.py`, `test_hybrid_service_backdated.py`, `test_historial_scores_explicacion.py`: arrancan la API sin `artefactos_stub` y el lifespan corta por `isolation_forest.joblib` faltante). Alcance definido en `.coveragerc`; detalle en `informes_codigo_e75/15_cobertura.md`.
