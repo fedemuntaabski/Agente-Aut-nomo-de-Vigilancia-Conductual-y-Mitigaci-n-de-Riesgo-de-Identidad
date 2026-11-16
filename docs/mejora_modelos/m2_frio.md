@@ -21,5 +21,19 @@
 - DEV: `scripts/benchmark/puntuar.py` con la variante (sin tocar artefactos), más el chequeo de las 14.
 - Hash de artefactos antes y después.
 
-## Resultado
-(se completa después de medir)
+## Resultado (16/11)
+
+`python data/sandbox/20261116/mejora/m2/frio_m2.py` → `resultado_m2.json` y `dias_m2.parquet`. Son 130 usuarios y 210 usuario-días; 30 de esos días tienen ≥ 20 eventos sin historia.
+
+| candidato | FPR ≥ alto (IC 95 %) | crítico | alertas | usuarios con alerta | criterio 1 (≤ 7,00 %) |
+|---|---|---|---|---|---|
+| vigente (D) | 10,00 % (5,99–14,14) | 0,95 % | 21 | 20 | (línea de base, reproduce exacto) |
+| (a) calibrar con ≥ 20 eventos | 7,62 % (4,35–11,43) | 0,48 % | 16 | 16 | **no** (−2,38 puntos) |
+| (b) techo alto en frío | 10,00 % (5,99–14,14) | 0,00 % | 21 | 20 | **no** (no puede bajarla, como se anticipó) |
+
+**Decisión: (c), no cambia nada.** Ningún candidato cumple el criterio 1, así que no hace falta medir los criterios 2 a 4. El código y los artefactos no cambian.
+
+Lectura para la tesis (resultado negativo):
+- Calibrar los días con suficiente actividad baja la FPR de frío unos 2,4 puntos, con los IC superpuestos. Es menos de lo que se pidió de antemano.
+- Bajarla más (calibrar desde el primer evento, goal 9 A2: 0 %) exige calibrar días de muy pocos eventos. Ese candidato no se probó de nuevo para no elegir N mirando los datos.
+- (b) baja el crítico de 0,95 % a 0 % en frío. Si el criterio hubiera sido el crítico (la acción que bloquea), (b) pasaría. Queda anotado para el próximo plan como pregunta separada, no como enmienda de este criterio.
