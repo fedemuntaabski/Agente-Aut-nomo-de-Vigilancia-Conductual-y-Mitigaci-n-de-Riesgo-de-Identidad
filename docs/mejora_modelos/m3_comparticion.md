@@ -98,3 +98,17 @@ Salvedades declaradas:
 - Conserva las 14 más C138. Hubo una sola alerta sin etiqueta; con un lote ciego de 2 casos (`v7/clave_v7.csv`, `v7/lote/etiquetas_v7.csv`) quedó `merece`, y el señuelo `no_merece`.
 - **Precisión provisional: 15,49 %** (22 de 142, IC 9,7–27,3 %), contra 12,61 %. Pasa.
 - **Pendiente** para promover: criterio 5 (`demo_exfil.py` con agente, sin VPN ≤ alto y con VPN crítico), regresión `iso`, suites y cierre M8. Hasta ahora el default **no cambió** (hash = inicial).
+
+### Criterio 5 de la enmienda 1 (16/11, segunda sesión): **no pasa → resultado negativo**
+Montaje: API en 127.0.0.1:8011 (`SCORING_FAKE_REDIS=1`, `SUPABASE_DB_URL` vacía, `SCORING_TERCER_MODELO=iso`, admin key de prueba), agente real `--allow-admin-key --dry-run-enforcement --country AR` y `demo_exfil.py --ciclos 14 --pausa 1.2 --no-notify` (guion largo de la demo, sin VPN). Mismo guion y máquina para el candidato y el control. Niveles leídos del log del agente (`data/sandbox/20261116/mejora/m3/v7/demo/*.log`).
+
+| modelo | eventos puntuados | nivel máximo sin VPN | score máximo |
+|---|---|---|---|
+| vigente (control) | 113 | `alto` | 89,50 |
+| **candidato v7** | 129 | **`critico`** (1 evento, `file_written`, acción `terminar_y_denegar`) | **90,48** |
+
+- **Criterio 5: no pasa.** Sin VPN el candidato cruza el umbral 90 por el ISO, sin regla de ubicación. No se corre la variante con VPN: el criterio ya falló.
+- Se restauraron los 5 artefactos desde `respaldo_vigente/`; hash = `hash_inicial.txt` (15/15 OK). **El default no cambia.**
+- No se repite la corrida buscando un resultado distinto: el criterio se fijó antes y se aplica a la primera medición.
+- **Hallazgo lateral:** con el guion largo, el vigente también queda a 0,5 puntos del crítico sin VPN (89,50). El margen de la demo es chico con cualquier modelo; va al plan siguiente como "techo `alto` en frío para el crítico".
+- `hash_promocion_m3.txt` corresponde al candidato v1 (8 tipos), no al v7; queda como registro histórico.
