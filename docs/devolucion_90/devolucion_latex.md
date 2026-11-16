@@ -31,12 +31,12 @@ Con el default nuevo, la precisión provisional frente al juicio de revisión qu
 |---|---|---|
 | Usuarios / eventos / usuario-días | 3 / 67.066 / 1.923 | 3 / 67.066 / 1.923 |
 | Tolerancia (fijada antes) | 0 diferencias de nivel, \|Δ\| ≤ 0,5 | 0 de nivel, \|Δ\| ≤ 0,05 |
-| Resultado | **0 diferencias, Δ máx. 0,0** | ver "Corrida final" |
-| Dónde corre | local (22 min; necesita artefactos no versionados) | local (~25 min) |
+| Resultado | **0 diferencias, Δ máx. 0,0** | **0 diferencias, Δ máx. 0,0** |
+| Dónde corre | local (22 min; necesita artefactos no versionados) | local (23 min) |
 
 Texto propuesto para `pruebas.tex:441` (reemplaza "limitación conocida y no prueba superada"):
 
-> La regresión del puntaje reproduce por `POST /eventos` el historial real de tres usuarios (67.066 eventos, 1.923 usuario-días) y compara, por día cerrado, el puntaje y el nivel contra la simulación fuera de línea del mismo camino. En el camino por defecto no hay diferencias (Δ máximo 0,0, tolerancia 0,5 y ninguna diferencia de nivel); en la versión 1 [cifra]. Corre en local porque necesita los artefactos de modelo, que no están versionados. Las diferencias de la versión anterior venían del oráculo: eventos duplicados en los datos procesados y un oráculo generado con otros artefactos.
+> La regresión del puntaje reproduce por `POST /eventos` el historial real de tres usuarios (67.066 eventos, 1.923 usuario-días) y compara, por día cerrado, el puntaje y el nivel contra la simulación fuera de línea del mismo camino. En el camino por defecto no hay diferencias (Δ máximo 0,0, tolerancia 0,5 y ninguna diferencia de nivel); en la versión 1 tampoco (Δ máximo 0,0, tolerancia 0,05). Corre en local porque necesita los artefactos de modelo, que no están versionados. Las diferencias de la versión anterior venían del oráculo: eventos duplicados en los datos procesados y un oráculo generado con otros artefactos.
 
 ## L9 · T2. Pruebas del frontend (`pruebas.tex:443`, `tab:inventario-pruebas`, `tab:ejecucion-pruebas`, `tab:cobertura-codigo`, totales "748")
 
@@ -137,7 +137,7 @@ Para `tab:limitaciones-producto`, fila "El país actúa como interruptor": pasa 
   | **Total** | — | **4.456** | **94,75 %** | — |
 
   Reemplaza 2.808 / 1.107 / 3.915. Los "44 y 15" del inventario eran archivos de prueba: hoy son 55 y 17.
-- **Latencia local (RNF-01):** ver "Corrida final".
+- **Latencia local (RNF-01)**, camino por defecto, 16/11 (`scripts/evidencia/bench_rnf01_resultado_iso_20261116.json`): p95 **13,51 ms**, media 12,75 ms, p50 12,57 ms y p99 15,61 ms. Son 1.000 eventos sin errores por HTTP real a 127.0.0.1, con Redis en memoria y sin Postgres. Es la medición vigente: reemplaza tanto el 13,4 como el 13,71 ms, que eran de la configuración anterior.
 - **Despliegue (16/11):** release `20261116-103416-4e85d1d`, commit `4e85d1d`, con el default nuevo. Se desplegó con `empaquetar_api.ps1` y `desplegar_api.ps1` sobre la EC2 `i-0b2a6179e41985b60` (us-east-2), que se prendió para esto y se apagó al terminar (`apagar.ps1`, `stopped` confirmado).
   - **SHA-256** de los artefactos en la instancia, iguales a los locales: `isolation_forest.joblib` `18dd0620…`, `iso_calibracion.json` `0e1ca0f9…`, `iso_train_reference.pkl` `6c92437f…`, `scaler_isoforest.pkl` `63169851…`, `config_score_hibrido.json` `ddd6e60e…`.
   - **TLS:** Let's Encrypt (YE2), vence el 04/01/2027; HSTS `max-age=31536000`; HTTP → HTTPS con 308.
@@ -149,6 +149,20 @@ Para `tab:limitaciones-producto`, fila "El país actúa como interruptor": pasa 
 
 Tabla de incrementos con inicio, fin, alcance, release y ajustes, cada uno con su commit: `docs/devolucion_90/t8_metodologia.md`. Herramienta de seguimiento: **solo git**, con ramas por funcionalidad y documentos de sesión; no se usaron Issues ni tableros.
 
-## Corrida final
+## Corrida final (16/11, configuración definitiva, commit `888af64` y siguientes)
 
-(se completa al cierre)
+| Verificación | Resultado |
+|---|---|
+| Suite de la API, con artefactos | 557 aprobadas |
+| Suite del agente (Windows) | 203 aprobadas |
+| Suite del frontend | 35 aprobadas |
+| Regresión `iso` / `lstm` | 0 diferencias en las dos (1.923 usuario-días cada una) |
+| Latencia local p95 | 13,51 ms |
+| Release en la EC2 | `20261116-103416-4e85d1d`, verificada y apagada |
+| CI en GitHub | sin correr (`startup_failure` de cuenta o repo, pendiente del autor) |
+
+**Pendientes del autor:**
+1. Reactivar Actions o seguir el caso con soporte (`t6_ci.md`).
+2. Confirmar el etiquetado con el analista, si vuelve la planilla.
+3. Antes de grabar, `demo/reset_toma.ps1`: Lucía quedó en crítico por la última toma.
+4. Volver a ensayar la demo con la release nueva: el crítico ahora sale de la regla de ubicación. Los ensayos de `demo/ensayos.md` son de la release anterior.
