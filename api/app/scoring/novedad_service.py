@@ -1,8 +1,7 @@
 """Detector de novedad por usuario (PDP): "primer acceso a X" para destino de red, proceso y carpeta.
 
-Tercer modelo del camino por defecto: SCORING_DETECTOR_NOVEDAD vacio equivale
-a =nivel, salvo con SCORING_TERCER_MODELO=lstm, donde equivale a =0 (v1 exacto: el servicio no se llama y el estado
-queda None). =0 lo apaga. =1 es **informativo**: suma una entrada a `explicacion`, no cambia score, nivel ni acción.
+SCORING_DETECTOR_NOVEDAD vacio equivale a =1 en el camino por defecto (iso), a =nivel con SCORING_TERCER_MODELO=markov
+y a =0 con =lstm (v1 exacto: el servicio no se llama y el estado queda None). =0 lo apaga. =1 es **informativo**: suma una entrada a `explicacion`, no cambia score, nivel ni acción.
 =nivel además puede subir el nivel (ver `novedad_al_nivel`).
 Evidencia y diseño: docs/contexto/estado_modelos.md.
 
@@ -26,7 +25,7 @@ import posixpath
 from dataclasses import dataclass
 from datetime import date
 
-from app.scoring.markov_service import tercer_modelo_markov
+from app.scoring.markov_service import camino
 from app.scoring.umbral_movil_service import _env_float, cuantil, registrar_dia
 
 VENTANA_DIAS = 90
@@ -37,8 +36,11 @@ TIPOS_ARCHIVO = ("file_created", "file_written", "file_deleted", "file_renamed")
 
 
 def _modo() -> str:
+    """Default por camino: `iso` (el por defecto) = 1, informativa; `markov` = nivel; `lstm` (v1) = 0. En `iso` era
+    `nivel` hasta el 16/11: en CLUE DEV ninguna de sus 58 alertas propias merecia revision y sin ella la FPR >= alto
+    baja de 2,66 % a 1,71 % (docs/devolucion_90/t4_modelo.md, T4b)."""
     v = os.environ.get("SCORING_DETECTOR_NOVEDAD", "").strip()
-    return v or ("nivel" if tercer_modelo_markov() else "0")
+    return v or {"lstm": "0", "markov": "nivel"}.get(camino(), "1")
 
 
 def detector_novedad() -> bool:

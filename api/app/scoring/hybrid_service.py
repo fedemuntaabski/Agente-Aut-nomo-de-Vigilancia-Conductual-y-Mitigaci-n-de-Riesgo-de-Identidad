@@ -36,7 +36,7 @@ from app.scoring.history_store import write_closed_day, write_drift_alerts, writ
 from app.scoring.iam_service import resolver_rol_departamento, sincronizar_riesgo_iam
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import LstmUserRisk, compute_lstm_user_risk, update_lstm_buffer
-from app.scoring import cola_service, markov_service, novedad_service, umbral_movil_service
+from app.scoring import cola_service, markov_service, novedad_service, ubicacion_service, umbral_movil_service
 from app.scoring.notifications import notificar_admin_si_corresponde
 from app.scoring.personal_baseline_service import blend_con_personal, personal_risk_percentile, update_personal_baseline
 from app.scoring.redis_state import (
@@ -456,6 +456,14 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             risk_score_hibrido, iso_result.is_anomaly or escala_novedad, is_anomaly_lstm_user and markov_service.piso_markov(),
             thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
         )
+        pais_nuevo = None
+        nivel_pais = ubicacion_service.nivel_pais_nuevo()
+        if iso_solo and nivel_pais and not is_backdated:
+            state.ubicacion, pais_nuevo = ubicacion_service.actualizar(state.ubicacion, country, event_date, con_historia)
+            if pais_nuevo:
+                nivel_sugerido = ubicacion_service.aplicar_piso(nivel_sugerido, nivel_pais, umbrales)
+                explicacion = explicacion + [FeatureContribucion(
+                    feature=f"ubicación nueva: {pais_nuevo}", z_score=1.0, direccion=DIRECCION_ENCIMA)]
         if cola_service.cola_activa() and not is_backdated:
             # solo para la cola: que nivel daria sin la novedad; nivel_sugerido no cambia
             nivel_sin_novedad = score_common.assign_nivel_con_piso(
@@ -479,6 +487,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
                                   con_historia=coverage == COBERTURA_COMPLETA)
         if escala_novedad:
             motivo += f" Nivel elevado por primer acceso a {nov.recurso} (novedad sobre el cuantil movil)."
+        if pais_nuevo:
+            motivo += f" Nivel minimo {nivel_pais} por ubicacion nueva ({pais_nuevo}), regla de ubicacion."
         if mk is not None:
             explicacion = explicacion + [
                 FeatureContribucion(feature=f"secuencia: {txt}", z_score=valor, direccion=DIRECCION_ENCIMA)
