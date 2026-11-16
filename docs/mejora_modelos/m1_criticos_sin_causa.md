@@ -39,4 +39,6 @@ La siembra normal (sin blob viejo) deja a todos en `bajo` antes y después del a
 - **EC2:** el código no está desplegado. Hasta el próximo despliegue, `preparar_estado.ps1` completo (sin `-SoloLucia`) vuelve a sembrar a los compañeros y también los deja en `bajo`.
 
 ## Resultado
-(se completa con la regresión)
+- `scripts/run_regression_test.py --camino iso` (16/11): 67.066 eventos y 1.923 usuario-días; **0 diferencias de nivel, |Δ| máximo 0,0**, 0 fallas (1.252 s).
+- Suites: API 559 passed; agente 203 passed.
+- **Criterio cumplido.** Se corrigió la causa (estado de ubicación sin inicializar en blobs viejos) y además el síntoma del panel (GET reconstruía el motivo).
