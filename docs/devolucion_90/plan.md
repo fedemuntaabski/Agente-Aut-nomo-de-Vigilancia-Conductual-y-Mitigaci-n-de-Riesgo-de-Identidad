@@ -46,6 +46,13 @@ Aviso: las etiquetas se hicieron sobre DEV, así que la elección es optimista y
 **T4c, país.** IF reentrenado sin `n_distinct_countries` (pipeline de Fase 4, corte fijo 2021-08-02). Se promueve si la FPR ≥ alto en DEV es como mucho 0,01 mayor que la vigente (la parte de no inferioridad del criterio de promoción). La parte de AUC del criterio usa escenarios inyectados y no se usa (regla de datos reales).
 Además hacen falta dos cosas: la regla de ubicación probada y la demo llegando a crítico por un motivo explicado.
 
+**T4c, regla de ubicación** (agregado el 16/11, antes de medirla). Se dispara con un país conocido (no `unknown`) que el usuario no usó en los últimos 90 días, solo si el usuario ya tiene al menos 3 días de historia. El nivel mínimo se configura con `SCORING_PAIS_NUEVO_NIVEL`.
+- Default: `critico`, que es lo que hoy produce el modelo en la demo, pero ahora explícito y explicado.
+- Si en DEV la regla se dispara en más del 1 % de los usuario-días post-corte, el default pasa a `alto`.
+- La variable de país sale de la explicación (XAI) cuando el modelo no la usa.
+
+Corrección al criterio de T4c: el gate vigente (`metricas_service.decidir`) no usa AUC. Usa la FPR ≥ alto y su p90 semanal, cada una con un margen de 0,01, y se aplican los dos.
+
 **T4f, HOLDOUT.** Una sola corrida del default final; se reporta la FPR ≥ alto y los días al cierre. Si la FPR de HOLDOUT supera a la de DEV en más de 0,02, se declara como limitación. No se itera.
 
 ## Orden
