@@ -2,10 +2,19 @@
 
 ## Suites
 
-- **API** (`api/tests/`, pytest): 548 pruebas. Las que hacen `POST /eventos` necesitan los artefactos de modelo (no versionados; vienen en el paquete del dataset) y se saltean sin ellos. `api/tests/conftest.py` fija `SCORING_TERCER_MODELO=iso`, el camino por defecto (el `.env` local puede traer otro), así que la suite corre ese camino. Las 18 pruebas propias de la versión 1 piden la fixture `camino_v1`, que fija `lstm` y recarga los artefactos solo para ese test.
-- **Agente** (`agent/tests/`, pytest, solo Windows): 200 pruebas.
-- **Regresión del score** (`scripts/run_regression_test.py`): compara el score calculado offline (recorriendo el historial completo de un usuario) contra el que produce la API online, con tolerancia definida. Cualquier cambio a `hybrid_service.py`, `isoforest_service.py` o `lstm_service.py` debe pasar este test.
-- **Frontend**: sin suite de tests; `npm run lint` y `npm run build`.
+- **API** (`api/tests/`, pytest): 557 pruebas en 55 archivos.
+  - Las que hacen `POST /eventos` necesitan los artefactos de modelo. No están versionados (vienen en el paquete del dataset) y sin ellos las pruebas se saltean.
+  - `api/tests/conftest.py` fija `SCORING_TERCER_MODELO=iso`, el camino por defecto (el `.env` local puede traer otro), así que la suite corre ese camino. Las 18 pruebas propias de la versión 1 piden la fixture `camino_v1`, que fija `lstm` y recarga los artefactos solo para ese test.
+- **Agente** (`agent/tests/`, pytest, solo Windows): 203 pruebas en 17 archivos.
+  - Incluye 3 con `icacls` real (`test_enforcement_icacls_real.py`): deniegan una carpeta temporal, verifican que el acceso falla, revierten y comparan la ACL antes y después.
+  - Sin elevación, `icacls /restore` sale con 1300 y el agente usa `/remove:d`.
+- **Regresión del score** (`scripts/run_regression_test.py [--camino iso|lstm]`): reproduce por `POST /eventos` el historial real de 3 usuarios (67.066 eventos, intercalados por tiempo) y compara el puntaje y el nivel de cada usuario-día cerrado contra la simulación fuera de línea del mismo camino (`scripts/benchmark/puntuar.py`).
+  - Tolerancia: 0 diferencias de nivel y |Δ| ≤ 0,5 (`iso`) o ≤ 0,05 (`lstm`).
+  - Corre en local, porque necesita los artefactos: unos 22 min en `iso` y 25 min en `lstm`.
+  - Cualquier cambio a `hybrid_service.py`, `isoforest_service.py`, `lstm_service.py`, `novedad_service.py` o `ubicacion_service.py` tiene que pasar este test. Detalle en `docs/devolucion_90/t1_regresion.md`.
+- **Frontend** (`frontend/src/**/*.test.ts(x)`, vitest + Testing Library en jsdom): 35 pruebas en 5 archivos.
+  - Cubren el cliente HTTP, los esquemas zod contra respuestas reales, los badges, el formulario de umbrales y la guardia de sesión.
+  - `npm test` corre con cobertura v8.
 
 Cómo correr la suite de la API en local sin tocar bases reales:
 
@@ -20,11 +29,24 @@ SCORING_FAKE_REDIS=1 SUPABASE_DB_URL= python -m pytest
 
 `.github/workflows/ci.yml` corre en cada `push`, sin secrets ni AWS, con cuatro jobs:
 
-- `frontend`: `npm ci`, `lint`, `build`.
+- `frontend`: `npm ci`, `lint`, `npm test` (cobertura como artifact) y `build`.
 - `api`: pytest sin artefactos de modelo (`SCORING_FAKE_REDIS=1`), umbral de cobertura combinado de 85 %.
 - `agent-windows`: `agent/tests` completo en `windows-latest`, umbral de 85 % de líneas (`scripts/cobertura_lineas.py`).
 - `infra`: `terraform fmt` y `terraform validate`.
 
+Desde el 08/11, GitHub no inicia ninguna corrida (`startup_failure`), ni siquiera de un workflow mínimo. Ver `docs/devolucion_90/t6_ci.md`.
+
 ## Cobertura
 
-Medido el 2026-11-15, con la suite en el camino por defecto. Con artefactos (`scripts/cobertura_local.ps1`): API 95,29 % de líneas / 94,01 % con ramas; agente 91,90 % / 91,20 %; total 94,43 % / 93,28 %. Copia limpia del repositorio en Windows (sin artefactos): 508 aprobadas, 31 omitidas y 9 que fallan igual que en el commit anterior (`test_health_ready.py`, `test_reload_artifacts_endpoint.py`, `test_hybrid_service_backdated.py`, `test_historial_scores_explicacion.py`: arrancan la API sin `artefactos_stub` y el lifespan corta por `isolation_forest.joblib` faltante). Alcance definido en `.coveragerc`; detalle en `informes_codigo_e75/15_cobertura.md`.
+Medido el 2026-11-16 con `scripts/cobertura_local.ps1`, en el camino por defecto y con artefactos:
+
+| Componente | Líneas | Con ramas | Sentencias | Archivos |
+|---|---|---|---|---|
+| API | 95,35 % | 94,10 % | 3.332 | 30 |
+| Agente | 92,97 % | 92,32 % | 1.124 | 8 |
+| Total | 94,75 % | — | 4.456 | — |
+| Frontend (`npm test`) | 34,92 % | — | 945 líneas | — |
+
+Copia limpia sin artefactos ni `.env`, con los 4 archivos que ignora el CI: 515 aprobadas, 33 omitidas y 0 fallidas. Las omitidas son 28 por artefactos de modelo, 3 por datos v2 y 2 por la referencia Markov de sandbox.
+
+El alcance está definido en `.coveragerc`.
