@@ -24,7 +24,7 @@ Partición: usuarios DEV (63) y HOLDOUT (60), corte temporal fijo `2021-08-02` (
 |---|---|
 | FPR ≥ alto, CLUE DEV / p90 semanal | **1,81 % / 5,19 %** (16/11; hasta el 15/11, con novedad al nivel e IF con país: 2,66 % / 4,95 %; con Markov + novedad: 5,37 % / 8,08 %; v1: 5,59 % / 10,09 %) |
 | FPR ≥ alto, HOLDOUT / p90 semanal (default del 16/11, una corrida) | **1,05 % / 2,48 %**; crítico 0,03 % |
-| Días con algún evento ≥ alto / al cierre del día, 51 usuarios | **2,66 % / 1,29 %** (antes 14,04 % / 4,95 %) |
+| Días con algún evento ≥ alto / al cierre del día, 51 usuarios | 2,66 % / 1,29 % con el default anterior (15/11), sin re-medir con el del 16/11 (antes 14,04 % / 4,95 %) |
 | Arranque en frío (FPR ≥ alto, primeros 3 días, 130 usuarios) | 11,43 % |
 | Gate RF-21, candidato reentrenado contra vigente | 2,95 % contra 2,66 %: promueve |
 | HOLDOUT (usado una sola vez, v1) | FPR ≥ alto 4 % en negativos, 5 % en la población de test; crítico ~0 % |
