@@ -1,6 +1,6 @@
-# Cierre: goal de mejora de modelos (16/11)
+# Cierre: iteración de mejora de modelos (16/11)
 
-Planes: `plan_goal_mejora_modelos.md` y `plan_goal_mejora_modelos_2.md`. Rama `modelos/mejora`.
+Rama `modelos/mejora`.
 
 **Resultado:** no se promovió ningún modelo. El default sigue siendo el del 16/11 (IF sin país, regla de ubicación, novedad informativa). Hash final = `hash_inicial.txt` (15 de 15 archivos). El único cambio de código con efecto es la corrección de M1. HOLDOUT no se usó: sigue con 3 usos.
 
@@ -20,7 +20,7 @@ Planes: `plan_goal_mejora_modelos.md` y `plan_goal_mejora_modelos_2.md`. Rama `m
 - **Ablación (M4):** el umbral de anomalía del IF sostiene a los casos que merecen revisión, a través de `regla_piso`. Bajar la contaminación reduce la carga a costa de esos casos.
 
 ## Lo que queda abierto
-- M5 (nivel de la regla de ubicación con evidencia externa), M6 (HEIAuthRisk) y techo `alto` en frío para el crítico: `plan_goal_mejora_modelos_3.md`, opcional (trabajo futuro).
+- M5 (nivel de la regla de ubicación con evidencia externa), M6 (HEIAuthRisk) y techo `alto` en frío para el crítico: quedan como trabajo futuro opcional.
 - El % de alertas con motivo y explicación coherentes (M7) quedó sin medir. Script listo en `data/sandbox/20261116/mejora/m8/` (`replay_m8.py`, `m7_explicabilidad.py`).
 - EC2: release `20261116-165354-75f9703` (código de M1, artefactos vigentes) desplegada el 16/11, `/health` sano, instancia apagada (`stopped`). Los compañeros que quedaron en `critico` en Redis se corrigen con su próximo evento o con `preparar_estado.ps1` completo.
 - `v1c` queda opt-in en `features.py` y el reentrenamiento no lo soporta (está en `limitaciones.md`).

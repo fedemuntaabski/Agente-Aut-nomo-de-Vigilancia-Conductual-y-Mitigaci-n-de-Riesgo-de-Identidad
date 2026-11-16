@@ -14,7 +14,7 @@ Si la planilla vuelve, el procedimiento ya está escrito en `78_plan_confirmacio
 2. Calcular el kappa contra la etiqueta provisional.
 3. Registrar los casos corregidos. Los candidatos marcados de antemano son C282 y C352: el borrado de 13.887 archivos sobre una carpeta que el mismo usuario había subido cuatro días antes.
 
-Las etiquetas congeladas (`228b98c`) no se tocaron en este goal.
+Las etiquetas congeladas (`228b98c`) no se tocaron en esta iteración.
 
 ## T4d. Variable de compartición externa (trabajo futuro)
 

@@ -2,7 +2,7 @@
 
 **Línea de base** (`data/sandbox/20261116/pend/n2/resultado_nuevo.json`): con el default vigente, la FPR ≥ alto en los primeros 3 días activos es de **10,00 %** (21 de 210 usuario-días, 130 usuarios que empiezan después del corte y no son HOLDOUT; IC 95 % 6,0–14,1). Crítico 0,95 %.
 
-**Por qué pasa:** sin 3 días previos, el ISO va sin calibrar (`markov_service.historia_iso`) y el percentil crudo se infla. En el goal 9 (A2), calibrar desde el primer evento dejó la demo sin crítico. En ese momento el crítico de la demo salía del ISO crudo; hoy sale de la regla de ubicación, y ese es el supuesto que hay que verificar de nuevo.
+**Por qué pasa:** sin 3 días previos, el ISO va sin calibrar (`markov_service.historia_iso`) y el percentil crudo se infla. En el iteración 9 (A2), calibrar desde el primer evento dejó la demo sin crítico. En ese momento el crítico de la demo salía del ISO crudo; hoy sale de la regla de ubicación, y ese es el supuesto que hay que verificar de nuevo.
 
 ## Candidatos (3, fijados antes)
 - **(a)** Calibrar con los nudos poblacionales (`iso_calibracion.json`) desde el día 1 si el día lleva al menos **N = 20 eventos**. N es `LOW_ACTIVITY_THRESHOLD` de `scripts/_score_common.py`, ya usado en el repo como corte de "baja actividad"; no se elige mirando los datos. En la API, el conteo es el acumulado del día hasta el evento (`n_events` del agregado); fuera de línea, el del día cerrado.
@@ -35,5 +35,5 @@
 
 Lectura para la tesis (resultado negativo):
 - Calibrar los días con suficiente actividad baja la FPR de frío unos 2,4 puntos, con los IC superpuestos. Es menos de lo que se pidió de antemano.
-- Bajarla más (calibrar desde el primer evento, goal 9 A2: 0 %) exige calibrar días de muy pocos eventos. Ese candidato no se probó de nuevo para no elegir N mirando los datos.
+- Bajarla más (calibrar desde el primer evento, iteración 9 A2: 0 %) exige calibrar días de muy pocos eventos. Ese candidato no se probó de nuevo para no elegir N mirando los datos.
 - (b) baja el crítico de 0,95 % a 0 % en frío. Si el criterio hubiera sido el crítico (la acción que bloquea), (b) pasaría. Queda anotado para el próximo plan como pregunta separada, no como enmienda de este criterio.

@@ -46,7 +46,7 @@ Replay real por `POST /eventos` de los mismos 51 usuarios (462.024 eventos puntu
 
 - La oscilación dentro del día casi desaparece: la brecha entre "algún evento" y "cierre" pasa de 1,37 a 0,34 puntos.
 - Scripts: `n1/replay.py` (copia de `g9/replay_g9.py` con el modo `ctrl` por `SCORING_REPO_ROOT`) y `n1/compara.py`. El control corrió en 6 shards (`n1/replay6.py`, mismos usuarios y mismo código) para acortar el tiempo. Salidas: `n1/compara_{nuevo,ctrl6}.json`.
-- **El 2,66 / 1,29 es del 31/10** (noveno goal), no del 15/11.
+- **El 2,66 / 1,29 es del 31/10** (novena iteración), no del 15/11.
 
 ### Integridad
 
@@ -171,7 +171,7 @@ Suites: 557 y 203 aprobadas. `scripts/cobertura_local.ps1` y `coverage combine` 
 
 ### Hallazgos de la revisión del documento
 
-- **#1:** el 2,66 / 1,29 es del **31/10** (noveno goal, `data/sandbox/20261031/g9/replay_g9.py`), no del 15/11 como dice `estado_modelos.md`. Y "51 usuarios DEV" es un subconjunto de los 63.
-- **#2:** el 11,43 % es del 30/10 y no se había re-medido en el noveno goal.
+- **#1:** el 2,66 / 1,29 es del **31/10** (novena iteración, `data/sandbox/20261031/g9/replay_g9.py`), no del 15/11 como dice `estado_modelos.md`. Y "51 usuarios DEV" es un subconjunto de los 63.
+- **#2:** el 11,43 % es del 30/10 y no se había re-medido en el novena iteración.
 - **#7:** con el IF sin país, la exfiltración sola llega a ~57 (medio). Sin `--vpn`, no hay alto ni crítico.
 - El `.env` local tiene `SCORING_TERCER_MODELO=markov`. Las mediciones fijan `iso` explícito, pero una API levantada a mano con ese `.env` corre el camino Markov, no el default.
