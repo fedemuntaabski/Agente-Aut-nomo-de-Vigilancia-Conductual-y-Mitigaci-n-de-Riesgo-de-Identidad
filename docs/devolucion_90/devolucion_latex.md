@@ -138,7 +138,12 @@ Para `tab:limitaciones-producto`, fila "El país actúa como interruptor": pasa 
 
   Reemplaza 2.808 / 1.107 / 3.915. Los "44 y 15" del inventario eran archivos de prueba: hoy son 55 y 17.
 - **Latencia local (RNF-01):** ver "Corrida final".
-- **Despliegue sobre la release vigente:** ver "Corrida final".
+- **Despliegue (16/11):** release `20261116-103416-4e85d1d`, commit `4e85d1d`, con el default nuevo. Se desplegó con `empaquetar_api.ps1` y `desplegar_api.ps1` sobre la EC2 `i-0b2a6179e41985b60` (us-east-2), que se prendió para esto y se apagó al terminar (`apagar.ps1`, `stopped` confirmado).
+  - **SHA-256** de los artefactos en la instancia, iguales a los locales: `isolation_forest.joblib` `18dd0620…`, `iso_calibracion.json` `0e1ca0f9…`, `iso_train_reference.pkl` `6c92437f…`, `scaler_isoforest.pkl` `63169851…`, `config_score_hibrido.json` `ddd6e60e…`.
+  - **TLS:** Let's Encrypt (YE2), vence el 04/01/2027; HSTS `max-age=31536000`; HTTP → HTTPS con 308.
+  - **Códigos HTTP:** `/` 200; `/api/health` 200 (artefactos cargados, Redis real y Postgres OK); `/api/health/ready` 200; `/api/usuarios` sin credencial 401; `/api/docs` 404 (deshabilitado).
+  - **Punta a punta:** evento con la key de agente individual en modo estricto, nivel medio y acción `alertar`, en 5,95 s (`demo/verificar.ps1`).
+  - No se corrió el proceso del agente contra la EC2. Habría cambiado el estado de Lucía, que quedó en crítico por la última toma; resetearlo es parte del runbook de la demo (`demo/reset_toma.ps1`), no de esta verificación.
 
 ## L7 · T8. Metodología
 
