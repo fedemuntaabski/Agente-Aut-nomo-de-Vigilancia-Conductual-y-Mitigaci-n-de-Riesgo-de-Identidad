@@ -75,6 +75,18 @@ Mayor Gallego, V. J., Estepa Alonso, R. M., Estepa Alonso, A. J. y Díaz-Verdejo
 - Los países son tokens: no se puede saber si un cambio es un viaje plausible.
 - Sin etiquetas: igual que en CLUE, toda alerta cuenta como falso positivo.
 
+## Uso 1 (16/11): protocolo escrito antes de medir
+
+El autor descargó el depósito. Está en `data/iam_ueba/` (`events.csv` y `README.md`, sin versionar). MD5 de `events.csv` verificado: `c06ba9fedb7442c2d7bf755c0f0b501a`. Scripts en `scripts/evidencia/iam_ueba_*.py`; salidas en `reports/iam_ueba/`. No se entrena nada y no cambia ningún artefacto ni el default.
+
+1. **Perfilado:** filas por canal; % con `geo_country` por canal; actores humanos (≠ `system`) con ≥ 3 días activos; distribución horaria de `log_in` en `login_portal` (si el pico cae entre las 6 y las 10, se asume UTC con usuarios de Europa; si no, se declara la zona como desconocida).
+2. **Tasa de disparos de la regla de ubicación:**
+   - Se pasan, en orden de tiempo, los eventos de actores humanos con país conocido por `ubicacion_service.actualizar`. La historia se mide con `markov_service.historia_iso` sobre los días con cualquier evento, igual que en la API.
+   - Unidad: usuario-día UTC con al menos un evento con país.
+   - **Criterio fijado antes de medir:** si más del 1 % de esos usuario-días dispara la regla, se declara que la regla en `critico` sería ruidosa en un dominio IAM real. Es una limitación, no un cambio del default: el default no se toca con esta evidencia.
+   - Se reporta también el % de usuarios con al menos un disparo, y el % por año.
+3. **Novedad de recurso:** no se mide en este uso. En el default es informativa (no cambia el nivel), así que su tasa no mueve ninguna cifra del sistema. Si se quisiera medir: `recurso_de` acepta `params.path`, y con `{"type": action, "params": {"path": action_data}}` cada app o rol queda como un recurso `carpeta:<app:N>`, sin tocar código.
+
 ## Otros candidatos revisados el 16/11 y descartados
 
 - **TRACE IT** (IEEE DataPort, 10.21227/bdg8-0565): 10 usuarios en un "entorno de laboratorio institucional", features usuario-día ya derivadas, etiquetas por reglas y acceso con suscripción [V].
