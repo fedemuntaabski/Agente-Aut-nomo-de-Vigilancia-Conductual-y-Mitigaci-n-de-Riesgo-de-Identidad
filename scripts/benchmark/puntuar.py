@@ -57,7 +57,7 @@ from app.scoring.artifacts import ARTIFACT_PATHS, Artifacts, audit_common, score
 from app.scoring.features import (  # noqa: E402
     DailyAggregateAccumulator, columnas, compute_lstm_event_features, feature_set_de,
 )
-from app.scoring import markov_service, novedad_service  # noqa: E402
+from app.scoring import markov_service, novedad_service, ubicacion_service  # noqa: E402
 from app.scoring.redis_state import get_redis_client  # noqa: E402
 from app.scoring.isoforest_service import score_isoforest  # noqa: E402
 from app.scoring.lstm_service import LSTM_USER_PERCENTIL_PISO, SEQUENCE_LENGTH, _score_chunk  # noqa: E402
@@ -254,7 +254,11 @@ def novedad_por_dia(usuarios: set, files: list) -> set:
     usuarios, como g8/f1_clue.py. El cuantil sale solo de los usuarios evaluados (limite declarado)."""
     cols = ["uid", "time", "type", "id", "params_json"]
     ev = pd.concat([pd.read_parquet(f, columns=cols, filters=[("uid", "in", sorted(usuarios))]) for f in files], ignore_index=True)
-    ev = ev.drop_duplicates("id").sort_values(["time", "uid", "id"], kind="mergesort")
+    return novedad_alertas(ev.drop_duplicates("id").sort_values(["time", "uid", "id"], kind="mergesort"))
+
+
+def novedad_alertas(ev: pd.DataFrame) -> set:
+    """Recorrido de novedad_por_dia sobre eventos ya deduplicados y en orden de tiempo (uid, time, type, params_json)."""
     fechas = ev["time"].dt.strftime("%Y-%m-%d")
     get_redis_client().delete(novedad_service.NOVEDAD_KEY)
     estado, alertas, cache = {}, set(), {}
@@ -267,6 +271,21 @@ def novedad_por_dia(usuarios: set, files: list) -> set:
             um = cache[d] if d in cache else cache.setdefault(d, novedad_service.umbral_nuevos(d))
             if um is not None and nov.valor > um:
                 alertas.add((u, d))
+    return alertas
+
+
+def ubicacion_por_dia(ev: pd.DataFrame) -> dict:
+    """Camino `iso`: usuario-dias en que la regla de ubicacion (ubicacion_service) fija el piso, evento a evento como
+    hybrid_service (historia de markov_service.historia_iso). {(uid, fecha): pais}."""
+    alertas = {}
+    for uid, g in ev.groupby("uid", sort=False):
+        dias, estado = [], None
+        for s, pais in zip(g["time_str"], g["location_country"]):
+            f = s[:10]
+            dias, con_historia = markov_service.historia_iso(dias, f)
+            estado, nuevo = ubicacion_service.actualizar(estado, pais, f, con_historia)
+            if nuevo:
+                alertas[(uid, f)] = nuevo
     return alertas
 
 
@@ -349,6 +368,9 @@ def main() -> None:
     cols = ["uid", "time", "type", "id", "uidType", "location_country"]
     files = sorted(glob.glob(str(REPO / "data/processed/clean_valid_*.parquet"))) +         sorted(glob.glob(str(REPO / "data/processed/clean_low_activity_*.parquet")))
     pobl = pd.concat([pd.read_parquet(f, columns=cols) for f in files], ignore_index=True)
+    # 27 ids estan repetidos entre archivos clean_valid_* (todo el historial de digital-harlequin, el 1er dia de
+    # big-maroon): la API ve cada evento una vez.
+    pobl = pobl.drop_duplicates("id")
     pobl = preparar(pobl.sort_values(["uid", "time", "id"], kind="mergesort").reset_index(drop=True))
     print(f"[{time.time()-t0:.0f}s] poblacion: {len(pobl)} eventos, {pobl.uid.nunique()} uids")
 
@@ -404,6 +426,15 @@ def main() -> None:
         out["nivel_decay_sin_novedad"] = out["nivel_decay"]
         out["nivel_decay"] = out["nivel_decay"].where(~out["novedad_alerta"] | out["nivel_decay"].isin(["alto", "critico"]), "alto")
         print(f"[{time.time()-t0:.0f}s] novedad: {len(alertas)} usuario-dias, {int(out['novedad_alerta'].sum())} post-corte")
+    nivel_pais = ubicacion_service.nivel_pais_nuevo()
+    if sin_lstm and not markov and nivel_pais:
+        umbrales = {k: tuple(v) for k, v in a.config["umbrales"].items()}
+        pn = ubicacion_por_dia(pobl[pobl["uid"].isin(usuarios)])
+        out["pais_nuevo"] = [pn.get((u, d)) for u, d in zip(out["uid"], out["date"])]
+        out["nivel_decay"] = [ubicacion_service.aplicar_piso(n, nivel_pais, umbrales) if p else n
+                              for n, p in zip(out["nivel_decay"], out["pais_nuevo"])]
+        print(f"[{time.time()-t0:.0f}s] ubicacion ({nivel_pais}): {len(pn)} usuario-dias, "
+              f"{int(out['pais_nuevo'].notna().sum())} post-corte")
     out["dev"], out["holdout"] = out["uid"].isin(dev), out["uid"].isin(hold)
     out.to_parquet(run / f"scores_{args.tag}.parquet", index=False)
     integridad.verificar(hash_antes, rutas, run / f"integridad_{args.tag}.json")

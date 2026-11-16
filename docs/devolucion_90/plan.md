@@ -51,6 +51,8 @@ Además hacen falta dos cosas: la regla de ubicación probada y la demo llegando
 - Si en DEV la regla se dispara en más del 1 % de los usuario-días post-corte, el default pasa a `alto`.
 - La variable de país sale de la explicación (XAI) cuando el modelo no la usa.
 
+**Enmienda a la regla (16/11, después de medir y de la corrida en HOLDOUT).** La regla con la condición "≥ 3 días de historia" pasó el gate, pero no cumplió el "hecho cuando" de la demo: `test_e2e_pdp_pep` es un guion de un solo día (AR y después RU) y no llegó a crítico. Se amplió a "≥ 3 días de historia **o** otro país conocido en la ventana" (cambio de país), y el primer país de un uid nuevo sigue sin disparar. DEV vuelto a medir: idéntico (36 usuario-días, 0 post-corte, FPR 1,81 %). HOLDOUT no se volvió a correr: su cifra corresponde a la regla anterior, y así se declara.
+
 Corrección al criterio de T4c: el gate vigente (`metricas_service.decidir`) no usa AUC. Usa la FPR ≥ alto y su p90 semanal, cada una con un margen de 0,01, y se aplican los dos.
 
 **T4f, HOLDOUT.** Una sola corrida del default final; se reporta la FPR ≥ alto y los días al cierre. Si la FPR de HOLDOUT supera a la de DEV en más de 0,02, se declara como limitación. No se itera.

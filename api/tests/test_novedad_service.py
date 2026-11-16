@@ -87,7 +87,9 @@ def test_flag_apagado_por_defecto(monkeypatch):
     monkeypatch.setenv("SCORING_DETECTOR_NOVEDAD", "nivel")
     assert ns.detector_novedad() and ns.novedad_al_nivel()
     monkeypatch.delenv("SCORING_DETECTOR_NOVEDAD")
-    monkeypatch.setenv("SCORING_TERCER_MODELO", "")  # camino por defecto: tercer modelo al nivel
+    monkeypatch.setenv("SCORING_TERCER_MODELO", "")  # camino por defecto (iso): informativa desde el 16/11 (T4b)
+    assert ns.detector_novedad() and not ns.novedad_al_nivel()
+    monkeypatch.setenv("SCORING_TERCER_MODELO", "markov")  # camino markov: sigue al nivel
     assert ns.detector_novedad() and ns.novedad_al_nivel()
     monkeypatch.setenv("SCORING_DETECTOR_NOVEDAD", "0")
     assert not ns.detector_novedad() and not ns.novedad_al_nivel()
