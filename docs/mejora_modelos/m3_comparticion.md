@@ -70,3 +70,24 @@ Salvedades declaradas:
 - las etiquetas son provisionales, de un solo etiquetador, igual que las 403 anteriores;
 - la elección se hace con DEV y es optimista;
 - 0 de 36 señuelos merecían revisión: el lote no infló los `merece`.
+
+### Paso 2 (16/11): integración y demo; se frena la promoción
+- **API:** feature set `v1c` opt-in (`features.py`; con `feature_set` ausente sigue v1). `puntuar.py` con la raíz del candidato da 2,316 % / 5,479 %: **el gate promueve**.
+- **Paridad:** los 6.132 días DEV post-corte coinciden exactos con el parquet fuera de línea. El `max|diff|` de 4,0e-03 sobre días previos al corte es el mismo orden que el vigente (3,4e-03 y 7,3e-03 en corridas anteriores): diferencia conocida entre Fase3 y los eventos deduplicados.
+- Suites: API 563, agente 203. `ensayo_demo_pep.py` con VPN: crítico en el evento #41 con acción confirmada.
+- **Hallazgo, `demo_exfil.py` con agente real en dry-run contra la API local, sin VPN:**
+  - vigente (control, misma máquina y mismo guion): máximo `alto` (74,2);
+  - **candidato: `critico` (90,6) por el ISO, sin regla de ubicación.**
+  - La causa está en el contrato del evento: el agente manda cada conexión de red saliente como `public_share_accessed` (`agent/collectors.py`, `NETWORK_CONNECTION`), uno de los 8 tipos de `SHARE_TYPES_V2`. En el host, la variable nueva cuenta conexiones de red, no compartición: cambia su significado, igual que la zona horaria en M4.
+- Se restauraron los artefactos vigentes (hash = inicial) y se cortó la regresión, que ya no aplica.
+
+## Enmienda 1 (16/11, después de ver la demo): `n_share_events` sin `public_share_accessed`
+- **Qué se vio:** lo de arriba. Además, en CLUE `public_share_accessed` es el 1,7 % de los eventos de compartición (102 de 6.086).
+- **Candidato enmendado (decisión del autor):** el mismo `v1c`, pero `n_share_events` cuenta los **7** tipos de compartición sin `public_share_accessed`. En el agente, el contrato no produce ninguno de esos 7, así que en el host la columna vale 0, que es lo que el modelo vio en la mayoría de los días de train. No cambia el contrato.
+- **Criterio (mismo de arriba, más uno):**
+  1. gate RF-21;
+  2. las 14 más C138;
+  3. etiquetado a ciegas de las alertas nuevas que no tengan etiqueta (mismo procedimiento, con señuelos);
+  4. precisión provisional ≥ 12,61 %;
+  5. **nuevo:** `demo_exfil.py` sin VPN, con el agente, no pasa de `alto` (como el vigente) y con VPN llega a `critico` con la regla.
+- Sigue siendo una elección con DEV, optimista; y ya es la segunda versión del candidato (se declara).
