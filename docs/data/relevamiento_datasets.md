@@ -37,6 +37,21 @@ Marcas de verificación: [V] verificado en la fuente primaria; [I] inferido o no
 | **RBA Login Data Set** (Wiefling et al., Zenodo 6782156) | Sintetizado a partir de un SSO noruego real; IP, navegador y tiempos generados [V] | Login | Ataques simulados | IP y país sintéticos | CC BY 4.0 [V] | **Descartado: sintético** | `iam_ueba.md` |
 | **GH Archive** | Real: eventos públicos de GitHub [V] | Colaboración en la nube | No | No | Archivo de eventos sin licencia declarada [V] | **Condicional**, no usado | nota `24_` |
 
+## Revisión de HEIAuthRisk (16/11, ficha Zenodo 24125312 + repo + manifiesto)
+
+Verificado [V] en `public/data/dataset_manifest_v1.json`, el README y las salidas del repo (github.com/salomaopena/HEIAuthRisk):
+
+- **Origen:** autores de ISCED-Huíla (Angola) y UFU (Brasil). Dos instituciones, sin nombrar. El proveedor es **Google** (`login_type = google_password`), así que la etiqueta es la marca de login sospechoso de Google. Publicado el 11/11/2026, con 3 descargas, y el artículo todavía no tiene DOI (la cita tiene un *placeholder*).
+- **Contenido:** solo **logins exitosos**, sin otros tipos de evento. En el nivel público el tiempo está **truncado a la hora** (`event_time_hour_utc`). El país viene con nombre real (`ip_country`, por ejemplo Angola). `actor_network_id` solo es comparable dentro del mismo actor.
+- **Ya trae variables derivadas** (`is_new_country`, `country_changed`, `distinct_networks_30d`, `logins_24h`, etc.): 42 columnas, de las cuales 34 son features armadas por los autores.
+- **Calidad del armado:** en el manifiesto se quitaron 241 filas vacías y 89 duplicadas, y hay 347 actores con un solo evento.
+- **Etiqueta:** 7.196 positivos (9,79 %). Los propios autores dicen que **no es verdad de ataque**. Su XGBoost la predice con ROC-AUC 0,90 y PR-AUC 0,40, y lo que más pesa es `login_type`, la red y si la IP es nueva. **Riesgo de circularidad:** la etiqueta de Google y la regla de ubicación del sistema miran lo mismo (red y país nuevos), así que medir la regla contra esa etiqueta da acuerdo entre detectores, no detección.
+- **Inconsistencias menores:** el README nombra `suspicious_logins_public_v1.csv`, pero el archivo es `HEIAuthRisk_public_v1.csv`. La muestra demo trae `hours_since_first_observed_login` y el manifiesto `hours_since_first_login`. El README dice v1.0 y la cita, v2.0.
+- **Encaje con el sistema:** el ISO de CLUE no aplica (no hay eventos de archivo y el vocabulario es solo de login). Lo que sí se puede medir sin entrenar:
+  - la **regla de ubicación** y un IF de logins propio contra `provider_suspicious`, con precisión, recall y PR-AUC, rotulado como "acuerdo con el detector de Google";
+  - la tasa de disparos de la regla en datos reales con país por nombre.
+- **Veredicto:** dato real, licencia CC BY-NC 4.0 (sirve para una tesis), con etiqueta. Es **la mejor opción disponible con etiqueta** en identidad, pero **la etiqueta es de un detector, no de incidentes**. Usarlo como "validación contra un detector independiente en producción", nunca como recall de ataques.
+
 ## Lo que el perfilado previo habría anticipado
 
 El perfilado de completitud de `data/clue.json` está en `reports/perfilado_clue/perfilado.md` (`scripts/evidencia/perfilado_clue.py`, una pasada en streaming sobre todo el archivo). Muestra que `location.countryCode` casi nunca viene: falta en el 99,7579 % de los 50.522.931 eventos (52 países distintos en el resto). En la población de entrenamiento (`data/processed/clean_valid_*`, 8,49 M de eventos) el valor es `unknown` en el 99,9463 %, el 99,95 % que cita el LaTeX. Tampoco vienen `role` (87,8 %) ni `isLocalIP` (99,5 %), y `params` está vacío en el 0,49 % de los eventos. Por eso `n_distinct_countries` es constante en casi todos los usuario-días y solo se mueve en los pocos eventos con país: funciona como interruptor, que es justo lo que pasa en la demo. Ese perfilado no se hizo antes de elegir las variables. Es la observación del profesor y vuelve al LaTeX como lección (`datos.tex:179`).
