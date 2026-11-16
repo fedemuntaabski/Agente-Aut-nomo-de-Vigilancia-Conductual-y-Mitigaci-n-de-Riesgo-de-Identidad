@@ -241,8 +241,9 @@ def get_score(uid: str) -> EventoScoreOut:
     if state.last_cobertura is None:
         raise HTTPException(status_code=404, detail=f"No hay eventos registrados para uid={uid!r}")
 
-    explicacion = None
-    if state.last_cobertura != COBERTURA_SIN_SCORE and state.iso_day.date is not None:
+    # lo guardado por POST /eventos trae regla de ubicacion y novedad; recalcular las perdia (m1_criticos_sin_causa.md)
+    explicacion = state.last_explicacion
+    if explicacion is None and state.last_cobertura != COBERTURA_SIN_SCORE and state.iso_day.date is not None:
         contribuciones = explicar_features(
             feature_dict_desde(state.iso_day, feature_set_de(get_artifacts().config)), get_artifacts()
         )
@@ -270,6 +271,7 @@ def get_score(uid: str) -> EventoScoreOut:
             tercer_modelo=artifacts.markov is not None, iso_solo=artifacts.nudos_iso is not None,
             con_historia=state.last_cobertura == "completa",
         )
+        motivo = state.last_motivo or motivo
     n_personal = personal_baseline_n(state.personal_baseline)
     movil = {}
     if umbral_movil_service.umbral_movil_activo() and state.iso_day.date:

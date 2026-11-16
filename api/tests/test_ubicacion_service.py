@@ -29,8 +29,8 @@ def test_nivel_configurable(monkeypatch):
 
 
 def test_pais_nuevo_con_historia_dispara_y_dura_el_dia():
-    e, p = us.actualizar(None, "AR", "2026-01-01", con_historia=True)
-    assert p == "AR"  # primer pais conocido con historia: nuevo
+    e, p = us.actualizar({"paises": {}, "alerta": None}, "AR", "2026-01-01", con_historia=True)
+    assert p == "AR"  # primer pais conocido con historia (dias previos sin pais): nuevo
     e, p = us.actualizar(e, "unknown", "2026-01-01", True)
     assert p == "AR"  # el piso vale el resto del dia aunque el evento no traiga pais
     e, p = us.actualizar(e, "AR", "2026-01-02", True)
@@ -39,6 +39,14 @@ def test_pais_nuevo_con_historia_dispara_y_dura_el_dia():
     assert p == "RU"
     e, p = us.actualizar(e, None, "2026-01-03", True)
     assert p is None and e["alerta"] is None  # al dia siguiente se apaga
+
+
+def test_blob_sin_estado_de_ubicacion_no_dispara():
+    # uid con historia anterior a la regla (state.ubicacion None): su pais de siempre no es "nuevo" (m1_criticos_sin_causa.md)
+    e, p = us.actualizar(None, "AR", "2026-01-01", con_historia=True)
+    assert p is None and e["paises"] == {"AR": "2026-01-01"}
+    e, p = us.actualizar(e, "RU", "2026-01-01", con_historia=True)
+    assert p == "RU"  # un cambio real de pais si dispara
 
 
 def test_sin_historia_registra_pero_no_dispara():
@@ -105,6 +113,26 @@ def test_post_eventos_pais_nuevo_fija_el_nivel(requiere_artefactos_reales, monke
         assert r["nivel_sugerido"] == "critico"  # resto del dia
         r = c.post("/eventos", json=_evento(uid, base + timedelta(days=5), "RU")).json()
         assert "ubicacion nueva" not in r["motivo"]  # ya conocido
+
+
+def test_get_score_conserva_motivo_y_explicacion_de_la_regla(requiere_artefactos_reales, monkeypatch):
+    # el panel lee GET /usuarios/{uid}/score: recalcular motivo/explicacion perdia la regla (m1_criticos_sin_causa.md)
+    monkeypatch.setenv("SCORING_DISABLE_TIME_WINDOW", "1")
+    monkeypatch.delenv("SCORING_PAIS_NUEVO_NIVEL", raising=False)
+    from fastapi.testclient import TestClient
+
+    from app.scoring.main import app
+
+    uid = "test-ubicacion-get-score"
+    base = datetime(2026, 1, 5, 12, tzinfo=timezone.utc)
+    with TestClient(app) as c:
+        c.post(f"/usuarios/{uid}/reset")
+        for d in range(4):
+            c.post("/eventos", json=_evento(uid, base + timedelta(days=d)))
+        r = c.post("/eventos", json=_evento(uid, base + timedelta(days=4), "RU")).json()
+        g = c.get(f"/usuarios/{uid}/score").json()
+        assert g["nivel_sugerido"] == "critico" and g["motivo"] == r["motivo"]
+        assert any(e["feature"] == "ubicación nueva: RU" for e in g["explicacion"])
 
 
 def test_post_eventos_regla_apagada(requiere_artefactos_reales, monkeypatch):

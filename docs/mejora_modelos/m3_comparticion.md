@@ -24,5 +24,49 @@ El IF vigente (sin país: `n_distinct_countries` constante en train) **más una 
 
 Las etiquetas de DEV dan una elección optimista y se declara así.
 
-## Resultado
-(se completa después de medir)
+## Resultado (16/11)
+
+### Paso 1: factibilidad fuera de línea
+`data/sandbox/20261116/mejora/m3/factibilidad.py` → `resultado_factibilidad.json`.
+
+**Controles:**
+- la agregación reproduce `n_events` en el 99,985 % de las 61.284 filas del parquet de Fase3;
+- la media cruda coincide con `scaler.mean_`.
+
+| | FPR ≥ alto DEV | p90 semanal | alertas | crítico | anómalos IF en test |
+|---|---|---|---|---|---|
+| control (IF vigente, mismo recorrido) | 1,805 % | 5,185 % | 111 | 0,10 % | 0,83 % |
+| referencia vigente (`scores_t4c_final_dev`) | 1,810 % | 5,185 % | 111 | — | 0,83 % |
+| **candidato + `n_share_events`** | **2,310 %** | **5,479 %** | 142 | 0,08 % | 1,37 % |
+| límite del gate (vigente + 0,01) | 2,810 % | 6,185 % | | | |
+
+- **Criterio 1 (gate): pasa.**
+- **Criterio 2: pasa.** Conserva las 14 y además alerta C138 (`comparticion_externa`), uno de los 3 casos que merecían revisión sin alerta. Cambian 57 usuario-días: 44 alertas nuevas y 13 que se pierden, todas `no_merece`.
+- Salvedad: la réplica con 8 columnas no reproduce bit a bit al IF vigente, porque el orden de las filas de train difiere del de `iso_sin_pais.py`. La comparación candidato contra vigente incluye ese ruido de entrenamiento.
+
+### Paso 1b: etiquetado a ciegas (criterio 3)
+- `armar_lote.py` arma el lote: 36 alertas nuevas sin etiqueta previa (las otras 8 ya tenían) y 36 señuelos (días sin alerta en ambos modelos, mismos usuarios).
+- El orden se mezcla con semilla 0. La clave va a `clave_m3.csv` (SHA-256 en `clave_m3.sha256`) y el script no imprime nada del caso.
+- Las fichas salen de `scripts/etiquetado/fichas.py`, sin scores. Se etiquetó con `protocolo_etiquetado.md` sin abrir la clave. Etiquetas en `lote/etiquetas_m3.csv` (SHA-256 en `etiquetas_m3.sha256`).
+
+| tipo (de la clave, abierta al final) | merece_revision | no_merece |
+|---|---|---|
+| alerta nueva | 6 | 30 |
+| señuelo | 0 | 36 |
+
+Los 6 son `comparticion_externa`: links públicos o edición pública sobre carpetas con contenido previo, o sacar la clave por primera vez.
+
+**Criterio 4 (precisión provisional, con todas las alertas etiquetadas):**
+
+| | alertas | merece | precisión | IC 95 % (bootstrap por usuario) |
+|---|---|---|---|---|
+| vigente | 111 | 14 | 12,61 % | 7,1–29,6 % |
+| **candidato** | 142 | 21 | **14,79 %** | 9,4–25,8 % |
+
+**Pasa:** no baja.
+
+Salvedades declaradas:
+- el etiquetador conocía la hipótesis (compartición) aunque no el origen de cada caso;
+- las etiquetas son provisionales, de un solo etiquetador, igual que las 403 anteriores;
+- la elección se hace con DEV y es optimista;
+- 0 de 36 señuelos merecían revisión: el lote no infló los `merece`.
