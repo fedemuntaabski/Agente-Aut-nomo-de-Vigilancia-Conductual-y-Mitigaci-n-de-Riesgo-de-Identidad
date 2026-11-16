@@ -76,7 +76,7 @@ Corrección al criterio de T4c: el gate vigente (`metricas_service.decidir`) no 
 
 | Tarea | Estado | Dónde |
 |---|---|---|
-| T1 | `iso`: 0 diferencias (corrida previa a la promoción); corrida final de `iso` y `lstm` en curso | `t1_regresion.md` |
+| T1 | `iso` y `lstm`: 0 diferencias con la configuración final | `t1_regresion.md` |
 | T2 | 35 pruebas, 34,92 % de líneas, job de CI | `frontend/src/**/*.test.*` |
 | T3 | 3 pruebas con `icacls` real, en verde en esta PC (sin elevar: `/remove:d`) | `agent/tests/test_enforcement_icacls_real.py` |
 | T4a | Se cita como provisional | `t4ade_etiquetado_y_piloto.md` |
@@ -87,6 +87,6 @@ Corrección al criterio de T4c: el gate vigente (`metricas_service.decidir`) no 
 | T4f | HOLDOUT 1,05 % (una corrida) | `t4_modelo.md` |
 | T5 | Tabla y perfilado | `docs/data/relevamiento_datasets.md`, `reports/perfilado_clue/` |
 | T6 | Diagnóstico: falla de cuenta o repo, pendiente del autor | `t6_ci.md` |
-| T7 | Omitidas, cobertura y archivos medidos; latencia y EC2 pendientes (esperando `aws login`) | `devolucion_latex.md` |
+| T7 | Omitidas, cobertura, archivos, latencia (p95 13,51 ms) y EC2 (release 20261116 verificada, apagada) | `devolucion_latex.md` |
 | T8 | Cronograma desde git | `t8_metodologia.md` |
 | Cierre | `docs/contexto/{estado_modelos,limitaciones,testing}.md` actualizados (sucesores de METRICAS_SISTEMA y LIMITACIONES_Y_ESTADO) | — |

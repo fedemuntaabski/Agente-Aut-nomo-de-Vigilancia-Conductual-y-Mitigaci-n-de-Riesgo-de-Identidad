@@ -45,7 +45,7 @@ Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: la
 
 | medida | valor |
 |---|---|
-| Latencia `POST /eventos`, local (RNF-01) | p95 14,9 ms |
+| Latencia `POST /eventos`, local (RNF-01) | p95 13,51 ms (16/11, camino por defecto) |
 | Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 3.110 ms (~20 viajes secuenciales a Redis y Postgres de ~124 ms) |
 | Demo de punta a punta en la nube | crítico en 33,8–40,3 s desde el ataque; acción `terminar_y_denegar` confirmada en 46,3–49,1 s (3 de 3 ensayos) |
 | Reentrenamiento automático (RF-20/21) en sandbox | 2 h 30 de punta a punta (pipeline 1 h 57, gate 32 min) |
