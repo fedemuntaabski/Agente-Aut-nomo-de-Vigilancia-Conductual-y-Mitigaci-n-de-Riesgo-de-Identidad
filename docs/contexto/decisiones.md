@@ -55,7 +55,7 @@ Redis es la única fuente de verdad operativa. Postgres es un historial append-o
 - **Modelos in-process dentro de la API**, no un microservicio de inferencia: simplicidad sobre escalabilidad.
 - **Redis sin eventos crudos**, solo estado agregado por usuario: los eventos individuales no hacen falta para decidir en tiempo real.
 - **Explicabilidad por contribución de features (z-score)**: se prioriza poder explicar cada score sobre técnicas más precisas pero opacas.
-- **IAM por patrón adaptador** (`api/app/scoring/iam_providers.py`): cada proveedor (`keycloak`, `entra`, `mock`) implementa `resolve(uid) -> (role, department)` y, opcionalmente, `aplicar_riesgo(uid, nivel, revocar_sesiones)`; el cache y el manejo de fallas viven en `iam_service.py`. `iam_mock/` es un IdP simulado para desarrollo; `iam_keycloak/` documenta el Keycloak usado en la demo.
+- **IAM por patrón adaptador** (`api/app/scoring/iam_providers.py`): cada proveedor (`keycloak`, `entra`) implementa `resolve(uid) -> (role, department)` y, opcionalmente, `aplicar_riesgo(uid, nivel, revocar_sesiones)`; el cache y el manejo de fallas viven en `iam_service.py`. `iam_keycloak/` documenta el Keycloak usado en la demo.
 - **`eventos_crudos` guarda el `uid` sin anonimizar**: decisión consciente, no una pieza pendiente.
 
 ## Supuestos

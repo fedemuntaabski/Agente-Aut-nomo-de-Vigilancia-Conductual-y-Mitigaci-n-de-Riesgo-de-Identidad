@@ -82,6 +82,10 @@ reports/score_hibrido/*
 *.bin
 *.key
 .env
+
+# Herramientas locales del editor
+.claude/
+CLAUDE.md
 .env.*
 !.env.example
 api/security/keys/*

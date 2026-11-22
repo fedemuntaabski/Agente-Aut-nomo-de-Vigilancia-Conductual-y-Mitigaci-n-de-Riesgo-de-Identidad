@@ -30,8 +30,7 @@ obligatorias: sin ellas, o con el valor de ejemplo `admin`/`operador` o un
 placeholder conocido (`PASSWORDS_PLACEHOLDER`), ese usuario no puede
 loguearse (con o sin STRICT_AUTH).
 
-Sesion del dashboard (informes_codigo_e75/02_seguridad.md, seccion 3, opcion
-a): el login ya NO devuelve `SCORING_ADMIN_KEY`/`SCORING_API_KEY`, sino un
+Sesion del dashboard: el login ya NO devuelve `SCORING_ADMIN_KEY`/`SCORING_API_KEY`, sino un
 token opaco (`crear_sesion`) que vive en Redis como
 `scoring:session:{sha256_hex(token)}` -> `{role, expira_epoch}`, vence a las
 `SESION_TTL_SECONDS` y se borra con `POST /auth/logout`. `require_api_key`

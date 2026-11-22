@@ -72,7 +72,7 @@ jobs:
       # las pruebas de personal_baseline, features, artifacts y rutas sin scoring:
       # 87.0 % combinado, 88.4 % lineas; antes eran 80.0 y 81.8; el 2026-10-10
       # eran 78.1 y 79.9), NO la evidencia del 85 %: esa sale de
-      # scripts/cobertura_local.ps1 con artefactos (informes_codigo_e75/15_cobertura.md).
+      # scripts/cobertura_local.ps1 con artefactos.
       # El reporte se filtra con --include porque test_e2e_pdp_pep.py importa
       # el agente, y el umbral se aplica con `coverage report` sobre ese
       # filtro (evalua el combinado, lineas + ramas, branch=True). El umbral
@@ -164,6 +164,6 @@ jobs:
 # Fuera de alcance a proposito:
 #  (agent/tests completo no esta fuera de alcance: lo corre el job agent-windows;
 #  el job api ademas corre los 4 archivos sin dependencia del SO)
-#  - scripts/, iam_mock
+#  - scripts/
 #  - terraform plan y apply, deploy
 #  - los 4 archivos de test ignorados arriba y los tests que hacen POST /eventos (sin cobertura hasta tener artefactos)

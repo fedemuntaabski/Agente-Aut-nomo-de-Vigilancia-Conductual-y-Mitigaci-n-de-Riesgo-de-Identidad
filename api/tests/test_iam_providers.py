@@ -30,39 +30,9 @@ class _FakeResponse:
             raise requests.HTTPError(f"status={self.status_code}")
 
 
-def test_mock_provider_resolve_found(monkeypatch):
-    monkeypatch.setattr(
-        iam_providers.requests,
-        "get",
-        lambda *a, **k: _FakeResponse(200, {"id": "test-uid", "role": "Analista", "department": "Seguridad"}),
-    )
-    assert iam_providers.MockIAMProvider().resolve("test-uid") == ("Analista", "Seguridad")
-
-
-def test_mock_provider_resolve_not_found(monkeypatch):
-    monkeypatch.setattr(iam_providers.requests, "get", lambda *a, **k: _FakeResponse(404))
-    assert iam_providers.MockIAMProvider().resolve("uid-inexistente") == (None, None)
-
-
-def test_mock_provider_resolve_network_error_propaga(monkeypatch):
-    def _raise(*a, **k):
-        raise requests.RequestException("mock caido")
-
-    monkeypatch.setattr(iam_providers.requests, "get", _raise)
-
-    with pytest.raises(requests.RequestException):
-        iam_providers.MockIAMProvider().resolve("cualquier-uid")
-
-
-def test_get_iam_provider_dispatch_mock(monkeypatch):
-    monkeypatch.setattr(iam_providers, "_iam_provider", None)
-    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "mock")
-    assert isinstance(iam_providers.get_iam_provider(), iam_providers.MockIAMProvider)
-
-
 def test_get_iam_provider_singleton_devuelve_misma_instancia(monkeypatch):
     monkeypatch.setattr(iam_providers, "_iam_provider", None)
-    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "mock")
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "keycloak")
     primera = iam_providers.get_iam_provider()
     segunda = iam_providers.get_iam_provider()
     assert primera is segunda

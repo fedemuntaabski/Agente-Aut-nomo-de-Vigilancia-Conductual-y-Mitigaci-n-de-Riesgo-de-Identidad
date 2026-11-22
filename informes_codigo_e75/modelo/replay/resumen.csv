@@ -1,5 +1,0 @@
-escenario,uids,detectados_alto,detectados_critico,previo_ya_alto,atribuibles_alto,atribuibles_critico,mediana_eventos_hasta_alto_atribuible,mediana_eventos_hasta_alto,tasa_base_alto_o_critico
-E1_exfiltracion,15,2,0,2,0,0,,1.0,0.1538
-E2_fuera_de_horario,15,3,0,2,1,0,1.0,1.0,0.1538
-E3_cambio_pais,15,2,0,2,0,0,,1.0,0.1538
-E4_combinado,15,4,0,2,2,0,1.0,1.0,0.1538

@@ -4,7 +4,7 @@ Ante cualquier duda, el código es la fuente de verdad. Solo se usan datos reale
 
 ## Camino por defecto
 
-**IsolationForest sin país + regla de ubicación + novedad de recurso informativa**, sin Markov ni LSTM (`SCORING_TERCER_MODELO` vacío o `iso`). Cambió el 16/11 (T4b y T4c de la devolución del 90 %, `docs/devolucion_90/t4_modelo.md`). La mejora de modelos posterior (compartición, frío, ablación del IF) no promovió nada: ver `docs/mejora_modelos/cierre.md`.
+**IsolationForest sin país + regla de ubicación + novedad de recurso informativa**, sin Markov ni LSTM (`SCORING_TERCER_MODELO` vacío o `iso`). Cambió el 16/11. La mejora de modelos posterior (compartición, frío, ablación del IF) no promovió nada.
 
 - **IsolationForest** sobre el agregado usuario-día (8 columnas, 7 efectivas: `n_distinct_countries` fue constante en train y ningún árbol la usa; la explicación la omite. Columnas: `n_events`, `n_distinct_types`, `n_distinct_countries`, `n_file_events`, `n_login_events`, `avg_hour`, `off_hours_ratio`, `type_entropy`; ver `api/app/scoring/features.py`). Con ≥ 3 días de historia en los últimos 90 el riesgo se calibra con `models/score_hibrido/iso_calibracion.json` (cuantiles 0,80/0,95/0,99 en días reales de train, `scripts/export_iso_calibracion.py`); sin esa historia se usa ISO sin calibrar.
 - **Regla de ubicación** (`ubicacion_service.py`): un país conocido que el usuario no usó en 90 días (con ≥ 3 días de historia, o con otro país conocido en la ventana) fija el nivel mínimo `SCORING_PAIS_NUEVO_NIVEL` (default `critico`; `0` la apaga) por el resto del día, con explicación y motivo.

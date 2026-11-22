@@ -1,8 +1,8 @@
-# Alcance de cobertura del producto (informes_codigo_e75/01_cobertura.md §4).
+# Alcance de cobertura del producto.
 # Se mide todo el codigo que corre en ejecucion: la API (PDP), los dos modulos
 # de scripts/ que la API importa en ejecucion y el agente (PEP). API y agente
-# se miden por separado (cada suite solo importa su componente); ver
-# informes_codigo_e75/15_cobertura.md para los comandos exactos.
+# se miden por separado (cada suite solo importa su componente); los comandos
+# exactos estan en scripts/cobertura_local.ps1.
 #
 # Las rutas son relativas a la raiz del repo: correr pytest/coverage desde ahi
 # y con `--cov` sin argumento (un `--cov=<ruta>` pisaria este include).

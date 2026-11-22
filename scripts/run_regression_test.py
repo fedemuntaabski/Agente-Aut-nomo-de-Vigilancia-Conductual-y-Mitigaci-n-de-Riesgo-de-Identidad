@@ -22,7 +22,7 @@ Que compara:
   procesa (44 en structural-teal, 422 en big-maroon).
 - La linea base personal se apaga (W_PERSONAL_MAX=0) porque puntuar.py no la reproduce.
 
-Criterio (fijado antes de correr, docs/devolucion_90/plan.md): 0 diferencias de nivel y
+Criterio (fijado antes de correr): 0 diferencias de nivel y
 |delta puntaje| <= TOLERANCIA[camino] en todos los usuario-dias.
 """
 import argparse

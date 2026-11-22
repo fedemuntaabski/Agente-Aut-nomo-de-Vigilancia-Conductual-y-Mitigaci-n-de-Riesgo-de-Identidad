@@ -200,7 +200,7 @@ export const UMBRAL_APRENDIZAJE_MAX = 1000
 
 export const IAMProveedorSchema = z.object({
   nombre: z.string(),
-  tipo: z.enum(['keycloak', 'entra', 'mock']),
+  tipo: z.enum(['keycloak', 'entra']),
   base_url: z.string(),
   realm: z.string(),
   client_id: z.string(),

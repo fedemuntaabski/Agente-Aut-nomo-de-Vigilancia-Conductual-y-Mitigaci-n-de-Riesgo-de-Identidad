@@ -50,7 +50,7 @@ LSTM_SEQUENCE_FEATURES_V2 = [
     "type_encoded", "hour_sin", "hour_cos", "dow_sin", "dow_cos",
     "time_delta_sec", "type_changed",
 ]
-# v1c: v1 sin cambios + n_share_events como 9.ª columna (docs/mejora_modelos/m3_comparticion.md). Hora UTC, como v1.
+# v1c: v1 sin cambios + n_share_events como 9.ª columna. Hora UTC, como v1.
 # En v1c la cuenta excluye NETWORK_SHARE_TYPE (agent/collectors.py NETWORK_CONNECTION).
 ISOFOREST_FEATURE_COLS_V1C = [*ISOFOREST_FEATURE_COLS, "n_share_events"]
 NETWORK_SHARE_TYPE = "public_share_accessed"

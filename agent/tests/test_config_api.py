@@ -1,4 +1,4 @@
-"""Canal y credencial del agente (paquete B de informes_codigo_e75/02_seguridad.md):
+"""Canal y credencial del agente:
 solo https fuera de loopback y sin fallback silencioso a SCORING_ADMIN_KEY."""
 import sys
 from pathlib import Path

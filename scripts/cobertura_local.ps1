@@ -39,7 +39,7 @@ $salida = Join-Path $raiz "reports\cobertura"
 if (Test-Path $salida) { Remove-Item -Recurse -Force $salida }
 New-Item -ItemType Directory -Force $salida | Out-Null
 
-# Mismo entorno aislado que informes_codigo_e75 (regla 3). Solo comillas simples
+# Entorno aislado (sin servicios externos). Solo comillas simples
 # dentro del codigo Python: PowerShell 5.1 rompe las dobles al pasar argumentos.
 $entorno = @'
 import os, sys

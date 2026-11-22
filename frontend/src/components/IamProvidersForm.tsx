@@ -120,7 +120,6 @@ function IamProvidersForm({ initial, onSave, onProbar, readOnly }: IamProvidersF
               >
                 <option value="keycloak">Keycloak</option>
                 <option value="entra">Microsoft Entra ID</option>
-                <option value="mock">Mock (demo)</option>
               </select>
               <button type="button" aria-label="Subir" disabled={readOnly || i === 0} onClick={() => mover(i, -1)} className={ICON_BTN}>
                 <ArrowUp className="h-3.5 w-3.5" />
@@ -141,27 +140,25 @@ function IamProvidersForm({ initial, onSave, onProbar, readOnly }: IamProvidersF
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
-            {it.tipo !== 'mock' && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {it.tipo === 'keycloak' ? (
-                  <>
-                    <input aria-label="URL base" placeholder="https://host/auth" value={it.base_url} disabled={readOnly} onChange={(e) => cambiar(i, { base_url: e.target.value })} className={INPUT} />
-                    <input aria-label="Realm" placeholder="realm" value={it.realm} disabled={readOnly} onChange={(e) => cambiar(i, { realm: e.target.value })} className={INPUT} />
-                  </>
-                ) : (
-                  <input aria-label="Tenant" placeholder="tenant (id o dominio.onmicrosoft.com)" value={it.tenant} disabled={readOnly} onChange={(e) => cambiar(i, { tenant: e.target.value })} className={`${INPUT} sm:col-span-2`} />
+            <div className="grid gap-2 sm:grid-cols-2">
+              {it.tipo === 'keycloak' ? (
+                <>
+                  <input aria-label="URL base" placeholder="https://host/auth" value={it.base_url} disabled={readOnly} onChange={(e) => cambiar(i, { base_url: e.target.value })} className={INPUT} />
+                  <input aria-label="Realm" placeholder="realm" value={it.realm} disabled={readOnly} onChange={(e) => cambiar(i, { realm: e.target.value })} className={INPUT} />
+                </>
+              ) : (
+                <input aria-label="Tenant" placeholder="tenant (id o dominio.onmicrosoft.com)" value={it.tenant} disabled={readOnly} onChange={(e) => cambiar(i, { tenant: e.target.value })} className={`${INPUT} sm:col-span-2`} />
+              )}
+              <input aria-label="Client ID" placeholder="client_id" value={it.client_id} disabled={readOnly} onChange={(e) => cambiar(i, { client_id: e.target.value })} className={INPUT} />
+              <div>
+                <input aria-label="Variable del secreto" placeholder={it.tipo === 'entra' ? 'ENTRA_ACME_CLIENT_SECRET' : 'KEYCLOAK_SOCIO_CLIENT_SECRET'} value={it.secret_env} disabled={readOnly} onChange={(e) => cambiar(i, { secret_env: e.target.value })} className={INPUT} />
+                {it.secret_definido !== undefined && (
+                  <span className={`mt-1 block text-xs ${it.secret_definido ? 'text-risk-low-text' : 'text-risk-critical-text'}`}>
+                    {it.secret_definido ? 'Variable definida en el servidor.' : 'Variable NO definida en el servidor.'}
+                  </span>
                 )}
-                <input aria-label="Client ID" placeholder="client_id" value={it.client_id} disabled={readOnly} onChange={(e) => cambiar(i, { client_id: e.target.value })} className={INPUT} />
-                <div>
-                  <input aria-label="Variable del secreto" placeholder={it.tipo === 'entra' ? 'ENTRA_ACME_CLIENT_SECRET' : 'KEYCLOAK_SOCIO_CLIENT_SECRET'} value={it.secret_env} disabled={readOnly} onChange={(e) => cambiar(i, { secret_env: e.target.value })} className={INPUT} />
-                  {it.secret_definido !== undefined && (
-                    <span className={`mt-1 block text-xs ${it.secret_definido ? 'text-risk-low-text' : 'text-risk-critical-text'}`}>
-                      {it.secret_definido ? 'Variable definida en el servidor.' : 'Variable NO definida en el servidor.'}
-                    </span>
-                  )}
-                </div>
               </div>
-            )}
+            </div>
           </li>
         ))}
       </ol>

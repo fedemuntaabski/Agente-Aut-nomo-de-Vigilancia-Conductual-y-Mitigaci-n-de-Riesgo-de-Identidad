@@ -27,7 +27,7 @@ timeout, error HTTP, respuesta no utilizable) cae al formato mecanico
 anterior (bullets de eventos + bullets de z-scores); el envio del mail
 nunca depende de que Gemini responda.
 
-Controles sobre Gemini (informes_codigo_e75/03_gemini.md y 12_gemini.md):
+Controles sobre Gemini:
 las reglas viajan en `system_instruction` y `contents` lleva solo el bloque
 `<datos>` (JSON, sin caracteres de control, `<`/`>` escapados, como maximo
 `MAX_EVENTOS_PROMPT` eventos y campos truncados a `MAX_CHARS_CAMPO`); la

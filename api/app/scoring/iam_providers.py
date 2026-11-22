@@ -1,16 +1,14 @@
-"""Patron adaptador para IAM (HU-16, ver docs/contexto/decisiones.md secc. "Mock IAM" / "Extender
+"""Patron adaptador para IAM (HU-16, ver docs/contexto/decisiones.md secc. "Extender
 IAMProvider"). Cada `IAMProvider` hace SOLO la llamada cruda al sistema externo
 y devuelve `(role, department)` o levanta -- nunca cachea, nunca se traga una
 excepcion. Cache Redis + fail-safe (nunca levanta, nunca bloquea POST /eventos)
 viven en `iam_service.py`, que envuelve a cualquier provider de este modulo.
 
-Seleccion de provider via `IAM_PROVIDER`: "mock" | "keycloak" |
+Seleccion de provider via `IAM_PROVIDER`: "keycloak" |
 "keycloak:NOMBRE" | "none", o una LISTA separada por comas (cadena, ej.
 `keycloak,keycloak:socio`): ver `ChainIAMProvider`. "keycloak:NOMBRE" lee
 `KEYCLOAK_<NOMBRE>_BASE_URL/REALM/CLIENT_ID/CLIENT_SECRET` (otro realm u otra
-instancia). Default "none" (sin definir o vacia) desde la auditoria v7: el IAM
-todavia no esta integrado, y con "mock" sin el servicio arriba cada evento
-pagaba el timeout. Con "none" iam_service.py devuelve (None, None) sin llamar
+instancia). Default "none" (sin definir o vacia). Con "none" iam_service.py devuelve (None, None) sin llamar
 a ningun provider (no hay clase para "none"). El provider se instancia una
 sola vez con un singleton liviano (mismo criterio que
 `redis_state.get_redis_client()`: global lazy, sin lifespan wiring -- no la
@@ -58,48 +56,18 @@ class IAMProvider(Protocol):
         ...
 
 
-# --- Mock provider: mismo contrato HTTP de iam_mock/ desde el diagnostico
-# original (Eje 3 (b)), sin cambios de comportamiento tras el refactor a
-# adaptador.
+# --- Keycloak provider: auth via client-credentials
+# grant contra un client confidencial, consulta a la Admin REST API. Ver
+# iam_keycloak/README.md para levantar un Keycloak local.
 
 # 127.0.0.1, no "localhost": en Windows, resolver "localhost" contra un
 # proceso local cuesta ~1-2s (intenta IPv6 antes de caer a IPv4) -- ver
 # docs/contexto/configuracion.md.
-IAM_MOCK_URL = os.getenv("IAM_MOCK_URL", "http://127.0.0.1:8002")
-# Corto porque vive en el camino de scoring en caliente (no en notificaciones,
-# donde SMTP_TIMEOUT_SEC/GEMINI_TIMEOUT_SEC pueden ser mas generosos) -- pero
-# sigue siendo un mock local, no un tercero real.
-IAM_TIMEOUT_SEC = 1.0
-
-
-class MockIAMProvider:
-    """Wrapea iam_mock/ (proceso propio, sin Docker, puerto 8002) -- no se
-    toca su contrato HTTP (`GET /Users/{uid}`)."""
-
-    def resolve(self, uid: str) -> tuple[str | None, str | None]:
-        resp = requests.get(f"{IAM_MOCK_URL}/Users/{uid}", timeout=IAM_TIMEOUT_SEC)
-        if resp.status_code != 200:
-            logger.info("iam_providers: uid=%r no resuelto por el mock IAM (status=%s)", uid, resp.status_code)
-            return None, None
-        data = resp.json()
-        return data.get("role"), data.get("department")
-
-    def aplicar_riesgo(self, uid: str, nivel: str, revocar_sesiones: bool) -> bool:
-        # El mock es solo lectura: no hay usuario ni sesiones que tocar.
-        logger.info("iam_providers: mock IAM ignora aplicar_riesgo uid=%r nivel=%r", uid, nivel)
-        return False
-
-
-# --- Keycloak provider: proveedor real, no mock. Auth via client-credentials
-# grant contra un client confidencial, consulta a la Admin REST API. Ver
-# iam_keycloak/README.md para levantar un Keycloak local.
-
-# 127.0.0.1, no "localhost": mismo motivo que IAM_MOCK_URL arriba (Windows).
 KEYCLOAK_BASE_URL = os.getenv("KEYCLOAK_BASE_URL", "http://127.0.0.1:8080")
 KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM", "")
 KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID", "")
 KEYCLOAK_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET", "")
-# Mismo criterio de transparencia que IAM_TIMEOUT_SEC -- sin evidencia
+# Corto porque vive en el camino de scoring en caliente. Sin evidencia
 # empirica propia, punto de partida razonado.
 KEYCLOAK_TIMEOUT_SEC = 1.0
 # Margen para renovar el token ANTES de que venza realmente -- evita arrancar
@@ -206,7 +174,7 @@ class KeycloakIAMProvider:
         # (multivalor), aunque el realm este configurado single-value --
         # desenvolver. role/department se leen independientemente: un
         # usuario con solo uno de los dos atributos devuelve ese valor y
-        # None en el otro (a diferencia del mock, que es todo-o-nada).
+        # None en el otro.
         attributes = user.get("attributes") or {}
         role = (attributes.get("role") or [None])[0]
         department = (attributes.get("department") or [None])[0]
@@ -382,8 +350,6 @@ class ChainIAMProvider:
 
 def _build_provider(spec: str) -> IAMProvider:
     nombre, _, sufijo = spec.strip().partition(":")
-    if nombre == "mock" and not sufijo:
-        return MockIAMProvider()
     if nombre == "keycloak":
         if not sufijo:
             return KeycloakIAMProvider()
@@ -465,7 +431,6 @@ def iam_habilitado() -> bool:
 # Registro de tipos: tipo -> factory desde el item guardado. Sumar un proveedor
 # nuevo es una clase + una linea aca (+ IAM_TIPOS/_validate_iam en config_store).
 PROVEEDORES = {
-    "mock": lambda i: MockIAMProvider(),
     "keycloak": lambda i: KeycloakIAMProvider(_KcCfg(
         i["base_url"], i["realm"], i["client_id"], os.getenv(i["secret_env"], ""),
     )),
@@ -496,19 +461,16 @@ def get_iam_provider() -> IAMProvider:
 
 def probar_proveedores() -> list[dict]:
     """Prueba de conexion de cada proveedor activo, sin tocar el cache de
-    tokens: Keycloak pide un token de servicio nuevo; el mock hace un GET."""
+    tokens: Keycloak y Entra piden un token de servicio nuevo."""
     prov = get_iam_provider()
     resultados = []
     for p in (prov.providers if isinstance(prov, ChainIAMProvider) else [prov]):
         if isinstance(p, KeycloakIAMProvider):
             etiqueta = f"keycloak:{p.cfg.realm} @ {p.cfg.base_url}"
             sondeo = lambda p=p: _fetch_service_token(p.cfg)  # noqa: E731
-        elif isinstance(p, EntraIAMProvider):
+        else:
             etiqueta = f"entra:{p.cfg.tenant}"
             sondeo = lambda p=p: _fetch_entra_token(p.cfg)  # noqa: E731
-        else:
-            etiqueta = f"{type(p).__name__} @ {IAM_MOCK_URL}"
-            sondeo = lambda: requests.get(f"{IAM_MOCK_URL}/Users/_probe", timeout=IAM_TIMEOUT_SEC)  # noqa: E731
         t0 = time.monotonic()
         try:
             sondeo()
