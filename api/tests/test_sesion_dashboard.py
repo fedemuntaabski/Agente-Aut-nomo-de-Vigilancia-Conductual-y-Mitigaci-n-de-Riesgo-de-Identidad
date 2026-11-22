@@ -1,5 +1,4 @@
-"""Token de sesion opaco del dashboard (informes_codigo_e75/02_seguridad.md,
-seccion 3, opcion a): el login devuelve un token y no la key fija, el token
+"""Token de sesion opaco del dashboard: el login devuelve un token y no la key fija, el token
 vence, el de operador no entra al tier admin y el logout lo invalida. Redis
 en memoria y app SIN lifespan (no carga modelos): /config/aprendizaje no usa
 artefactos.

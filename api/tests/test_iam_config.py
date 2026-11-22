@@ -42,7 +42,7 @@ def test_get_sin_config_es_entorno(client):
 def test_put_guarda_normaliza_y_hot_reload(client, monkeypatch):
     monkeypatch.setenv("KEYCLOAK_SOCIO_CLIENT_SECRET", "s3cr3t-sentinela")
     assert not iam_providers.iam_habilitado()
-    r = client.put("/config/iam", json={"proveedores": [_kc(), {"nombre": "m", "tipo": "mock"}]})
+    r = client.put("/config/iam", json={"proveedores": [_kc(), _kc("otro")]})
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["origen"] == "redis"

@@ -11,7 +11,7 @@
 - **Regresión del score** (`scripts/run_regression_test.py [--camino iso|lstm]`): reproduce por `POST /eventos` el historial real de 3 usuarios (67.066 eventos, intercalados por tiempo) y compara el puntaje y el nivel de cada usuario-día cerrado contra la simulación fuera de línea del mismo camino (`scripts/benchmark/puntuar.py`).
   - Tolerancia: 0 diferencias de nivel y |Δ| ≤ 0,5 (`iso`) o ≤ 0,05 (`lstm`).
   - Corre en local, porque necesita los artefactos: unos 22 min en `iso` y 25 min en `lstm`.
-  - Cualquier cambio a `hybrid_service.py`, `isoforest_service.py`, `lstm_service.py`, `novedad_service.py` o `ubicacion_service.py` tiene que pasar este test. Detalle en `docs/devolucion_90/t1_regresion.md`.
+  - Cualquier cambio a `hybrid_service.py`, `isoforest_service.py`, `lstm_service.py`, `novedad_service.py` o `ubicacion_service.py` tiene que pasar este test.
 - **Frontend** (`frontend/src/**/*.test.ts(x)`, vitest + Testing Library en jsdom): 35 pruebas en 5 archivos.
   - Cubren el cliente HTTP, los esquemas zod contra respuestas reales, los badges, el formulario de umbrales y la guardia de sesión.
   - `npm test` corre con cobertura v8.
@@ -34,7 +34,7 @@ SCORING_FAKE_REDIS=1 SUPABASE_DB_URL= python -m pytest
 - `agent-windows`: `agent/tests` completo en `windows-latest`, umbral de 85 % de líneas (`scripts/cobertura_lineas.py`).
 - `infra`: `terraform fmt` y `terraform validate`.
 
-Desde el 08/11, GitHub no inicia ninguna corrida (`startup_failure`), ni siquiera de un workflow mínimo. Ver `docs/devolucion_90/t6_ci.md`.
+Desde el 08/11, GitHub no inicia ninguna corrida (`startup_failure`), ni siquiera de un workflow mínimo.
 
 ## Cobertura
 

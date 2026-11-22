@@ -22,7 +22,7 @@ from app.scoring.redis_state import get_redis_client  # noqa: E402
 def _provider_activo(monkeypatch):
     # Desde la auditoria v7 el default es IAM_PROVIDER=none (short-circuit
     # sin cache ni provider); estos tests ejercitan el camino con provider.
-    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "mock")
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "keycloak")
 
 
 class _FakeProvider:

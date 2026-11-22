@@ -66,10 +66,9 @@
 % ===================== ESTACIÓN LOCAL (offline / desarrollo)
 \node[cmp=cOff] (pipe) at (-13,-15.2) {\st{component} \textbf{Pipeline ML offline}\\ export_clue_combinado.py · Jupyter Fase1–Fase6 · gate benchmark → artefactos (copiados a la EC2 por release)};
 \node[cmp=cOff] (mak) at (-5.8,-15.2) {\st{component} \textbf{manage_agent_key.py}\\ alta / revocar key por agente};
-\node[cmp=cOff] (mock) at (1.4,-15.2) {\st{component} \textbf{iam_mock}\\ FastAPI · 127.0.0.1:8002 · GET /Users/\{uid\}};
 \node[cmp=cOff] (apiloc) at (8.6,-15.2) {\st{component} \textbf{API local (demo)}\\ misma app, mismo Redis y Supabase; una sola activa a la vez};
 \begin{scope}[on background layer]
-\node[marco=cOff!25, fit=(pipe)(mak)(mock)(apiloc)] (mloc) {};
+\node[marco=cOff!25, fit=(pipe)(mak)(apiloc)] (mloc) {};
 \end{scope}
 \node[mtit] at (mloc.north west) {«device» Estación de desarrollo (Windows) · no desplegado en AWS};
 
@@ -104,7 +103,6 @@
 % estación local
 \draw[enld] (pipe.north) -- ++(0,1.0) -| node[pr, pos=0.2, above]{SELECT eventos_crudos (PostgreSQL)} ([xshift=-1.6cm]msaas.south);
 \draw[enld] (mak.north) -- ++(0,0.55) -| node[pr, pos=0.12, above]{Redis + PostgreSQL directo} ([xshift=-0.6cm]msaas.south);
-\draw[enld] (apiloc.west) -- node[pr, above]{HTTP :8002} (mock.east);
 \draw[enld] (apiloc.east) -| node[pr, pos=0.7, right]{mismo Redis / Supabase} ([xshift=0.8cm]msaas.south);
 
 

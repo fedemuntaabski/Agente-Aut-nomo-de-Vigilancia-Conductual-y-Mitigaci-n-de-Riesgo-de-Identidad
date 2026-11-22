@@ -38,7 +38,7 @@ TIPOS_ARCHIVO = ("file_created", "file_written", "file_deleted", "file_renamed")
 def _modo() -> str:
     """Default por camino: `iso` (el por defecto) = 1, informativa; `markov` = nivel; `lstm` (v1) = 0. En `iso` era
     `nivel` hasta el 16/11: en CLUE DEV ninguna de sus 58 alertas propias merecia revision y sin ella la FPR >= alto
-    baja de 2,66 % a 1,71 % (docs/devolucion_90/t4_modelo.md, T4b)."""
+    baja de 2,66 % a 1,71 %."""
     v = os.environ.get("SCORING_DETECTOR_NOVEDAD", "").strip()
     return v or {"lstm": "0", "markov": "nivel"}.get(camino(), "1")
 

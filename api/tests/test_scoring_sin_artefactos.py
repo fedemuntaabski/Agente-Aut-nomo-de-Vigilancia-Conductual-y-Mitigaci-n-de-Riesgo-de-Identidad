@@ -1,4 +1,4 @@
-"""Cobertura, agregado diario, score ISO y explicación sin artefactos reales (M7, docs/mejora_modelos/).
+"""Cobertura, agregado diario, score ISO y explicación sin artefactos reales.
 
 El IsolationForest y el scaler se ajustan sobre datos de juguete: solo test del código (que las funciones
 lean las columnas del feature set del config, en orden, y respeten el contrato). No es evidencia de modelo.

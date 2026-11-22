@@ -57,8 +57,7 @@ def es_url_loopback(url: str) -> bool:
 
 def exigir_https_fuera_de_loopback(url: str) -> None:
     """Fuera de loopback solo https: con http la X-API-Key y el evento viajan
-    en claro (el 308 de Caddy a https llega tarde, ver
-    informes_codigo_e75/02_seguridad.md, seccion 1)."""
+    en claro (el 308 de Caddy a https llega tarde)."""
     if urlsplit(url).scheme != "https" and not es_url_loopback(url):
         raise ValueError(
             f"api_url {url!r}: fuera de loopback (127.0.0.1, ::1, localhost) "

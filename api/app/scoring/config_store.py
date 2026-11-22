@@ -380,7 +380,7 @@ def _validate_umbral_aprendizaje(umbral: int) -> None:
 # SMTP_PASSWORD/REDIS_URL y mandarlo a un base_url propio).
 IAM_REDIS_KEY = "scoring:config:iam"
 IAM_MAX_PROVEEDORES = 5
-IAM_TIPOS = ("keycloak", "entra", "mock")  # = claves de iam_providers.PROVEEDORES
+IAM_TIPOS = ("keycloak", "entra")  # = claves de iam_providers.PROVEEDORES
 _IAM_NOMBRE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 _IAM_SECRET_ENV_RE = re.compile(r"^(KEYCLOAK|ENTRA)_[A-Z0-9_]{1,56}$")
 _IAM_URL_RE = re.compile(r"^https?://[^\s/]+(/[^\s]*)?$")

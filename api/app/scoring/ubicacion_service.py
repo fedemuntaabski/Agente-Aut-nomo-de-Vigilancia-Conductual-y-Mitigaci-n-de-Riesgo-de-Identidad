@@ -14,7 +14,6 @@ visible, con su explicación y su motivo, y se puede apagar.
 Estado por uid (`UserScoringState.ubicacion`, dict JSON-nativo, None en blobs viejos):
   paises  {"AR": "YYYY-MM-DD"}  última fecha en que se vio cada país conocido
   alerta  [fecha, país] del día en que disparó, o None
-Evidencia y criterio: docs/devolucion_90/t4_modelo.md.
 """
 from __future__ import annotations
 

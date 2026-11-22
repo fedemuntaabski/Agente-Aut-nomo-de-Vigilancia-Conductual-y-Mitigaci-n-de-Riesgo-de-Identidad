@@ -153,7 +153,7 @@ def test_agregado_v2_cuenta_share_y_usa_la_zona_horaria():
 
 
 def test_agregado_v1c_es_v1_mas_share_en_utc():
-    # docs/mejora_modelos/m3_comparticion.md: v1 sin cambios + n_share_events al final, hora UTC
+    # v1 sin cambios + n_share_events al final, hora UTC
     acc, acc1 = F.DailyAggregateAccumulator(date="2026-10-05"), F.DailyAggregateAccumulator(date="2026-10-05")
     for e in (_ev("file_updated", "23:00:00"), _ev("shared_link", "23:00:00"), _ev("shared_email", "10:00:00"),
               _ev("public_share_accessed", "11:00:00")):  # la conexion de red del agente no cuenta

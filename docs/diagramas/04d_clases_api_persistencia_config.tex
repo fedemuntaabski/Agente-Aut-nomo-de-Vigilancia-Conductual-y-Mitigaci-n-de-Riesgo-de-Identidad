@@ -111,7 +111,7 @@
  + EVENTOS_RECIENTES_REDIS_KEY; límite default 30 (1..200)\\
  + UMBRAL_APRENDIZAJE_REDIS_KEY; UMBRAL_APRENDIZAJE_DEFAULT = 20 (1..1000)\\
  + IAM_REDIS_KEY = "scoring:config:iam"; IAM_MAX_PROVEEDORES = 5\\
- + IAM_TIPOS = ("keycloak", "entra", "mock"); \_IAM_CAMPOS\\
+ + IAM_TIPOS = ("keycloak", "entra"); \_IAM_CAMPOS\\
  - \_IAM_NOMBRE_RE, \_IAM_SECRET_ENV_RE, \_IAM_URL_RE, \_IAM_TENANT_RE}{%
  + get_umbrales(artifacts: Artifacts): dict[str, tuple[float, float]]\\
  + set_umbrales(umbrales, nivel_minimo_piso: str, umbrales_vigentes,\\

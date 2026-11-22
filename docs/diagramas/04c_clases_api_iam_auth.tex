@@ -32,12 +32,6 @@
  + store_response(hash_hex: str, response: dict): None}
 
 % ===================== FILA 2: implementaciones
-\umlclase[clase=8.6cm, fill=cPdp, anchor=north]{mock}{-17.2,-8}{}{MockIAMProvider}{\vacio}{%
- + resolve(uid: str): tuple[str | None, str | None]\\
- \hfill GET \{IAM_MOCK_URL\}/Users/\{uid\}\\
- + aplicar_riesgo(uid: str, nivel: str,\\
- \quad revocar_sesiones: bool): bool \hfill (siempre False)}
-
 \umlclase[clase=10.2cm, fill=cPdp, anchor=north]{kc}{-6.4,-8}{}{KeycloakIAMProvider}{%
  + cfg: \_KcCfg}{%
  + \_\_init\_\_(cfg: \_KcCfg | None = None)\\
@@ -80,8 +74,6 @@
  + client_secret: str}{\vacio}
 
 \umlclase[clase=11.4cm, fill=cPdp, anchor=north]{iamprov}{17.6,-19}{module}{iam_providers}{%
- + IAM_MOCK_URL = env | "http://127.0.0.1:8002"\\
- + IAM_TIMEOUT_SEC = 1.0\\
  + KEYCLOAK_BASE_URL = env | "http://127.0.0.1:8080"\\
  + KEYCLOAK_REALM, KEYCLOAK_CLIENT_ID, KEYCLOAK_CLIENT_SECRET: env\\
  + KEYCLOAK_TIMEOUT_SEC = 1.0\\
@@ -93,7 +85,7 @@
  + ENTRA_ATRIBUTO_RIESGO = "extensionAttribute1"\\
  + IAM_PROVIDER = env | "none"\\
  + PROVEEDORES: dict[str, Callable[[dict], IAMProvider]]\\
- \quad \{"mock", "keycloak", "entra"\}\\
+ \quad \{"keycloak", "entra"\}\\
  - \_iam_provider: IAMProvider | None \hfill «singleton»\\
  - \_config_redis: list[dict] | None}{%
  - \_cfg_default(): \_KcCfg\\
@@ -108,7 +100,7 @@
  - \_fetch_entra_token(cfg: \_EntraCfg): tuple[str, float]\\
  \hfill POST /\{tenant\}/oauth2/v2.0/token\\
  - \_get_entra_token(cfg: \_EntraCfg): str\\
- - \_build_provider(spec: str): IAMProvider \hfill mock | keycloak[:N] | entra:N\\
+ - \_build_provider(spec: str): IAMProvider \hfill keycloak[:N] | entra:N\\
  + proveedores_entorno(): list[dict]\\
  - \_config_redis_items(): list[dict]\\
  + reset_provider(): None\\
@@ -183,8 +175,8 @@
 % realización del Protocol (bus)
 \coordinate (busP) at (0,-6.6);
 \draw[realiza] (0,-6.6) -- (iamp.south);
-\draw[draw=cBorde, thick, dashed] (mock.north |- busP) -- (chain.north |- busP);
-\foreach \n in {mock, kc, entra, chain}
+\draw[draw=cBorde, thick, dashed] (kc.north |- busP) -- (chain.north |- busP);
+\foreach \n in {kc, entra, chain}
   \draw[draw=cBorde, thick, dashed] (\n.north) -- (\n.north |- busP);
 \node[rotulo, right] at ([xshift=2mm]0,-6.0) {«realiza» (estructural)};
 

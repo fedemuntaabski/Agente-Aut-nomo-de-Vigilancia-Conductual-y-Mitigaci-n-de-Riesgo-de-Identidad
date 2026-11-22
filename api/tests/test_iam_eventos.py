@@ -77,7 +77,7 @@ def _evento(uid: str, hora: str) -> dict:
 
 def test_iam_caido_el_evento_se_evalua_igual_sin_rol_y_con_el_mismo_nivel(client, monkeypatch):
     hora = datetime.now(timezone.utc).isoformat()  # mismo instante: mismas features
-    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "mock")
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "keycloak")
     monkeypatch.setattr(iam_service, "get_iam_provider", lambda: _Provider(exc=requests.Timeout("iam caido")))
     caido = client.post("/eventos", json=_evento("test-iam-eventos-caido", hora))
 
@@ -103,7 +103,7 @@ def test_iam_provider_invalido_no_rompe_el_evento(client, monkeypatch):
 
 def test_rol_y_departamento_se_consultan_en_get_score(client, monkeypatch):
     uid = "test-iam-eventos-ok"
-    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "mock")
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "keycloak")
     monkeypatch.setattr(iam_service, "get_iam_provider", lambda: _Provider(result=("Analista", "Seguridad")))
 
     evento = client.post("/eventos", json=_evento(uid, datetime.now(timezone.utc).isoformat())).json()
@@ -115,7 +115,7 @@ def test_rol_y_departamento_se_consultan_en_get_score(client, monkeypatch):
 
 def test_riesgo_se_sincroniza_con_iam_solo_en_transicion_y_reintenta_si_falla(client, monkeypatch):
     uid = "test-iam-eventos-ok"
-    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "mock")
+    monkeypatch.setattr(iam_providers, "IAM_PROVIDER", "keycloak")
     llamadas = []
     falla = [True]
 

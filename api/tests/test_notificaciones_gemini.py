@@ -1,5 +1,4 @@
-"""RF-31: controles sobre la redaccion con Gemini (informes_codigo_e75/03_gemini.md
-y 12_gemini.md). Sin red ni SMTP reales: `requests.post` y `smtplib.SMTP`
+"""RF-31: controles sobre la redaccion con Gemini. Sin red ni SMTP reales: `requests.post` y `smtplib.SMTP`
 siempre falsos. La key es un valor de prueba."""
 import json
 import logging
