@@ -27,7 +27,7 @@ Conclusión parcial: **lo desplegado = commit a8d2365 + los artefactos locales a
 
 Se prendió con `prender.ps1` (`/health/ready` por HTTPS: 200) y se apagó con `apagar.ps1`; `estado.ps1` confirma `stopped`. Todo por SSM Run Command. Salidas crudas en `data/sandbox/20261207/aws/a3_ssm_salida.json` y `a3_ssm2_salida.json` (no versionado).
 
-**Cambio de diseño respecto de lo acordado, a menos invasivo:** el replay no se mandó por `POST /eventos`. Corrió en la instancia, en proceso, con el venv y la release activa, con Redis en memoria y sin Postgres, SMTP ni IAM (`scripts/revision/a3_replay.py`). Así se compara el cálculo del modelo sin crear una key de agente, sin escribir en Upstash ni en Supabase y sin disparar notificaciones. El tramo HTTP (Caddy y auth) quedó probado solo por `/health/ready`.
+**Cambio de diseño respecto de lo acordado, a menos invasivo:** el replay no se mandó por `POST /eventos`. Corrió en la instancia, en proceso, con el venv y la release activa, con Redis en memoria y sin Postgres, SMTP ni IAM (`scripts/revision/a3_replay.py`). Así se compara el cálculo del modelo sin crear una key de agente, sin escribir en Upstash ni en Supabase y sin disparar notificaciones. El tramo HTTP (Caddy y auth) quedó probado solo por `/health/ready`. **Desvío del plan, aceptado por el autor el 07/12 (11:33):** no se repite el replay por `POST /eventos`.
 
 | dato | EC2 | local | fuente |
 |---|---|---|---|
