@@ -1,0 +1,7 @@
+caso_id,ronda,bloque,usuario,date,resultado,categoria,confianza,nivel_decay,hibrido_decay,risk_iso,anom_iso,componente,ratio,record,feature_z_max,z_max,publico,comparticion,dias_previos,D1,D1b,comentario
+R135,R2,A,U34,2022-01-16,FP,automatizacion,3.000,alto,71.733,94.422,False,arrastre_decaimiento,0.012,False,avg_hour,2.415,0.000,0.000,171,False,False,"Reintentos de login de cliente (96 intentos, 0 éxitos, 0 fallos), sin tocar datos."
+R166,R2,A,U34,2022-04-09,FP,ninguna,3.000,alto,70.675,74.303,False,arrastre_decaimiento,0.014,False,avg_hour,1.824,0.000,0.000,248,False,False,Solo logins (11 eventos).
+R202,R2,A,U56,2022-04-14,FP,automatizacion,3.000,alto,73.356,52.394,False,arrastre_decaimiento,0.299,False,type_entropy,0.957,0.000,0.000,1,True,True,"ldap, logins y 1 lectura."
+R269,R2,A,U34,2022-01-13,FP,automatizacion,3.000,alto,70.227,87.410,False,arrastre_decaimiento,0.015,False,type_entropy,1.635,0.000,0.000,168,False,False,"Reintentos de login de cliente (123 intentos, 0 éxitos, 0 fallos), sin tocar datos."
+R464,R2,A,U34,2022-01-14,FP,automatizacion,3.000,alto,71.993,96.766,False,umbral_dia,0.037,False,type_entropy,1.635,0.000,0.000,169,False,False,"Reintentos de login de cliente (304 intentos, 0 éxitos, 0 fallos), sin tocar datos."
+R482,R2,A,U34,2022-01-15,FP,automatizacion,3.000,alto,72.492,95.894,False,umbral_dia,0.023,False,type_entropy,1.635,0.000,0.000,170,False,False,"Reintentos de login de cliente (187 intentos, 0 éxitos, 0 fallos), sin tocar datos."
