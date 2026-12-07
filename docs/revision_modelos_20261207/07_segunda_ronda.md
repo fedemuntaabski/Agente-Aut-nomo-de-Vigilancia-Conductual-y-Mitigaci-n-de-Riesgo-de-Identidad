@@ -1,6 +1,8 @@
 # F. Segunda ronda de etiquetado de la analista
 
-## Entrega 1: diseño (fijado antes de generar fichas; 07/12/2026)
+## Entrega 1: diseño (fijado antes de generar fichas; 07/12/2026; 500 casos a pedido del autor, 10:16)
+
+Primer diseño: 300 casos (pooling 80 por scorer, aleatorio ~127). El autor pidió 500 antes de generar nada; se agrandaron B y C y se mantuvieron A y D.
 
 **Para qué.** Más positivos para medir recall y precision, la cobertura de las alertas del vigente que la primera muestra no vio, y el acuerdo sin efecto de ancla.
 
@@ -14,12 +16,12 @@
 | bloque | regla | n | peso para estimar |
 |---|---|---|---|
 | A. Alertas del vigente sin etiqueta | todas (`nivel_decay` alto o crítico) | 6 | 1 |
-| B. Pooling por score | los 80 de mayor `hibrido_decay` del vigente, los 80 de mayor `risk_iso` (IF sin calibrar) y los 80 de mayor `hibrido_decay` del 11/11; como máximo 10 días por usuario en cada lista; unión con A | hasta 133 | 1 (se incluyen con certeza) |
-| C. Aleatorio estratificado | el resto hasta completar 260 casos, sobre los días que no entraron en A ni B. Estratos: nivel del vigente (bajo o medio) × usuario con o sin alertas del vigente en DEV. Asignación proporcional con mínimo 15 por estrato | ~127 | N_h / n_h |
+| B. Pooling por score | los 150 de mayor `hibrido_decay` del vigente, los 150 de mayor `risk_iso` (IF sin calibrar) y los 150 de mayor `hibrido_decay` del 11/11; como máximo 12 días por usuario en cada lista; unión con A | ~261 (46 usuarios) | 1 (se incluyen con certeza) |
+| C. Aleatorio estratificado | el resto hasta completar 460 casos, sobre los días que no entraron en A ni B. Estratos: nivel del vigente (bajo o medio) × usuario con o sin alertas del vigente en DEV. Asignación proporcional con mínimo 25 por estrato | ~199 | N_h / n_h |
 | D. Repetidos de la primera ronda | los 14 `merece_revision` y 26 `no_merece` al azar entre los 389 | 40 | no se usan para estimar; miden el acuerdo sin propuesta |
-| **total** | | **300** | |
+| **total** | | **500** | |
 
-- Semilla: `20261207`. Si la unión de A y B queda por debajo de 133 por solapamiento, C completa hasta 260.
+- Semilla: `20261207`. C completa hasta 460 lo que A y B no cubran.
 - Identificadores nuevos (`R001`…), con el orden barajado. Los repetidos no se distinguen de los nuevos. Los usuarios usan la misma máscara `Uxx` que en la primera ronda (`data/sandbox/20261111/etiquetado/mapa_uid.csv`).
 - Archivos en `data/sandbox/20261207/f1/`:
   - `casos.csv` (lo único que ve Analista: caso_id, usuario, fecha);
