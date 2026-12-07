@@ -22,6 +22,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--variante", choices=["d2", "d5"], required=True)
 ap.add_argument("--tag", required=True)
 ap.add_argument("--artifacts-dir", default=None)
+ap.add_argument("--exclusiones", default=str(REPO / "data/sandbox/20261207/d/d2_exclusiones.parquet"), help="solo d2")
 a = ap.parse_args()
 TOL = 1e-9
 
@@ -37,7 +38,7 @@ def rango_medio(raw_scores, train_reference, higher_is_riskier):
 if a.variante == "d5":
     puntuar.score_common.to_risk_percentile = rango_medio
 else:
-    ex = pd.read_parquet(REPO / "data/sandbox/20261207/d/d2_exclusiones.parquet")
+    ex = pd.read_parquet(a.exclusiones)
     excl = set(zip(ex.uid, ex.date, ex.type))
     original = puntuar.agregados_diarios
 
