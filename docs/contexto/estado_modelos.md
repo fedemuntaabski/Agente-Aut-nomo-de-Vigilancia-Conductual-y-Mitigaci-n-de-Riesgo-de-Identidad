@@ -32,16 +32,21 @@ Partición: usuarios DEV (63) y HOLDOUT (60), corte temporal fijo `2021-08-02` (
 | HOLDOUT (usado una sola vez, v1) | FPR ≥ alto 4 % en negativos, 5 % en la población de test; crítico ~0 % |
 | ISO de CLUE aplicado a telemetría de host (LANL 2017) contra un ISO de host | **53,66 % contra 4,13 %**, Spearman −0,15 (ver limitaciones) |
 
-### Etiquetado provisional de CLUE DEV
+### Etiquetado de CLUE DEV, revisado por la analista (07/12)
 
-Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: las 163 alertas del default y 240 días sin alerta muestreados con peso. Las etiquetas son provisionales: falta la confirmación de un analista (`docs/etiquetado/`). No es verdad de ataque ni una cifra de detección.
+Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: las 163 alertas del default del 11/11 y 240 días sin alerta muestreados con peso. La analista (Vani) revisó los 403: confirmó 389 y corrigió 14 (4 cambios de veredicto). Quedan **14 `merece_revision`**. Acuerdo entre la propuesta y la analista: kappa 0,870 (IC 0,745 a 0,996), con efecto de ancla porque vio la propuesta. Etiquetas congeladas en `reports/matriz_confusion/etiquetas_finales.csv` (sha256 `cbb8e5cc…`). No es verdad de ataque: *recall* es "días que merecían revisión y fueron alertados". Detalle en `docs/revision_modelos_20261207/`.
 
-| medida | valor |
-|---|---|
-| Alertas que merecían revisión | 14 de 162 = 8,6 % (IC 95 % 3,9 a 15,0, bootstrap por usuario) |
-| … origen ISO / solo novedad | 13,5 % / 0 de 58 |
-| Días sin alerta que merecían revisión | 3 de 240 → 1,05 % ponderado (IC 0 a 3,8) |
-| Consistencia propia (40 casos reetiquetados) | veredicto 40 de 40; categoría kappa 0,91 |
+| métrica (frente al juicio de Vani; sin ponderar, IC Wilson) | default vigente (AWS, release a8d2365) | default del 11/11 |
+|---|---|---|
+| TP / FP / FN / TN | 11 / 94 / 3 / 295 | 11 / 152 / 3 / 237 |
+| precision | **0,105** (0,060 a 0,178) | 0,067 (0,038 a 0,117) |
+| recall | **0,786** (0,524 a 0,924) | 0,786 |
+| specificity | 0,758 | 0,609 |
+| F1 / MCC | 0,185 / 0,227 | 0,124 / 0,147 |
+| ponderado (población DEV): precision / recall | 0,097 / 0,149 (IC 0,025 a 1) | 0,067 / 0,149 |
+| precision por componente del vigente | piso por anomalía del IF 0,175 (7/40); umbral del día 0,069 (4/58); arrastre del decaimiento 0 (0/7) | novedad al nivel 0 (0/58) |
+
+La segunda ronda (600 casos a ciegas, sin propuesta, en dos entregas) está en curso. Procedimiento en `docs/revision_modelos_20261207/07_segunda_ronda.md`.
 
 ### Funcionamiento
 
