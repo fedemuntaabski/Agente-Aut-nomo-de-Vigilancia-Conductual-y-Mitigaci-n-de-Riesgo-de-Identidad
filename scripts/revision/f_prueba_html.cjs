@@ -1,5 +1,5 @@
 
-const {JSDOM} = require(process.argv[2] + '/node_modules/jsdom');
+const {JSDOM} = require(require('path').resolve(process.argv[2], 'node_modules/jsdom'));
 const fs = require('fs');
 const html = fs.readFileSync(process.argv[3], 'utf8');
 const dom = new JSDOM(html, {runScripts: 'dangerously', url: 'http://localhost/revision.html', pretendToBeVisual: true});
