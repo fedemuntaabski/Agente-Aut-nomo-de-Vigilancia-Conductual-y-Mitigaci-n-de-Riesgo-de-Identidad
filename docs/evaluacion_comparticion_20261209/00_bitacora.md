@@ -9,3 +9,4 @@ Rama `evaluacion/comparticion` (desde `modelos/implementacion-d1-d5`, 34885d8). 
 | 07/12 21:35 | 1 | decisión conservadora: un solo paquete para la analista (censo + aleatorio, barajados) en vez de dos | así el censo no se distingue del aleatorio y la analista no sabe qué estrato mira |
 | 07/12 21:28 | 1 | muestra, fichas y paquete (`02_paquete.md`) | 227 casos; paquete en `C:\Users\FEDE\Desktop\Etiquetado_ronda3\`, probado de punta a punta |
 | 07/12 21:30 | 1 | **el autor retira el segundo analista** | no se genera ese paquete; `01_diseno.md` actualizado (sin C4). La muestra de la analista no cambia: sus sorteos van antes (sha de la clave igual) |
+| 07/12 21:33 | 1 | `h_analisis.py` (congelar + analizar) probado con una planilla **simulada** en el scratchpad (prueba de estructura, no medición): congela 227, pesos suman 6.132, 0 alertas sin etiqueta, todas las medidas M1–M4 y los criterios C1–C3 se calculan | listo para cuando vuelva la planilla |
