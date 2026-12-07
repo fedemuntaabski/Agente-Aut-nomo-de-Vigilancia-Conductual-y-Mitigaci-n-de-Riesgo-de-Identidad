@@ -57,3 +57,7 @@ cf8c84978e2b186235c94e357e443d3ed61ef33201047e92b7a62fe9cf2d63af */g/Analista/se
 ```
 
 `clave_f1.csv` queda **sellada** hasta el commit de congelado de la planilla de esta entrega.
+
+## Entrega 2: diseño
+
+En `05_propuestas.md`, sección "Entrega 2" (25 alertas de variantes sin etiqueta, pooling de 35 por ranking de D2, D3 y D1b, relleno al azar hasta 100). Pendiente de aprobación del autor antes de generar.
