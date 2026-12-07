@@ -23,6 +23,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--artifacts-dir", type=Path, default=REPO)
 ap.add_argument("--percentil", choices=["derecha", "medio"], default="derecha")
 ap.add_argument("--d4", action="store_true")
+ap.add_argument("--exclusiones", type=Path, default=None, help="P2: (uid, date, type) a excluir del agregado")
+ap.add_argument("--umbral", type=float, default=None, help="P4: alerta = score con decaimiento >= umbral (sin piso)")
 a_ = ap.parse_args()
 if a_.percentil == "medio":
     def _rango_medio(raw, ref, higher_is_riskier):
@@ -30,6 +32,15 @@ if a_.percentil == "medio":
         q = np.asarray(raw if higher_is_riskier else -raw, float)
         return 100.0 * (np.searchsorted(r, q - 1e-9, "left") + np.searchsorted(r, q + 1e-9, "right")) / 2.0 / len(r)
     P.score_common.to_risk_percentile = _rango_medio
+
+if a_.exclusiones is not None:
+    _ex = pd.read_parquet(a_.exclusiones)
+    _excl, _orig = set(zip(_ex.uid, _ex.date, _ex.type)), P.agregados_diarios
+
+    def _agregados_sin_automatismo(g):
+        keep = np.fromiter(((u, d, t) not in _excl for u, d, t in zip(g["uid"], g["time_str"].str[:10], g["type"])), bool, len(g))
+        return _orig(g[keep]) if keep.any() else []
+    P.agregados_diarios = _agregados_sin_automatismo
 
 CORTE = pd.Timestamp("2021-08-02", tz="UTC")
 sc = P.score_common
@@ -63,6 +74,8 @@ for uid, g in ev.groupby("uid", sort=True):
     if a_.d4:
         ndia = [sc.assign_nivel_con_piso(x, y, False, umb, piso) for x, y in zip(s, d["anom_iso"])]
         nd = [("medio" if (n in ("alto", "critico") and m not in ("alto", "critico")) else n) for n, m in zip(nd, ndia)]
+    if a_.umbral is not None:
+        nd = ["alto" if x >= a_.umbral else "bajo" for x in z]
     nd = [us.aplicar_piso(v, nivel_pais, umb) if pn.get((uid, f)) else v for v, f in zip(nd, d["date"])]
     filas += [(uid, f, n) for f, n in zip(d["date"], nd)]
 df = pd.DataFrame(filas, columns=["uid", "date", "nivel"])
@@ -70,6 +83,7 @@ al = df.nivel.isin(["alto", "critico"])
 rng = np.random.default_rng(0)
 grup = [g.nivel.isin(["alto", "critico"]).to_numpy() for _, g in df.groupby("uid")]
 bs = [np.concatenate([grup[i] for i in rng.integers(0, len(grup), len(grup))]).mean() for _ in range(1000)]
-print(json.dumps({"artefactos": str(a_.artifacts_dir), "percentil": a_.percentil, "d4": a_.d4, "usuarios": int(df.uid.nunique()),
+print(json.dumps({"artefactos": str(a_.artifacts_dir), "percentil": a_.percentil, "d4": a_.d4,
+                  "exclusiones": str(a_.exclusiones) if a_.exclusiones else None, "umbral": a_.umbral, "usuarios": int(df.uid.nunique()),
                   "dias": len(df), "alertas": int(al.sum()), "fpr": round(float(al.mean()), 4),
                   "ic95": [round(float(q), 4) for q in np.quantile(bs, [.025, .975])]}))

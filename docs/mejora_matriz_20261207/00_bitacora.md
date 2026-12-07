@@ -18,3 +18,9 @@ Plan: `G:\pfi\plan_goal_mejora_matriz.md`. Rama `etiquetado/matriz-confusion`. G
 | 13:48 | pedido del autor | verificado: ningún commit del goal tiene trailer ni menciones (grep 0); no hace falta rollback; el timer sigue activo |
 | 13:49 | `g_errores.py` (fase C) | 7 de 9 FN son compartición pública; 57 de 100 FP son de U34; los 6 FP nuevos son días normales para el usuario |
 | 13:55 | preregistro P1 a P6 (`02_preregistro.md`) | commiteado antes de medir |
+| 13:51 | P2: `g_d2p_exclusiones.py` y re-puntuación DEV (`scores_rev_d2p`, 6.100 filas) | 1.116 exclusiones en 7 usuarios; U34 solo 30 |
+| 13:52 | frío D4 (`d_frio.py --d4`) | 9,52 % (20/210) |
+| 13:54 | frío P2 (`d_frio.py --exclusiones`) | 10,00 % (21/210) |
+| 13:55 | `g_palancas.py` | D1 se confirma (R2: FP 6 → 1, TP =; E5 =); D1 + D4 pasa todo con 1 FP menos que D1; D2' y P4 no pasan E5; P5 sin margen 2× |
+| 13:55 | decisión conservadora | demo de D1 + D4 no se re-corrió: un solo día ⇒ `nivel_decay = nivel` (`apply_temporal_decay`) |
+| 13:56 | censo posible | 153 días post-corte con link público, 76 etiquetados, 77 sin etiquetar (25 usuarios) |
