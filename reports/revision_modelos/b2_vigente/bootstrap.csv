@@ -1,0 +1,13 @@
+ponderacion,metrica,valor,ic_inf,ic_sup,replicas_indefinidas
+sin_ponderar,precision,0.104762,0.050000,0.222222,0
+sin_ponderar,recall,0.785714,0.384375,1.000000,0
+sin_ponderar,specificity,0.758355,0.556265,0.915396,0
+sin_ponderar,npv,0.989933,0.975204,1.000000,0
+sin_ponderar,f1,0.184874,0.090884,0.351359,0
+sin_ponderar,accuracy,0.759305,0.571404,0.907760,0
+ponderada,precision,0.097302,0.041747,0.200496,0
+ponderada,recall,0.149051,0.024560,1.000000,0
+ponderada,specificity,0.983155,0.960421,0.994494,0
+ponderada,npv,0.989566,0.964383,1.000000,0
+ponderada,f1,0.117742,0.034646,0.271579,0
+ponderada,accuracy,0.973116,0.942261,0.992736,0
