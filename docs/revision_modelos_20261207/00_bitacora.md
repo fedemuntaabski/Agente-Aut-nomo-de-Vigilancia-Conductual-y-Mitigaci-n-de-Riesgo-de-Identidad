@@ -31,3 +31,5 @@ Rama `etiquetado/matriz-confusion`. Una línea por paso: hora (ART), qué, coman
 | 10:27 | B6 | calibración, fuga, uso de features, sesgo entre entrenamiento y servicio | `scripts/revision/b6_correccion.py` | todo reproduce; país en 0 nodos; frío: alto = percentil 70 |
 | 10:28 | B6g | suites | pytest | API 559 passed; agente 203 passed |
 | 10:47 | B6a | regresión del servicio contra offline | `scripts/run_regression_test.py --camino iso` | 1.923 usuario-días, 0 diferencias |
+| 10:50 | C | análisis de errores | `scripts/revision/c_errores.py` | 62 % de los FP son días normales para el usuario; U34 (login cada 32 s) = 52 de 94 FP y 61 de 111 alertas en DEV; entropía y horario dominan 58 FP y 0 TP |
+| 10:55 | D | preregistro de propuestas y criterios | `04_criterios.md` | D1 a D6; pendiente de aprobación del autor |
