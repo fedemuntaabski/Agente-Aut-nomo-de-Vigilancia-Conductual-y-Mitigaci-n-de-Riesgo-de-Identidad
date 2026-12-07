@@ -60,4 +60,31 @@ cf8c84978e2b186235c94e357e443d3ed61ef33201047e92b7a62fe9cf2d63af */g/Analista/se
 
 ## Entrega 2: diseño
 
-En `05_propuestas.md`, sección "Entrega 2" (25 alertas de variantes sin etiqueta, pooling de 35 por ranking de D2, D3 y D1b, relleno al azar hasta 100). Pendiente de aprobación del autor antes de generar.
+En `05_propuestas.md`, sección "Entrega 2" (25 alertas de variantes sin etiqueta, pooling de 35 por ranking de D2, D3 y D1b, relleno al azar hasta 100). Aprobado por el autor (11:21).
+
+## Entrega 2: generada (07/12, 11:24)
+
+| paso | comando | resultado |
+|---|---|---|
+| muestra | `python scripts/revision/f2_muestra.py --out data/sandbox/20261207/f2` | E 25 · F 71 · G 4 = 100 casos de 27 usuarios; ninguno etiquetado antes |
+| fichas | `python scripts/etiquetado/fichas.py --dir data/sandbox/20261207/f2 --casos casos.csv --salida fichas` | 100 fichas |
+| paquete | `python scripts/revision/f_paquete_ciego.py --dir data/sandbox/20261207/f2 --destino G:/Analista/segunda_ronda/entrega_2 --entrega 2` | `G:/Analista/segunda_ronda/entrega_2.zip` (279 KB) |
+| prueba | `node scripts/revision/f_prueba_html.cjs frontend <revision.html> <salida.csv>` | OK: export de 100 filas igual a `casos.csv`; reimportación |
+
+```
+63045b4e7b60796ac3e1655ad05a853594c9b932306260ce97b3cc59066d4ec6 *data/sandbox/20261207/f2/casos.csv
+db589f8c2ccbbf4ae09c48d858cdd1298a7765ac7807975310aac446cd7c8497 *data/sandbox/20261207/f2/clave_f2.csv
+fbdbb73cd53d019e8f32217293a441e013b543a90409fa7450664b9fe7965921 */g/Analista/segunda_ronda/entrega_2.zip
+```
+
+## Cuando vuelvan las planillas
+
+la analista devuelve `planilla_ronda2_entrega_N.csv`, que se deja en `G:\Analista\segunda_ronda\entrega_N\`.
+
+1. `python scripts/revision/f_procesar_planilla.py congelar --entrega N`: valida caso_id, usuario, fecha y dominios; **no lee la clave**. Si faltan casos se detiene; con `--permitir-incompletos` congela solo los hechos.
+2. Commit "Congelar etiquetas ronda 2 entrega N (sha256 …)".
+3. `python scripts/revision/f_procesar_planilla.py cruzar --entrega N`: verifica los dos sha y recién ahí abre la clave. Hace las matrices del vigente y de D1 a D5 (sin ponderar y con los pesos del diseño), la precision por scorer del pooling y, en la entrega 1, el acuerdo de los 40 repetidos contra la ronda 1 (veredicto final y propuesta).
+4. Volver a correr B2 y D con las dos rondas, y actualizar `05_propuestas.md` y `06_cierre.md`.
+
+El script se probó con planillas y claves de juguete en el scratchpad, como prueba del script y no como medición: recorre congelar y cruzar en las dos entregas y no escribe en el repo.
+

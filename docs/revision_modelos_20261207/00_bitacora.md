@@ -39,3 +39,6 @@ Rama `etiquetado/matriz-confusion`. Una línea por paso: hora (ART), qué, coman
 | 11:17 | D | evaluación de variantes | `scripts/revision/d_evaluar.py` | D1: TP 11, FP 47, 59 alertas; D1b: TP 12, FP 51; D2, D3 y D4 no pasan; D5 = vigente; D6: PR-AUC 0,150 |
 | 11:18 | D | frío y plataforma | `d_frio.py` (vigente 10,00 %, reproduce M2; D5 10,00 %); `d5_plataforma.py` | Δ ante 1 ulp: 0,491 → 0 con D5 |
 | 11:20 | F | diseño de la entrega 2 | `05_propuestas.md` | 25 alertas sin etiqueta + pooling 35×3 + relleno hasta 100 |
+| 11:21 | F | aprobación de la entrega 2 | AskUserQuestion | «Sí, generala» |
+| 11:24 | F | entrega 2 generada y probada | `f2_muestra.py`, `fichas.py`, `f_paquete_ciego.py`, `f_prueba_html.cjs` | 100 casos en `G:/Analista/segunda_ronda/entrega_2`; clave sellada db589f8c |
+| 11:26 | F | script de procesamiento de planillas | `scripts/revision/f_procesar_planilla.py` | probado con datos de juguete fuera del repo (prueba del script, no medición) |

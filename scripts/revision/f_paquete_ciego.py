@@ -105,8 +105,8 @@ def main():
     for c in COLS[3:]:
         plan[c] = ""
     plan.to_csv(dest / "planilla_ronda2.csv", index=False, encoding="utf-8-sig")
-    for f in sorted((a.dir / "fichas").glob("R*.md")):
-        shutil.copy(f, dest / "fichas" / f.name)
+    for c in casos.caso_id:
+        shutil.copy(a.dir / "fichas" / f"{c}.md", dest / "fichas" / f"{c}.md")
     zp = dest.parent / f"entrega_{a.entrega}.zip"
     with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
         for p in sorted(dest.rglob("*")):
