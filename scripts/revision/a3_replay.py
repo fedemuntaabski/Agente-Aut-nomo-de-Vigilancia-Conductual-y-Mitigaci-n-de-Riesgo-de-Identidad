@@ -28,8 +28,9 @@ ap.add_argument("--flags", default=None)
 ap.add_argument("--config", default=None)
 args = ap.parse_args()
 
-MODELO = re.compile(r"^SCORING_(COLA_CUENTA|DETECTOR_NOVEDAD|ISO_CALIBRACION|MARKOV_REFERENCE|NOVEDAD_DECAIDA|"
-                    r"PAIS_NUEVO_NIVEL|PISO_MARKOV|TERCER_MODELO|UMBRAL_MOVIL|ZONA_HORARIA)$")
+MODELO = re.compile(r"^SCORING_(CALIBRACION_SIEMPRE|COLA_CUENTA|DECAY_SIN_DILUIR|DETECTOR_EXPOSICION|DETECTOR_NOVEDAD|"
+                    r"ISO_CALIBRACION|MARKOV_REFERENCE|NOVEDAD_DECAIDA|PAIS_NUEVO_NIVEL|PISO_MARKOV|PUERTA_LINEA_BASE|"
+                    r"TERCER_MODELO|UMBRAL_MOVIL|ZONA_HORARIA)$")
 LIMPIAR = re.compile(r"^(SCORING_|IAM_|SMTP_|GEMINI|KEYCLOAK|ENTRA|SUPABASE|REDIS_URL|NOTIF_)")
 repo_root = os.environ.get("SCORING_REPO_ROOT") or str(Path(__file__).resolve().parents[2])
 for k in [k for k in os.environ if LIMPIAR.match(k)]:
