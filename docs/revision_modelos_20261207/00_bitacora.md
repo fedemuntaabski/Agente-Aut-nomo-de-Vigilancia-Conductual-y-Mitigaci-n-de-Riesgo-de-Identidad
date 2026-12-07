@@ -44,3 +44,4 @@ Rama `etiquetado/matriz-confusion`. Una línea por paso: hora (ART), qué, coman
 | 11:26 | F | script de procesamiento de planillas | `scripts/revision/f_procesar_planilla.py` | probado con datos de juguete fuera del repo (prueba del script, no medición) |
 | 11:27 | E | cierre | `06_cierre.md`; `docs/contexto/estado_modelos.md` y `limitaciones.md` actualizados; plan del goal de implementación en `G:/pfi/plan_goal_implementacion_mejoras.md` | D1 conserva 37/40 del piso, 21/60 del umbral y 1/11 de arrastre |
 | 11:29 | E | el autor pide cerrar | AskUserQuestion | recordatorio cancelado; planillas de la ronda 2, en el goal de implementación (fase 1) |
+| 11:31 | D | criterio 4 (demo), después del aviso de que faltaba | `scripts/revision/d_demo.py` sobre `ensayo_demo_pep.py` | con VPN: crítico en el evento 41 (vigente = D5); largo sin VPN: el vigente llega a crítico (90,79) y D5 es idéntico; D1 inactiva (un solo día) |
