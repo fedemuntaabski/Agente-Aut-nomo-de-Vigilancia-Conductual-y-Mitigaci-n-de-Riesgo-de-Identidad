@@ -19,7 +19,9 @@ from dataclasses import asdict
 from datetime import datetime
 
 from app.scoring.artifacts import Artifacts, score_common
-from app.scoring.config_store import get_acciones, get_notif_niveles, get_umbral_aprendizaje, get_umbrales
+from app.scoring.config_store import (
+    get_acciones, get_notif_niveles, get_umbral_aprendizaje, get_umbrales, tipos_declarados,
+)
 from app.scoring.coverage import COBERTURA_COMPLETA, COBERTURA_PARCIAL, COBERTURA_SIN_SCORE, determine_coverage
 from app.scoring.explainability import DIRECCION_DEBAJO, DIRECCION_ENCIMA, FeatureContribucion, explicar_features
 from app.scoring.features import (
@@ -34,9 +36,9 @@ from app.scoring.features import (
 from app.scoring.drift_service import check_and_rotate_anchor
 from app.scoring.history_store import write_closed_day, write_drift_alerts, write_evento_crudo
 from app.scoring.iam_service import resolver_rol_departamento, sincronizar_riesgo_iam
-from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
+from app.scoring.isoforest_service import feature_dict_desde, score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import LstmUserRisk, compute_lstm_user_risk, update_lstm_buffer
-from app.scoring import cola_service, linea_base_service, markov_service, novedad_service, ubicacion_service, umbral_movil_service
+from app.scoring import calibracion_service, cola_service, exposicion_service, linea_base_service, markov_service, novedad_service, ubicacion_service, umbral_movil_service
 from app.scoring.notifications import notificar_admin_si_corresponde
 from app.scoring.personal_baseline_service import blend_con_personal, personal_risk_percentile, update_personal_baseline
 from app.scoring.redis_state import (
@@ -259,6 +261,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
     feature_set = feature_set_de(artifacts.config)
     iso_cols, lstm_cols = columnas(feature_set)
     tz = zona_horaria() if feature_set == "v2" else None
+    # 3b: (uid, tipo) declarado como cuenta de servicio -> fuera del agregado diario del IF (lectura de config fuera de _mutate)
+    declarado = event["type"] in tipos_declarados(uid)
 
     response: dict = {}
     closed_day: dict = {}
@@ -288,6 +292,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         # cae fuera de ambas ramas de este if/elif sin necesidad de un guard
         # aparte.
         is_backdated = state.iso_day.date is not None and event_date < state.iso_day.date
+        # 3b: sin eventos no declarados hoy, el dia no existe para el IF: puntuacion provisional, sin tocar el estado del dia
+        solo_declarado = declarado and not is_backdated and state.iso_day.date != event_date
 
         if is_backdated:
             logger.warning(
@@ -295,7 +301,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
                 "(uid=%s, event_date=%s, iso_day.date=%s)",
                 uid, event_date, state.iso_day.date,
             )
-        elif state.iso_day.date is not None and state.iso_day.date != event_date and state.last_day_score is not None:
+        elif (not declarado and state.iso_day.date is not None and state.iso_day.date != event_date
+              and state.last_day_score is not None):
             closing_date = state.iso_day.date
             state.hybrid_anchor = _fold_in_closed_day(
                 state.hybrid_anchor, closing_date, state.last_day_score, artifacts.config["vida_media_dias"]
@@ -303,7 +310,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             closed_day.update({
                 "uid": uid,
                 "fecha": closing_date,
-                "risk_score_hibrido": state.hybrid_anchor.score,
+                "risk_score_hibrido": (max(state.hybrid_anchor.score, state.last_day_score)
+                                       if calibracion_service.decay_sin_diluir() else state.hybrid_anchor.score),
                 "nivel_sugerido": state.last_nivel_sugerido,
                 "cobertura": state.last_cobertura,
                 "accion_sugerida": state.last_accion_sugerida,
@@ -332,10 +340,13 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         # asignarlo es lo que efectivamente mantiene iso_day sin tocar. El
         # feature_dict resultante (acumulador arrancado fresco en event_date)
         # sigue siendo valido para scorear ESTE evento en tiempo real.
-        if is_backdated:
+        if is_backdated or solo_declarado:
             _, feature_dict = update_daily_aggregate(state.iso_day, event, event_date, feature_set, tz)
+        elif declarado:
+            feature_dict = feature_dict_desde(state.iso_day, feature_set)
         else:
             state.iso_day, feature_dict = update_daily_aggregate(state.iso_day, event, event_date, feature_set, tz)
+        if not is_backdated:
             state.linea_base = score_common.linea_base_sumar(
                 state.linea_base, event["type"], event_date,
                 linea_base_service.parametros(artifacts.config)["ventana_dias"])
@@ -361,7 +372,9 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             if iso_result.is_anomaly:
                 markov_service.congelar(state.markov)
         elif iso_solo:
-            state.iso_dias, con_historia = markov_service.historia_iso(state.iso_dias, event_date)
+            iso_dias, con_historia = markov_service.historia_iso(state.iso_dias, event_date)
+            if not solo_declarado:
+                state.iso_dias = iso_dias
             coverage = COBERTURA_COMPLETA if con_historia else COBERTURA_PARCIAL
             lstm_risk = LstmUserRisk(lstm_risk_user=None, is_anomaly_lstm_user=False)
         else:
@@ -405,7 +418,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
 
         if iso_solo:
             risk_score_hibrido_dia = (float(score_common.markov_calibrar(risk_score_iso_ajustado, artifacts.nudos_iso))
-                                      if con_historia else risk_score_iso_ajustado)
+                                      if con_historia or calibracion_service.calibracion_siempre() else risk_score_iso_ajustado)
             is_anomaly_lstm_user = False
         elif markov_on and mk.risk_markov is not None:
             # max de percentiles calibrado: OR de ISO y Markov con un solo umbral
@@ -426,12 +439,15 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             risk_score_hibrido_dia = risk_score_iso_ajustado
             is_anomaly_lstm_user = False
 
-        state.last_day_score = float(risk_score_hibrido_dia)
+        if not solo_declarado:
+            state.last_day_score = float(risk_score_hibrido_dia)
 
         provisional_anchor = _fold_in_closed_day(
-            state.hybrid_anchor, event_date, state.last_day_score, artifacts.config["vida_media_dias"]
+            state.hybrid_anchor, event_date, float(risk_score_hibrido_dia), artifacts.config["vida_media_dias"]
         )
         risk_score_hibrido = provisional_anchor.score
+        if calibracion_service.decay_sin_diluir():
+            risk_score_hibrido = max(risk_score_hibrido, float(risk_score_hibrido_dia))
 
         nov = None
         informativos: list[str] = []
@@ -471,6 +487,14 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
                 nivel_sugerido = "medio"
                 explicacion = explicacion + [FeatureContribucion(
                     feature="dentro de su línea base propia", z_score=0.0, direccion=DIRECCION_DEBAJO)]
+        # 3d: piso por exposicion de contenido existente hacia un destino externo nuevo (despues de la puerta D1)
+        exposicion = None
+        if exposicion_service.detector_exposicion() and not is_backdated:
+            state.exposicion, exposicion = exposicion_service.actualizar(state.exposicion, event, event_date)
+            if exposicion:
+                nivel_sugerido = ubicacion_service.aplicar_piso(nivel_sugerido, exposicion_service.NIVEL, umbrales)
+                explicacion = explicacion + [FeatureContribucion(
+                    feature=f"exposición: {exposicion}", z_score=1.0, direccion=DIRECCION_ENCIMA)]
         pais_nuevo = None
         nivel_pais = ubicacion_service.nivel_pais_nuevo()
         if iso_solo and nivel_pais and not is_backdated:
@@ -504,6 +528,11 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             motivo += f" Nivel elevado por primer acceso a {nov.recurso} (novedad sobre el cuantil movil)."
         if motivo_lb:
             motivo += f" Nivel bajado a medio: {motivo_lb}."
+        if declarado:
+            motivo += " Evento de cuenta de servicio declarada: fuera del agregado diario del IF."
+        if exposicion:
+            motivo += (f" Nivel minimo {exposicion_service.NIVEL} por exposicion de contenido existente hacia un destino "
+                       f"externo nuevo: {exposicion}.")
         if pais_nuevo:
             motivo += f" Nivel minimo {nivel_pais} por ubicacion nueva ({pais_nuevo}), regla de ubicacion."
         if mk is not None:

@@ -438,3 +438,46 @@ def _validate_iam(proveedores: list[dict]) -> list[dict]:
             item.update(base_url="", realm="", client_id="", secret_env="", tenant="")
         limpios.append(item)
     return limpios
+
+
+# 3b (docs/implementacion_20261208/02_preregistro.md): cuentas de servicio declaradas. Un evento de un (uid, tipo)
+# declarado no entra al agregado diario del IF; se guarda igual y sigue sujeto a las reglas. Lista vacia = nada declarado.
+CUENTAS_SERVICIO_REDIS_KEY = "scoring:config:cuentas_servicio"
+CUENTAS_SERVICIO_MAX = 200
+CUENTAS_SERVICIO_MAX_TIPOS = 50
+_TIPO_EVENTO_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+
+
+def get_cuentas_servicio() -> list[dict]:
+    raw = _get(CUENTAS_SERVICIO_REDIS_KEY)
+    return [] if raw is None else json.loads(raw)["cuentas"]
+
+
+def set_cuentas_servicio(cuentas: list[dict]) -> None:
+    _set(CUENTAS_SERVICIO_REDIS_KEY, json.dumps({"cuentas": _validate_cuentas_servicio(cuentas)}))
+
+
+def tipos_declarados(uid: str) -> frozenset[str]:
+    """Tipos de evento declarados para `uid` (vacio si no es cuenta de servicio declarada)."""
+    return frozenset(t for c in get_cuentas_servicio() if c["uid"] == uid for t in c["tipos"])
+
+
+def _validate_cuentas_servicio(cuentas: list[dict]) -> list[dict]:
+    if len(cuentas) > CUENTAS_SERVICIO_MAX:
+        raise ValueError(f"maximo {CUENTAS_SERVICIO_MAX} cuentas de servicio (recibidas: {len(cuentas)})")
+    limpias, uids = [], set()
+    for c in cuentas:
+        uid = str(c.get("uid", "")).strip()
+        if not uid or len(uid) > 256:
+            raise ValueError("uid obligatorio (1-256 caracteres)")
+        if uid in uids:
+            raise ValueError(f"uid repetido: {uid!r}")
+        uids.add(uid)
+        tipos = sorted({str(t).strip() for t in c.get("tipos") or []})
+        if not tipos or len(tipos) > CUENTAS_SERVICIO_MAX_TIPOS:
+            raise ValueError(f"{uid}: entre 1 y {CUENTAS_SERVICIO_MAX_TIPOS} tipos de evento")
+        malos = [t for t in tipos if not _TIPO_EVENTO_RE.match(t)]
+        if malos:
+            raise ValueError(f"{uid}: tipos de evento invalidos {malos} (minusculas, digitos y '_')")
+        limpias.append({"uid": uid, "tipos": tipos})
+    return limpias

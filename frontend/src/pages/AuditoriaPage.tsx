@@ -19,6 +19,7 @@ const FORM_LABEL: Record<AuditEntry['form'], string> = {
   notificaciones: 'Notificaciones',
   aprendizaje: 'Umbral de aprendizaje',
   iam: 'Proveedores de identidad (IAM)',
+  cuentas_servicio: 'Cuentas de servicio declaradas',
 }
 
 // Nombres internos de campo -> texto. Los niveles (keys de umbrales/acciones/

@@ -28,10 +28,12 @@ hasta un `python -m agent.main --revert`. Una corrida repetida en modo rapido si
 from __future__ import annotations
 
 import argparse
+import socket
 import subprocess
 import sys
 import threading
 import time
+from datetime import date, datetime
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parent.parent
@@ -53,7 +55,9 @@ import demo_narracion  # noqa: E402
 
 CONTENIDO = "registro confidencial de la organizacion\n" * 50
 VIDA_AUXILIAR_SEG = 2.5  # debe superar el --poll-interval del agente
-UID_DEFAULT = "demo-pfi"  # mismo default que usa la hoja de comandos para el agente
+UID_DEFAULT = "demo-pfi"
+ARCHIVO_EXISTENTE = "informe_existente.txt"  # --exponer: documento que ya estaba en la carpeta
+DESTINO_EXPOSICION = ("1.1.1.1", 443)  # --exponer: IP publica (solo se abre la conexion TCP, no se envia nada)  # mismo default que usa la hoja de comandos para el agente
 
 
 def _api_key() -> str | None:
@@ -149,6 +153,33 @@ def ciclo_exfiltracion(carpeta: Path, indice: int, pausa: float) -> None:
     time.sleep(pausa)
 
 
+def _fechar_creacion(archivo: Path, dias: int) -> None:
+    """Windows: lleva la fecha de creacion `dias` atras (simula un documento que ya existia)."""
+    subprocess.run(["powershell", "-NoProfile", "-Command",
+                    "& { (Get-Item -LiteralPath $args[0]).CreationTime = (Get-Date).AddDays(-[int]$args[1]) }",
+                    str(archivo), str(dias)], check=False)
+
+
+def exponer_contenido(carpeta: Path, segundos: float = VIDA_AUXILIAR_SEG * 2) -> bool:
+    """3d: con un archivo de la carpeta creado antes de hoy abierto, abre una conexion TCP a una IP publica y la
+    sostiene `segundos` (mas que el sondeo del agente). El agente la reporta con `archivos_abiertos` y la API fija el
+    nivel minimo por exposicion de contenido existente hacia un destino externo nuevo. Sin red, no hay conexion."""
+    archivo = carpeta / ARCHIVO_EXISTENTE
+    if not archivo.exists():
+        archivo.write_text(CONTENIDO, encoding="utf-8")
+    if datetime.fromtimestamp(archivo.stat().st_ctime).date() >= date.today():
+        _fechar_creacion(archivo, 2)
+    print(f"  [exp] abriendo {archivo.name} y conectando a {DESTINO_EXPOSICION[0]}:{DESTINO_EXPOSICION[1]}...", flush=True)
+    with open(archivo, "rb"):
+        try:
+            with socket.create_connection(DESTINO_EXPOSICION, timeout=5):
+                time.sleep(segundos)
+        except OSError as exc:
+            print(f"  [exp] sin conexion ({exc}): el detector de exposicion no se puede mostrar", flush=True)
+            return False
+    return True
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Escenario de riesgo para la demo del PEP.")
     p.add_argument("--carpeta", type=Path, default=DEFAULT_WATCH_DIR, help="carpeta vigilada")
@@ -160,6 +191,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--vpn-desde-ciclo", type=int, default=1,
                    help="ciclo en el que se activa el pais simulado "
                         "(match exacto; una vez activado permanece asi)")
+    p.add_argument("--exponer", action="store_true",
+                   help="3d: antes de los ciclos, con un documento existente de la carpeta abierto, abre una conexion a "
+                        "una IP publica (dispara el detector de exposicion; necesita red)")
     p.add_argument("--uid", default=UID_DEFAULT,
                    help="uid con el que corre el agente real en Terminal 1, solo para el banner "
                         "de nivel alto y el deep-link al dashboard (default: %(default)s)")
@@ -257,6 +291,8 @@ def main(argv: list[str] | None = None) -> int:
 
     vpn_activado = False
     try:
+        if args.exponer:
+            exponer_contenido(args.carpeta)
         for indice in range(1, args.ciclos + 1):
             if args.vpn and indice == args.vpn_desde_ciclo:
                 demo_narracion.banner_escena(2, 2, f"activando pais simulado (VPN {args.vpn})")

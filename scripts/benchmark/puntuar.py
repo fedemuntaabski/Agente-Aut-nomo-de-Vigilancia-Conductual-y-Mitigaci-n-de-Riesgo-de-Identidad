@@ -57,7 +57,7 @@ from app.scoring.artifacts import ARTIFACT_PATHS, Artifacts, audit_common, score
 from app.scoring.features import (  # noqa: E402
     DailyAggregateAccumulator, columnas, compute_lstm_event_features, feature_set_de,
 )
-from app.scoring import linea_base_service, markov_service, novedad_service, ubicacion_service  # noqa: E402
+from app.scoring import calibracion_service, exposicion_service, linea_base_service, markov_service, novedad_service, ubicacion_service  # noqa: E402
 from app.scoring.redis_state import get_redis_client  # noqa: E402
 from app.scoring.isoforest_service import score_isoforest  # noqa: E402
 from app.scoring.lstm_service import LSTM_USER_PERCENTIL_PISO, SEQUENCE_LENGTH, _score_chunk  # noqa: E402
@@ -243,6 +243,7 @@ def hibrido_iso(df: pd.DataFrame, a: Artifacts, nudos: list) -> pd.DataFrame:
         for i in idx:
             dias, con[i] = markov_service.historia_iso(dias, df["date"].iat[i])
     df["anom_lstm"] = False
+    con = con | calibracion_service.calibracion_siempre()  # 3c-1
     df["hibrido"] = np.where(con, score_common.markov_calibrar(df["risk_iso"].to_numpy(), nudos), df["risk_iso"])
     df["nivel"] = [score_common.assign_nivel_con_piso(s, i, False, umbrales, cfg["regla_piso"]["nivel_minimo"])
                    for s, i in zip(df["hibrido"], df["anom_iso"])]
@@ -271,6 +272,29 @@ def novedad_alertas(ev: pd.DataFrame) -> set:
             um = cache[d] if d in cache else cache.setdefault(d, novedad_service.umbral_nuevos(d))
             if um is not None and nov.valor > um:
                 alertas.add((u, d))
+    return alertas
+
+
+def exposicion_por_dia(usuarios: set, files: list) -> dict:
+    """3d: {(uid, fecha): descripcion} de los dias en que exposicion_service fija el piso, evento a evento por usuario en
+    orden de tiempo, con los mismos eventos que ve la API (deduplicados por id)."""
+    cols = ["uid", "time", "type", "id", "params_json"]
+    ev = pd.concat([pd.read_parquet(f, columns=cols, filters=[("uid", "in", sorted(usuarios))]) for f in files], ignore_index=True)
+    return exposicion_eventos(ev.drop_duplicates("id").sort_values(["uid", "time", "id"], kind="mergesort"))
+
+
+def exposicion_eventos(ev: pd.DataFrame) -> dict:
+    """Recorrido de exposicion_por_dia sobre eventos ya ordenados por (uid, time) con params_json."""
+    fechas = ev["time"].dt.strftime("%Y-%m-%d")
+    alertas, estado, previo = {}, None, None
+    for u, d, t, p in zip(ev["uid"], fechas, ev["type"], ev["params_json"]):
+        if u != previo:
+            estado, previo = None, u
+        relevante = t.startswith("file_") or t in exposicion_service.TIPOS_LINK or t == exposicion_service.TIPO_RED
+        params = json.loads(p) if relevante and isinstance(p, str) and p else {}
+        estado, desc = exposicion_service.actualizar(estado, {"type": t, "params": params}, d)
+        if desc:
+            alertas[(u, d)] = desc
     return alertas
 
 
@@ -317,8 +341,10 @@ def aplicar_puerta(df: pd.DataFrame, ev: pd.DataFrame, config: dict) -> pd.DataF
 
 def decay(fechas, scores, vida, ancla=None) -> np.ndarray:
     if ancla is not None:
-        return score_common.apply_temporal_decay([ancla[0], *fechas], [ancla[1], *scores], vida)[1:]
-    return score_common.apply_temporal_decay(list(fechas), list(scores), vida)
+        z = score_common.apply_temporal_decay([ancla[0], *fechas], [ancla[1], *scores], vida)[1:]
+    else:
+        z = score_common.apply_temporal_decay(list(fechas), list(scores), vida)
+    return np.maximum(z, np.asarray(scores, float)) if calibracion_service.decay_sin_diluir() else z  # 3c-2
 
 
 def niveles(df, col_score, a):
@@ -361,6 +387,8 @@ def main() -> None:
     ap.add_argument("--artifacts-dir", type=Path, default=REPO)
     ap.add_argument("--tag", default="vigente")
     ap.add_argument("--holdout", action="store_true", help="incluir los usuarios HOLDOUT (bloqueados por defecto)")
+    ap.add_argument("--cuentas-servicio", type=Path, default=None,
+                    help="3b: JSON [{uid, tipos}] como PUT /config/cuentas_servicio; esos eventos no entran al agregado del IF")
     args = ap.parse_args()
     global FS, TZ
     run = REPO / "data" / "benchmark" / args.run
@@ -400,9 +428,15 @@ def main() -> None:
     pobl = preparar(pobl.sort_values(["uid", "time", "id"], kind="mergesort").reset_index(drop=True))
     print(f"[{time.time()-t0:.0f}s] poblacion: {len(pobl)} eventos, {pobl.uid.nunique()} uids")
 
+    decl = {}
+    if args.cuentas_servicio:
+        for c in json.loads(args.cuentas_servicio.read_text(encoding="utf-8")):
+            decl.setdefault(c["uid"], set()).update(c["tipos"])
+        print(f"cuentas de servicio declaradas: {decl}")
     dias_rows, chunks_orig = [], []  # chunks: (uid, fin_iso, array)
     for uid, g in pobl.groupby("uid", sort=True):
-        for r in agregados_diarios(g):
+        g_if = g[~g["type"].isin(decl[uid])] if uid in decl else g  # 3b: dia solo con declarados = sin fila del IF
+        for r in agregados_diarios(g_if):
             dias_rows.append({"uid": uid, **r})
         if not sin_lstm:  # el camino sin LSTM no recorre sus features ni infiere (era el pico de 7 GB)
             flujo, ch = FlujoLstm(a.type_encoding), []
@@ -456,6 +490,13 @@ def main() -> None:
         out = aplicar_puerta(out, pobl, a.config)
         print(f"[{time.time()-t0:.0f}s] puerta de linea base: {int((out['nivel_decay'] != out['nivel_decay_sin_puerta']).sum())} "
               f"usuario-dias bajan a medio")
+    if exposicion_service.detector_exposicion():
+        umbrales_x = {k: tuple(v) for k, v in a.config["umbrales"].items()}
+        ex = exposicion_por_dia(usuarios, files)
+        out["exposicion"] = [ex.get((u, d)) for u, d in zip(out["uid"], out["date"])]
+        out["nivel_decay"] = [ubicacion_service.aplicar_piso(n, exposicion_service.NIVEL, umbrales_x) if x else n
+                              for n, x in zip(out["nivel_decay"], out["exposicion"])]
+        print(f"[{time.time()-t0:.0f}s] exposicion: {len(ex)} usuario-dias, {int(out['exposicion'].notna().sum())} post-corte")
     nivel_pais = ubicacion_service.nivel_pais_nuevo()
     if sin_lstm and not markov and nivel_pais:
         umbrales = {k: tuple(v) for k, v in a.config["umbrales"].items()}

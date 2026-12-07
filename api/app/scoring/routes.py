@@ -23,6 +23,8 @@ from app.scoring.auth import (
     require_api_key,
 )
 from app.scoring.config_store import (
+    get_cuentas_servicio,
+    set_cuentas_servicio,
     get_acciones,
     get_emails_admin,
     get_eventos_recientes_limite,
@@ -93,6 +95,7 @@ from app.scoring.schemas import (
     AuditoriaListOut,
     ConfirmarAccionIn,
     ConfirmarAccionOut,
+    CuentasServicioConfig,
     IAMConfig,
     IAMProbarOut,
     IAMProveedorItem,
@@ -188,6 +191,8 @@ def _snapshot_politica(form: str) -> dict | None:
             return {"umbral_usuario_nuevo_total_events": get_umbral_aprendizaje()}
         if form == "iam":
             return {"proveedores": get_iam_config()}
+        if form == "cuentas_servicio":
+            return {"cuentas": get_cuentas_servicio()}
     except Exception:
         logger.exception("No se pudo leer la politica %r para auditoria", form)
     return None
@@ -675,6 +680,25 @@ def post_config_iam_probar() -> IAMProbarOut:
     if not iam_providers.iam_habilitado():
         raise HTTPException(status_code=400, detail="No hay ningun proveedor de IAM configurado (IAM_PROVIDER=none).")
     return IAMProbarOut(resultados=probar_proveedores())
+
+
+@router.get("/config/cuentas_servicio", response_model=CuentasServicioConfig, dependencies=[Depends(require_api_key)])
+def get_config_cuentas_servicio() -> CuentasServicioConfig:
+    return CuentasServicioConfig(cuentas=get_cuentas_servicio())
+
+
+@router.put("/config/cuentas_servicio", response_model=CuentasServicioConfig, dependencies=[Depends(require_admin_key)])
+def put_config_cuentas_servicio(
+    config: CuentasServicioConfig, x_api_key: str | None = Header(default=None)
+) -> CuentasServicioConfig:
+    """3b: aplica desde el proximo evento (hybrid_service lee la lista por evento, con el cache de config_store)."""
+    before = _snapshot_politica("cuentas_servicio")
+    try:
+        set_cuentas_servicio([c.model_dump() for c in config.cuentas])
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    _auditar("cuentas_servicio", before, x_api_key)
+    return CuentasServicioConfig(cuentas=get_cuentas_servicio())
 
 
 @router.get("/config/notificaciones", response_model=NotificacionesConfig, dependencies=[Depends(require_api_key)])

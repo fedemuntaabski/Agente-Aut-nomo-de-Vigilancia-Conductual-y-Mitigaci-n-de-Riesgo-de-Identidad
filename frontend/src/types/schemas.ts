@@ -238,7 +238,16 @@ export const HealthStatusSchema = z.object({
   detalle: z.record(z.string(), z.boolean()),
 })
 
-export const AuditFormSchema = z.enum(['umbrales', 'acciones', 'reentrenamiento', 'notificaciones', 'aprendizaje', 'iam'])
+// cuentas_servicio: se edita solo por API (PUT /config/cuentas_servicio); aca solo se muestra en la auditoria
+export const AuditFormSchema = z.enum([
+  'umbrales',
+  'acciones',
+  'reentrenamiento',
+  'notificaciones',
+  'aprendizaje',
+  'iam',
+  'cuentas_servicio',
+])
 
 export const AuditoriaEntryOutSchema = z.object({
   form: AuditFormSchema,

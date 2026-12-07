@@ -410,6 +410,33 @@ def _nombre_proceso(pid: int) -> dict[str, str]:
         return {}
 
 
+MAX_ARCHIVOS_ABIERTOS = 10
+
+
+def archivos_abiertos(pid: int, raiz: Path | None, hoy=None) -> list[dict]:
+    """3d (param opcional `archivos_abiertos`): archivos bajo `raiz` (DEMO_ROOT) que el proceso de la conexion tiene
+    abiertos, con su antiguedad en dias desde la creacion. La API (exposicion_service) lo usa para "contenido que ya
+    existia". Solo ve lo abierto al momento del sondeo; sin permiso o sin archivos, lista vacia."""
+    if raiz is None:
+        return []
+    hoy = hoy or datetime.now().date()
+    try:
+        abiertos = psutil.Process(pid).open_files()
+        base = Path(raiz).resolve()
+    except (psutil.Error, OSError):
+        return []
+    out = []
+    for f in abiertos:
+        try:
+            p = Path(f.path).resolve()
+            p.relative_to(base)
+            creado = datetime.fromtimestamp(p.stat().st_ctime).date()
+        except (ValueError, OSError):
+            continue
+        out.append({"file": p.name, "dias": (hoy - creado).days})
+    return out[:MAX_ARCHIVOS_ABIERTOS]
+
+
 class NetworkCollector:
     """Detecta conexiones salientes ESTABLISHED, en uno de dos modos.
 
@@ -432,8 +459,9 @@ class NetworkCollector:
     """
 
     def __init__(self, process_markers: tuple[str, ...], procesos: list[psutil.Process],
-                scope: str = NETWORK_SCOPE_MARKED) -> None:
+                scope: str = NETWORK_SCOPE_MARKED, raiz: Path | None = None) -> None:
         self._markers = process_markers
+        self._raiz = raiz  # DEMO_ROOT: archivos abiertos por el proceso de la conexion (3d)
         self._scope = scope
         self._own_user = _normalized_account_name(getpass.getuser())
         self._own_pid = os.getpid()
@@ -479,12 +507,14 @@ class NetworkCollector:
 
         added = current - self._known
         self._known = current
-        return [
-            Signal(NETWORK_CONNECTION,
-                  {"pid": str(pid), "ip_remota": ip, "puerto_remoto": str(port), **_nombre_proceso(pid)},
-                  f"net:{pid}:{ip}:{port}")
-            for pid, ip, port in added
-        ]
+        senales = []
+        for pid, ip, port in added:
+            params = {"pid": str(pid), "ip_remota": ip, "puerto_remoto": str(port), **_nombre_proceso(pid)}
+            abiertos = archivos_abiertos(pid, self._raiz)
+            if abiertos:
+                params["archivos_abiertos"] = abiertos
+            senales.append(Signal(NETWORK_CONNECTION, params, f"net:{pid}:{ip}:{port}"))
+        return senales
 
 
 class EventFactory:
