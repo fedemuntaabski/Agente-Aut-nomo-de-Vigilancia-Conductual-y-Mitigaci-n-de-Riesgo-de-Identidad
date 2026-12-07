@@ -1,0 +1,3 @@
+score,pr_auc,roc_auc,pr_auc_pond,roc_auc_pond
+D6 logistica LOUO (fuera de muestra),0.1500,0.8851,0.1015,0.9113
+vigente hibrido_decay,0.2889,0.7273,0.0947,0.8225

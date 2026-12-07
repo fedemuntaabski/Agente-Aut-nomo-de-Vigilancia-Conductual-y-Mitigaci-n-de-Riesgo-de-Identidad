@@ -33,3 +33,9 @@ Rama `etiquetado/matriz-confusion`. Una línea por paso: hora (ART), qué, coman
 | 10:47 | B6a | regresión del servicio contra offline | `scripts/run_regression_test.py --camino iso` | 1.923 usuario-días, 0 diferencias |
 | 10:50 | C | análisis de errores | `scripts/revision/c_errores.py` | 62 % de los FP son días normales para el usuario; U34 (login cada 32 s) = 52 de 94 FP y 61 de 111 alertas en DEV; entropía y horario dominan 58 FP y 0 TP |
 | 10:55 | D | preregistro de propuestas y criterios | `04_criterios.md` | D1 a D6; pendiente de aprobación del autor |
+| 11:05 | D | aprobación del preregistro | AskUserQuestion | «Aprobado, medí» |
+| 11:07 | D3 | IF sin entropía ni horario y control | `scripts/revision/d3_raiz.py` | procedimiento de Fase4 con la entrada del 16/11 y el país constante: reproduce el IF vigente con Δ 0 |
+| 11:09 | D2 | exclusiones del automatismo conocido | `scripts/revision/d2_exclusiones.py` | 139 días-tipo de 1 usuario; U34 no entra (CV 6,4 por pausas largas) |
+| 11:17 | D | evaluación de variantes | `scripts/revision/d_evaluar.py` | D1: TP 11, FP 47, 59 alertas; D1b: TP 12, FP 51; D2, D3 y D4 no pasan; D5 = vigente; D6: PR-AUC 0,150 |
+| 11:18 | D | frío y plataforma | `d_frio.py` (vigente 10,00 %, reproduce M2; D5 10,00 %); `d5_plataforma.py` | Δ ante 1 ulp: 0,491 → 0 con D5 |
+| 11:20 | F | diseño de la entrega 2 | `05_propuestas.md` | 25 alertas sin etiqueta + pooling 35×3 + relleno hasta 100 |
