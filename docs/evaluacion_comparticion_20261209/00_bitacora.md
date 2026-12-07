@@ -1,0 +1,9 @@
+# Bitácora: evaluación de compartición y mejoras sin etiquetas (goal del 07/12/2026, noche)
+
+Rama `evaluacion/comparticion` (desde `modelos/implementacion-d1-d5`, 34885d8). Fuente del goal: `alternativas_proximo_goal.md` (raíz del repo). Sin merge a `main`, sin reescritura de historia, HOLDOUT sin usar.
+
+| hora | fase | qué | resultado / decisión |
+|---|---|---|---|
+| 07/12 21:26 | 0 | rama, timer de 20 min (primer acto), lectura de contexto | el pipeline de la ronda 2 (`f*_muestra.py` → `fichas.py` → `f_paquete_ciego.py` → congelar/cruzar) se reusa |
+| 07/12 21:30 | 1 | tamaños antes de diseñar (sin etiquetas nuevas) | censo: **77** días post-corte con link público sin etiqueta, de **21** usuarios (el "25 usuarios" de `06_recomendaciones.md` es el total de usuarios con algún link público en DEV). Las **2 alertas** del default sin etiqueta tienen link público: **ya están dentro del censo** (ítem 3 cubierto sin fichas extra) |
+| 07/12 21:35 | 1 | decisión conservadora: un solo paquete para Vani (censo + aleatorio, barajados) en vez de dos | así el censo no se distingue del aleatorio y Vani no sabe qué estrato mira |
