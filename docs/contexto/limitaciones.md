@@ -53,7 +53,7 @@ Limitaciones deliberadas o aceptadas, no bugs. Ante cualquier duda, el código e
 
 ## Frontend
 
-- Suite chica: 35 pruebas, con ~37 % de líneas cubiertas. Las páginas se validan manualmente contra la API local.
+- Suite de 112 pruebas (07/12), con 98,3 % de líneas cubiertas: páginas y formularios renderizados con respuestas de la API simuladas (`src/test/api.tsx`). La integración real con la API se sigue validando a mano y en la demo.
 - **CI sin correr** desde el 08/11 (`startup_failure` del lado de GitHub): la suite se verifica en local.
 - Páginas de listado y formularios de `/umbrales` con estructura repetida (deuda de mantenibilidad sin impacto funcional).
 - Bundle de `recharts` de ~764 kB.

@@ -12,7 +12,7 @@
 | Latencia local `POST /eventos` (RNF-01) | p95 **13,90 ms** (≤ 13,51 + 20 % = 16,21); media 12,70; p99 19,06; 1.000 eventos sin errores | `scripts/evidencia/bench_rnf01_resultado_iso_20261207.json` |
 | Suite api | 585 passed; cobertura combinada 88 % (≥ 85) | pytest local con artefactos |
 | Suite agente | 206 passed; líneas 93,14 % (≥ 85) | `scripts/cobertura_lineas.py` |
-| Frontend | lint, `tsc -b`, 35 tests y build en verde (sin umbral de cobertura en el proyecto) | `npm` local |
+| Frontend | lint, `tsc -b` y build en verde; **112 tests, líneas 98,3 %** (statements 97,11 %, branches 90,54 %, functions 98,23 %). Se agregaron tests de páginas y formularios para cumplir el ≥ 85 % del goal (antes 35 tests, 34,92 %); sin cambios en código de producto ni en la configuración de cobertura | `npm test` local |
 
 ## Demo
 

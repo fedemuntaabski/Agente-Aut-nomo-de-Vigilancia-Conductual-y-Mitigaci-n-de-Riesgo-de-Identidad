@@ -29,7 +29,7 @@ Rama `modelos/implementacion-d1-d5` (desde `etiquetado/matriz-confusion`, 76ecb6
 | latencia nube p95 | 3.110 ms | 3.671 ms | `bench_aws_resultado_20261207.json` |
 | paridad EC2 contra local (replay A3) | 0 niveles distintos, Δ hasta 0,387 | 0 niveles distintos, Δ 0,0 | `despliegue.md` |
 | demo en la nube (Lucía): crítico / confirmación | 33,8–40,3 s / 46,3–49,1 s | 31,5 s / 42,7 s | `demo_nube_ensayo_completo.txt` |
-| suites | — | api 585 (cobertura 88 %), agente 206 (líneas 93,14 %), frontend 35 | `07_validacion.md` |
+| suites | — | api 585 (cobertura 88 %), agente 206 (líneas 93,14 %), frontend 112 (líneas 98,3 %) | `07_validacion.md` |
 
 **Advertencias de lectura:** el TP extra de 3d y la mejora de recall vienen de la ronda 2 y son parcialmente circulares (el protocolo de Vani usa la compartición pública con edición sobre contenido existente). La precision sube por D1, que la ronda 2 ciega confirmó con 5 FP de una sola cuenta. HOLDOUT no se usó.
 
