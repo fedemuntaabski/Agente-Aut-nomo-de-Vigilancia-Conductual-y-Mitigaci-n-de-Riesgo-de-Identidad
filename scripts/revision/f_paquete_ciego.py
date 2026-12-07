@@ -6,7 +6,7 @@ clave ni ningun score. Escribe en --destino:
                       (plantilla: scripts/revision/f_revision_ciega.html)
   LEEME.md            una pagina (plantilla: scripts/revision/f_leeme_ciego.md)
   criterios.md        protocolo §3 a §5 y §9 (casos ancla)
-  planilla_ronda2.csv alternativa a mano
+  planilla_rondaR.csv alternativa a mano (R = --ronda)
   fichas/
 y un zip entrega_N.zip al lado.
 
@@ -78,6 +78,7 @@ def main():
     ap.add_argument("--dir", type=Path, required=True)
     ap.add_argument("--destino", type=Path, required=True)
     ap.add_argument("--entrega", default="1")
+    ap.add_argument("--ronda", default="2")
     a = ap.parse_args()
     casos = pd.read_csv(a.dir / "casos.csv", dtype=str)
     filas = casos.to_dict("records")
@@ -88,23 +89,23 @@ def main():
     crit = criterios()
     assert "clave.csv" not in crit and "score" not in crit.lower(), "criterios con referencias internas"
     dest = a.destino
-    if dest.exists() and any(dest.glob("planilla_ronda2_entrega_*.csv")):
+    if dest.exists() and any(dest.glob(f"planilla_ronda{a.ronda}_entrega_*.csv")):
         raise SystemExit(f"{dest} ya tiene una planilla devuelta: no se regenera")
     if dest.exists():
         shutil.rmtree(dest)
     (dest / "fichas").mkdir(parents=True)
     plantilla = (AQUI / "f_revision_ciega.html").read_text(encoding="utf-8")
-    html = (plantilla.replace("__ENTREGA__", a.entrega).replace("__CRITERIOS__", md_a_html(crit))
+    html = (plantilla.replace("__RONDA__", a.ronda).replace("__ENTREGA__", a.entrega).replace("__CRITERIOS__", md_a_html(crit))
             .replace("__CATS__", json.dumps(CATS)).replace("__COLS__", json.dumps(COLS))
             .replace("__DATOS__", json.dumps(filas, ensure_ascii=False).replace("</", "<\\/")))
     (dest / "revision.html").write_text(html, encoding="utf-8")
     leeme = (AQUI / "f_leeme_ciego.md").read_text(encoding="utf-8")
-    (dest / "LEEME.md").write_text(leeme.replace("__ENTREGA__", a.entrega).replace("__N__", str(len(filas))), encoding="utf-8")
+    (dest / "LEEME.md").write_text(leeme.replace("__RONDA__", a.ronda).replace("__ENTREGA__", a.entrega).replace("__N__", str(len(filas))), encoding="utf-8")
     (dest / "criterios.md").write_text(crit, encoding="utf-8")
     plan = casos.copy()
     for c in COLS[3:]:
         plan[c] = ""
-    plan.to_csv(dest / "planilla_ronda2.csv", index=False, encoding="utf-8-sig")
+    plan.to_csv(dest / f"planilla_ronda{a.ronda}.csv", index=False, encoding="utf-8-sig")
     for c in casos.caso_id:
         shutil.copy(a.dir / "fichas" / f"{c}.md", dest / "fichas" / f"{c}.md")
     zp = dest.parent / f"entrega_{a.entrega}.zip"
