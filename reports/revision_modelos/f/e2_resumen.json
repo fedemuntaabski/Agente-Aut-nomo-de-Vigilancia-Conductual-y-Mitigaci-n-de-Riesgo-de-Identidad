@@ -1,0 +1,8 @@
+{
+ "entrega": 2,
+ "etiquetados": 100,
+ "veredictos": {
+  "no_merece": 99,
+  "merece_revision": 1
+ }
+}
