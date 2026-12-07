@@ -88,3 +88,11 @@ la analista devuelve `planilla_ronda2_entrega_N.csv`, que se deja en `G:\Analist
 
 El script se probó con planillas y claves de juguete en el scratchpad, como prueba del script y no como medición: recorre congelar y cruzar en las dos entregas y no escribe en el repo.
 
+## Resultado (07/12)
+
+| paso | resultado |
+|---|---|
+| planillas recibidas | entrega 1: 500 casos (19 / 480 / 1), sha `42fca090…`; entrega 2: 100 (1 / 99 / 0), sha `25462008…` |
+| 1. congelar | `etiquetas_e1.csv` `bc215fdc…` (commit d8bb6c9); `etiquetas_e2.csv` `9ab99766…` (commit 635269b); sin casos inválidos ni incompletos |
+| 3. cruzar | vigente: E1 TP 0 / FP 6 / FN 5; E2 TP 0 / FP 0 / FN 1. Precision del pooling: 4 de 149 por scorer. Repetidos: kappa 0,890 contra el veredicto final y 0,946 contra la propuesta |
+| 4. B2 y D con las dos rondas | `scripts/revision/g_consolidar.py` y `g_palancas.py`; `docs/mejora_matriz_20261207/03_matriz_consolidada.md` y `05_palancas.md`; `05_propuestas.md` y `06_cierre.md` actualizados |

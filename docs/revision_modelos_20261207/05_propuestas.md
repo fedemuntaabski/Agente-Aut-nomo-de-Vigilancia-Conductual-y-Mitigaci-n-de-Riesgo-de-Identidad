@@ -63,3 +63,18 @@ Universo: días DEV post-corte que no están en la ronda 1 ni en la entrega 1.
 - Mismo paquete ciego que la entrega 1 (`f_paquete_ciego.py --entrega 2`), en `G:\Analista\segunda_ronda\entrega_2\`.
 - Clave sellada: `data/sandbox/20261207/f2/clave_f2.csv`.
 - **Uso:** confirmar D1 y D1b fuera de la ronda 1 y medir la precision@K de los rankings de las propuestas. No se elige ningún parámetro con estas etiquetas.
+
+
+## Ronda 2: confirmación (07/12, `docs/mejora_matriz_20261207/`)
+
+Planillas congeladas (d8bb6c9, 635269b) y cruzadas. Con la unión de las dos rondas (962 casos, 20 positivos; `scripts/revision/g_palancas.py`, `reports/revision_modelos/g/palancas_variantes.csv`):
+
+| variante | R2 TP / FP / FN | unión TP / FP / FN | unión precision (Wilson) | unión recall (pond.) | criterio 5 |
+|---|---|---|---|---|---|
+| vigente | 0 / 6 / 6 | 11 / 100 / 9 | 0,099 (0,056–0,169) | 0,550 (0,211) | — |
+| **D1** | 0 / 1 / 6 | 11 / 48 / 9 | **0,186** (0,107–0,304) | 0,550 (0,211) | **pasa** |
+| D1b ⚠ | 1 / 25 / 5 | 13 / 76 / 7 | 0,146 | 0,650 (0,250) | pasa; 25 FP en R2 |
+| D1 + D4 | 0 / 0 / 6 | 11 / 47 / 9 | 0,190 | 0,550 (0,211) | pasa |
+| D2' (preregistro nuevo) | 0 / 6 / 6 | 10 / 69 / 10 | 0,127 | 0,500 (0,192) | **no pasa** |
+
+**D1 se confirma** con la ronda 2 ciega: no pierde TP y saca 5 de los 6 FP nuevos. No mejora el recall: los 6 positivos nuevos no eran alertas del vigente (5 son compartición pública). Detalle en `docs/mejora_matriz_20261207/05_palancas.md` y `06_recomendaciones.md`.
