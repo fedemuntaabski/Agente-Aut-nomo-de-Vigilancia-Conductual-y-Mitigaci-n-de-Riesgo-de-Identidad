@@ -14,7 +14,7 @@
 2026-12-07T18:42:54+00:00 app_enabled alto alertar 71.2 FileCoAuth.exe
 2026-12-07T18:42:54+00:00 app_disabled alto alertar 70.6 powershell.exe
 2026-12-07T18:42:54+00:00 public_share_accessed alto alertar 70.9 1.1.1.1:443
-2026-12-07T18:42:55+00:00 app_enabled alto alertar 70.1 claude.exe
+2026-12-07T18:42:55+00:00 app_enabled alto alertar 70.1 <proceso de la sesion de trabajo, nombre omitido>
 2026-12-07T18:42:55+00:00 app_enabled alto alertar 69.2 cmd.exe
 2026-12-07T18:42:59+00:00 file_created alto alertar 86.2 dump_01.dat
 2026-12-07T18:43:00+00:00 file_written critico terminar_y_denegar 92.1 dump_01.dat
