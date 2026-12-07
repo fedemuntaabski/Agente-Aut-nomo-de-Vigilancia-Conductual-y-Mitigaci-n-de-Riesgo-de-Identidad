@@ -13,6 +13,7 @@ sin romper la recursión del decaimiento.
 from __future__ import annotations
 
 import logging
+import os
 import time
 from collections import deque
 from dataclasses import asdict
@@ -105,6 +106,20 @@ ACCION_FUERA_DE_ALCANCE = "Fuera de alcance del scoring."
 # umbrales/acciones/notif_niveles, ver get_umbrales()/get_acciones() abajo).
 ACCION_USUARIO_NUEVO = "alertar"
 ACCION_SIN_MAPEO = "alertar"
+
+
+# Item 10 (docs/evaluacion_comparticion_20261209/03_preregistro_mejoras.md): con SCORING_CRITICO_DOS_SENALES=1,
+# la accion de critico (destructiva en el host) exige dos senales independientes; con una sola, la accion de alto.
+SCORE_SENAL_CRITICO = 90.0
+
+
+def critico_dos_senales() -> bool:
+    return os.environ.get("SCORING_CRITICO_DOS_SENALES", "").strip() == "1"
+
+
+def senales_critico(pais_nuevo: str | None, exposicion: str | None, risk_score_hibrido: float) -> list[str]:
+    return ([f"ubicación nueva ({pais_nuevo})"] if pais_nuevo else []) + (["exposición"] if exposicion else []) + (
+        [f"score >= {SCORE_SENAL_CRITICO:g}"] if risk_score_hibrido >= SCORE_SENAL_CRITICO else [])
 
 
 def _accion_para_nivel(nivel_sugerido: str) -> str:
@@ -516,6 +531,10 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         en_aprendizaje = state.en_aprendizaje(umbral_aprendizaje)
         atenuada = accion_atenuada(en_aprendizaje, event["type"])
         accion_id = ACCION_USUARIO_NUEVO if atenuada else _accion_para_nivel(nivel_sugerido)
+        senales = senales_critico(pais_nuevo, exposicion, risk_score_hibrido)
+        una_senal = critico_dos_senales() and not atenuada and nivel_sugerido == "critico" and len(senales) < 2
+        if una_senal:
+            accion_id = _accion_para_nivel("alto")
 
         # XAI: campos adicionales de solo lectura, sin efecto en el calculo
         # de nivel_sugerido/accion_id de arriba.
@@ -535,6 +554,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
                        f"externo nuevo: {exposicion}.")
         if pais_nuevo:
             motivo += f" Nivel minimo {nivel_pais} por ubicacion nueva ({pais_nuevo}), regla de ubicacion."
+        if una_senal:
+            motivo += f" Accion de alto: critico con una sola senal ({', '.join(senales) or 'ninguna'})."
         if mk is not None:
             explicacion = explicacion + [
                 FeatureContribucion(feature=f"secuencia: {txt}", z_score=valor, direccion=DIRECCION_ENCIMA)
