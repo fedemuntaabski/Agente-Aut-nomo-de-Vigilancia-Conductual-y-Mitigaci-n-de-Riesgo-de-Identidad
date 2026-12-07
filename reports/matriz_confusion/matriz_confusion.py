@@ -102,7 +102,7 @@ SEMILLA = 20261207
 REPLICAS = 2000
 POS = "merece_revision"
 NSPS = "no_se_puede_saber"
-METRICAS = ["precision", "sensibilidad", "especificidad", "vpn", "f1", "exactitud"]
+METRICAS = ["precision", "recall", "specificity", "npv", "f1", "accuracy"]
 
 
 def wilson(k, n):
@@ -123,11 +123,11 @@ def metricas(vp, fp, fn, vn):
     n = vp + fp + fn + vn
     return {
         "precision": (div(vp, vp + fp), vp, vp + fp),
-        "sensibilidad": (div(vp, vp + fn), vp, vp + fn),
-        "especificidad": (div(vn, vn + fp), vn, vn + fp),
-        "vpn": (div(vn, vn + fn), vn, vn + fn),
+        "recall": (div(vp, vp + fn), vp, vp + fn),
+        "specificity": (div(vn, vn + fp), vn, vn + fp),
+        "npv": (div(vn, vn + fn), vn, vn + fn),
         "f1": (div(2 * vp, 2 * vp + fp + fn), None, None),
-        "exactitud": (div(vp + vn, n), vp + vn, n),
+        "accuracy": (div(vp + vn, n), vp + vn, n),
     }
 
 
@@ -259,7 +259,7 @@ def matriz():
             for pond in ("sin_ponderar", "ponderada"):
                 cel = celdas(d.alerta, ref[m], d.peso if pond == "ponderada" else None)
                 et = {"poblacion": pob, "no_se_puede_saber": nsps, "ponderacion": pond}
-                conteos.append({**et, "VP": cel[0], "FP": cel[1], "FN": cel[2], "VN": cel[3], "n": sum(cel)})
+                conteos.append({**et, "TP": cel[0], "FP": cel[1], "FN": cel[2], "TN": cel[3], "n": sum(cel)})
                 mets += fila_metricas(et, cel, wilson_ok=(pond == "sin_ponderar"))
     conteos, mets = pd.DataFrame(conteos), pd.DataFrame(mets)
     guardar(conteos, "conteos.csv")
@@ -290,7 +290,7 @@ def matriz():
     for e, g in d.groupby("estrato", sort=True):
         r = ref_p[g.index.to_numpy()]
         cel = celdas(g.alerta, r)
-        fila = {"estrato": e, "peso": g.peso.iloc[0], "VP": cel[0], "FP": cel[1], "FN": cel[2], "VN": cel[3], "n": sum(cel),
+        fila = {"estrato": e, "peso": g.peso.iloc[0], "TP": cel[0], "FP": cel[1], "FN": cel[2], "TN": cel[3], "n": sum(cel),
                 "merece_revision": int(r.sum())}
         fila.update({k: v for k, (v, *_r) in metricas(*cel).items()})
         estr.append(fila)
@@ -299,7 +299,7 @@ def matriz():
 
     from sklearn.metrics import average_precision_score, precision_recall_curve
     prec, sens, umb = precision_recall_curve(ref_p, d.hibrido_decay)
-    guardar(pd.DataFrame({"umbral_hibrido_decay": np.append(umb, np.nan), "precision": prec, "sensibilidad": sens}), "curva_pr.csv")
+    guardar(pd.DataFrame({"umbral_hibrido_decay": np.append(umb, np.nan), "precision": prec, "recall": sens}), "curva_pr.csv")
     ap = average_precision_score(ref_p, d.hibrido_decay)
     ap_w = average_precision_score(ref_p, d.hibrido_decay, sample_weight=d.peso)
     prev = ref_p.mean()
@@ -356,7 +356,7 @@ Generado por `reports/matriz_confusion/matriz_confusion.py` (`congelar` y despu�
 | planilla_revision_analista.csv | `{sha256(REVISION)}` |
 | docs/etiquetado/planilla_analista.csv | `{sha256(ORIGINAL)}` |
 | reports/matriz_confusion/etiquetas_finales.csv (congelado antes de abrir la clave) | `{sha256(FINALES)}` |
-| docs/etiquetado/clave.csv | `{sha256(CLAVE)}` |
+| {CLAVE.relative_to(RAIZ).as_posix()} | `{sha256(CLAVE)}` |
 
 ## 1. Conteos crudos
 
@@ -364,7 +364,7 @@ Generado por `reports/matriz_confusion/matriz_confusion.py` (`congelar` y despu�
 
 **Etiquetas finales.** {', '.join(f'{k}: {v}' for k, v in df.veredicto_final.value_counts().items())}. Propuesta original: {', '.join(f'{k}: {v}' for k, v in df.veredicto.value_counts().items())}.
 
-**Clave (paso 3).** Los {N_CASOS} caso_id están en la clave y coinciden en usuario y fecha con la planilla. Alertas: {n_alertas} (el protocolo dice {ALERTAS_ESPERADAS}). `alerta` coincide con `nivel_decay` ∈ {{alto, critico}} en {'todos los casos' if umbral_ok else 'NO todos los casos'}. La clave trae `estrato`, `peso` y un score continuo (`hibrido_decay`).
+**Clave (paso 3).** Los {N_CASOS} caso_id están en la clave y coinciden en usuario y fecha con la planilla. Alertas: {n_alertas} (esperadas: {ALERTAS_ESPERADAS}). `alerta` coincide con `nivel_decay` ∈ {{alto, critico}} en {'todos los casos' if umbral_ok else 'NO todos los casos'}. La clave trae `estrato`, `peso` y un score continuo (`hibrido_decay`).
 
 **Matrices.** Predicción = `alerta`; referencia = `veredicto_final`; positivo = `merece_revision`. La principal es *revisados*, con `no_se_puede_saber` excluido y sin ponderar.
 
@@ -374,7 +374,7 @@ Con {origen.get('no_revisada', 0)} casos no revisados y {int((df.veredicto_final
 
 **Por estrato** (versión principal, sin ponderar):
 
-{tabla_md(estr[["estrato", "peso", "n", "merece_revision", "VP", "FP", "FN", "VN"]])}
+{tabla_md(estr[["estrato", "peso", "n", "merece_revision", "TP", "FP", "FN", "TN"]])}
 
 ## 2. Métricas
 
@@ -390,11 +390,11 @@ Réplicas de bootstrap con métrica indefinida (denominador 0), sin ponderar: {'
 
 **Por estrato:** en `por_estrato.csv`. Cada estrato es todo alerta o todo no alerta, así que dentro de cada uno solo se definen algunas métricas.
 
-**Sin el usuario con más casos** ({u_max}, {int(casos_usuario.iloc[0])} casos; quedan VP={cel_sm[0]:.0f}, FP={cel_sm[1]:.0f}, FN={cel_sm[2]:.0f}, VN={cel_sm[3]:.0f}):
+**Sin el usuario con más casos** ({u_max}, {int(casos_usuario.iloc[0])} casos; quedan TP={cel_sm[0]:.0f}, FP={cel_sm[1]:.0f}, FN={cel_sm[2]:.0f}, TN={cel_sm[3]:.0f}):
 
 {tabla_md(sm_tab)}
 
-**Score continuo.** Curva precisión-sensibilidad sobre `hibrido_decay` en `curva_pr.csv` (versión principal). Precisión promedio: {ap:.3f} sin ponderar y {ap_w:.3f} ponderada; la prevalencia de positivos en la muestra es {prev:.3f}. El umbral que usa el modelo es la alerta de la clave (`nivel_decay` alto o crítico), así que la matriz en ese umbral es la principal. La alerta no es un corte único de `hibrido_decay`: el mínimo entre alertas es {hd[d.alerta].min():.2f} y el máximo entre no alertas es {hd[~d.alerta].max():.2f}. No se eligió ningún umbral nuevo.
+**Score continuo.** Curva precision-recall sobre `hibrido_decay` en `curva_pr.csv` (versión principal). PR-AUC (average precision): {ap:.3f} sin ponderar y {ap_w:.3f} ponderada; la prevalencia de positivos en la muestra es {prev:.3f}. El umbral que usa el modelo es la alerta de la clave (`nivel_decay` alto o crítico), así que la matriz en ese umbral es la principal. La alerta no es un corte único de `hibrido_decay`: el mínimo entre alertas es {hd[d.alerta].min():.2f} y el máximo entre no alertas es {hd[~d.alerta].max():.2f}. No se eligió ningún umbral nuevo.
 
 ## 3. Acuerdo entre la propuesta y la analista
 
@@ -425,7 +425,7 @@ Cada fila tiene caso_id, usuario, fecha, estrato, categoria_final, motivo (de la
 
 - **Un solo analista.** La referencia es el juicio de triage de una sola persona sobre la propuesta de un único etiquetador. No hay segundo revisor independiente ni verdad de fondo (§8 del protocolo).
 - **Ancla en la propuesta.** La analista vio la etiqueta propuesta antes de decidir; confirmar cuesta menos que corregir. Tanto el acuerdo como la referencia final heredan ese sesgo.
-- **Desbalance y pocos positivos.** {int(ref_p.sum())} positivos sobre {len(d)} casos. La sensibilidad y el F1 se apoyan en muy pocos casos, y sus intervalos son anchos.
+- **Desbalance y pocos positivos.** {int(ref_p.sum())} positivos sobre {len(d)} casos. El recall y el F1 se apoyan en muy pocos casos, y sus intervalos son anchos.
 - **Muestra estratificada.** Las alertas están sobrerrepresentadas (peso 1 contra 2,15 a 58,5). Sin ponderar, los números describen la muestra; para estimar la población sirve la versión ponderada, que es mucho más inestable porque depende de pocos casos con peso alto.
 - **Casos agrupados por usuario.** {d.usuario.nunique()} usuarios para {len(d)} casos, y {u_max} aporta {int(casos_usuario.iloc[0])}. Wilson supone casos independientes; el bootstrap por usuario y la variante sin {u_max} muestran cuánto pesa esa dependencia.
 - **Circularidad (§8 del protocolo).** Volumen, horario y recurso nuevo son señales que el etiquetado mira y que el modelo también usa. El orden para decidir de §4 la reduce, pero no la elimina: el acuerdo con la alerta puede estar inflado en esas categorías.
@@ -436,4 +436,16 @@ Cada fila tiene caso_id, usuario, fecha, estrato, categoria_final, motivo (de la
 
 
 if __name__ == "__main__":
-    {"congelar": congelar, "matriz": matriz}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("modo", choices=["congelar", "matriz"])
+    ap.add_argument("--clave", type=Path, default=CLAVE, help="clave a cruzar (default: la del 11/11)")
+    ap.add_argument("--salida", type=Path, default=SALIDA, help="carpeta de CSV e informe (default: esta)")
+    ap.add_argument("--alertas-esperadas", type=int, default=ALERTAS_ESPERADAS)
+    a = ap.parse_args()
+    if a.modo == "congelar":
+        congelar()
+    else:
+        CLAVE, SALIDA, ALERTAS_ESPERADAS = a.clave.resolve(), a.salida.resolve(), a.alertas_esperadas
+        SALIDA.mkdir(parents=True, exist_ok=True)
+        matriz()

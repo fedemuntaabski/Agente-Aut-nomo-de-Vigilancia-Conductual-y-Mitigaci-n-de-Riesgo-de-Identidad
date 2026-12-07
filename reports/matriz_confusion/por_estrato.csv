@@ -1,4 +1,4 @@
-estrato,peso,VP,FP,FN,VN,n,merece_revision,precision,sensibilidad,especificidad,vpn,f1,exactitud
+estrato,peso,TP,FP,FN,TN,n,merece_revision,precision,recall,specificity,npv,f1,accuracy
 alerta,1.000000,11.000000,152.000000,0.000000,0.000000,163.000000,11,0.067485,1.000000,0.000000,,0.126437,0.067485
 usuario_con_alertas/bajo,58.500000,0.000000,0.000000,1.000000,59.000000,60.000000,1,,0.000000,1.000000,0.983333,0.000000,0.983333
 usuario_con_alertas/medio,7.900000,0.000000,0.000000,0.000000,60.000000,60.000000,0,,,1.000000,1.000000,,1.000000
