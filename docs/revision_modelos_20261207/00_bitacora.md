@@ -43,3 +43,4 @@ Rama `etiquetado/matriz-confusion`. Una línea por paso: hora (ART), qué, coman
 | 11:24 | F | entrega 2 generada y probada | `f2_muestra.py`, `fichas.py`, `f_paquete_ciego.py`, `f_prueba_html.cjs` | 100 casos en `G:/Analista/segunda_ronda/entrega_2`; clave sellada db589f8c |
 | 11:26 | F | script de procesamiento de planillas | `scripts/revision/f_procesar_planilla.py` | probado con datos de juguete fuera del repo (prueba del script, no medición) |
 | 11:27 | E | cierre | `06_cierre.md`; `docs/contexto/estado_modelos.md` y `limitaciones.md` actualizados; plan del goal de implementación en `G:/pfi/plan_goal_implementacion_mejoras.md` | D1 conserva 37/40 del piso, 21/60 del umbral y 1/11 de arrastre |
+| 11:29 | E | el autor pide cerrar | AskUserQuestion | recordatorio cancelado; planillas de la ronda 2, en el goal de implementación (fase 1) |
