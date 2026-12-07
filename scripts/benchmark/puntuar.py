@@ -57,7 +57,7 @@ from app.scoring.artifacts import ARTIFACT_PATHS, Artifacts, audit_common, score
 from app.scoring.features import (  # noqa: E402
     DailyAggregateAccumulator, columnas, compute_lstm_event_features, feature_set_de,
 )
-from app.scoring import markov_service, novedad_service, ubicacion_service  # noqa: E402
+from app.scoring import linea_base_service, markov_service, novedad_service, ubicacion_service  # noqa: E402
 from app.scoring.redis_state import get_redis_client  # noqa: E402
 from app.scoring.isoforest_service import score_isoforest  # noqa: E402
 from app.scoring.lstm_service import LSTM_USER_PERCENTIL_PISO, SEQUENCE_LENGTH, _score_chunk  # noqa: E402
@@ -289,6 +289,32 @@ def ubicacion_por_dia(ev: pd.DataFrame) -> dict:
     return alertas
 
 
+def linea_base_por_dia(ev: pd.DataFrame, params: dict) -> dict:
+    """D1: {(uid, fecha): motivo o None} del dia cerrado, con las funciones del servicio (score_common.linea_base_*)
+    sobre los conteos por (uid, dia, tipo) de `ev` (columnas uid, time_str, type)."""
+    conteos = ev.assign(date=ev["time_str"].str[:10]).groupby(["uid", "date", "type"], sort=True).size()
+    out, estado, clave = {}, None, None
+    for (u, d, t), n in conteos.items():
+        if clave is not None and clave != (u, d):
+            out[clave] = score_common.linea_base_motivo(estado, params)
+            estado = None if clave[0] != u else estado
+        estado = score_common.linea_base_sumar(estado, t, d, params["ventana_dias"], int(n))
+        clave = (u, d)
+    if clave is not None:
+        out[clave] = score_common.linea_base_motivo(estado, params)
+    return out
+
+
+def aplicar_puerta(df: pd.DataFrame, ev: pd.DataFrame, config: dict) -> pd.DataFrame:
+    """D1 sobre `nivel_decay` (antes de la regla de ubicacion, como el servicio): guarda el nivel sin puerta y el motivo."""
+    lb = linea_base_por_dia(ev[ev["uid"].isin(set(df["uid"]))], linea_base_service.parametros(config))
+    df["linea_base_motivo"] = [lb.get((u, d)) for u, d in zip(df["uid"], df["date"])]
+    df["nivel_decay_sin_puerta"] = df["nivel_decay"]
+    df["nivel_decay"] = [score_common.aplicar_puerta_linea_base(n, m)
+                         for n, m in zip(df["nivel_decay"], df["linea_base_motivo"])]
+    return df
+
+
 def decay(fechas, scores, vida, ancla=None) -> np.ndarray:
     if ancla is not None:
         return score_common.apply_temporal_decay([ancla[0], *fechas], [ancla[1], *scores], vida)[1:]
@@ -426,6 +452,10 @@ def main() -> None:
         out["nivel_decay_sin_novedad"] = out["nivel_decay"]
         out["nivel_decay"] = out["nivel_decay"].where(~out["novedad_alerta"] | out["nivel_decay"].isin(["alto", "critico"]), "alto")
         print(f"[{time.time()-t0:.0f}s] novedad: {len(alertas)} usuario-dias, {int(out['novedad_alerta'].sum())} post-corte")
+    if linea_base_service.puerta_activa():
+        out = aplicar_puerta(out, pobl, a.config)
+        print(f"[{time.time()-t0:.0f}s] puerta de linea base: {int((out['nivel_decay'] != out['nivel_decay_sin_puerta']).sum())} "
+              f"usuario-dias bajan a medio")
     nivel_pais = ubicacion_service.nivel_pais_nuevo()
     if sin_lstm and not markov and nivel_pais:
         umbrales = {k: tuple(v) for k, v in a.config["umbrales"].items()}

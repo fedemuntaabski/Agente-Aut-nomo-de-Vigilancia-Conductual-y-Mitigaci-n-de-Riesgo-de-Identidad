@@ -49,7 +49,7 @@ sys.path.insert(0, str(REPO_DIR / "scripts" / "benchmark"))
 import puntuar  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.scoring import hybrid_service, markov_service, novedad_service  # noqa: E402
+from app.scoring import hybrid_service, linea_base_service, markov_service, novedad_service  # noqa: E402
 from app.scoring.dedup_service import compute_event_hash  # noqa: E402
 from app.scoring.features import feature_set_de  # noqa: E402
 from app.scoring.main import app  # noqa: E402
@@ -119,6 +119,8 @@ def oraculo(eventos: list[dict]) -> pd.DataFrame:
         alertas = puntuar.novedad_alertas(ev)
         df["novedad"] = [(u, d) in alertas for u, d in zip(df["uid"], df["date"])]
         df["nivel_decay"] = df["nivel_decay"].where(~df["novedad"] | df["nivel_decay"].isin(["alto", "critico"]), "alto")
+    if linea_base_service.puerta_activa():
+        df = puntuar.aplicar_puerta(df, ev, a.config)
     get_redis_client().delete(novedad_service.NOVEDAD_KEY)  # el replay arranca con el cuantil vacio
     return df[["uid", "date", "hibrido_decay", "nivel_decay"]]
 

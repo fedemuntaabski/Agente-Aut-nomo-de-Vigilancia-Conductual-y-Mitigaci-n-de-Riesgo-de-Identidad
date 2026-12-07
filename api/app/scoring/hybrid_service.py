@@ -21,7 +21,7 @@ from datetime import datetime
 from app.scoring.artifacts import Artifacts, score_common
 from app.scoring.config_store import get_acciones, get_notif_niveles, get_umbral_aprendizaje, get_umbrales
 from app.scoring.coverage import COBERTURA_COMPLETA, COBERTURA_PARCIAL, COBERTURA_SIN_SCORE, determine_coverage
-from app.scoring.explainability import DIRECCION_ENCIMA, FeatureContribucion, explicar_features
+from app.scoring.explainability import DIRECCION_DEBAJO, DIRECCION_ENCIMA, FeatureContribucion, explicar_features
 from app.scoring.features import (
     ISOFOREST_FEATURE_COLS,
     columnas,
@@ -36,7 +36,7 @@ from app.scoring.history_store import write_closed_day, write_drift_alerts, writ
 from app.scoring.iam_service import resolver_rol_departamento, sincronizar_riesgo_iam
 from app.scoring.isoforest_service import score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import LstmUserRisk, compute_lstm_user_risk, update_lstm_buffer
-from app.scoring import cola_service, markov_service, novedad_service, ubicacion_service, umbral_movil_service
+from app.scoring import cola_service, linea_base_service, markov_service, novedad_service, ubicacion_service, umbral_movil_service
 from app.scoring.notifications import notificar_admin_si_corresponde
 from app.scoring.personal_baseline_service import blend_con_personal, personal_risk_percentile, update_personal_baseline
 from app.scoring.redis_state import (
@@ -144,8 +144,10 @@ def w_iso_efectivo(coverage: str, artifacts: Artifacts) -> float:
 
 
 def regla_piso_aplicada(risk_score_hibrido: float, nivel_sugerido: str, umbrales: dict) -> bool:
+    """Una regla subio el nivel por encima del que da el score (la puerta de linea base, que lo baja, no cuenta)."""
     nivel_base = score_common.assign_nivel(risk_score_hibrido, umbrales)
-    return nivel_base != nivel_sugerido
+    orden = [n for n, _ in sorted(umbrales.items(), key=lambda kv: kv[1][0])]
+    return orden.index(nivel_sugerido) > orden.index(nivel_base)
 
 
 def personal_baseline_n(personal_baseline) -> int | None:
@@ -334,6 +336,9 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             _, feature_dict = update_daily_aggregate(state.iso_day, event, event_date, feature_set, tz)
         else:
             state.iso_day, feature_dict = update_daily_aggregate(state.iso_day, event, event_date, feature_set, tz)
+            state.linea_base = score_common.linea_base_sumar(
+                state.linea_base, event["type"], event_date,
+                linea_base_service.parametros(artifacts.config)["ventana_dias"])
         iso_result = score_isoforest(feature_dict, artifacts)
         explicacion = explicar_features(feature_dict, artifacts)
 
@@ -456,6 +461,16 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             risk_score_hibrido, iso_result.is_anomaly or escala_novedad, is_anomaly_lstm_user and markov_service.piso_markov(),
             thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
         )
+        # D1: antes de la regla de ubicacion, que conserva su piso (los backdated no suman a la linea base de hoy)
+        motivo_lb = None
+        if linea_base_service.puerta_activa() and not is_backdated:
+            motivo_lb = score_common.linea_base_motivo(state.linea_base, linea_base_service.parametros(artifacts.config))
+            if score_common.aplicar_puerta_linea_base(nivel_sugerido, motivo_lb) == nivel_sugerido:
+                motivo_lb = None  # no cambio el nivel: no se explica
+            else:
+                nivel_sugerido = "medio"
+                explicacion = explicacion + [FeatureContribucion(
+                    feature="dentro de su línea base propia", z_score=0.0, direccion=DIRECCION_DEBAJO)]
         pais_nuevo = None
         nivel_pais = ubicacion_service.nivel_pais_nuevo()
         if iso_solo and nivel_pais and not is_backdated:
@@ -487,6 +502,8 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
                                   con_historia=coverage == COBERTURA_COMPLETA)
         if escala_novedad:
             motivo += f" Nivel elevado por primer acceso a {nov.recurso} (novedad sobre el cuantil movil)."
+        if motivo_lb:
+            motivo += f" Nivel bajado a medio: {motivo_lb}."
         if pais_nuevo:
             motivo += f" Nivel minimo {nivel_pais} por ubicacion nueva ({pais_nuevo}), regla de ubicacion."
         if mk is not None:

@@ -57,16 +57,21 @@ DEFAULT_THRESHOLDS = {
 }
 
 NIVEL_ORDEN = ["bajo", "medio", "alto", "critico"]
+PERCENTIL_TOL_EMPATE = 1e-9  # D5: dos scores crudos a menos de esto son el mismo valor
 
 
 def to_risk_percentile(raw_scores: np.ndarray, train_reference: np.ndarray, higher_is_riskier: bool) -> np.ndarray:
     """Percentil empírico (0-100) de cada score dentro de la distribución de train.
     Rank-based, no Min-Max (necesario por la cola extrema del LSTM). Siempre
-    devuelve 'más alto = más riesgo', igual criterio que Auditoria3."""
+    devuelve 'más alto = más riesgo', igual criterio que Auditoria3. Un valor empatado con referencias de train
+    recibe el rango medio de su bloque de empates (D5)."""
     oriented_ref = np.sort(train_reference if higher_is_riskier else -train_reference)
-    oriented_query = raw_scores if higher_is_riskier else -raw_scores
-    ranks = np.searchsorted(oriented_ref, oriented_query, side="right")
-    return 100.0 * ranks / len(oriented_ref)
+    oriented_query = np.asarray(raw_scores if higher_is_riskier else -raw_scores, float)
+    # D5: rango medio del bloque de empates (|ref - q| <= 1e-9). Con el lado derecho, una diferencia de un bit en la
+    # decision_function entre plataformas cruzaba un bloque de hasta 241 empates (0,49 puntos; revision 07/12, A3).
+    izq = np.searchsorted(oriented_ref, oriented_query - PERCENTIL_TOL_EMPATE, side="left")
+    der = np.searchsorted(oriented_ref, oriented_query + PERCENTIL_TOL_EMPATE, side="right")
+    return 100.0 * (izq + der) / 2.0 / len(oriented_ref)
 
 
 def combine_weighted_average(risk_iso: np.ndarray, risk_lstm: np.ndarray, w_iso: float = 0.5) -> np.ndarray:
@@ -136,6 +141,67 @@ def assign_nivel_con_piso(
     if nivel_orden.index(nivel_base) < nivel_orden.index(nivel_piso):
         return nivel_piso
     return nivel_base
+
+
+# D1, puerta de línea base propia (docs/implementacion_20261208/03_d1.md; prototipo scripts/revision/d_evaluar.py y
+# linea_base.py). Un nivel >= alto se mantiene solo si el día supera FACTOR x p90 propio (VENTANA días activos previos)
+# en eventos o en algún grupo de operación, o es récord en alguno; con menos de MIN_DIAS días previos no aplica.
+# Parámetros de negocio en config_score_hibrido.json ("puerta_linea_base"); estos son los preregistrados.
+PUERTA_LINEA_BASE_DEFAULT = {"factor": 2.0, "ventana_dias": 30, "min_dias": 5}
+GRUPOS_LINEA_BASE = {
+    "lecturas": frozenset({"file_accessed"}),
+    "escrituras": frozenset({"file_written", "file_created", "file_updated"}),
+    "borrados": frozenset({"file_deleted", "deleted_from_trashbin"}),
+    "admin": frozenset({"user_added_to_group", "user_created", "user_removed_from_group", "quota_changed",
+                        "user_became_groupadmin", "group_created", "user_deleted", "password_changed", "app_enabled",
+                        "email_changed", "app_disabled"}),
+    "login_failed": frozenset({"login_failed"}),
+}
+COLS_LINEA_BASE = ["n_events", "lecturas", "escrituras", "borrados", "comparticion", "admin", "login_failed"]
+
+
+def grupos_linea_base(tipo: str) -> list[str]:
+    """Columnas de la línea base que suma un evento de `tipo`. Compartición = todo tipo con "share" (en el host
+    incluye public_share_accessed, que el agente usa para conexiones de red)."""
+    return ["n_events"] + [g for g, ts in GRUPOS_LINEA_BASE.items() if tipo in ts] + (["comparticion"] if "share" in tipo else [])
+
+
+def linea_base_sumar(estado: dict | None, tipo: str, fecha: str, ventana: int, n: int = 1) -> dict:
+    """Suma `n` eventos de `tipo` del día `fecha`. Si `fecha` es un día nuevo, cierra el anterior: pasa a la
+    historia (últimos `ventana` días activos), actualiza el máximo y cuenta un día previo más. Devuelve un estado
+    nuevo (dict JSON-nativo); fechas anteriores a la del estado no se llaman (el servicio descarta los backdated)."""
+    e = {"fecha": None, "hoy": {}, "historia": [], "maximos": {}, "dias": 0} if estado is None else {
+        "fecha": estado["fecha"], "hoy": dict(estado["hoy"]), "historia": list(estado["historia"]),
+        "maximos": dict(estado["maximos"]), "dias": estado["dias"]}
+    if e["fecha"] is not None and e["fecha"] != fecha:
+        e["historia"] = (e["historia"] + [e["hoy"]])[-ventana:]
+        e["maximos"] = {c: max(e["maximos"].get(c, 0), e["hoy"].get(c, 0)) for c in COLS_LINEA_BASE}
+        e["dias"] += 1
+        e["hoy"] = {}
+    e["fecha"] = fecha
+    for c in grupos_linea_base(tipo):
+        e["hoy"][c] = e["hoy"].get(c, 0) + n
+    return e
+
+
+def linea_base_motivo(estado: dict | None, params: dict) -> str | None:
+    """None si el día (acumulado hasta ahora) está fuera de la línea base propia o no hay historia suficiente; si
+    está dentro, la explicación. Igual al prototipo: supera = valor > factor x p90 de los últimos `ventana_dias`
+    días activos, o > máximo de todos los días previos."""
+    if estado is None or estado["dias"] < params["min_dias"]:
+        return None
+    for c in COLS_LINEA_BASE:
+        v = estado["hoy"].get(c, 0)
+        prev = np.array([h.get(c, 0) for h in estado["historia"][-params["ventana_dias"]:]], float)
+        if v > params["factor"] * np.quantile(prev, 0.9) or v > estado["maximos"].get(c, 0):
+            return None
+    return (f"dentro de su línea base propia: ningún grupo supera {params['factor']:g} x p90 de sus últimos "
+            f"{min(estado['dias'], params['ventana_dias'])} días activos ni es récord")
+
+
+def aplicar_puerta_linea_base(nivel: str, motivo_lb: str | None) -> str:
+    """Un nivel alto o crítico baja a medio si el día está dentro de la línea base propia (motivo_lb no None)."""
+    return "medio" if motivo_lb is not None and nivel in ("alto", "critico") else nivel
 
 
 # Clasificación de usuarios por comportamiento (U-1).

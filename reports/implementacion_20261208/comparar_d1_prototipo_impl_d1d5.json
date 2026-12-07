@@ -1,0 +1,12 @@
+{
+ "dias": 6132,
+ "solo_un_lado": 0,
+ "alertas_prototipo_D1": 59,
+ "alertas_impl": 59,
+ "diferencias_alerta_D1": 0,
+ "diferencias_alerta_sin_puerta_vs_vigente": 0,
+ "max_delta_score_vs_prototipo_d5": 0.0,
+ "niveles_sin_puerta_distintos_de_d5": 0,
+ "max_delta_score_d5_vs_vigente": 0.24366206771608745,
+ "niveles_d5_distintos_del_vigente": 6
+}
