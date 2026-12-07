@@ -1,0 +1,14 @@
+{
+ "dias_dev_con_link_publico": 643,
+ "dias_dev": 20672,
+ "union_con_link_publico": {
+  "n": 76,
+  "positivos": 10
+ },
+ "union_sin_link_publico": {
+  "n": 886,
+  "positivos": 10
+ },
+ "fn_comparticion_con_link_publico": 7,
+ "fn_total": 9
+}

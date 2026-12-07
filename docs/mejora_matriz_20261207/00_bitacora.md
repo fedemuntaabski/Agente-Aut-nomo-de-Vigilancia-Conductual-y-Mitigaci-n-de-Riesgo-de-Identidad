@@ -10,3 +10,11 @@ Plan: `G:\pfi\plan_goal_mejora_matriz.md`. Rama `etiquetado/matriz-confusion`. G
 | 13:43 | `f_procesar_planilla.py congelar --entrega 1` | 500 casos, 0 sin veredicto: 480 no_merece, 19 merece_revision, 1 no_se_puede_saber. `etiquetas_e1.csv` bc215fdc…25bb |
 | 13:43 | `f_procesar_planilla.py congelar --entrega 2` | 100 casos, 0 sin veredicto: 99 no_merece, 1 merece_revision. `etiquetas_e2.csv` 9ab99766…6d |
 | 13:43 | decisión conservadora | `reports/*` está en `.gitignore`; las salidas de `reports/revision_modelos/f/` se agregan con `git add -f`, igual que `b2_vigente/`. Las planillas crudas no se versionan (quedan en `G:\Analista`); las etiquetas congeladas contienen todos los campos de Vani |
+| 13:44 | control de calidad sin clave (`g_calidad_planilla.py`) | 16 de 19 positivos de E1 con confianza 1 o 2; 175 casos con comentario repetido (plantillas de días triviales) |
+| 13:44 | `cruzar --entrega 1` y `--entrega 2` | positivos nuevos: 5 + 1; vigente 0 TP, 6 FP, 6 FN; acuerdo en repetidos kappa 0,89, acuerdo positivo 0,93 |
+| 13:46 | `g_consolidar.py` (fase B) | reproduce R1 (11/94/3/295); pesos de la unión suman 6.132. Unión: TP 11, FP 100, FN 9, precision 0,099, recall 0,55 (pond. 0,21) |
+| 13:47 | decisión conservadora | en la unión, los 40 repetidos cuentan con la etiqueta de la ronda 1 (la ciega va como sensibilidad); R1 con peso 1 (censo) y el bloque C de E1 con N_h' sin los días de E2 |
+| 13:47 | planillas fuera de la raíz | sha de las copias en `G:\Analista` verificado antes de borrar |
+| 13:48 | pedido del autor | verificado: ningún commit del goal tiene trailer ni menciones (grep 0); no hace falta rollback; el timer sigue activo |
+| 13:49 | `g_errores.py` (fase C) | 7 de 9 FN son compartición pública; 57 de 100 FP son de U34; los 6 FP nuevos son días normales para el usuario |
+| 13:55 | preregistro P1 a P6 (`02_preregistro.md`) | commiteado antes de medir |
