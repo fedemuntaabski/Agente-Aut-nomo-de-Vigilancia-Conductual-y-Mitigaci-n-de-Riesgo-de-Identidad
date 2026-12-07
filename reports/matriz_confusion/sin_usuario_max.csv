@@ -1,0 +1,7 @@
+sin_usuario,casos_quitados,metrica,valor,ic_inf,ic_sup,metodo_ic
+U34,58,precision,0.065421,0.032048,0.128915,wilson
+U34,58,sensibilidad,0.700000,0.396778,0.892209,wilson
+U34,58,especificidad,0.701493,0.650431,0.747985,wilson
+U34,58,vpn,0.987395,0.963602,0.995704,wilson
+U34,58,f1,0.119658,,,ver bootstrap.csv
+U34,58,exactitud,0.701449,0.651158,0.747304,wilson
