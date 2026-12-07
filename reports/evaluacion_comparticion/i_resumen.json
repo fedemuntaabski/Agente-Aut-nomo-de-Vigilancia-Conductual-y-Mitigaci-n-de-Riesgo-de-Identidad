@@ -1,0 +1,104 @@
+{
+ "item5": {
+  "tabla": [
+   {
+    "k": 1,
+    "orden": "risk_iso",
+    "elegidos": 363,
+    "fechas": 363,
+    "con_etiqueta": 231,
+    "TP_cola": 3,
+    "precision_entre_etiquetados": 0.012987012987012988,
+    "positivos_union_en_medio": 5,
+    "categorias_TP": {
+     "comparticion_externa": 2,
+     "descarga_masiva": 1
+    }
+   },
+   {
+    "k": 1,
+    "orden": "hibrido_decay",
+    "elegidos": 363,
+    "fechas": 363,
+    "con_etiqueta": 235,
+    "TP_cola": 3,
+    "precision_entre_etiquetados": 0.01276595744680851,
+    "positivos_union_en_medio": 5,
+    "categorias_TP": {
+     "comparticion_externa": 2,
+     "borrado_masivo": 1
+    }
+   },
+   {
+    "k": 2,
+    "orden": "risk_iso",
+    "elegidos": 593,
+    "fechas": 363,
+    "con_etiqueta": 362,
+    "TP_cola": 5,
+    "precision_entre_etiquetados": 0.013812154696132596,
+    "positivos_union_en_medio": 5,
+    "categorias_TP": {
+     "comparticion_externa": 3,
+     "descarga_masiva": 1,
+     "borrado_masivo": 1
+    }
+   },
+   {
+    "k": 2,
+    "orden": "hibrido_decay",
+    "elegidos": 593,
+    "fechas": 363,
+    "con_etiqueta": 367,
+    "TP_cola": 4,
+    "precision_entre_etiquetados": 0.010899182561307902,
+    "positivos_union_en_medio": 5,
+    "categorias_TP": {
+     "comparticion_externa": 2,
+     "descarga_masiva": 1,
+     "borrado_masivo": 1
+    }
+   }
+  ],
+  "criterio": false
+ },
+ "item6": {
+  "alertas_dev": {
+   "default": 65,
+   "D1b'": 65
+  },
+  "fpr_dev_ge_alto": {
+   "default": 0.010600130463144161,
+   "D1b'": 0.010600130463144161
+  },
+  "dias_nuevos_dev": 0,
+  "dias_nuevos_etiquetados": 0,
+  "nuevos_TP": 0,
+  "nuevos_FP": 0,
+  "union": {
+   "default": {
+    "TP": 13.0,
+    "FP": 50.0,
+    "FN": 7.0,
+    "precision": 0.20634920634920634,
+    "recall": 0.65
+   },
+   "D1b'": {
+    "TP": 13.0,
+    "FP": 50.0,
+    "FN": 7.0,
+    "precision": 0.20634920634920634,
+    "recall": 0.65
+   }
+  },
+  "recall_pond": {
+   "default": 0.2497438524590164,
+   "D1b'": 0.2497438524590164
+  },
+  "R2_FP": {
+   "default": 3,
+   "D1b'": 3
+  },
+  "criterio": true
+ }
+}
