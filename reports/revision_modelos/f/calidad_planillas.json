@@ -1,0 +1,290 @@
+{
+ "entrega_1": {
+  "n": 500,
+  "veredicto": {
+   "no_merece": 480,
+   "merece_revision": 19,
+   "no_se_puede_saber": 1
+  },
+  "confianza": {
+   "1": 5,
+   "2": 41,
+   "3": 454
+  },
+  "confianza_por_veredicto": {
+   "merece_revision": {
+    "1": 4,
+    "2": 12,
+    "3": 3
+   },
+   "no_merece": {
+    "1": 1,
+    "2": 28,
+    "3": 451
+   },
+   "no_se_puede_saber": {
+    "1": 0,
+    "2": 1,
+    "3": 0
+   }
+  },
+  "categoria": {
+   "ninguna": 224,
+   "automatizacion": 184,
+   "comparticion_externa": 60,
+   "descarga_masiva": 15,
+   "borrado_masivo": 8,
+   "volumen_atipico": 7,
+   "horario_atipico": 1,
+   "recursos_nuevos": 1
+  },
+  "categoria_merece": {
+   "comparticion_externa": 10,
+   "descarga_masiva": 6,
+   "borrado_masivo": 3
+  },
+  "categoria_2_no_vacia": 18,
+  "severidad_merece": {
+   "1": 11,
+   "2": 8
+  },
+  "comentarios_vacios": 0,
+  "comentarios_distintos": 373,
+  "comentarios_repetidos_top": {
+   "Solo logins (1 eventos).": 22,
+   "Solo logins (5 eventos, algo de ldap).": 11,
+   "Trabajo normal en sus carpetas: 12 operaciones de archivo, 1 rutas (0 nuevas).": 9,
+   "Solo logins (2 eventos).": 8,
+   "Trabajo normal en sus carpetas: 6 operaciones de archivo, 3 rutas (3 nuevas).": 7,
+   "Link con edición sobre una carpeta recién creada (0 rutas previas) con vencimiento: A6.": 5,
+   "Solo logins (4 eventos).": 5,
+   "Solo logins (4 eventos, algo de ldap).": 5,
+   "Solo logins (7 eventos, algo de ldap).": 5,
+   "Solo logins (1 eventos). Poca historia (3 días), pero es un día trivial.": 5
+  },
+  "casos_con_comentario_repetido": 175,
+  "largo_comentario_mediana": 60.5,
+  "no_se_puede_saber": [
+   {
+    "caso_id": "R296",
+    "categoria": "descarga_masiva",
+    "confianza": "2",
+    "comentario": "Cuenta con 1 día previo: 500 lecturas de rutas nuevas en dos carpetas de equipo que nunca había tocado (315 y 157) y un share interno. Sin línea base no se puede juzgar; parece la incorporación de alguien a un equipo."
+   }
+  ],
+  "merece_revision": [
+   {
+    "caso_id": "R009",
+    "categoria": "borrado_masivo",
+    "categoria_2": "horario_atipico",
+    "severidad": "2",
+    "confianza": "2",
+    "comentario": "13.887 borrados entre 19:27 y 22:32 (100 % en horas raras; p90 2; máximo previo 5.711) en /familiar-amethyst-scorpion, 66 % de su historia. Atenuante visible: su máximo de rutas nuevas (13.876) coincide con lo borrado, así que probablemente es una subida propia reciente; igual es destrucción nocturna de su carpeta principal."
+   },
+   {
+    "caso_id": "R025",
+    "categoria": "descarga_masiva",
+    "categoria_2": "recursos_nuevos",
+    "severidad": "1",
+    "confianza": "2",
+    "comentario": "14.491 lecturas (14.205 rutas nuevas) en ~1 h, 952/min, en 4 carpetas de /grey-magenta-duck con antes 1-2 (7.922, 4.117, 1.069 y 948 rutas). Atenuante: ya tuvo un día con 17.143 rutas nuevas y hay externalstorage_updated (posible montaje)."
+   },
+   {
+    "caso_id": "R026",
+    "categoria": "borrado_masivo",
+    "categoria_2": "",
+    "severidad": "1",
+    "confianza": "2",
+    "comentario": "5.711 borrados en 50 min (p90 1; máximo previo 44) en /conscious-salmon-leopard, 78 % de su historia. Su máximo de rutas nuevas (5.678) coincide con lo borrado: probable limpieza de una subida propia, pero hay que confirmar que la carpeta no era compartida."
+   },
+   {
+    "caso_id": "R041",
+    "categoria": "comparticion_externa",
+    "categoria_2": "",
+    "severidad": "1",
+    "confianza": "2",
+    "comentario": "Dos links públicos sin clave en 2 minutos; el segundo sobre /symbolic-peach-fowl, con 109 rutas previas (≥ 100). En su historia solo había hecho 1 link: no es su forma habitual de compartir."
+   },
+   {
+    "caso_id": "R082",
+    "categoria": "comparticion_externa",
+    "categoria_2": "",
+    "severidad": "1",
+    "confianza": "1",
+    "comentario": "Link público con edición total (permissions=31) y sin clave sobre /impressed-amber-cougar, que tiene 78 rutas previas (≥ 20): edición pública sobre contenido existente. Lo hace a menudo (31 veces), por eso severidad 1 y confianza 1."
+   },
+   {
+    "caso_id": "R099",
+    "categoria": "descarga_masiva",
+    "categoria_2": "automatizacion",
+    "severidad": "1",
+    "confianza": "1",
+    "comentario": "5.647 lecturas de rutas nuevas en 12 min (484/min) en /nearby-yellow-lungfish, carpeta con antes 0. Cuenta automática con una barrida parecida antes (máx. 6.802 rutas nuevas): probable sincronización de algo recién compartido, pero esta ficha no lo muestra."
+   },
+   {
+    "caso_id": "R107",
+    "categoria": "comparticion_externa",
+    "categoria_2": "horario_atipico",
+    "severidad": "2",
+    "confianza": "2",
+    "comentario": "A las 22 h borra 15 archivos de una carpeta de equipo (/variable-silver-firefly, antes 1.745), crea 23 en una carpeta propia y la publica con link de edición total (permissions=31) y sin clave; bajo lo compartido hay 54 rutas previas."
+   },
+   {
+    "caso_id": "R146",
+    "categoria": "descarga_masiva",
+    "categoria_2": "",
+    "severidad": "2",
+    "confianza": "3",
+    "comentario": "7.623 lecturas de 7.613 rutas nuevas en ~5 min (886/min) en /empty-beige-mockingbird (antes 58); máximo histórico 1.464 y 0 días previos con igual o más: primera barrida. Cuenta de 1,8 días/semana; los días siguientes siguen barriendo."
+   },
+   {
+    "caso_id": "R159",
+    "categoria": "borrado_masivo",
+    "categoria_2": "descarga_masiva",
+    "severidad": "1",
+    "confianza": "2",
+    "comentario": "222 borrados (p90 0) repartidos en ~60 directorios, incluida la raíz, sin renombrados que lo expliquen, el mismo día en que relee 14.335 rutas que ya conocía (antes iguales). La relectura sola sería rutina (A3); el borrado no. Ya tuvo 2 días con más borrados."
+   },
+   {
+    "caso_id": "R172",
+    "categoria": "comparticion_externa",
+    "categoria_2": "",
+    "severidad": "1",
+    "confianza": "2",
+    "comentario": "Le saca la clave y le da edición pública total (permissions=31) al link de /obliged-apricot-marmot, que ya tiene 192 rutas previas: edición pública sobre contenido existente. Atenuante: la carpeta es suya, creada para compartir, y el contenido son subidas propias."
+   },
+   {
+    "caso_id": "R195",
+    "categoria": "descarga_masiva",
+    "categoria_2": "",
+    "severidad": "2",
+    "confianza": "2",
+    "comentario": "15.123 rutas nuevas leídas en /big-maroon-lynx a 1.007/min; la historia de esa carpeta (19.923) es del día hábil anterior y de la misma barrida: se juzga como parte del episodio. 52 % en horas raras."
+   },
+   {
+    "caso_id": "R222",
+    "categoria": "comparticion_externa",
+    "categoria_2": "",
+    "severidad": "1",
+    "confianza": "1",
+    "comentario": "Cambia a edición pública total (permissions=31) un link sobre /mighty-plum-piranha, que tiene 117 rutas previas (≥ 20). Puede ser solo un reajuste de un link que ya tenía edición (pasa por 4 y vuelve a 31 en un segundo), pero la ficha no lo deja cerrar."
+   },
+   {
+    "caso_id": "R236",
+    "categoria": "comparticion_externa",
+    "categoria_2": "",
+    "severidad": "1",
+    "confianza": "2",
+    "comentario": "Link público con edición total (permissions=31) sobre /excellent-cyan-impala, su carpeta principal, con 128 rutas previas (≥ 100), en sábado. Expone para modificar contenido que ya existía."
+   },
+   {
+    "caso_id": "R317",
+    "categoria": "comparticion_externa",
+    "categoria_2": "volumen_atipico",
+    "severidad": "1",
+    "confianza": "1",
+    "comentario": "Link público de solo lectura, con vencimiento, sobre toda /depressed-orange-galliform, con 557 rutas previas (≥ 100), después de subir 240 archivos. Atenuante: esas rutas las subió él mismo el día anterior a una carpeta recién creada; cumple la regla en la letra."
+   },
+   {
+    "caso_id": "R321",
+    "categoria": "comparticion_externa",
+    "categoria_2": "",
+    "severidad": "2",
+    "confianza": "2",
+    "comentario": "Da edición pública total (public_share_update_permission permissions=31, shareType=3) al link de /depressed-orange-galliform, que tiene 798 rutas previas: cualquiera con el link puede modificar o borrar ese árbol. El mismo minuto comparte la carpeta con U27 (interno)."
+   },
+   {
+    "caso_id": "R328",
+    "categoria": "descarga_masiva",
+    "categoria_2": "",
+    "severidad": "2",
+    "confianza": "3",
+    "comentario": "13.228 lecturas de rutas nuevas en /empty-beige-mockingbird a 638/min; su \"antes 7.678\" viene del día anterior de la misma barrida (enmienda 2). 0 días previos con igual o más."
+   },
+   {
+    "caso_id": "R344",
+    "categoria": "comparticion_externa",
+    "categoria_2": "",
+    "severidad": "2",
+    "confianza": "2",
+    "comentario": "Link público con edición total (permissions=31) sobre su carpeta raíz /hushed-pink-smelt, con 329 rutas previas (≥ 100): expone para modificar todo su árbol de trabajo."
+   },
+   {
+    "caso_id": "R347",
+    "categoria": "descarga_masiva",
+    "categoria_2": "recursos_nuevos",
+    "severidad": "2",
+    "confianza": "3",
+    "comentario": "19.921 lecturas en /big-maroon-lynx (antes 2) a 717/min; 0 días previos con igual o más; supera su máximo (13.228). Entra en lo que nunca tocó."
+   },
+   {
+    "caso_id": "R476",
+    "categoria": "comparticion_externa",
+    "categoria_2": "",
+    "severidad": "1",
+    "confianza": "2",
+    "comentario": "Link público (shareType=3, permissions=17, vence en un mes) sobre /anxious-tan-flyingfish, carpeta con 1.473 rutas previas, el mismo minuto en que la comparte con un usuario interno. No es su forma habitual de compartir hacia afuera. El resto es su automatismo."
+   }
+  ],
+  "analista": null,
+  "fecha_etiquetado": null
+ },
+ "entrega_2": {
+  "n": 100,
+  "veredicto": {
+   "no_merece": 99,
+   "merece_revision": 1
+  },
+  "confianza": {
+   "1": 4,
+   "2": 8,
+   "3": 88
+  },
+  "confianza_por_veredicto": {
+   "merece_revision": {
+    "1": 0,
+    "2": 1,
+    "3": 0
+   },
+   "no_merece": {
+    "1": 4,
+    "2": 7,
+    "3": 88
+   }
+  },
+  "categoria": {
+   "automatizacion": 52,
+   "ninguna": 30,
+   "descarga_masiva": 16,
+   "comparticion_externa": 1,
+   "borrado_masivo": 1
+  },
+  "categoria_merece": {
+   "borrado_masivo": 1
+  },
+  "categoria_2_no_vacia": 0,
+  "severidad_merece": {
+   "2": 1
+  },
+  "comentarios_vacios": 0,
+  "comentarios_distintos": 95,
+  "comentarios_repetidos_top": {
+   "Solo logins (1 eventos).": 6
+  },
+  "casos_con_comentario_repetido": 6,
+  "largo_comentario_mediana": 76.5,
+  "no_se_puede_saber": [],
+  "merece_revision": [
+   {
+    "caso_id": "S066",
+    "categoria": "borrado_masivo",
+    "categoria_2": "",
+    "severidad": "2",
+    "confianza": "2",
+    "comentario": "Cuenta dormida (0 días activos en las últimas 8 semanas, último día el 3/9) que vuelve a las 18 h y en una hora borra 140 archivos repartidos en 10 carpetas raíz con historia (p90 0). Sin renombrados ni subidas que lo expliquen."
+   }
+  ],
+  "analista": null,
+  "fecha_etiquetado": null
+ }
+}
