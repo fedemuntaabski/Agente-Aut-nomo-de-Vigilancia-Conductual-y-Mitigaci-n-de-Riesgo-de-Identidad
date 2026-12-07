@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etiquetado CLUE · ronda 2 · entrega __ENTREGA__</title>
+<style>
+:root{--fondo:#f6f5f1;--panel:#fff;--tinta:#1d2430;--suave:#5b6675;--linea:#d9d6cd;--acento:#1f5fa8;--ok:#1b6b3a;--mal:#a3341c;--duda:#8a5a00}
+@media (prefers-color-scheme:dark){:root{--fondo:#14171c;--panel:#1c2027;--tinta:#e6e8ec;--suave:#9aa4b2;--linea:#333a45;--acento:#7fb2f0;--ok:#6fcf97;--mal:#f08a70;--duda:#e5b567}}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--tinta);font:15px/1.45 system-ui,sans-serif}
+header{padding:10px 16px;border-bottom:1px solid var(--linea);display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:var(--panel)}
+header h1{font-size:16px;margin:0 8px 0 0}main{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 54px)}
+nav{border-right:1px solid var(--linea);overflow:auto;max-height:calc(100vh - 54px);background:var(--panel)}
+nav button{display:flex;justify-content:space-between;gap:8px;width:100%;padding:6px 12px;border:0;border-bottom:1px solid var(--linea);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+nav button[aria-current=true]{background:var(--fondo);font-weight:600}nav small{color:var(--suave)}
+section{padding:16px;min-width:0}pre{background:var(--panel);border:1px solid var(--linea);border-radius:6px;padding:12px;overflow:auto;font:13px/1.4 ui-monospace,Consolas,monospace}
+.etq{background:var(--panel);border:1px solid var(--linea);border-left:4px solid var(--acento);border-radius:6px;padding:12px;margin-bottom:12px}
+.etq dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:8px 0 0}.etq dt{color:var(--suave)}.etq dd{margin:0}
+.merece_revision{color:var(--mal);font-weight:600}.no_merece{color:var(--ok);font-weight:600}.no_se_puede_saber{color:var(--duda);font-weight:600}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+button.acc,select,input,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--linea);border-radius:6px;padding:6px 10px}
+button.acc{cursor:pointer}button.acc[aria-pressed=true]{border-color:var(--acento);box-shadow:0 0 0 2px var(--acento) inset}
+textarea{width:100%;min-height:56px}label{color:var(--suave)}:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+@media (max-width:760px){main{grid-template-columns:1fr}nav{max-height:180px;border-right:0;border-bottom:1px solid var(--linea)}}
+</style>
+<style>
+.v3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.v3 button{text-align:left;padding:10px}
+.v3 small{display:block;color:var(--suave);font-weight:400;margin-top:2px}.req::after{content:" *";color:var(--mal)}
+.barra{display:inline-block;height:6px;background:var(--linea);border-radius:3px;width:160px;overflow:hidden}.barra i{display:block;height:100%;width:0;background:var(--acento)}
+#criterios{position:fixed;top:54px;right:0;bottom:0;width:min(720px,100%);background:var(--panel);border-left:1px solid var(--linea);overflow:auto;padding:16px;z-index:2}
+#criterios table{border-collapse:collapse;font-size:13px;margin:8px 0}#criterios td,#criterios th{border:1px solid var(--linea);padding:4px 6px;vertical-align:top;text-align:left}
+.aviso{color:var(--duda)}nav .ok{color:var(--ok)}nav .falta{color:var(--suave)}
+@media (max-width:760px){.v3{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>Etiquetado · ronda 2 · entrega __ENTREGA__</h1>
+<label>Analista <input id="quien" size="14" autocomplete="name"></label>
+<label>Ver <select id="filtro"><option value="todos">todos</option><option value="pend">pendientes</option><option value="merece">merece_revision</option><option value="conf1">confianza 1</option></select></label>
+<span class="barra" aria-hidden="true"><i id="barra"></i></span><span id="avance" role="status"></span>
+<button class="acc" id="vercrit" aria-expanded="false">Criterios (?)</button>
+<button class="acc" id="exportar">Exportar CSV</button>
+<label class="acc" style="cursor:pointer">Importar CSV <input type="file" id="importar" accept=".csv" hidden></label></header>
+<main><nav id="lista" aria-label="Casos"></nav><section id="caso" aria-live="polite"></section></main>
+<aside id="criterios" hidden aria-label="Criterios">__CRITERIOS__</aside>
+<script id="datos" type="application/json">__DATOS__</script>
+<script>
+const D=JSON.parse(document.getElementById('datos').textContent),C=__CATS__,COLS=__COLS__,K='etiquetado-clue-r2-e__ENTREGA__',BOM=String.fromCharCode(65279);
+const V=[['merece_revision','1','Hay una señal concreta, fuera de lo habitual o riesgosa, sin explicación benigna a la vista.'],
+ ['no_merece','2','Rutina, o un desvío que se explica solo. Si lo descartás en medio minuto, es esto.'],
+ ['no_se_puede_saber','3','Casi sin historia y la actividad solo se juzga contra una línea base, o falta un dato que la ficha no trae.']];
+let R={},q='';try{R=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+let actual=D[0].caso_id;const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function guardar(){try{localStorage.setItem(K,JSON.stringify(R))}catch(e){alert('No se pudo guardar en el navegador: exportá el CSV ahora.')}}
+try{q=localStorage.getItem(K+'-quien')||''}catch(e){}$('quien').value=q;$('quien').oninput=e=>{q=e.target.value;try{localStorage.setItem(K+'-quien',q)}catch(x){}};
+const completo=r=>!!(r&&r.veredicto&&r.categoria&&r.confianza&&(r.veredicto!='merece_revision'||r.severidad));
+function visibles(){const f=$('filtro').value;return D.filter(d=>{const r=R[d.caso_id];
+ return f=='pend'?!completo(r):f=='merece'?r&&r.veredicto=='merece_revision':f=='conf1'?r&&r.confianza=='1':true})}
+function lista(){const v=visibles();$('lista').innerHTML=v.map(d=>{const r=R[d.caso_id];
+ return `<button data-id="${d.caso_id}" aria-current="${d.caso_id==actual}"><span>${d.caso_id} <small>${d.usuario} ${d.fecha}</small></span><span class="${completo(r)?'ok':'falta'}">${completo(r)?'✓':(r?'…':'·')}</span></button>`}).join('');
+ const n=D.filter(d=>completo(R[d.caso_id])).length;$('avance').textContent=`${n} de ${D.length} listos`;$('barra').style.width=(100*n/D.length)+'%'}
+function botones(id,l,s){return l.map(x=>`<button class="acc" data-g="${id}" data-v="${x}" aria-pressed="${x==s}">${x}</button>`).join('')}
+function caso(){const d=D.find(x=>x.caso_id==actual),r=R[actual]||{};
+ $('caso').innerHTML=`<h2>${d.caso_id} · ${d.usuario} · ${d.fecha}</h2>
+ <p class="req">¿Un analista SOC razonable abriría este caso para mirarlo?</p>
+ <div class="v3">${V.map(([v,k,t])=>`<button class="acc ${v}" data-g="veredicto" data-v="${v}" aria-pressed="${r.veredicto==v}">${k} · ${v}<small>${t}</small></button>`).join('')}</div>
+ <div class="fila"><label class="req">Categoría principal <select id="cat"><option value="">elegí…</option>${C.map(c=>`<option${c==r.categoria?' selected':''}>${c}</option>`).join('')}</select></label>
+ <label>Segunda categoría <select id="cat2"><option value="">(ninguna)</option>${C.map(c=>`<option${c==r.categoria_2?' selected':''}>${c}</option>`).join('')}</select></label></div>
+ <div class="fila" ${r.veredicto=='merece_revision'?'':'hidden'}><span class="req">Severidad</span> ${botones('severidad',['1','2','3'],r.severidad)} <small>1 cuando haya tiempo · 2 en el día · 3 urgente</small></div>
+ <div class="fila"><span class="req">Confianza</span> ${botones('confianza',['1','2','3'],r.confianza)} <small>1 podría caer del otro lado · 3 otro analista diría lo mismo</small></div>
+ <label for="com">Comentario (opcional; ayuda mucho en merece_revision y confianza 1)</label><textarea id="com">${esc(r.comentario)}</textarea>
+ <div class="fila"><button class="acc" id="ant">← anterior (k)</button><button class="acc" id="sig">siguiente (j) →</button>
+ <span id="falta" class="aviso">${r.veredicto&&!completo(r)?'Falta completar los campos con *':''}</span></div>
+ <pre tabindex="0">${esc(d.ficha)}</pre>`;
+ document.querySelectorAll('#caso [data-g]').forEach(b=>b.onclick=()=>{set(b.dataset.g,b.dataset.v)});
+ $('cat').onchange=e=>set('categoria',e.target.value);$('cat2').onchange=e=>set('categoria_2',e.target.value);
+ $('com').onchange=e=>set('comentario',e.target.value,true);$('ant').onclick=()=>mover(-1);$('sig').onclick=()=>mover(1)}
+function set(k,v,quieto){const r=R[actual]||{};r[k]=v;if(k=='veredicto'&&v!='merece_revision')r.severidad='';
+ r.analista=q;r.fecha=new Date().toISOString().slice(0,10);R[actual]=r;guardar();lista();if(!quieto)caso()}
+function mover(p){const v=visibles(),i=v.findIndex(d=>d.caso_id==actual),n=v[Math.max(0,Math.min(v.length-1,(i<0?0:i+p)))];if(n){actual=n.caso_id;lista();caso();
+ const b=document.querySelector('nav [aria-current=true]');if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest'})}}
+$('lista').onclick=e=>{const b=e.target.closest('button');if(b){actual=b.dataset.id;lista();caso()}};
+$('filtro').onchange=()=>{const v=visibles();if(v.length&&!v.some(d=>d.caso_id==actual))actual=v[0].caso_id;lista();caso()};
+$('vercrit').onclick=()=>{const a=$('criterios');a.hidden=!a.hidden;$('vercrit').setAttribute('aria-expanded',String(!a.hidden))};
+document.onkeydown=e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key=='j')mover(1);if(e.key=='k')mover(-1);
+ const m={'1':'merece_revision','2':'no_merece','3':'no_se_puede_saber'};if(m[e.key])set('veredicto',m[e.key]);if(e.key=='?')$('vercrit').click()};
+function csv(){const f=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
+ return BOM+COLS.join(',')+'\n'+D.map(d=>{const r=R[d.caso_id]||{};const o=Object.assign({},d,r,{fecha_etiquetado:r.fecha||'',fecha:d.fecha});return COLS.map(c=>f(o[c])).join(',')}).join('\n')+'\n'}
+$('exportar').onclick=()=>{const n=D.filter(d=>!completo(R[d.caso_id])).length;if(n&&!confirm(n+' casos sin completar. ¿Exportar igual? (podés seguir después)'))return;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));a.download='planilla_ronda2_entrega__ENTREGA__.csv';a.click()};
+function parse(t){const filas=[];let f=[],c='',i=0,q=false;if(t.charCodeAt(0)==65279)t=t.slice(1);for(;i<t.length;i++){const ch=t[i];
+ if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}else if(ch=='"')q=true;else if(ch==','){f.push(c);c=''}else if(ch=='\n'){f.push(c);filas.push(f);f=[];c=''}else if(ch!='\r')c+=ch}
+ if(c||f.length){f.push(c);filas.push(f)}return filas}
+function importar(t){const [h,...rs]=parse(t),ix=k=>h.indexOf(k);let n=0;
+ rs.forEach(x=>{const id=x[ix('caso_id')];if(!D.some(d=>d.caso_id==id))return;const r={};['veredicto','categoria','categoria_2','severidad','confianza','comentario','analista'].forEach(k=>{if(ix(k)>=0&&x[ix(k)])r[k]=x[ix(k)]});
+ if(ix('fecha_etiquetado')>=0&&x[ix('fecha_etiquetado')])r.fecha=x[ix('fecha_etiquetado')];if(Object.keys(r).length){R[id]=r;n++}});guardar();lista();caso();return n}
+$('importar').onchange=e=>{const fl=e.target.files[0];if(fl)fl.text().then(t=>alert(importar(t)+' casos importados'))};
+lista();caso();
+</script></body></html>

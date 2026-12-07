@@ -23,3 +23,6 @@ Rama `etiquetado/matriz-confusion`. Una línea por paso: hora (ART), qué, coman
 | 10:12 | B1 | reproducción | `scripts/revision/b1_clave_vigente.py` | control = clave del 11/11 en 403/403 (Δ máx. 1,4e-14); vigente = `scores_t4c_final_dev` en 6.132/6.132; vigente: 105 alertas en la muestra (98 del IF del día, 7 por arrastre del decaimiento) y 6 fuera |
 | 10:13 | B2 | matriz del vigente | `matriz_confusion.py matriz --clave data/sandbox/20261207/clave_vigente.csv --salida reports/revision_modelos/b2_vigente` | TP 11, FP 94, FN 3, TN 295; precision 0,105; recall 0,786 |
 | 10:15 | F | diseño de la entrega 1 | `07_segunda_ronda.md` | 300 casos: 6 alertas sin etiqueta, pooling de hasta 133, aleatorio ~127, 40 repetidos |
+| 10:16 | F | el autor pide 500 casos para la entrega 1 | mensaje del autor | diseño actualizado y commiteado antes de generar (94b44f0) |
+| 10:20 | F | muestra, fichas y paquete ciego de la entrega 1 | `f1_muestra.py`, `fichas.py`, `f_paquete_ciego.py` | 500 casos en `G:/Analista/segunda_ronda/entrega_1` y zip; clave sellada |
+| 10:23 | F | prueba del HTML de punta a punta | `scripts/revision/f_prueba_html.cjs` (jsdom) | OK: export, validación y reimportación |

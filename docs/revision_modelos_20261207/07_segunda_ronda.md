@@ -38,3 +38,22 @@ Primer diseño: 300 casos (pooling 80 por scorer, aleatorio ~127). El autor pidi
 - reporte de los positivos nuevos por categoría.
 
 **Limitación conocida del diseño.** El pooling sobrerrepresenta los scores altos de estos tres scorers. El recall estimado sobre días de score bajo depende del bloque C, que tiene pocos casos.
+
+## Entrega 1: generada (07/12, 10:16–10:23)
+
+| paso | comando | resultado |
+|---|---|---|
+| muestra | `python scripts/revision/f1_muestra.py --out data/sandbox/20261207/f1` | A 6 · B 255 · C 199 · D 40 = 500 casos de 58 usuarios. Estratos de C: con alertas/bajo 74, con alertas/medio 25, sin alertas/bajo 75, sin alertas/medio 25; los pesos de C reconstruyen los 5.468 días restantes |
+| fichas | `python scripts/etiquetado/fichas.py --dir data/sandbox/20261207/f1 --casos casos.csv --salida fichas` | 500 fichas (sin columnas prohibidas) |
+| paquete | `python scripts/revision/f_paquete_ciego.py --dir data/sandbox/20261207/f1 --destino G:/Analista/segunda_ronda/entrega_1 --entrega 1` | `revision.html` (2,4 MB), `LEEME.md`, `criterios.md`, `planilla_ronda2.csv`, `fichas/`; zip `G:/Analista/segunda_ronda/entrega_1.zip` (1,2 MB) |
+| prueba de punta a punta | `node scripts/revision/f_prueba_html.cjs frontend <revision.html> <salida.csv>` (jsdom) | carga; 3 casos (uno incompleto, avisa); filtro de pendientes; criterios; export de 500 filas con caso_id, usuario y fecha iguales a `casos.csv`; comillas y comas preservadas; reimportación en una página limpia. La prueba no tocó el paquete |
+
+Hashes (`sha256sum`):
+
+```
+88a7fed85080effdb317180013e6e66445a4980b98b0503eee79d477c93adb20 *data/sandbox/20261207/f1/casos.csv
+7b3db671cf92606ff428ebb265c26dff27e2562265451f3372ca3cb9f1da8a3a *data/sandbox/20261207/f1/clave_f1.csv
+cf8c84978e2b186235c94e357e443d3ed61ef33201047e92b7a62fe9cf2d63af */g/Analista/segunda_ronda/entrega_1.zip
+```
+
+`clave_f1.csv` queda **sellada** hasta el commit de congelado de la planilla de esta entrega.
