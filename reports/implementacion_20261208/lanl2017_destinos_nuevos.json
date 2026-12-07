@@ -1,0 +1,11 @@
+{
+ "archivos": 90,
+ "dias": [
+  1,
+  90
+ ],
+ "usuario_dias_desde_dia_8": 635087,
+ "con_destino_nuevo": 57265,
+ "tasa": 0.0902,
+ "nota": "cota superior: el detector exige ademas contenido existente expuesto (archivo abierto por el mismo proceso), que WLS no registra"
+}

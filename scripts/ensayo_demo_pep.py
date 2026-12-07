@@ -69,6 +69,10 @@ CALENTAMIENTO = 4  # repeticiones de (file_written, app_enabled)
 CICLO_EXFILTRACION = (col.FILE_CREATED, col.FILE_WRITTEN, col.PROCESS_STARTED,
                       col.PROCESS_ENDED, col.FILE_RENAMED, col.FILE_DELETED)
 LIMITE_COBERTURA_LSTM = 50
+# 3d (--exponer): la conexion que ve NetworkCollector cuando demo_exfil.py --exponer abre un socket a una IP publica
+# con un archivo de confidencial creado antes de hoy abierto (agent/collectors.archivos_abiertos)
+PARAMS_EXPOSICION = {"pid": "4242", "ip_remota": "1.1.1.1", "puerto_remoto": "443", "process": "python.exe",
+                     "archivos_abiertos": [{"file": "informe_existente.txt", "dias": 2}]}
 
 
 class EnforcerFalso(Enforcer):
@@ -137,11 +141,13 @@ class Resultado:
     score_final: dict = field(default_factory=dict)
 
 
-def construir_guion(ciclos_exfil: int, ciclos_vpn: int) -> list[tuple[str, str]]:
+def construir_guion(ciclos_exfil: int, ciclos_vpn: int, exponer: bool = False) -> list[tuple[str, str]]:
     guion = [("calentamiento", col.SESSION_STARTED)]
     for _ in range(CALENTAMIENTO):
         guion += [("calentamiento", col.FILE_WRITTEN), ("calentamiento", col.PROCESS_STARTED)]
     guion.append(("exfiltracion", col.PROCESS_STARTED))  # arranca demo_exfil
+    if exponer:
+        guion.append(("exposicion", col.NETWORK_CONNECTION))
     for _ in range(ciclos_exfil):
         guion += [("exfiltracion", tipo) for tipo in CICLO_EXFILTRACION]
     guion.append(("vpn", "__vpn__"))
@@ -159,10 +165,10 @@ def base_en_ventana(base: datetime, eventos: int, ahora: datetime) -> datetime:
 
 
 def ejecutar_ensayo(http, base: datetime, *, ciclos_exfil: int = 5, ciclos_vpn: int = 1,
-                    pais: str = "AR", pais_vpn: str = "RU") -> Resultado:
+                    pais: str = "AR", pais_vpn: str = "RU", exponer: bool = False) -> Resultado:
     """Corre el guion contra `http` (TestClient) con el código real del agente.
     `base` es el instante del evento 0; el evento n se sella en base + 45 s * n."""
-    guion = construir_guion(ciclos_exfil, ciclos_vpn)
+    guion = construir_guion(ciclos_exfil, ciclos_vpn, exponer)
     estado = {"pais": pais, "local": True, "n": 0}
     factory = EventFactory(
         UID_ENSAYO, agent_id="ensayo-pep-agente",
@@ -183,9 +189,12 @@ def ejecutar_ensayo(http, base: datetime, *, ciclos_exfil: int = 5, ciclos_vpn: 
         efectos_antes = len(enforcer.efectos)
         # cfg solo se usa para bufferizar ante un error de transporte de requests,
         # que el TestClient no produce.
-        handle_signal(Signal(tipo, {}, dedup_key=""), factory, cliente, enforcer, cfg=None)
+        params = dict(PARAMS_EXPOSICION) if fase == "exposicion" else {}
+        handle_signal(Signal(tipo, params, dedup_key=""), factory, cliente, enforcer, cfg=None)
         v = cliente.veredictos[-1]
         res.hitos.setdefault(v["nivel_sugerido"], estado["n"])
+        if "exposicion de contenido existente" in (v.get("motivo") or ""):
+            res.hitos.setdefault("exposicion", estado["n"])
         res.filas.append({
             "n": estado["n"], "fase": fase, "tipo": tipo, "pais": estado["pais"],
             "score": v["risk_score_hibrido"], "nivel": v["nivel_sugerido"],
@@ -250,6 +259,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ciclos-vpn", type=int, default=1)
     p.add_argument("--pais", default="AR")
     p.add_argument("--pais-vpn", default="RU")
+    p.add_argument("--exponer", action="store_true",
+                   help="3d: agrega la conexion de demo_exfil.py --exponer (IP publica con un archivo existente abierto)")
     return p
 
 
@@ -259,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
     ahora = datetime.now(timezone.utc)  # reloj real: contra este valida la API
     reloj = ahora if args.hora_art is None else col.base_simulada(args.hora_art, ahora)
     base = reloj if args.sin_override else col.base_simulada(args.hora_simulada, reloj)
-    eventos = sum(1 for _, t in construir_guion(args.ciclos_exfil, args.ciclos_vpn) if t != "__vpn__")
+    eventos = sum(1 for _, t in construir_guion(args.ciclos_exfil, args.ciclos_vpn, args.exponer) if t != "__vpn__")
     base = base_en_ventana(base, eventos, ahora)
 
     with TestClient(app) as client:
@@ -267,7 +278,7 @@ def main(argv: list[str] | None = None) -> int:
         if admin_key:
             client.headers["X-API-Key"] = admin_key
         res = ejecutar_ensayo(client, base, ciclos_exfil=args.ciclos_exfil,
-                              ciclos_vpn=args.ciclos_vpn, pais=args.pais, pais_vpn=args.pais_vpn)
+                              ciclos_vpn=args.ciclos_vpn, pais=args.pais, pais_vpn=args.pais_vpn, exponer=args.exponer)
 
     origen = "hora real (sin override)" if args.sin_override else "--hora-simulada"
     print(f"Reloj de la maquina simulado: {(reloj.hour - 3) % 24:02d}:00 ART")
@@ -282,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
               f"{f['nivel']:<8} {aprendizaje:<12} {f['accion_id']:<19} {'+'.join(f['efectos']) or '-'}")
 
     print()
-    for nivel in ("bajo", "medio", "alto", "critico"):
+    for nivel in ("bajo", "medio", "alto", "critico", "exposicion"):
         if nivel in res.hitos:
             print(f"  primer '{nivel}': evento #{res.hitos[nivel]}")
     print(f"  eventos totales: {len(res.filas)} (cobertura '{res.score_final['cobertura']}')")

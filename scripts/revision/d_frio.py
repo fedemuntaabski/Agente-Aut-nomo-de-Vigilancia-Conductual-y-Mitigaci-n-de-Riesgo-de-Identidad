@@ -12,7 +12,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 os.environ.update(SCORING_TERCER_MODELO="", SCORING_FAKE_REDIS="1", SUPABASE_DB_URL="", SCORING_DETECTOR_NOVEDAD="",
-                  SCORING_PAIS_NUEVO_NIVEL="")
+                  SCORING_PAIS_NUEVO_NIVEL="")  # las variantes 3c (SCORING_CALIBRACION_SIEMPRE, SCORING_DECAY_SIN_DILUIR) se heredan
 sys.path[:0] = [str(REPO / "scripts/benchmark"), str(REPO / "scripts"), str(Path(__file__).resolve().parent)]
 import puntuar as P  # noqa: E402
 import numpy as np  # noqa: E402
@@ -67,6 +67,7 @@ for uid, g in ev.groupby("uid", sort=True):
     for f in d["date"]:
         dias, c = ms.historia_iso(dias, f)
         con.append(c)
+    con = np.asarray(con) | P.calibracion_service.calibracion_siempre()  # 3c-1
     s = np.where(con, sc.markov_calibrar(d["risk_iso"].to_numpy(), nudos), d["risk_iso"])
     pn = P.ubicacion_por_dia(g) if nivel_pais else {}
     z = P.decay(d["date"], np.asarray(s, float), cfg["vida_media_dias"])
@@ -77,6 +78,12 @@ for uid, g in ev.groupby("uid", sort=True):
     if a_.umbral is not None:
         nd = ["alto" if x >= a_.umbral else "bajo" for x in z]
     nd = [us.aplicar_piso(v, nivel_pais, umb) if pn.get((uid, f)) else v for v, f in zip(nd, d["date"])]
+    if P.exposicion_service.detector_exposicion():  # 3d: mismos eventos con params (solo los 3 primeros dias)
+        gx = pd.concat([pd.read_parquet(fx, columns=["uid", "time", "type", "id", "params_json"], filters=[("uid", "==", uid)])
+                        for fx in fs], ignore_index=True).drop_duplicates("id").sort_values(["time", "id"], kind="mergesort")
+        gx = gx[gx["time"].dt.strftime("%Y-%m-%d").isin(primeros)]
+        xp = P.exposicion_eventos(gx)
+        nd = [us.aplicar_piso(v, P.exposicion_service.NIVEL, umb) if xp.get((uid, f)) else v for v, f in zip(nd, d["date"])]
     filas += [(uid, f, n) for f, n in zip(d["date"], nd)]
 df = pd.DataFrame(filas, columns=["uid", "date", "nivel"])
 al = df.nivel.isin(["alto", "critico"])

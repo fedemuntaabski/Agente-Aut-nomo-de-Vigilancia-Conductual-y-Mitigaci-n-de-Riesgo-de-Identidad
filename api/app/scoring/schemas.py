@@ -458,6 +458,16 @@ class IAMProveedorItem(BaseModel):
     secret_definido: bool = False
 
 
+class CuentaServicioItem(BaseModel):
+    uid: str
+    tipos: list[str]
+
+
+class CuentasServicioConfig(BaseModel):
+    """GET/PUT /config/cuentas_servicio (3b): (uid, tipos de evento) que no entran al agregado diario del IF."""
+    cuentas: list[CuentaServicioItem]
+
+
 class IAMConfig(BaseModel):
     """GET/PUT /config/iam. `origen` y `iam_provider_env` son solo de salida:
     sin proveedores guardados rige `IAM_PROVIDER` del entorno."""

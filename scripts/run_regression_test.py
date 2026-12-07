@@ -49,7 +49,9 @@ sys.path.insert(0, str(REPO_DIR / "scripts" / "benchmark"))
 import puntuar  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.scoring import hybrid_service, linea_base_service, markov_service, novedad_service  # noqa: E402
+from app.scoring import (  # noqa: E402
+    exposicion_service, hybrid_service, linea_base_service, markov_service, novedad_service, ubicacion_service,
+)
 from app.scoring.dedup_service import compute_event_hash  # noqa: E402
 from app.scoring.features import feature_set_de  # noqa: E402
 from app.scoring.main import app  # noqa: E402
@@ -121,6 +123,11 @@ def oraculo(eventos: list[dict]) -> pd.DataFrame:
         df["nivel_decay"] = df["nivel_decay"].where(~df["novedad"] | df["nivel_decay"].isin(["alto", "critico"]), "alto")
     if linea_base_service.puerta_activa():
         df = puntuar.aplicar_puerta(df, ev, a.config)
+    if exposicion_service.detector_exposicion():
+        umbrales = {k: tuple(v) for k, v in a.config["umbrales"].items()}
+        ex = puntuar.exposicion_eventos(ev.sort_values(["uid", "time", "id"], kind="mergesort"))
+        df["nivel_decay"] = [ubicacion_service.aplicar_piso(n, exposicion_service.NIVEL, umbrales) if (u, d) in ex else n
+                             for u, d, n in zip(df["uid"], df["date"], df["nivel_decay"])]
     get_redis_client().delete(novedad_service.NOVEDAD_KEY)  # el replay arranca con el cuantil vacio
     return df[["uid", "date", "hibrido_decay", "nivel_decay"]]
 

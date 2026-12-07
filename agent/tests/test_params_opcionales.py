@@ -72,3 +72,54 @@ def test_conexion_con_proceso_terminado(monkeypatch):
         raise psutil.NoSuchProcess(pid)
     monkeypatch.setattr(c.psutil, "Process", falla)
     assert "process" not in col.poll([])[0].params
+
+
+# --- 3d: archivos abiertos por el proceso de la conexion ---------------------------------------------------------
+
+def _con_archivos(monkeypatch, rutas):
+    class P:
+        def __init__(self, pid):
+            pass
+
+        def open_files(self):
+            return [SimpleNamespace(path=str(r)) for r in rutas]
+
+        def name(self):
+            return "python.exe"
+
+        def net_connections(self, kind="inet"):
+            return [SimpleNamespace(status=psutil.CONN_ESTABLISHED, raddr=SimpleNamespace(ip="1.1.1.1", port=443))]
+    monkeypatch.setattr(c.psutil, "Process", P)
+
+
+def test_archivos_abiertos_solo_bajo_la_raiz_con_antiguedad(tmp_path, monkeypatch):
+    import datetime as dt
+    dentro, fuera = tmp_path / "raiz" / "sueldos.xlsx", tmp_path / "otro.txt"
+    dentro.parent.mkdir()
+    dentro.write_text("x")
+    fuera.write_text("y")
+    _con_archivos(monkeypatch, [dentro, fuera, tmp_path / "raiz" / "borrado.txt"])
+    manana = dt.date.today() + dt.timedelta(days=2)
+    assert c.archivos_abiertos(1, tmp_path / "raiz", hoy=manana) == [{"file": "sueldos.xlsx", "dias": 2}]
+    assert c.archivos_abiertos(1, None) == []
+
+
+def test_archivos_abiertos_tolera_acceso_denegado(monkeypatch, tmp_path):
+    class P:
+        def __init__(self, pid):
+            raise psutil.AccessDenied(pid)
+    monkeypatch.setattr(c.psutil, "Process", P)
+    assert c.archivos_abiertos(1, tmp_path) == []
+
+
+def test_conexion_lleva_archivos_abiertos_solo_si_hay(tmp_path, monkeypatch):
+    archivo = tmp_path / "a.txt"
+    archivo.write_text("x")
+    _con_archivos(monkeypatch, [archivo])
+    monkeypatch.setattr(c, "matches_process_filter", lambda *a, **k: True)
+    col = NetworkCollector(("demo_exfil",), [], raiz=tmp_path)
+    s = col.poll([Proc(7, "python.exe")])
+    assert s[0].params["archivos_abiertos"] == [{"file": "a.txt", "dias": 0}]
+    sin_raiz = NetworkCollector(("demo_exfil",), [])
+    sin_raiz._known = set()
+    assert "archivos_abiertos" not in sin_raiz.poll([Proc(7, "python.exe")])[0].params

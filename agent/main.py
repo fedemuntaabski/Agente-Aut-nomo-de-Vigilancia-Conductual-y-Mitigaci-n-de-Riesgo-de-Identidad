@@ -53,7 +53,7 @@ from agent.collectors import (
     ProcessCollector,
     Signal,
 )
-from agent.config import AgentConfig, etiqueta_carpeta
+from agent.config import DEMO_ROOT, AgentConfig, etiqueta_carpeta
 from agent.enforcement import (
     ACCION_DENEGAR_CARPETA,
     ACCION_SUSPENDER_PROCESO,
@@ -261,7 +261,7 @@ def run(cfg: AgentConfig) -> int:
         ProcessCollector(cfg.process_noise_denylist, procesos_iniciales,
                          coalesce_names=cfg.process_coalesce_names),
         AppAccessCollector(cfg.app_markers, procesos_iniciales),
-        NetworkCollector(cfg.process_markers, procesos_iniciales, scope=cfg.network_scope),
+        NetworkCollector(cfg.process_markers, procesos_iniciales, scope=cfg.network_scope, raiz=DEMO_ROOT),
     )
     debouncer = Debouncer(cfg.debounce_sec, cfg.max_events_per_minute)
     factory = EventFactory(cfg.uid, cfg.agent_id,
