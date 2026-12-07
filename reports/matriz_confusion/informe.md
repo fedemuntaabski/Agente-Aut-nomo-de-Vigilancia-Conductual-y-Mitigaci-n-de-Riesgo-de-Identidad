@@ -17,11 +17,11 @@ Generado por `reports/matriz_confusion/matriz_confusion.py` (`congelar` y despu�
 
 **Etiquetas finales.** no_merece: 389, merece_revision: 14. Propuesta original: no_merece: 385, merece_revision: 17, no_se_puede_saber: 1.
 
-**Clave (paso 3).** Los 403 caso_id están en la clave y coinciden en usuario y fecha con la planilla. Alertas: 163 (el protocolo dice 163). `alerta` coincide con `nivel_decay` ∈ {alto, critico} en todos los casos. La clave trae `estrato`, `peso` y un score continuo (`hibrido_decay`).
+**Clave (paso 3).** Los 403 caso_id están en la clave y coinciden en usuario y fecha con la planilla. Alertas: 163 (esperadas: 163). `alerta` coincide con `nivel_decay` ∈ {alto, critico} en todos los casos. La clave trae `estrato`, `peso` y un score continuo (`hibrido_decay`).
 
 **Matrices.** Predicción = `alerta`; referencia = `veredicto_final`; positivo = `merece_revision`. La principal es *revisados*, con `no_se_puede_saber` excluido y sin ponderar.
 
-| poblacion | no_se_puede_saber | ponderacion | VP | FP | FN | VN | n |
+| poblacion | no_se_puede_saber | ponderacion | TP | FP | FN | TN | n |
 |---|---|---|---|---|---|---|---|
 | revisados | excluido | sin_ponderar | 11 | 152 | 3 | 237 | 403 |
 | revisados | excluido | ponderada | 11 | 152 | 62.800 | 5906.200 | 6132.000 |
@@ -40,7 +40,7 @@ Con 0 casos no revisados y 0 `no_se_puede_saber` en las etiquetas finales, las s
 
 **Por estrato** (versión principal, sin ponderar):
 
-| estrato | peso | n | merece_revision | VP | FP | FN | VN |
+| estrato | peso | n | merece_revision | TP | FP | FN | TN |
 |---|---|---|---|---|---|---|---|
 | alerta | 1 | 163 | 11 | 11 | 152 | 0 | 0 |
 | usuario_con_alertas/bajo | 58.500 | 60 | 1 | 0 | 0 | 1 | 59 |
@@ -55,17 +55,17 @@ Con 0 casos no revisados y 0 `no_se_puede_saber` en las etiquetas finales, las s
 | metrica | valor | wilson_inf | wilson_sup | boot_usuario_inf | boot_usuario_sup | valor_ponderado | pond_boot_inf | pond_boot_sup |
 |---|---|---|---|---|---|---|---|---|
 | precision | 0.067 | 0.038 | 0.117 | 0.023 | 0.112 | 0.067 | 0.023 | 0.112 |
-| sensibilidad | 0.786 | 0.524 | 0.924 | 0.384 | 1 | 0.149 | 0.025 | 1 |
-| especificidad | 0.609 | 0.560 | 0.656 | 0.445 | 0.776 | 0.975 | 0.952 | 0.988 |
-| vpn | 0.988 | 0.964 | 0.996 | 0.970 | 1 | 0.989 | 0.964 | 1 |
+| recall | 0.786 | 0.524 | 0.924 | 0.384 | 1 | 0.149 | 0.025 | 1 |
+| specificity | 0.609 | 0.560 | 0.656 | 0.445 | 0.776 | 0.975 | 0.952 | 0.988 |
+| npv | 0.988 | 0.964 | 0.996 | 0.970 | 1 | 0.989 | 0.964 | 1 |
 | f1 | 0.124 | — | — | 0.043 | 0.196 | 0.093 | 0.027 | 0.174 |
-| exactitud | 0.615 | 0.567 | 0.662 | 0.465 | 0.772 | 0.965 | 0.933 | 0.985 |
+| accuracy | 0.615 | 0.567 | 0.662 | 0.465 | 0.772 | 0.965 | 0.933 | 0.985 |
 
-Réplicas de bootstrap con métrica indefinida (denominador 0), sin ponderar: precision=0, sensibilidad=0, especificidad=0, vpn=0, f1=0, exactitud=0.
+Réplicas de bootstrap con métrica indefinida (denominador 0), sin ponderar: precision=0, recall=0, specificity=0, npv=0, f1=0, accuracy=0.
 
 **Variantes** (valor puntual, sin ponderar; los IC están en `metricas.csv`):
 
-| poblacion | no_se_puede_saber | precision | sensibilidad | especificidad | vpn | f1 | exactitud |
+| poblacion | no_se_puede_saber | precision | recall | specificity | npv | f1 | accuracy |
 |---|---|---|---|---|---|---|---|
 | revisados | excluido | 0.067 | 0.786 | 0.609 | 0.988 | 0.124 | 0.615 |
 | revisados | negativo | 0.067 | 0.786 | 0.609 | 0.988 | 0.124 | 0.615 |
@@ -76,18 +76,18 @@ Réplicas de bootstrap con métrica indefinida (denominador 0), sin ponderar: pr
 
 **Por estrato:** en `por_estrato.csv`. Cada estrato es todo alerta o todo no alerta, así que dentro de cada uno solo se definen algunas métricas.
 
-**Sin el usuario con más casos** (U34, 58 casos; quedan VP=7, FP=100, FN=3, VN=235):
+**Sin el usuario con más casos** (U34, 58 casos; quedan TP=7, FP=100, FN=3, TN=235):
 
 | metrica | valor | ic_inf | ic_sup | valor_principal |
 |---|---|---|---|---|
 | precision | 0.065 | 0.032 | 0.129 | 0.067 |
-| sensibilidad | 0.700 | 0.397 | 0.892 | 0.786 |
-| especificidad | 0.701 | 0.650 | 0.748 | 0.609 |
-| vpn | 0.987 | 0.964 | 0.996 | 0.988 |
+| recall | 0.700 | 0.397 | 0.892 | 0.786 |
+| specificity | 0.701 | 0.650 | 0.748 | 0.609 |
+| npv | 0.987 | 0.964 | 0.996 | 0.988 |
 | f1 | 0.120 | — | — | 0.124 |
-| exactitud | 0.701 | 0.651 | 0.747 | 0.615 |
+| accuracy | 0.701 | 0.651 | 0.747 | 0.615 |
 
-**Score continuo.** Curva precisión-sensibilidad sobre `hibrido_decay` en `curva_pr.csv` (versión principal). Precisión promedio: 0.300 sin ponderar y 0.097 ponderada; la prevalencia de positivos en la muestra es 0.035. El umbral que usa el modelo es la alerta de la clave (`nivel_decay` alto o crítico), así que la matriz en ese umbral es la principal. La alerta no es un corte único de `hibrido_decay`: el mínimo entre alertas es 8.79 y el máximo entre no alertas es 69.73. No se eligió ningún umbral nuevo.
+**Score continuo.** Curva precision-recall sobre `hibrido_decay` en `curva_pr.csv` (versión principal). PR-AUC (average precision): 0.300 sin ponderar y 0.097 ponderada; la prevalencia de positivos en la muestra es 0.035. El umbral que usa el modelo es la alerta de la clave (`nivel_decay` alto o crítico), así que la matriz en ese umbral es la principal. La alerta no es un corte único de `hibrido_decay`: el mínimo entre alertas es 8.79 y el máximo entre no alertas es 69.73. No se eligió ningún umbral nuevo.
 
 ## 3. Acuerdo entre la propuesta y Vani
 
@@ -146,7 +146,7 @@ Cada fila tiene caso_id, usuario, fecha, estrato, categoria_final, motivo (de la
 
 - **Un solo analista.** La referencia es el juicio de triage de una sola persona (Vani) sobre la propuesta de un único etiquetador. No hay segundo revisor independiente ni verdad de fondo (§8 del protocolo).
 - **Ancla en la propuesta.** Vani vio la etiqueta propuesta antes de decidir; confirmar cuesta menos que corregir. Tanto el acuerdo como la referencia final heredan ese sesgo.
-- **Desbalance y pocos positivos.** 14 positivos sobre 403 casos. La sensibilidad y el F1 se apoyan en muy pocos casos, y sus intervalos son anchos.
+- **Desbalance y pocos positivos.** 14 positivos sobre 403 casos. El recall y el F1 se apoyan en muy pocos casos, y sus intervalos son anchos.
 - **Muestra estratificada.** Las alertas están sobrerrepresentadas (peso 1 contra 2,15 a 58,5). Sin ponderar, los números describen la muestra; para estimar la población sirve la versión ponderada, que es mucho más inestable porque depende de pocos casos con peso alto.
 - **Casos agrupados por usuario.** 56 usuarios para 403 casos, y U34 aporta 58. Wilson supone casos independientes; el bootstrap por usuario y la variante sin U34 muestran cuánto pesa esa dependencia.
 - **Circularidad (§8 del protocolo).** Volumen, horario y recurso nuevo son señales que el etiquetado mira y que el modelo también usa. El orden para decidir de §4 la reduce, pero no la elimina: el acuerdo con la alerta puede estar inflado en esas categorías.

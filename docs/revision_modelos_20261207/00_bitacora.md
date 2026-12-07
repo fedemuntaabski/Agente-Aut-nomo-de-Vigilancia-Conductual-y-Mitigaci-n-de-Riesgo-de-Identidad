@@ -18,3 +18,4 @@ Rama `etiquetado/matriz-confusion`. Una línea por paso: hora (ART), qué, coman
 | 10:01 | A3 | comparación local y EC2 | `scripts/revision/a3_comparar.py` | 0 diferencias de nivel; 7 scores con Δ de hasta 0,387 |
 | 10:05 | A3 | causa de las Δ | `scripts/revision/a3_raw_iso.py` en los dos lados | `decision_function` difiere en el último bit; 190 empates en `iso_train_reference` |
 | 10:06 | A3 | EC2 apagada | `apagar.ps1` + `estado.ps1` | stopped confirmado (8 min prendida) |
+| 10:07 | B0 | métricas de `reports/matriz_confusion/` en inglés (precision, recall, specificity, npv, f1, accuracy; TP/FP/FN/TN) y parámetros `--clave`, `--salida` y `--alertas-esperadas` | `matriz_confusion.py matriz` y comparación con `git show HEAD:` (`pd.testing.assert_frame_equal`) | 7 CSV con valores idénticos; `etiquetas_finales.csv` sin cambios |
