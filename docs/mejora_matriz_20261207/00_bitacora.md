@@ -24,3 +24,7 @@ Plan: `G:\pfi\plan_goal_mejora_matriz.md`. Rama `etiquetado/matriz-confusion`. G
 | 13:55 | `g_palancas.py` | D1 se confirma (R2: FP 6 → 1, TP =; E5 =); D1 + D4 pasa todo con 1 FP menos que D1; D2' y P4 no pasan E5; P5 sin margen 2× |
 | 13:55 | decisión conservadora | demo de D1 + D4 no se re-corrió: un solo día ⇒ `nivel_decay = nivel` (`apply_temporal_decay`) |
 | 13:56 | censo posible | 153 días post-corte con link público, 76 etiquetados, 77 sin etiquetar (25 usuarios) |
+| 13:58 | E y F: `06_recomendaciones.md`, `07_cierre.md` | D1 y D5 al próximo goal; D4 opcional; D1b, D2', umbral único y supervisado descartados; compartición: falta evidencia |
+| 13:58 | documentos actualizados | `05_propuestas.md`, `06_cierre.md` y `07_segunda_ronda.md` de la revisión; `estado_modelos.md`; `limitaciones.md`; `G:\pfi\plan_goal_implementacion_mejoras.md` |
+| 13:59 | verificaciones | default intacto (`git diff 3e04b1b HEAD -- api/app/scoring scripts/_score_common.py models` vacío); `etiquetas_finales.csv` cbb8e5cc…; planillas fuera de la raíz; EC2 no tocada; commits sin trailers |
+| 13:59 | cierre | push y cancelación del timer (job 4f0ecb27) |

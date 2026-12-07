@@ -46,19 +46,24 @@ Errores (`03_errores.md`):
 
 **Demo (criterio 4, `ensayo_demo_pep.py`):** D1 y D5 dan resultados idénticos al vigente; con VPN llega a crítico en el evento 41. En el guion largo sin VPN, **el vigente también llega a crítico** (90,79, evento 81), contra el 89,50 de `demo_exfil.py` real del 16/11. Ver `05_propuestas.md`.
 
-## 5. Segunda ronda de Vani (en curso)
+## 5. Segunda ronda de Vani (integrada el 07/12)
 
 - Entrega 1: 500 casos (6 alertas del vigente sin etiqueta, pooling de 255, 199 al azar y 40 repetidos).
 - Entrega 2: 100 casos (25 alertas de propuestas sin etiqueta, 71 por pooling y 4 al azar).
 
-Las dos son a ciegas y las claves están selladas. Cuando vuelvan: `scripts/revision/f_procesar_planilla.py congelar`, commit, y después `cruzar` (`07_segunda_ronda.md`). **Las cifras de este cierre se actualizan con la ronda 2**; hasta entonces, D1 es una promesa medida con etiquetas en parte circulares.
+Las dos volvieron completas el 07/12 (19 + 1 `merece_revision`; 6 positivos nuevos, 14 de los repetidos) y se congelaron antes de abrir las claves (commits d8bb6c9 y 635269b). Resultado (`docs/mejora_matriz_20261207/`):
+
+- **Vigente en la ronda 2:** TP 0, FP 6, FN 6. Con las dos rondas: TP 11, FP 100, FN 9, precision 0,099 y recall 0,550 (ponderado 0,211, IC 0,035–0,833). El recall de la §3 (0,786) estaba inflado por el diseño de la ronda 1.
+- **Acuerdo** en los 40 repetidos, ciega contra con propuesta: kappa 0,890 (0,742–1), acuerdo positivo 0,929.
+- **D1 se confirma** (criterio 5): FP de la ronda 2 de 6 a 1 sin perder TP; unión: FP 48, precision 0,186. D1b falla en la ronda 2 (25 FP). D2' (periodicidad robusta) no pasa el criterio 5. D1 + D4 pasa, con 1 alerta menos que D1.
+- **5 de los 6 positivos nuevos son compartición pública sobre contenido existente** (decisión 5): pasa a ser 7 de 9 FN.
 
 ## 6. Decisiones abiertas para el autor
 
 1. **Implementar D1** en el servicio (estado por usuario en Redis: conteos por grupo de operación de los últimos 30 días activos) y en el pipeline offline. No cambia el contrato del evento. ¿Se acepta que la puerta dependa de la línea base propia, aunque el etiquetado use la misma noción?
 2. **Implementar D5** en `_score_common.to_risk_percentile` (compartido con el pipeline): cambia scores hasta 0,49 puntos sin cambiar alertas.
 3. **¿Cuarto uso de HOLDOUT** para validar D1 una sola vez, después de la ronda 2?
-4. **D2'**: re-preregistrar el automatismo conocido con una medida de periodicidad robusta (la fracción de intervalos dentro de ±10 % de la mediana).
+4. **D2'**: re-preregistrar el automatismo conocido con una medida de periodicidad robusta (la fracción de intervalos dentro de ±10 % de la mediana). *Hecho el 07/12: no pasa el criterio 5 (pierde un TP) y casi no toca a U34; descartada.*
 5. **Compartición sobre contenido existente** (2 de 3 FN): no hay feature en el agregado. Es la misma brecha que M3, porque el agente no tiene compartición real. ¿Se acepta como limitación?
 6. **Decaimiento**: D4 sola no alcanza; con D1, 10 de las 11 alertas por arrastre de DEV ya no pasan la puerta. D1 conserva 37 de las 40 alertas del piso por anomalía y 21 de las 60 del umbral del día (`scripts/revision/d_evaluar.py`, `alertas_variantes.parquet`). ¿Se deja `vida_media_dias` como está?
 

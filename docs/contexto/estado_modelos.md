@@ -46,7 +46,18 @@ Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: la
 | ponderado (población DEV): precision / recall | 0,097 / 0,149 (IC 0,025 a 1) | 0,067 / 0,149 |
 | precision por componente del vigente | piso por anomalía del IF 0,175 (7/40); umbral del día 0,069 (4/58); arrastre del decaimiento 0 (0/7) | novedad al nivel 0 (0/58) |
 
-La segunda ronda (600 casos a ciegas, sin propuesta, en dos entregas) está en curso. Procedimiento en `docs/revision_modelos_20261207/07_segunda_ronda.md`.
+**Segunda ronda (07/12, a ciegas, sin propuesta):** 600 casos en dos entregas (alertas sin etiqueta, pooling por score, aleatorio estratificado y 40 repetidos de la primera ronda). Trajo **6 positivos nuevos**, ninguno alertado por el vigente; 5 son compartición pública con edición sobre contenido existente. Las 6 alertas del vigente sin etiqueta previa fueron FP. Acuerdo de Vani consigo misma en los 40 repetidos (ciega contra con propuesta): kappa 0,890 (IC 0,742 a 1), acuerdo positivo 0,929. Etiquetas congeladas en `reports/revision_modelos/f/etiquetas_e1.csv` y `etiquetas_e2.csv`.
+
+| métrica, dos rondas (962 casos, 20 positivos; `scripts/revision/g_consolidar.py`) | vigente | con D1 (puerta de línea base propia, prototipo) |
+|---|---|---|
+| TP / FP / FN / TN | 11 / 100 / 9 / 842 | 11 / 48 / 9 / 894 |
+| precision (Wilson) | **0,099** (0,056 a 0,169) | 0,186 (0,107 a 0,304) |
+| recall (Wilson) | **0,550** (0,342 a 0,742) | 0,550 |
+| F1 / MCC | 0,168 / 0,198 | 0,279 / 0,297 |
+| ponderado (6.132 días DEV): precision / recall (bootstrap por usuario) | 0,099 / **0,211** (0,035 a 0,833) | 0,186 / 0,211 |
+| solo ronda 2: TP / FP / FN | 0 / 6 / 6 | 0 / 1 / 6 |
+
+El recall de 0,786 de la primera ronda estaba inflado por su diseño (casi todos los positivos eran alertas). El recall ponderado depende de un solo positivo aleatorio: no está medido con precisión útil. Detalle: `docs/mejora_matriz_20261207/`.
 
 ### Funcionamiento
 
