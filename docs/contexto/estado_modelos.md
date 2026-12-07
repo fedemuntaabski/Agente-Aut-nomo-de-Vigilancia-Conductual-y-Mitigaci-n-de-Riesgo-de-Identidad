@@ -4,12 +4,17 @@ Ante cualquier duda, el código es la fuente de verdad. Solo se usan datos reale
 
 ## Camino por defecto
 
-**IsolationForest sin país + regla de ubicación + novedad de recurso informativa**, sin Markov ni LSTM (`SCORING_TERCER_MODELO` vacío o `iso`). Cambió el 16/11. La mejora de modelos posterior (compartición, frío, ablación del IF) no promovió nada.
+**IsolationForest sin país + regla de ubicación + novedad de recurso informativa + puerta de línea base propia (D1) + detector de exposición (3d)**, sin Markov ni LSTM (`SCORING_TERCER_MODELO` vacío o `iso`). Cambió el 16/11 y el 07/12 (D1, D5, 3b y 3d; release `20261207-160450-5148463`, `docs/implementacion_20261208/`).
 
 - **IsolationForest** sobre el agregado usuario-día (8 columnas, 7 efectivas: `n_distinct_countries` fue constante en train y ningún árbol la usa; la explicación la omite. Columnas: `n_events`, `n_distinct_types`, `n_distinct_countries`, `n_file_events`, `n_login_events`, `avg_hour`, `off_hours_ratio`, `type_entropy`; ver `api/app/scoring/features.py`). Con ≥ 3 días de historia en los últimos 90 el riesgo se calibra con `models/score_hibrido/iso_calibracion.json` (cuantiles 0,80/0,95/0,99 en días reales de train, `scripts/export_iso_calibracion.py`); sin esa historia se usa ISO sin calibrar.
 - **Regla de ubicación** (`ubicacion_service.py`): un país conocido que el usuario no usó en 90 días (con ≥ 3 días de historia, o con otro país conocido en la ventana) fija el nivel mínimo `SCORING_PAIS_NUEVO_NIVEL` (default `critico`; `0` la apaga) por el resto del día, con explicación y motivo.
 - **Novedad de recurso** (`novedad_service.py`): recursos (destino, proceso, carpeta) que el usuario no tocó en 90 días, con ≥ 3 días de historia. Por defecto es informativa: va a la explicación y no cambia ni el score ni el nivel. Con `SCORING_DETECTOR_NOVEDAD=nivel` vuelve el comportamiento anterior: si el conteo del día supera el cuantil móvil poblacional (FPR 0,05, 30 días, mínimo 50 muestras), cuenta para `regla_piso`.
 - **Decaimiento exponencial** con `vida_media_dias = 3` y umbrales 40/70/90 (`models/score_hibrido/config_score_hibrido.json`).
+- **Puerta de línea base propia (D1, desde el 07/12)**: un nivel alto o crítico baja a `medio` si el día no supera 2 × el p90 propio (últimos 30 días activos) en eventos ni en ningún grupo de operación (lecturas, escrituras, borrados, compartición, admin, `login_failed`) ni es récord en alguno, con ≥ 5 días de historia. Va antes de la regla de ubicación y del detector de exposición, que conservan su piso. Parámetros en `config_score_hibrido.json` (`puerta_linea_base`); `SCORING_PUERTA_LINEA_BASE=0` la apaga. Lógica en `_score_common.py`, compartida con `puntuar.py`.
+- **Percentil ISO con rango medio (D5, desde el 07/12)**: `to_risk_percentile` toma el medio del bloque de empates (tolerancia 1e-9).
+- **Exposición de contenido existente hacia un destino externo nuevo (3d, desde el 07/12)** (`exposicion_service.py`): en un mismo día, contenido que ya existía expuesto a un destino externo no usado en 90 días fija el nivel mínimo `alto` con explicación y motivo. CLUE: link público con escritura sobre una ruta con historia; host: conexión a una IP global con un archivo de `DEMO_ROOT` de días anteriores abierto por el mismo proceso (`params.archivos_abiertos` del agente). `SCORING_DETECTOR_EXPOSICION=0` lo apaga.
+- **Cuentas de servicio declaradas (3b, desde el 07/12)**: `PUT /config/cuentas_servicio` (admin, auditado) saca del agregado del IF los eventos de `(uid, tipo)` declarados. Lista vacía por defecto; sin editor en el frontend.
+- Variantes de calibración medidas y apagadas: `SCORING_CALIBRACION_SIEMPRE`, `SCORING_DECAY_SIN_DILUIR` (`docs/implementacion_20261208/05_3c.md`).
 
 Caminos alternativos (mismo código, misma API):
 
@@ -22,13 +27,14 @@ Partición: usuarios DEV (63) y HOLDOUT (60), corte temporal fijo `2021-08-02` (
 
 | medida | valor |
 |---|---|
-| FPR ≥ alto, CLUE DEV / p90 semanal | **1,81 % / 5,19 %** (16/11; hasta el 15/11, con novedad al nivel e IF con país: 2,66 % / 4,95 %; con Markov + novedad: 5,37 % / 8,08 %; v1: 5,59 % / 10,09 %) |
+| FPR ≥ alto, CLUE DEV / p90 semanal | **1,06 % / 2,13 %** (07/12, D1 + D5 + 3d; 16/11: 1,81 % / 5,19 %; hasta el 15/11, con novedad al nivel e IF con país: 2,66 % / 4,95 %; con Markov + novedad: 5,37 % / 8,08 %; v1: 5,59 % / 10,09 %) |
 | FPR ≥ alto, HOLDOUT / p90 semanal (default del 16/11, una corrida) | **1,05 % / 2,48 %**; crítico 0,03 % |
 | Días con algún evento ≥ alto / al cierre del día, 51 usuarios DEV | **1,55 % / 1,21 %**, 13 transitorios (16/11; default anterior, 31/10: 2,66 % / 1,29 %, 53; con Markov: 14,04 % / 4,95 %) |
-| Arranque en frío (FPR ≥ alto, primeros 3 días, 130 usuarios sin HOLDOUT) | **10,00 %** (IC 6,0–14,1; 16/11; antes 11,43 %) |
+| Arranque en frío (FPR ≥ alto, primeros 3 días, 130 usuarios sin HOLDOUT) | **10,00 %** (IC 6,0–14,1; 16/11 y 07/12 con D1 + 3d; antes 11,43 %) |
 | IF en el test de Fase 4 / IF sin calibrar como único detector en DEV | 0,83 % de anomalías (101 de 12.236) / FPR ≥ alto de 16,59 % (16/11; con país: 0,81 % / 15,17 %) |
 | Evidencia externa real (no decide) | Regla de ubicación: dispara en el 1,82 % de los usuario-días en IAM-UEBA y no concuerda con la marca de Google en HEIAuthRisk (lift 0,96) (`docs/data/`) |
-| Gate RF-21, candidato reentrenado contra vigente | 2,95 % contra 2,66 %: promueve |
+| Gate RF-21, candidato reentrenado contra vigente | 2,95 % contra 2,66 %: promueve (16/11). Con el default del 07/12, vigente contra vigente: 1,06 % contra 1,06 %, promueve (`docs/implementacion_20261208/08_reentrenamiento.md`) |
+| Exposición (3d) en LANL 2017 | no puede dispararse (WLS no trae archivos ni conexiones salientes); cota del componente "destino nuevo": 9,02 % de usuario-días |
 | HOLDOUT (usado una sola vez, v1) | FPR ≥ alto 4 % en negativos, 5 % en la población de test; crítico ~0 % |
 | ISO de CLUE aplicado a telemetría de host (LANL 2017) contra un ISO de host | **53,66 % contra 4,13 %**, Spearman −0,15 (ver limitaciones) |
 
@@ -48,14 +54,16 @@ Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: la
 
 **Segunda ronda (07/12, a ciegas, sin propuesta):** 600 casos en dos entregas (alertas sin etiqueta, pooling por score, aleatorio estratificado y 40 repetidos de la primera ronda). Trajo **6 positivos nuevos**, ninguno alertado por el vigente; 5 son compartición pública con edición sobre contenido existente. Las 6 alertas del vigente sin etiqueta previa fueron FP. Acuerdo de la analista consigo misma en los 40 repetidos (ciega contra con propuesta): kappa 0,890 (IC 0,742 a 1), acuerdo positivo 0,929. Etiquetas congeladas en `reports/revision_modelos/f/etiquetas_e1.csv` y `etiquetas_e2.csv`.
 
-| métrica, dos rondas (962 casos, 20 positivos; `scripts/revision/g_consolidar.py`) | vigente | con D1 (puerta de línea base propia, prototipo) |
-|---|---|---|
-| TP / FP / FN / TN | 11 / 100 / 9 / 842 | 11 / 48 / 9 / 894 |
-| precision (Wilson) | **0,099** (0,056 a 0,169) | 0,186 (0,107 a 0,304) |
-| recall (Wilson) | **0,550** (0,342 a 0,742) | 0,550 |
-| F1 / MCC | 0,168 / 0,198 | 0,279 / 0,297 |
-| ponderado (6.132 días DEV): precision / recall (bootstrap por usuario) | 0,099 / **0,211** (0,035 a 0,833) | 0,186 / 0,211 |
-| solo ronda 2: TP / FP / FN | 0 / 6 / 6 | 0 / 1 / 6 |
+| métrica, dos rondas (962 casos, 20 positivos; `scripts/revision/g_consolidar.py`, `scripts/implementacion/evaluar_variante.py`) | vigente hasta el 07/12 | D1 + D5 | **default del 07/12: D1 + D5 + 3d** ⚠ |
+|---|---|---|---|
+| TP / FP / FN | 11 / 100 / 9 | 11 / 48 / 9 | **13 / 50 / 7** |
+| precision | 0,099 (Wilson 0,056 a 0,169) | 0,186 (0,107 a 0,304) | **0,206** |
+| recall | 0,550 (0,342 a 0,742) | 0,550 | **0,650** |
+| F1 / MCC | 0,168 / 0,198 | 0,279 / 0,297 | 0,313 / 0,344 |
+| recall ponderado (6.132 días DEV) | 0,211 (0,035 a 0,833) | 0,211 | **0,250** |
+| solo ronda 2: TP / FP / FN | 0 / 6 / 6 | 0 / 1 / 6 | 2 / 3 / 4 |
+
+⚠ El aporte de 3d es parcialmente circular: el protocolo de etiquetado usa la compartición pública con edición sobre contenido existente (`docs/implementacion_20261208/06_3d.md`).
 
 El recall de 0,786 de la primera ronda estaba inflado por su diseño (casi todos los positivos eran alertas). El recall ponderado depende de un solo positivo aleatorio: no está medido con precisión útil. Detalle: `docs/mejora_matriz_20261207/`.
 
@@ -63,9 +71,10 @@ El recall de 0,786 de la primera ronda estaba inflado por su diseño (casi todos
 
 | medida | valor |
 |---|---|
-| Latencia `POST /eventos`, local (RNF-01) | p95 13,51 ms (16/11, camino por defecto) |
-| Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 3.110 ms (~20 viajes secuenciales a Redis y Postgres de ~124 ms) |
-| Demo de punta a punta en la nube | crítico en 33,8–40,3 s desde el ataque; acción `terminar_y_denegar` confirmada en 46,3–49,1 s (3 de 3 ensayos) |
+| Latencia `POST /eventos`, local (RNF-01) | p95 13,90 ms (07/12, default nuevo; 16/11: 13,51 ms) |
+| Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 3.671 ms (07/12; 16/11: 3.110 ms con RTT parecido; ver limitaciones) |
+| Demo de punta a punta en la nube | 07/12, release `20261207-160450-5148463`: crítico a 31,5 s del ataque y `terminar_y_denegar` confirmado a 42,7 s (16/11: 33,8–40,3 s y 46,3–49,1 s, 3 de 3 ensayos) |
+| Paridad EC2 contra local (replay A3 en proceso) | 0 niveles distintos y Δ score 0,0 en 689 eventos (07/12; antes Δ hasta 0,387 por empates del percentil) |
 | Reentrenamiento automático (RF-20/21) en sandbox | 2 h 30 de punta a punta (pipeline 1 h 57, gate 32 min) |
 | Tests | ver `testing.md` |
 
