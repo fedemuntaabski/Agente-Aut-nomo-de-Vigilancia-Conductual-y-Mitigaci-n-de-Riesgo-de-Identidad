@@ -1,0 +1,46 @@
+{
+ "pasa": true,
+ "candidato": {
+  "fpr_alto": 0.010600130463144161,
+  "fpr_alto_semana_p90": 0.02127659574468085,
+  "n_semanas": 61,
+  "n_neg": 6132,
+  "n_usuarios": 63,
+  "sha256": {
+   "isolation_forest": "18dd062051f0de278392ed47b7d8decea61cc41169f28d454a38e20139a651df",
+   "lstm_autoencoder": "d5f12c899e0eee4890b1cfdb38965a997480170c8446d99f9e556156b1bae4d2",
+   "scaler_isoforest": "631698514d3fcc73a898d56e01fe4d8bdede7c6dd64f2d35dca51276e60a7607",
+   "scaler_lstm": "51b7f52e44c83b86e105204e191f7f720212dea564c8547f3ce1cda677efb2b8",
+   "type_encoding": "c88416d5d7f505fd03c864518b22983013a4daf7ef5c0c0cd048922e30af1141",
+   "lstm_threshold": "15bb00ffc4b7a4ac178697d8ccc4d01a6cc42fe307a62eea1a4b4da1e37fc7d9",
+   "config_score_hibrido": "1203b9ee9d58aba7fed2118c6c3219261d615c03936b94b0919407a8e2562870",
+   "iso_train_reference": "6c92437f03dbfa4037ac369ade353d31added1c3095955a2452e16ce810ed6f1",
+   "lstm_user_mean_error_train_reference": "3bab9693a0d0a32e514ff75b4616e0604b10d178aa32859407e586e3270de484",
+   "markov_reference": "330eceb14b97b1e326e7421655dc0c7469f752f20613be549fe51c8e9edf7395",
+   "iso_calibracion": "0e1ca0f963ec0df3838f055969a041f4c73094e466ed12ac090a4c26e8bc517a"
+  }
+ },
+ "vigente": {
+  "fpr_alto": 0.010600130463144161,
+  "fpr_alto_semana_p90": 0.02127659574468085,
+  "n_semanas": 61,
+  "n_neg": 6132,
+  "n_usuarios": 63,
+  "sha256": {
+   "isolation_forest": "18dd062051f0de278392ed47b7d8decea61cc41169f28d454a38e20139a651df",
+   "lstm_autoencoder": "d5f12c899e0eee4890b1cfdb38965a997480170c8446d99f9e556156b1bae4d2",
+   "scaler_isoforest": "631698514d3fcc73a898d56e01fe4d8bdede7c6dd64f2d35dca51276e60a7607",
+   "scaler_lstm": "51b7f52e44c83b86e105204e191f7f720212dea564c8547f3ce1cda677efb2b8",
+   "type_encoding": "c88416d5d7f505fd03c864518b22983013a4daf7ef5c0c0cd048922e30af1141",
+   "lstm_threshold": "15bb00ffc4b7a4ac178697d8ccc4d01a6cc42fe307a62eea1a4b4da1e37fc7d9",
+   "config_score_hibrido": "1203b9ee9d58aba7fed2118c6c3219261d615c03936b94b0919407a8e2562870",
+   "iso_train_reference": "6c92437f03dbfa4037ac369ade353d31added1c3095955a2452e16ce810ed6f1",
+   "lstm_user_mean_error_train_reference": "3bab9693a0d0a32e514ff75b4616e0604b10d178aa32859407e586e3270de484",
+   "markov_reference": "330eceb14b97b1e326e7421655dc0c7469f752f20613be549fe51c8e9edf7395",
+   "iso_calibracion": "0e1ca0f963ec0df3838f055969a041f4c73094e466ed12ac090a4c26e8bc517a"
+  }
+ },
+ "motivo": "promueve: (1) FPR >=alto dias reales DEV 0.0106 vs vigente 0.0106 (maximo 0.0206): ok; (2) p90 FPR semanal 0.0213 vs vigente 0.0213 (maximo 0.0313): ok",
+ "segundos": 997.3,
+ "camino": "iso"
+}

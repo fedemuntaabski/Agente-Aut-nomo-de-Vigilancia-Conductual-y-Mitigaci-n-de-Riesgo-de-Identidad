@@ -1,0 +1,25 @@
+2026-12-07T18:42:33+00:00 login_successful alto alertar 75.3 
+2026-12-07T18:42:47+00:00 app_disabled medio alertar 49.5 audiodg.exe
+2026-12-07T18:42:52+00:00 file_created medio alertar 66.0 informe_existente.txt
+2026-12-07T18:42:52+00:00 app_enabled alto alertar 71.7 bash.exe
+2026-12-07T18:42:52+00:00 app_enabled alto alertar 70.1 grep.exe
+2026-12-07T18:42:52+00:00 app_enabled medio alertar 69.0 python.exe
+2026-12-07T18:42:52+00:00 app_enabled medio alertar 67.3 python.exe
+2026-12-07T18:42:52+00:00 app_enabled medio alertar 67.8 powershell.exe
+2026-12-07T18:42:52+00:00 app_enabled medio alertar 67.4 tail.exe
+2026-12-07T18:42:52+00:00 app_enabled medio alertar 67.3 bash.exe
+2026-12-07T18:42:52+00:00 app_disabled medio alertar 67.6 MoUsoCoreWorker.exe
+2026-12-07T18:42:52+00:00 app_enabled medio alertar 66.6 brave.exe
+2026-12-07T18:42:53+00:00 public_share_accessed alto alertar 72.5 127.0.0.1:8011
+2026-12-07T18:42:54+00:00 app_enabled alto alertar 71.2 FileCoAuth.exe
+2026-12-07T18:42:54+00:00 app_disabled alto alertar 70.6 powershell.exe
+2026-12-07T18:42:54+00:00 public_share_accessed alto alertar 70.9 1.1.1.1:443
+2026-12-07T18:42:55+00:00 app_enabled alto alertar 70.1 claude.exe
+2026-12-07T18:42:55+00:00 app_enabled alto alertar 69.2 cmd.exe
+2026-12-07T18:42:59+00:00 file_created alto alertar 86.2 dump_01.dat
+2026-12-07T18:43:00+00:00 file_written critico terminar_y_denegar 92.1 dump_01.dat
+2026-12-07T18:43:00+00:00 app_disabled alto alertar 89.7 bash.exe
+2026-12-07T18:43:00+00:00 app_disabled alto alertar 87.2 grep.exe
+2026-12-07T18:43:00+00:00 app_disabled alto alertar 85.2 python.exe
+2026-12-07T18:43:00+00:00 app_disabled alto alertar 83.5 FileCoAuth.exe
+2026-12-07T18:43:00+00:00 app_disabled alto alertar 82.1 tail.exe

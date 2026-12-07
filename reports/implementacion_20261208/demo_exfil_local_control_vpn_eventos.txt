@@ -1,0 +1,17 @@
+2026-12-07T18:43:59+00:00 login_successful alto alertar 75.3 
+2026-12-07T18:44:18+00:00 file_written medio alertar 51.4 dump_01.dat
+2026-12-07T18:44:18+00:00 app_enabled medio alertar 65.6 bash.exe
+2026-12-07T18:44:18+00:00 app_enabled medio alertar 63.9 bash.exe
+2026-12-07T18:44:18+00:00 app_enabled medio alertar 62.6 python.exe
+2026-12-07T18:44:18+00:00 app_enabled medio alertar 58.9 python.exe
+2026-12-07T18:44:18+00:00 public_share_accessed alto alertar 70.2 127.0.0.1:8011
+2026-12-07T18:44:19+00:00 app_enabled medio alertar 69.7 FileCoAuth.exe
+2026-12-07T18:44:20+00:00 file_written alto alertar 75.3 dump_01.dat
+2026-12-07T18:44:21+00:00 app_enabled alto alertar 72.7 python.exe
+2026-12-07T18:44:23+00:00 file_renamed alto alertar 77.1 dump_01.tmp
+2026-12-07T18:44:23+00:00 app_disabled alto alertar 82.4 python.exe
+2026-12-07T18:44:24+00:00 app_disabled alto alertar 81.9 FileCoAuth.exe
+2026-12-07T18:44:25+00:00 file_deleted alto alertar 85.5 dump_01.tmp
+2026-12-07T18:44:26+00:00 file_created critico terminar_y_denegar 92.0 dump_02.dat
+2026-12-07T18:44:26+00:00 app_disabled critico alertar 90.4 bash.exe
+2026-12-07T18:44:26+00:00 app_disabled alto alertar 88.7 python.exe
