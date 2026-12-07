@@ -1,4 +1,4 @@
-# Etiquetado de casos de comportamiento · ronda 2 · entrega __ENTREGA__
+# Etiquetado de casos de comportamiento · ronda __RONDA__ · entrega __ENTREGA__
 
 Gracias de nuevo. Son **__N__ usuario-día** reales de la misma nube de archivos de la vez anterior (logs seudonimizados).
 **Esta vez no hay etiqueta propuesta**: decidís vos, desde cero, con la ficha.
@@ -25,9 +25,9 @@ No es si hubo un ataque. Es juicio de triage.
    - la **severidad**, solo si es `merece_revision`.
 
    El comentario es opcional, pero vale mucho en `merece_revision` y en confianza 1. `j` y `k` pasan de caso; `?` abre los criterios.
-3. Todo se guarda solo en ese navegador. **Exportá el CSV cada tanto** (botón de arriba) y al terminar devolvé `planilla_ronda2_entrega___ENTREGA__.csv`. Si cambiás de navegador o de PC, **Importar CSV** recupera lo que ya hiciste.
+3. Todo se guarda solo en ese navegador. **Exportá el CSV cada tanto** (botón de arriba) y al terminar devolvé `planilla_ronda__RONDA___entrega___ENTREGA__.csv`. Si cambiás de navegador o de PC, **Importar CSV** recupera lo que ya hiciste.
 
-Si preferís trabajar en una planilla: `planilla_ronda2.csv` tiene las mismas columnas (`veredicto`, `categoria`, `categoria_2`, `severidad`, `confianza`, `comentario`). Las fichas están en `fichas/`.
+Si preferís trabajar en una planilla: `planilla_ronda__RONDA__.csv` tiene las mismas columnas (`veredicto`, `categoria`, `categoria_2`, `severidad`, `confianza`, `comentario`). Las fichas están en `fichas/`.
 
 ## Criterios
 El botón **Criterios (?)** del HTML y el archivo `criterios.md` tienen la tabla de señales por categoría y los casos ancla. Son los mismos de la primera vez.

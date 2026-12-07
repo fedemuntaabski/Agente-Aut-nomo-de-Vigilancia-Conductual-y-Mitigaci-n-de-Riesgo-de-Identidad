@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Etiquetado CLUE · ronda 2 · entrega __ENTREGA__</title>
+<title>Etiquetado CLUE · ronda __RONDA__ · entrega __ENTREGA__</title>
 <style>
 :root{--fondo:#f6f5f1;--panel:#fff;--tinta:#1d2430;--suave:#5b6675;--linea:#d9d6cd;--acento:#1f5fa8;--ok:#1b6b3a;--mal:#a3341c;--duda:#8a5a00}
 @media (prefers-color-scheme:dark){:root{--fondo:#14171c;--panel:#1c2027;--tinta:#e6e8ec;--suave:#9aa4b2;--linea:#333a45;--acento:#7fb2f0;--ok:#6fcf97;--mal:#f08a70;--duda:#e5b567}}
@@ -29,7 +29,7 @@ textarea{width:100%;min-height:56px}label{color:var(--suave)}:focus-visible{outl
 .aviso{color:var(--duda)}nav .ok{color:var(--ok)}nav .falta{color:var(--suave)}
 @media (max-width:760px){.v3{grid-template-columns:1fr}}
 </style></head><body>
-<header><h1>Etiquetado · ronda 2 · entrega __ENTREGA__</h1>
+<header><h1>Etiquetado · ronda __RONDA__ · entrega __ENTREGA__</h1>
 <label>Analista <input id="quien" size="14" autocomplete="name"></label>
 <label>Ver <select id="filtro"><option value="todos">todos</option><option value="pend">pendientes</option><option value="merece">merece_revision</option><option value="conf1">confianza 1</option></select></label>
 <span class="barra" aria-hidden="true"><i id="barra"></i></span><span id="avance" role="status"></span>
@@ -82,7 +82,7 @@ document.onkeydown=e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
 function csv(){const f=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
  return BOM+COLS.join(',')+'\n'+D.map(d=>{const r=R[d.caso_id]||{};const o=Object.assign({},d,r,{fecha_etiquetado:r.fecha||'',fecha:d.fecha});return COLS.map(c=>f(o[c])).join(',')}).join('\n')+'\n'}
 $('exportar').onclick=()=>{const n=D.filter(d=>!completo(R[d.caso_id])).length;if(n&&!confirm(n+' casos sin completar. ¿Exportar igual? (podés seguir después)'))return;
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));a.download='planilla_ronda2_entrega__ENTREGA__.csv';a.click()};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));a.download='planilla_ronda__RONDA___entrega___ENTREGA__.csv';a.click()};
 function parse(t){const filas=[];let f=[],c='',i=0,q=false;if(t.charCodeAt(0)==65279)t=t.slice(1);for(;i<t.length;i++){const ch=t[i];
  if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}else if(ch=='"')q=true;else if(ch==','){f.push(c);c=''}else if(ch=='\n'){f.push(c);filas.push(f);f=[];c=''}else if(ch!='\r')c+=ch}
  if(c||f.length){f.push(c);filas.push(f)}return filas}
