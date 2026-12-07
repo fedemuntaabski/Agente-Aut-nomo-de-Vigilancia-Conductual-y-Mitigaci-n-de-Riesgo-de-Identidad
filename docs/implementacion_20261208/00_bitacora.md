@@ -10,3 +10,4 @@ Rama `modelos/implementacion-d1-d5` desde `etiquetado/matriz-confusion` (76ecb63
 | 07/12 17:13 | 3 | Duda: orden de la puerta frente a la regla de ubicación | conservador: la puerta va antes y la ubicación conserva su piso (en DEV no cambia nada: 0 días de ubicación post-corte) |
 | 07/12 17:15 | 3 | `regla_piso_aplicada` contaba la puerta como piso (nivel distinto del base) | ahora solo cuenta si una regla sube el nivel |
 | 07/12 17:39 | 3 | Regresión 0 diferencias (1.923 usuario-días), frío 10,00 %, suite api 571 passed | commit |
+| 07/12 17:50 | 2 | Preregistro de 3b, 3c y 3d (`02_preregistro.md`), commit antes de medir | 3c: dos variantes sin etiquetas (calibración siempre; decaimiento que no diluye el día). 3d: host con campo nuevo `archivos_abiertos`; LANL 2017 no tiene archivos ni conexiones salientes: solo cota del componente destino nuevo |
