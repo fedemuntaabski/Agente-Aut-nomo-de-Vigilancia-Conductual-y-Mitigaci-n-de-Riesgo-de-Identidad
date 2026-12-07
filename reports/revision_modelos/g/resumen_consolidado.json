@@ -1,0 +1,194 @@
+{
+ "casos": 963,
+ "por_ronda": {
+  "R1": {
+   "merece_revision": 14,
+   "no_merece": 389,
+   "no_se_puede_saber": 0
+  },
+  "R2": {
+   "merece_revision": 6,
+   "no_merece": 553,
+   "no_se_puede_saber": 1
+  }
+ },
+ "positivos_union": 20,
+ "peso_union_total": 6132.0,
+ "concentracion": {
+  "FP": {
+   "n": 100,
+   "usuarios": 25,
+   "top5_share": 0.75,
+   "top5": {
+    "U34": 57,
+    "U09": 8,
+    "U14": 4,
+    "U04": 3,
+    "U49": 3
+   }
+  },
+  "casos": {
+   "n": 962,
+   "usuarios": 61,
+   "top5_share": 0.37422037422037424,
+   "top5": {
+    "U62": 107,
+    "U34": 89,
+    "U59": 72,
+    "U09": 52,
+    "U16": 40
+   }
+  },
+  "positivos": {
+   "n": 20,
+   "usuarios": 11,
+   "top5_share": 0.7,
+   "top5": {
+    "U34": 4,
+    "U04": 3,
+    "U54": 3,
+    "U09": 2,
+    "U15": 2
+   }
+  },
+  "FN": {
+   "n": 9,
+   "usuarios": 7,
+   "top5_share": 0.7777777777777778,
+   "top5": {
+    "U54": 3,
+    "U37": 1,
+    "U27": 1,
+    "U17": 1,
+    "U62": 1
+   }
+  }
+ },
+ "pr_auc_hibrido_decay": {
+  "R1 ∪ R2": {
+   "positivos": 20,
+   "prevalencia_muestra": 0.02079002079002079,
+   "pr_auc": 0.2021044554002871,
+   "pr_auc_pond": 0.08568505556775019,
+   "prevalencia_pond": 0.008490186483988475
+  },
+  "R2": {
+   "positivos": 6,
+   "prevalencia_muestra": 0.01073345259391771,
+   "pr_auc": 0.0212273893314938,
+   "pr_auc_pond": 0.014491022295331349,
+   "prevalencia_pond": 0.0066433891992551215
+  },
+  "R1": {
+   "positivos": 14,
+   "prevalencia_muestra": 0.034739454094292806,
+   "pr_auc": 0.2888937015176699,
+   "pr_auc_pond": 0.09474576286884315,
+   "prevalencia_pond": 0.012035225048923681
+  }
+ },
+ "positivos_r2": [
+  {
+   "caso_id": "R082",
+   "usuario": "U62",
+   "bloque": "B",
+   "categoria": "comparticion_externa",
+   "confianza": 1.0,
+   "nivel_decay": "medio",
+   "hibrido_decay": 48.44359974243669,
+   "componente": "",
+   "vigente": false,
+   "D1": false,
+   "D1b": false,
+   "D2": false,
+   "D3": false,
+   "D4": false,
+   "D5": false
+  },
+  {
+   "caso_id": "R222",
+   "usuario": "U54",
+   "bloque": "C",
+   "categoria": "comparticion_externa",
+   "confianza": 1.0,
+   "nivel_decay": "bajo",
+   "hibrido_decay": 26.36412485792969,
+   "componente": "",
+   "vigente": false,
+   "D1": false,
+   "D1b": false,
+   "D2": false,
+   "D3": false,
+   "D4": false,
+   "D5": false
+  },
+  {
+   "caso_id": "R236",
+   "usuario": "U54",
+   "bloque": "B",
+   "categoria": "comparticion_externa",
+   "confianza": 2.0,
+   "nivel_decay": "medio",
+   "hibrido_decay": 47.774455938146026,
+   "componente": "",
+   "vigente": false,
+   "D1": false,
+   "D1b": false,
+   "D2": false,
+   "D3": false,
+   "D4": false,
+   "D5": false
+  },
+  {
+   "caso_id": "R321",
+   "usuario": "U15",
+   "bloque": "B",
+   "categoria": "comparticion_externa",
+   "confianza": 2.0,
+   "nivel_decay": "medio",
+   "hibrido_decay": 47.02861559542745,
+   "componente": "",
+   "vigente": false,
+   "D1": false,
+   "D1b": false,
+   "D2": false,
+   "D3": false,
+   "D4": false,
+   "D5": false
+  },
+  {
+   "caso_id": "R344",
+   "usuario": "U54",
+   "bloque": "B",
+   "categoria": "comparticion_externa",
+   "confianza": 2.0,
+   "nivel_decay": "medio",
+   "hibrido_decay": 65.84250254852746,
+   "componente": "",
+   "vigente": false,
+   "D1": false,
+   "D1b": false,
+   "D2": false,
+   "D3": false,
+   "D4": false,
+   "D5": false
+  },
+  {
+   "caso_id": "S066",
+   "usuario": "U39",
+   "bloque": "E",
+   "categoria": "borrado_masivo",
+   "confianza": 2.0,
+   "nivel_decay": "medio",
+   "hibrido_decay": 44.52745518792329,
+   "componente": "",
+   "vigente": false,
+   "D1": false,
+   "D1b": true,
+   "D2": false,
+   "D3": false,
+   "D4": false,
+   "D5": false
+  }
+ ]
+}
