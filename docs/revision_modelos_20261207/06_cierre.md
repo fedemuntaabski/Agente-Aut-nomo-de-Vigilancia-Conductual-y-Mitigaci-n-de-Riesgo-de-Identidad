@@ -44,6 +44,8 @@ Errores (`03_errores.md`):
 | D3 IF sin entropía ni horario | más alertas (136), falla el gate | descartar |
 | D6 techo supervisado | PR-AUC fuera de muestra 0,150 | no hay margen con 14 positivos |
 
+**Demo (criterio 4, `ensayo_demo_pep.py`):** D1 y D5 dan resultados idénticos al vigente; con VPN llega a crítico en el evento 41. En el guion largo sin VPN, **el vigente también llega a crítico** (90,79, evento 81), contra el 89,50 de `demo_exfil.py` real del 16/11. Ver `05_propuestas.md`.
+
 ## 5. Segunda ronda de Vani (en curso)
 
 - Entrega 1: 500 casos (6 alertas del vigente sin etiqueta, pooling de 255, 199 al azar y 40 repetidos).

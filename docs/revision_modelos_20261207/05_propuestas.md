@@ -28,7 +28,14 @@ Ordena mejor en conjunto (ROC-AUC), pero no concentra los positivos arriba. **Co
 
 **Combinaciones:** solo D1 y D1b pasan 1 y 2 (D5 es una corrección sin efecto en las alertas). No hay combinación de D1 a D4 que medir.
 
-**Criterio 4 (demo):** no se ejecutó. D1 y D1b son prototipos fuera de la API (implementarlos exige tocar el default, prohibido en este goal). Por diseño, la puerta no se aplica con menos de 5 días de historia y el usuario de la demo tiene menos de 3 ("Score 100 % ISO: menos de 3 días de historia", runbook). **Queda como verificación obligatoria del goal de implementación.**
+**Criterio 4 (demo):** medido con `scripts/ensayo_demo_pep.py`, que reproduce en proceso el guion de `demo_exfil.py` con el agente real, Redis en memoria y enforcement simulado, envuelto en `scripts/revision/d_demo.py` con el camino `iso` explícito (07/12, 11:31):
+
+| guion | vigente | D5 | D1 / D1b |
+|---|---|---|---|
+| por defecto (5 ciclos y VPN RU) | alto en el evento 15, **crítico en el 41** (con VPN), `terminar_y_denegar` confirmado | **idéntico evento por evento** | idéntico por diseño: el guion cae en un solo día (desde 2026-12-06 14:00 UTC, +45 s por evento), con 0 días de historia < 5, así que la puerta no se aplica |
+| largo sin VPN (14 ciclos) | **crítico en el evento 81** (score 90,79); vuelve a alto en el 93 (89,92) | idéntico | idéntico por diseño |
+
+Lectura: D1 y D5 no cambian la demo respecto del vigente. **La segunda mitad del criterio ("sin VPN no queda en crítico") no la cumple ni el vigente** en este ensayo: el guion largo sin VPN cruza 90 por 0,8 puntos. `limitaciones.md` dice 89,50 (alto) para el guion largo, pero esa cifra es de `demo_exfil.py` real contra la API, con otra cadencia de eventos, el 16/11. El margen sin VPN depende de la cadencia y es menor que un punto en los dos casos. **`demo_exfil.py` real no se corrió**: necesita el agente vivo sobre `DEMO_ROOT` (termina procesos y aplica `icacls`), y D1 y D5 no están en la API, así que solo mediría al vigente.
 
 ## Lectura
 
