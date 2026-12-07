@@ -1,0 +1,8 @@
+modelo,componente,alertas_dev,alertas_etiquetadas,TP,FP,precision,wilson_inf,wilson_sup
+vigente,arrastre_decaimiento,11,7,0,7,0.0000,0.0000,0.3543
+vigente,piso_anomalia_if,40,40,7,33,0.1750,0.0875,0.3195
+vigente,umbral_del_dia,60,58,4,54,0.0690,0.0271,0.1643
+default_1111,arrastre_decaimiento,12,12,0,12,0.0000,0.0000,0.2425
+default_1111,novedad_al_nivel,58,58,0,58,0.0000,0.0000,0.0621
+default_1111,piso_anomalia_if,40,40,7,33,0.1750,0.0875,0.3195
+default_1111,umbral_del_dia,53,53,4,49,0.0755,0.0297,0.1786

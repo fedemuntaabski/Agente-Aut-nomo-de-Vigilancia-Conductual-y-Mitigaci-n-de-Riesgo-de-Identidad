@@ -26,3 +26,8 @@ Rama `etiquetado/matriz-confusion`. Una línea por paso: hora (ART), qué, coman
 | 10:16 | F | el autor pide 500 casos para la entrega 1 | mensaje del autor | diseño actualizado y commiteado antes de generar (94b44f0) |
 | 10:20 | F | muestra, fichas y paquete ciego de la entrega 1 | `f1_muestra.py`, `fichas.py`, `f_paquete_ciego.py` | 500 casos en `G:/Analista/segunda_ronda/entrega_1` y zip; clave sellada |
 | 10:23 | F | prueba del HTML de punta a punta | `scripts/revision/f_prueba_html.cjs` (jsdom) | OK: export, validación y reimportación |
+| 10:24 | B3–B5 | componentes, ranking, carga | `scripts/revision/b3_b5.py` | piso por IF: precision 0,175; umbral: 0,069; arrastre: 0/7; top-5 user share 75,7 % |
+| 10:26 | B6h | empates del percentil | `scripts/revision/b6h_puntuar_empates.py` | 12 cambios de nivel (medio ↔ bajo), 0 de alerta |
+| 10:27 | B6 | calibración, fuga, uso de features, sesgo entre entrenamiento y servicio | `scripts/revision/b6_correccion.py` | todo reproduce; país en 0 nodos; frío: alto = percentil 70 |
+| 10:28 | B6g | suites | pytest | API 559 passed; agente 203 passed |
+| 10:47 | B6a | regresión del servicio contra offline | `scripts/run_regression_test.py --camino iso` | 1.923 usuario-días, 0 diferencias |
