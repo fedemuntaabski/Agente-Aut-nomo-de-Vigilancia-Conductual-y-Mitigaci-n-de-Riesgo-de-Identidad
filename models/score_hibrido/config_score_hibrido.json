@@ -1,27 +1,33 @@
 {
   "w_iso": 0.5,
   "lstm_agregacion": "mean_error_percentil_usuario",
-  "vida_media_dias": 3.0,
+  "vida_media_dias": 3,
   "umbrales": {
     "bajo": [
-      0.0,
-      40.0
+      0,
+      40
     ],
     "medio": [
-      40.0,
-      70.0
+      40,
+      70
     ],
     "alto": [
-      70.0,
-      90.0
+      70,
+      90
     ],
     "critico": [
-      90.0,
+      90,
       100.0001
     ]
   },
   "regla_piso": {
     "nivel_minimo": "alto",
     "condicion": "is_anomaly_iso (IsoForest, por día) OR is_anomaly_lstm_user (lstm_risk_user > percentil 95, solo cobertura completa)"
+  },
+  "puerta_linea_base": {
+    "factor": 2,
+    "ventana_dias": 30,
+    "min_dias": 5,
+    "evidencia": "D1, preregistrada en docs/revision_modelos_20261207/04_criterios.md y confirmada con la ronda 2 ciega (docs/mejora_matriz_20261207/05_palancas.md): union TP 11 / FP 48 (vigente 100), recall ponderado igual (0,211). Implementacion: docs/implementacion_20261208/03_d1.md. SCORING_PUERTA_LINEA_BASE=0 la apaga."
   }
 }

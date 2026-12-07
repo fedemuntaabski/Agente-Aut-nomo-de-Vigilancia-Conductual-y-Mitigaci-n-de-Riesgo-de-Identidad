@@ -284,6 +284,8 @@ class UserScoringState:
     cola: dict | None = None
     # Regla de ubicacion (ubicacion_service.py, camino `iso`): paises conocidos vistos por el uid. None en blobs viejos.
     ubicacion: dict | None = None
+    # D1 (linea_base_service.py): conteos por grupo de hoy, de los ultimos dias activos y maximos. None en blobs viejos.
+    linea_base: dict | None = None
 
     def en_aprendizaje(self, umbral: int) -> bool:
         """Estado derivado (no persistido): CU-04, RF-24. Depende solo del
@@ -440,6 +442,7 @@ def _deserialize(raw: str | None) -> UserScoringState:
         iso_dias=data.get("iso_dias", []),
         cola=data.get("cola"),
         ubicacion=data.get("ubicacion"),
+        linea_base=data.get("linea_base"),
     )
 
 
