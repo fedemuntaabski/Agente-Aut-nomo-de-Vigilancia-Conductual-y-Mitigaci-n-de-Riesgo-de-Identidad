@@ -36,6 +36,7 @@ Ordena mejor en conjunto (ROC-AUC), pero no concentra los positivos arriba. **Co
 - **D1b** suma 1 TP (C223, la descarga de una carpeta nueva) a costa de 4 FP y 17 alertas fuera de la muestra. Su regla se parece al §4 del protocolo: no cuenta como evidencia independiente.
 - **D2 falló por la definición preregistrada de periodicidad**, no por la idea. U34 hace el 92 % de sus intentos a 30–34 s, pero el coeficiente de variación (desvío/media) de sus intervalos da 6,4 por las pausas largas, y el umbral era < 0,2. Una medida robusta (la fracción de intervalos cerca de la mediana) es una propuesta nueva para preregistrar, **no se ajusta acá**.
 - **D3:** sacar entropía y horario no baja FP; suben las alertas (136) y falla el gate. Que entropía y horario dominen los FP (C, patrón 3) no significa que sean la causa: sin ellas, el IF encuentra otras rarezas poblacionales.
+- **Qué conserva D1**: 37 de las 40 alertas del piso por anomalía del IF (el componente con mejor precision), 21 de las 60 del umbral del día y 1 de las 11 por arrastre.
 - **D4** saca las alertas por arrastre (11 en DEV, 7 FP en la muestra), pero no alcanza el umbral de FP. Es una mejora menor y toca un parámetro de negocio.
 - **D5** corrige la dependencia de la plataforma sin cambiar ninguna alerta ni el frío.
 - **Reproducibilidad:** el procedimiento de Fase4, con la entrada exacta del 16/11 y el país constante, reproduce el IF vigente con Δ 0, y el control da las mismas alertas que el vigente.
