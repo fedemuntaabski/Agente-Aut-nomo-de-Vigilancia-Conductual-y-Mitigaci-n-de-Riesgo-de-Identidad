@@ -25,6 +25,63 @@ python scripts/revision/r5_analisis.py analizar
 - **Si no** → la línea se cierra y se documenta como límite.
 - Si el control de calidad falla, la decisión queda en suspenso hasta que el autor confirme la planilla.
 
+## Plan del próximo /goal (listo para lanzar)
+
+**Precondición**: que la planilla de la ronda 5 esté en `G:\Analista\Etiquetado_ronda5\planilla_ronda5_entrega_1.csv`. Si no está, conviene esperar: sin ella este goal solo puede hacer la fase P.
+
+Texto para lanzar (elegir una de las dos líneas):
+
+```
+/goal Ejecutar la sección "Plan del próximo /goal" de alternativas_proximo_goal.md. Se cumple cuando la sección Cierre está commiteada y pusheada con cada criterio marcado pasa / no pasa / sin validar; los criterios que no pasan o no se pueden validar, registrados en la bitácora, cuentan como ejecución del plan.
+/goal Ejecutar la sección "Plan del próximo /goal" de alternativas_proximo_goal.md, con la fase P autorizada (abrir el PR a main, sin mergear). Se cumple cuando la sección Cierre está commiteada y pusheada con cada criterio marcado pasa / no pasa / sin validar; los criterios que no pasan o no se pueden validar, registrados en la bitácora, cuentan como ejecución del plan.
+```
+
+### Contexto: leer antes de empezar
+
+1. Este archivo, sección "Goal del 09/12".
+2. `docs/evaluacion_comparticion_20261209/16_censo_identidad.md` (preregistro de la ronda 5 y su decisión), `17_identidad_host.md` y `18_cierre.md`.
+3. `docs/contexto/estado_modelos.md` y `docs/contexto/limitaciones.md`.
+
+Estado: rama `evaluacion/comparticion` (`git pull` antes de empezar), CI verde en los 4 jobs, default sin cambios (IF + regla de ubicación + D1 + D5 + 3d). Etiquetas oficiales: R1–R3 (22 positivos). Clave de la ronda 5 sellada en `data/sandbox/20261209/r5/clave_r5.csv` (sha `1975e00c…`).
+
+### Reglas duras
+
+- **Timer cada 20 min** (CronCreate) como primer acto; no se cancela hasta terminar el cierre.
+- Sin preguntas al autor: ante una duda, la opción conservadora, anotada en la bitácora.
+- Commit y push después de cada avance importante. Sin `Co-Authored-By`, sin "Generated with" y sin ninguna mención de Claude o IA en commits, PRs ni archivos. No commitear `CLAUDE.md` ni `.claude/`.
+- Solo datos reales (CLUE-LDS). Métricas en inglés (precision, recall, specificity, F1, MCC).
+- **Preregistro estricto**: el criterio y su implementación se commitean antes de medir; si un criterio admite dos lecturas después de ver el resultado, vale la más estricta.
+- **El default no cambia**: lo nuevo va detrás de un flag apagado. El contrato JSON del evento no se toca (la fase B del 09/12 no entra en este goal).
+- No se prende AWS. Si por algún motivo se prende, se apaga con `infra/deploy/apagar.ps1`.
+- Docs nuevos en `docs/evaluacion_comparticion_20261209/`, numerados desde `19_`.
+- Tope: 4 h.
+
+### Fase R: ronda 5
+
+1. `python scripts/revision/r5_analisis.py congelar --planilla G:/Analista/Etiquetado_ronda5/planilla_ronda5_entrega_1.csv` (no lee la clave). Si Q4 no pasa, se detiene la fase y queda **sin validar**.
+2. `r5_analisis.py control` (Q1–Q3 contra las fichas) y commit de `control_r5.json` y de la planilla congelada (`git add -f reports/evaluacion_comparticion/etiquetas_r5.*`) **antes** de abrir la clave.
+3. `r5_analisis.py analizar` → `19_ronda5.md`: positivos y precision del censo (Wilson), por identidad y por `permission_changed`, categorías y comentarios de los positivos, y la decisión que aplica el script (la fijada en `16_`).
+4. Criterios: (C-R1) Q1–Q4 pasan; (C-R2) ≥ 3 positivos; (C-R3) precision del censo ≥ 0,20. Si falla C-R1, la decisión queda en suspenso (no se hace la fase I).
+
+### Fase I: regla de identidad detrás de un flag (solo si pasan C-R1, C-R2 y C-R3)
+
+1. **Preregistro** en `20_regla_identidad.md`, commiteado antes de implementar: la definición de la regla escrita **sin mirar** qué tienen en común los positivos más allá de lo que fija este plan. Definición de partida: "día con al menos una operación de identidad (`email_changed`, `user_deleted`, `user_added_to_group`, `user_removed_from_group`) o `permission_changed` → nivel mínimo `alto`". Variantes solo como sensibilidad.
+2. Criterios: (C-I1) en la ventana puntuada de DEV, alertas nuevas ≤ 5; (C-I2) recupera el positivo de R4 (U54, 2022-01-18); (C-I3) con el flag encendido, `demo_exfil.py` (con y sin VPN) y `ensayo_demo_pep.py` llegan al mismo nivel y acción que con el flag apagado; (C-I4) con el flag apagado, `run_regression_test.py --camino iso` da 0 diferencias (con `SCORING_API_KEY=` y `SCORING_ADMIN_KEY=` vacías, ~26 min en segundo plano); (C-I5) tests en `api/tests/` y cobertura combinada ≥ 85 %.
+3. Si pasan C-I1 y C-I2: implementar en `hybrid_service.py` detrás de `SCORING_REGLA_IDENTIDAD=1` (apagado), con motivo "operación de identidad: nivel mínimo alto (flag)", y validar C-I3 a C-I5. Declarar en la tesis que la precision se midió en días anteriores al corte y que en el host la regla no dispara hasta que exista B.
+
+### Fase P: PR a `main` (solo si el texto del /goal la autoriza)
+
+`gh pr create` de `evaluacion/comparticion` a `main` con el checklist de `18_cierre.md` en la descripción, sin ninguna línea de atribución. **No se mergea.** Criterio: (C-P1) PR abierto y CI verde en el PR. Sin autorización, queda **sin validar** (decisión del autor).
+
+### Cierre (obligatorio)
+
+1. `21_cierre.md` (o el número que siga): cada criterio como **pasa / no pasa / sin validar**, con su cifra y los desvíos.
+2. Actualizar `docs/contexto/estado_modelos.md` (ronda 5 y, si se hizo, la regla) y `docs/contexto/limitaciones.md`.
+3. Reescribir este archivo con el estado nuevo.
+4. Fila final en la bitácora, commit y push; cancelar el timer recién después.
+
+---
+
 ## Decisiones pendientes del autor
 
 | # | qué | estado | recomendación |
