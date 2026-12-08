@@ -1,0 +1,25 @@
+{
+ "Q1": {
+  "n": 672,
+  "coinciden": 672,
+  "tasa": 1.0,
+  "no_coinciden": []
+ },
+ "Q2": {
+  "n": 8,
+  "mencionan": 8,
+  "no_mencionan": [],
+  "tasa": 1.0
+ },
+ "Q3": {
+  "n": 14,
+  "mencionan": 14,
+  "no_mencionan": [],
+  "tasa": 1.0
+ },
+ "pasa": {
+  "Q1": true,
+  "Q2": true,
+  "Q3": true
+ }
+}

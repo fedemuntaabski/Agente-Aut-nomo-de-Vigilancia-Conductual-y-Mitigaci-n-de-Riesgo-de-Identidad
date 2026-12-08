@@ -1,0 +1,77 @@
+{
+ "incluye_r4_en_union": true,
+ "r4_veredictos": {
+  "no_merece": 999,
+  "merece_revision": 1
+ },
+ "r4_por_estrato": {
+  "M": {
+   "k": 1,
+   "n": 284,
+   "valor": 0.0035211267605633804,
+   "wilson_inf": 0.0006218359839100917,
+   "wilson_sup": 0.0196721787998774,
+   "peso_total": 284.0,
+   "positivos": [
+    {
+     "caso_id": "V0025",
+     "usuario": "U54",
+     "date": "2022-01-18",
+     "categoria": "permisos_admin",
+     "risk_iso": 42.132197031479365,
+     "hibrido_decay": 41.694066185348646
+    }
+   ]
+  },
+  "R/A": {
+   "k": 0,
+   "n": 265,
+   "valor": 0.0,
+   "wilson_inf": 0.0,
+   "wilson_sup": 0.014288937567684516,
+   "peso_total": 2772.0,
+   "positivos": []
+  },
+  "R/B": {
+   "k": 0,
+   "n": 151,
+   "valor": 0.0,
+   "wilson_inf": -1.734723475976807e-18,
+   "wilson_sup": 0.02480898106974387,
+   "peso_total": 1586.0,
+   "positivos": []
+  },
+  "T": {
+   "k": 0,
+   "n": 300,
+   "valor": 0.0,
+   "wilson_inf": 8.673617379884035e-19,
+   "wilson_sup": 0.012642971224546034,
+   "peso_total": 300.0,
+   "positivos": []
+  }
+ },
+ "prevalencia_ponderada_sin_etiquetar": 0.00020234722784297855,
+ "peso_r4_reconstruye": 4942.0,
+ "alt3_r4_hibrido_ge_70": {
+  "dias": 0,
+  "positivos": 0
+ },
+ "union": {
+  "n": 2190,
+  "positivos": 23,
+  "usuarios": 62,
+  "peso_total_w4": 6132.0
+ },
+ "M4_recall_ponderado_w4": {
+  "valor": 0.5652173913043478,
+  "boot_inf": 0.23529411764705882,
+  "boot_sup": 0.8095238095238095,
+  "ancho": 0.5742296918767507
+ },
+ "C3_ancho_le_0_30": false,
+ "roc_auc": {
+  "risk_iso": 0.8741548216363683,
+  "hibrido_decay": 0.881946189080888
+ }
+}
