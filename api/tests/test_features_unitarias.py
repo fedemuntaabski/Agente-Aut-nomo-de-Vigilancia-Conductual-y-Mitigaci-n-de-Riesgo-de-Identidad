@@ -162,10 +162,11 @@ def test_agregado_v1c_es_v1_mas_share_en_utc():
     d = acc.as_feature_dict("v1c")
     assert list(d) == F.columnas("v1c")[0] == [*F.ISOFOREST_FEATURE_COLS, "n_share_events"]
     assert d["n_share_events"] == 2.0
-    from agent.collectors import NETWORK_CONNECTION
-    assert F.NETWORK_SHARE_TYPE == NETWORK_CONNECTION
     assert {k: v for k, v in d.items() if k != "n_share_events"} == acc1.as_feature_dict()
     assert F.columnas("v1c")[1] == F.columnas("v1")[1]
+    pytest.importorskip("psutil")  # el job de la API en CI no instala las dependencias del agente
+    from agent.collectors import NETWORK_CONNECTION
+    assert F.NETWORK_SHARE_TYPE == NETWORK_CONNECTION
 
 
 def test_misma_hora_en_utc_si_es_fuera_de_horario():
