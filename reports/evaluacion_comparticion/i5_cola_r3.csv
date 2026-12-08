@@ -1,0 +1,5 @@
+k,orden,elegidos,fechas,con_etiqueta,TP_cola,precision_entre_etiquetados,positivos_union_en_medio,categorias_TP
+1,risk_iso,363,363,247,3,0.0121,5,"{'comparticion_externa': 2, 'descarga_masiva': 1}"
+1,hibrido_decay,363,363,248,3,0.0121,5,"{'comparticion_externa': 2, 'borrado_masivo': 1}"
+2,risk_iso,593,363,385,5,0.0130,5,"{'comparticion_externa': 3, 'descarga_masiva': 1, 'borrado_masivo': 1}"
+2,hibrido_decay,593,363,388,4,0.0103,5,"{'comparticion_externa': 2, 'descarga_masiva': 1, 'borrado_masivo': 1}"
