@@ -84,7 +84,21 @@ Ronda 3 a ciegas (227 casos: censo de los 77 días con link público sin etiquet
 | precision por motivo de alerta (08/12) | crítico por score 4/5 · piso `anom_iso` 7/37 · exposición 2/6 · **alto por score 70–90: 0/17** · país nuevo: 0 alertas en DEV |
 | precision con presupuesto (08/12) | primeras 25 por `risk_iso`: 0,32; por score final: 0,16 |
 
-Medidos y **no** adoptados (flags apagados o sin implementar): cola por `risk_iso` (ítem 5), D1b' (6), umbral de arranque propio (7), crítico con dos señales (10), regla U37 (pasa sus criterios, pero es casi tautológica y no hay datos donde validarla). Detalle en `docs/evaluacion_comparticion_20261209/` (`04` a `07` y `12`). La **ronda 4** (1.000 casos, censo de medio, cola de `risk_iso` y aleatorio con pesos) está en manos de la analista (`11_ronda4.md`).
+Medidos y **no** adoptados (flags apagados o sin implementar): cola por `risk_iso` (ítem 5), D1b' (6), umbral de arranque propio (7), crítico con dos señales (10), regla U37 (pasa sus criterios, pero es casi tautológica y no hay datos donde validarla). Detalle en `docs/evaluacion_comparticion_20261209/` (`04` a `07` y `12`). La **ronda 4** se analizó el 08/12 (ver abajo).
+
+**Ronda 4 (08/12, `13_ronda4.md`)**: 1.000 días sin etiquetar (censo de medio, top 300 de `risk_iso` en bajo y aleatorio con pesos). Origen confirmado por el autor y control de calidad contra las fichas aprobado. Resultado: **1 positivo** (en medio, `permisos_admin`, score 41,7). Unión R1–R4: 2.190 casos y **23 positivos**. Ponderación W4: los días etiquetados se representan a sí mismos y R4 representa los 4.942 sin etiquetar.
+
+| métrica (default, unión R1–R4, W4) | valor |
+|---|---|
+| TP · FP · FN | 13 · 52 · 10 |
+| precision | 0,200 |
+| recall ponderado | 0,565 (bootstrap 0,24–0,81) |
+| specificity ponderada | 0,991 |
+| F1 · MCC | 0,295 · 0,332 |
+| prevalencia en los días sin etiquetar | 0,02 % |
+| ROC-AUC de `risk_iso` / del score final | 0,874 / **0,882** (con R1–R3 sin ponderar: 0,817 / 0,712) |
+
+Con todo DEV bien representado, **`risk_iso` deja de ordenar mejor que el score final**: la cola de 300 días bajos con `risk_iso` alto da 0 positivos.
 
 ### Funcionamiento
 

@@ -1,4 +1,26 @@
-# Próximo goal: estado y alternativas (actualizado 08/12/2026, 14:40)
+# Próximo goal: estado y alternativas (actualizado 08/12/2026, tarde)
+
+## Goal de la ronda 4 (cerrado)
+
+Rama `evaluacion/comparticion`, sin PR a `main`. Docs: `docs/evaluacion_comparticion_20261209/13_ronda4.md` y `14_cierre.md`.
+
+- La planilla de la ronda 4 (Vani, origen confirmado por el autor) pasó el control de calidad y entró en la unión: **1 positivo de 1.000**. Unión R1–R4: **23 positivos**. Recall ponderado 0,565 (IC 0,24–0,81), precision 0,200, specificity ponderada 0,991.
+- **Ítem 12 (supervisado) bloqueado**: necesita ≥ 50 positivos, y etiquetar días al azar ya no rinde (prevalencia 0,02 %).
+- **`risk_iso` ya no ordena mejor** que el score final con todo DEV representado (AUC 0,874 contra 0,882). La alternativa 4 queda descartada con evidencia.
+- Alto por score 70–90: sin evidencia nueva (ningún día de R4 ≥ 70).
+- CI de la rama: `api` arreglado; **`agent-windows` falla** en los tests de `icacls` real (pasan localmente).
+
+## Próximas alternativas, por prioridad
+
+1. **Arreglar `agent-windows` en CI** (`test_enforcement_icacls_real.py`: los permisos del runner) y después **PR a `main`** (decisión del autor; checklist en `14_cierre.md`).
+2. **Segundo analista (D)**: ahora es lo único que puede mejorar la medición. 60 casos a ciegas (los 23 positivos + 37 negativos), kappa ≥ 0,6. Sin él, la circularidad del protocolo con la compartición sigue abierta.
+3. **Fuentes de positivos dirigidas** en lugar de días al azar: por ejemplo, un censo de las operaciones sensibles raras (`email_changed` y altas o bajas de usuarios en cuentas nuevas, el patrón del único positivo de R4) en todo DEV. Solo si se preregistra. Es la única vía realista hacia el ítem 12.
+4. Alto por score 70–90 (0/17): sin datos nuevos posibles en DEV; queda como observación en `limitaciones.md`.
+5. Pendientes previos: ETW (E), 3c-1 y D4 (G).
+
+---
+
+# (Versión anterior, 08/12 14:40)
 
 ## Goal del 08/12 (cerrado): qué se hizo
 
