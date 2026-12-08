@@ -492,6 +492,9 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             risk_score_hibrido, iso_result.is_anomaly or escala_novedad, is_anomaly_lstm_user and markov_service.piso_markov(),
             thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
         )
+        if iso_solo:  # item 7, apagado por defecto
+            nivel_sugerido = calibracion_service.limitar_arranque(
+                nivel_sugerido, risk_score_hibrido, con_historia, calibracion_service.umbral_arranque())
         # D1: antes de la regla de ubicacion, que conserva su piso (los backdated no suman a la linea base de hoy)
         motivo_lb = None
         if linea_base_service.puerta_activa() and not is_backdated:
