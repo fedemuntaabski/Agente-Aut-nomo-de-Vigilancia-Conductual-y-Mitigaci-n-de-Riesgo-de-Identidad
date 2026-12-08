@@ -6,17 +6,17 @@ Plan: `G:\pfi\plan_goal_ronda4.md`. Sin cambios al default.
 
 | alt. | resultado |
 |---|---|
-| 1 (ronda 4) | origen confirmado por el autor; preregistro (`13_ronda4.md`) commiteado antes de la clave; congelada (sha `9c9b123e…`); control de calidad Q1–Q4 aprobado. **1 positivo de 1.000.** Unión R1–R4: 23 positivos; recall ponderado W4 0,565 (IC 0,24–0,81, **C3 no pasa**); specificity W4 0,991. **Ítem 12 bloqueado** (meta ≥ 50, declarado de antemano) |
+| 1 (ronda 4) | origen confirmado por el autor; preregistro (`13_ronda4.md`) commiteado antes de la clave; congelada (sha `9c9b123e…`); control de calidad: Q1, Q2 y Q4 pasan; **Q3 no pasa con el criterio aplicado primero (79,7 %)**, así que R4 **se informa por separado y no entra en la unión** (opción conservadora). **1 positivo de 1.000.** Las cifras oficiales siguen siendo las de R1–R3. Como sensibilidad, la unión R1–R4 daría 23 positivos, recall ponderado 0,565 (IC 0,24–0,81, C3 no pasa) y specificity 0,991. **Ítem 12 bloqueado** (meta ≥ 50, declarado de antemano) |
 | 3 (alto 70–90) | ningún día de R4 tiene score ≥ 70: **el 0/17 queda sin evidencia nueva**. No se toca el umbral |
 | 2 (PR a `main`) | no se abrió (decisión del autor). Checklist abajo |
-| 4 (`risk_iso` en el dashboard) | **no se implementó**, aunque sobraba tiempo: con R4, el ROC-AUC ponderado de `risk_iso` (0,874) ya no supera al del score final (0,882), y la cola de 300 días bajos con `risk_iso` alto dio 0 positivos. Implementarlo iría contra la evidencia nueva (opción conservadora). Diseño, por si el autor lo quiere igual: un toggle de orden en la tabla de usuarios, solo en el frontend, leyendo `risk_iso` de `GET /score`, sin tocar la API de decisión |
+| 4 (`risk_iso` en el dashboard) | **no se implementó**, aunque sobraba tiempo (desvío declarado). (1) La API no expone `risk_iso` en ninguna respuesta (solo existe dentro de `hybrid_service.py`), así que mostrarlo obliga a cambiar el contrato de salida, y el plan prohíbe tocar la API de score. (2) La cola de los 300 días bajos con `risk_iso` más alto dio 0 positivos en R4. Diseño, por si el autor lo quiere igual: un toggle de orden en la tabla de usuarios, solo en el frontend, leyendo `risk_iso` de `GET /score`, sin tocar la API de decisión |
 | 5 | sin cambios; actualizados en `alternativas_proximo_goal.md` |
 
 ## Desvíos declarados
 
 - Al listar la carpeta se vieron el encabezado y dos filas de la clave antes del congelado (ninguna positiva).
 - El control de anclas (kappa) no se pudo hacer porque R4 no repite días por diseño. Lo reemplazó un control de fidelidad contra las fichas.
-- Q3: con cualquier `file_deleted` daba 79,7 %, apenas debajo del 80 %. Con la lectura literal del preregistro ("masivo") da 14/14. R4 entró en la unión, siempre con las cifras de R1–R3 al lado.
+- Q3: con cualquier `file_deleted` daba 79,7 %, apenas debajo del 80 %. La lectura "masivo", que da 14/14, se eligió después de ver ese número y sin re-preregistrar. Por eso se aplicó la opción conservadora: **R4 queda fuera de la unión**.
 - Dos errores de implementación corregidos: el parser de Q1 y el sentido del ROC-AUC.
 - Fuera del plan: se arregló el job `api` del CI (un test importaba `agent.collectors` sin `psutil`; ahora se saltea esa línea). El job `api` quedó verde.
 

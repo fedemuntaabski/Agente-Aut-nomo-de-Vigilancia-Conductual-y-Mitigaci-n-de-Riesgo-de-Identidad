@@ -58,7 +58,7 @@ Dos correcciones de implementación, declaradas:
 1. **Q1**: la primera versión del parser tomaba "ldap (13 eventos)" como un conteo de ldap y daba 90,5 %. Era un error del parser, no de la planilla. Corregido, da 100 %.
 2. **Q3**: la primera versión contaba toda operación sensible que no fuera ldap. Con `file_renamed` (que no está en la lista preregistrada) daba 55 %. Sin `file_renamed` pero con cualquier `file_deleted`, daba **79,7 % (55/69), apenas debajo del 80 %**. Los 14 casos que faltan tienen de 1 a 3 borrados, y cada usuario ya había borrado igual o más en 24 a 115 días previos, así que no son "masivos" en el sentido del preregistro. Con la lectura literal ("`file_deleted` masivo" = nunca borró tanto antes), Q3 pasa con 14/14. Sigue siendo una lectura posterior al primer resultado, así que se informan también las cifras **sin R4** para cada métrica.
 
-**Decisión: R4 entra en la unión**, siempre con la versión R1–R3 al lado.
+**Decisión (corregida al cierre): R4 NO entra en la unión. Se informa por separado.** Con la implementación que se corrió primero, Q3 dio 79,7 % y no pasó. La lectura literal que lo hace pasar se eligió después de ver ese número, y el plan pide la opción conservadora ante la duda. **Las cifras oficiales siguen siendo las de R1–R3** (22 positivos). Las de la unión R1–R4 que siguen quedan solo como sensibilidad. La corrección de Q1 sí se mantiene: era un error del parser y no cambia la decisión. Tampoco se re-preregistraron los cambios de Q1 y Q3 posteriores al control.
 
 ### Positivos por estrato
 
@@ -71,7 +71,7 @@ Dos correcciones de implementación, declaradas:
 
 Prevalencia ponderada en los 4.942 días sin etiquetar: **0,02 %** (1 positivo en peso 4.942). El positivo tiene `hibrido_decay` 41,7 y `risk_iso` 42,1: ningún orden del modelo lo encuentra.
 
-### Matriz del default (unión R1–R4)
+### Matriz del default (unión R1–R4, **solo sensibilidad**; la oficial es R1–R3)
 
 | muestra | n | positivos | TP | FP | FN | precision | recall | specificity | F1 | MCC |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -83,7 +83,7 @@ Prevalencia ponderada en los 4.942 días sin etiquetar: **0,02 %** (1 positivo e
 - La specificity ponderada sube a 0,991: ahora está medida en todo DEV y no se infiere.
 - **Ítem 12 bloqueado**: 23 positivos contra la meta de ≥ 50 (declarado de antemano).
 
-### Orden: `risk_iso` contra `hibrido_decay` (ROC-AUC)
+### Orden: `risk_iso` contra `hibrido_decay` (ROC-AUC; la fila R1–R4 es solo sensibilidad)
 
 | muestra | `risk_iso` | `hibrido_decay` |
 |---|---|---|

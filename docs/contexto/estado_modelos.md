@@ -86,9 +86,9 @@ Ronda 3 a ciegas (227 casos: censo de los 77 días con link público sin etiquet
 
 Medidos y **no** adoptados (flags apagados o sin implementar): cola por `risk_iso` (ítem 5), D1b' (6), umbral de arranque propio (7), crítico con dos señales (10), regla U37 (pasa sus criterios, pero es casi tautológica y no hay datos donde validarla). Detalle en `docs/evaluacion_comparticion_20261209/` (`04` a `07` y `12`). La **ronda 4** se analizó el 08/12 (ver abajo).
 
-**Ronda 4 (08/12, `13_ronda4.md`)**: 1.000 días sin etiquetar (censo de medio, top 300 de `risk_iso` en bajo y aleatorio con pesos). Origen confirmado por el autor y control de calidad contra las fichas aprobado. Resultado: **1 positivo** (en medio, `permisos_admin`, score 41,7). Unión R1–R4: 2.190 casos y **23 positivos**. Ponderación W4: los días etiquetados se representan a sí mismos y R4 representa los 4.942 sin etiquetar.
+**Ronda 4 (08/12, `13_ronda4.md`)**: 1.000 días sin etiquetar (censo de medio, top 300 de `risk_iso` en bajo y aleatorio con pesos). Origen confirmado por el autor. El control de calidad contra las fichas **no pasó** con el criterio aplicado primero (Q3 79,7 % < 80 %), así que la ronda **se informa por separado y no entra en la unión: las métricas oficiales siguen siendo las de R1–R3**. Resultado: **1 positivo** (en medio, `permisos_admin`, score 41,7). Unión R1–R4: 2.190 casos y **23 positivos**. Ponderación W4: los días etiquetados se representan a sí mismos y R4 representa los 4.942 sin etiquetar.
 
-| métrica (default, unión R1–R4, W4) | valor |
+| métrica (default, unión R1–R4, W4; **solo sensibilidad**) | valor |
 |---|---|
 | TP · FP · FN | 13 · 52 · 10 |
 | precision | 0,200 |
@@ -98,7 +98,7 @@ Medidos y **no** adoptados (flags apagados o sin implementar): cola por `risk_is
 | prevalencia en los días sin etiquetar | 0,02 % |
 | ROC-AUC de `risk_iso` / del score final | 0,874 / **0,882** (con R1–R3 sin ponderar: 0,817 / 0,712) |
 
-Con todo DEV bien representado, **`risk_iso` deja de ordenar mejor que el score final**: la cola de 300 días bajos con `risk_iso` alto da 0 positivos.
+En la sensibilidad con todo DEV representado, `risk_iso` deja de ordenar mejor que el score final. Lo que no depende de la unión: la cola de los 300 días bajos con `risk_iso` más alto da 0 positivos en R4.
 
 ### Funcionamiento
 

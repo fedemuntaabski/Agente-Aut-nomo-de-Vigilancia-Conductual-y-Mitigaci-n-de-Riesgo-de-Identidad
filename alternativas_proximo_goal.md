@@ -4,9 +4,9 @@
 
 Rama `evaluacion/comparticion`, sin PR a `main`. Docs: `docs/evaluacion_comparticion_20261209/13_ronda4.md` y `14_cierre.md`.
 
-- La planilla de la ronda 4 (la analista, origen confirmado por el autor) pasó el control de calidad y entró en la unión: **1 positivo de 1.000**. Unión R1–R4: **23 positivos**. Recall ponderado 0,565 (IC 0,24–0,81), precision 0,200, specificity ponderada 0,991.
+- Ronda 4 (la analista, origen confirmado por el autor): **1 positivo de 1.000**. Su control de calidad no pasó con el criterio aplicado primero (Q3 79,7 %), así que **se informa por separado**: las cifras oficiales siguen siendo las de R1–R3 (22 positivos). Como sensibilidad, la unión R1–R4 da 23 positivos y recall ponderado 0,565 (IC 0,24–0,81).
 - **Ítem 12 (supervisado) bloqueado**: necesita ≥ 50 positivos, y etiquetar días al azar ya no rinde (prevalencia 0,02 %).
-- **`risk_iso` ya no ordena mejor** que el score final con todo DEV representado (AUC 0,874 contra 0,882). La alternativa 4 queda descartada con evidencia.
+- Alternativa 4 no implementada: la API no expone `risk_iso` (habría que cambiar el contrato de salida) y la cola de `risk_iso` dio 0/300 en R4. Si el autor la quiere, necesita un goal que autorice agregar el campo informativo a la respuesta.
 - Alto por score 70–90: sin evidencia nueva (ningún día de R4 ≥ 70).
 - CI de la rama: `api` arreglado; **`agent-windows` falla** en los tests de `icacls` real (pasan localmente).
 
