@@ -1,0 +1,61 @@
+# 9. Próximo goal: estado y alternativas (actualizado 07/12/2026, 22:20)
+
+Rama de trabajo: `evaluacion/comparticion` (pusheada; sin merge a `main`). Documentación del goal anterior en `docs/evaluacion_comparticion_20261209/` (`00_bitacora.md` y `01_diseno.md` a `08_latencia.md`). Complementa `G:\pfi\plan_goal_evaluacion_comparticion.md`.
+
+## Contexto para arrancar en frío
+
+- **Default vigente** (sin cambios en este goal): IF + regla de ubicación + D1 + D5 + 3d; 3b por API. Release en EC2: `20261207-160450-5148463` (la EC2 está **apagada**).
+- **Flags nuevos, todos apagados**: `SCORING_ARRANQUE_UMBRAL` (ítem 7), `SCORING_CRITICO_DOS_SENALES` (ítem 10). No activar sin evidencia nueva.
+- **Etiquetas**: unión R1 + R2 + R3 = 1.189 casos (1.190 con `no_se_puede_saber`), **22 positivos**, 61 usuarios. Archivo: `reports/evaluacion_comparticion/etiquetas_unidas_r3.csv` (peso `w` reconstruye los 6.132 días de DEV). R3 congelada en `etiquetas_h.csv` (sha `c8f37c0e…`).
+- **Matriz del default con la unión** (`07_ronda3.md`): TP 13 · FP 52 · FN 9; precision 0,200 (Wilson 0,12–0,31), recall 0,591, recall ponderado 0,591 (bootstrap 0,26–0,83), specificity 0,955, F1 0,299, MCC 0,324.
+- **Comandos de medición**: `h_analisis.py analizar` (matriz con R3), `i_cola_d1bp.py --r3` (ítems 5 y 6), `d_frio.py [--arranque T]` (frío), `run_regression_test.py --camino iso` (con `SCORING_API_KEY=` y `SCORING_ADMIN_KEY=` vacías; tarda ~26 min), `contar_viajes_process_event.py` (viajes a Redis).
+
+## Resultado del goal del 07/12 (noche)
+
+| # | alternativa | estado | dónde |
+|---|---|---|---|
+| 1 + 3 | censo de compartición (77 días) + 2 alertas sin etiqueta | **hecho**: 2 positivos nuevos (los dos de U37, link público sobre carpetas con ≥ 100 rutas, ninguno alertado). Precision de 3d 0,333 (2/6) ≥ default (C1 pasa); recall de compartición 0,417 (5/12, IC 0,19–0,68) | `07_ronda3.md` |
+| 2 | 150 aleatorios en scores bajos | **hecho**: 0/150 positivos (Wilson sup. 2,5 %). El IC del recall ponderado sigue ancho (0,57): **C3 no pasa** | `07_ronda3.md` |
+| 4 | segundo analista | **retirado por el autor** | `01_diseno.md` |
+| 5 | cola de revisión por `risk_iso` | **no pasa** (3 TP contra 3 con k = 1, también con R3) | `04_cola_y_d1bp.md`, `07_ronda3.md` |
+| 6 | D1b' | **sin efecto** (0 días nuevos: el piso por `anom_iso` ya los cubre) | ídem |
+| 7 | arranque con umbral propio (T = 95) | **no pasa**: frío 0 % (criterio 3–11 %), la demo queda en medio. Flag apagado | `06_arranque.md` |
+| 10 | crítico con dos señales | **no pasa**: la demo con VPN pierde terminar. Flag apagado; con `--exponer` sí funciona | `05_critico_dos_senales.md` |
+| 11 | latencia en la nube | **código listo, falta medir en la nube**: viajes a Redis por evento 17 → 10; regresión 0 diferencias; local p95 13,33 ms | `08_latencia.md` |
+| 8, 9, 12 | ETW, ruido de procesos, supervisado | no empezados | — |
+
+## Qué limita hoy al sistema (actualizado)
+
+1. **La compartición pública es el hueco principal**: 7 de 12 positivos de compartición se escapan. U37 suma 3 de los 9 FN.
+2. **La medición sigue corta**: 22 positivos; el recall ponderado tiene IC 0,26–0,83. Agregar aleatorios en scores bajos rinde poco (0/150).
+3. **Circularidad**: el protocolo de Vani usa la compartición pública como señal; sin segundo analista no se puede separar "el sistema acierta" de "el sistema y Vani usan la misma regla".
+4. **Orden del score**: `risk_iso` ordena mejor que el score final (ROC-AUC 0,856 contra 0,710), pero ninguna cola o umbral derivado pasó sus criterios.
+5. **Dominio**: IF entrenado con CLUE (nube) y aplicado a host; acción crítica depende casi solo de la regla de ubicación.
+
+## Alternativas para el próximo goal, por prioridad
+
+| # | alternativa | qué mejora | costo | necesita a Vani | criterio de éxito (fijar antes de medir) |
+|---|---|---|---|---|---|
+| **A** | **Cerrar el ítem 11 en la nube**: prender, desplegar la rama, `bench_aws_latencia.py`, apagar | confirma la mejora de latencia | ~40 min, algo de costo AWS | no | p95 nube ≤ 3.110 ms; replay A3 0 diferencias; demo de Lucía OK |
+| **B** | **Ruido de procesos del agente** (ítem 9): separar procesos de la sesión interactiva del usuario de los del sistema/terminal | evita críticos por ruido de la máquina | medio (agente) | no | demo sin VPN en máquina con ruido: no llega a crítico; demo con VPN igual que hoy; agente ≥ 85 % de líneas |
+| **C** | **Regla de "primer link público (o raro) sobre carpeta con muchas rutas"** (caso U37), detrás de flag | ataca la categoría con más FN | bajo–medio | **sí, para medirla sin circularidad**: etiquetas de alguien que no sea Vani o una ronda donde la ficha oculte el conteo de rutas | preregistrar: FP DEV ≤ +10 alertas; recupera ≥ 2 de los 3 FN de U37; ⚠ con las etiquetas actuales es circular, solo vale como indicio |
+| **D** | **Segundo analista** sobre 60 casos (20 positivos + 40 negativos), a ciegas | mide el acuerdo; sin él, C sigue siendo circular | 60 fichas | **otra persona** | kappa ≥ 0,6 |
+| E | **Exposición más robusta en el host** (ítem 8, ETW o auditoría de Windows) | 3d deja de depender del sondeo de `open_files` | alto (agente) | no | dispara en la demo leyendo, cerrando y conectando |
+| F | **Supervisado** (ítem 12: logística con features del IF + línea base + compartición) | techo medido PR-AUC 0,33 contra 0,20 | medio | **sí: ≥ 50 positivos** (hoy 22) | PR-AUC fuera de muestra ≥ 2 × default |
+| G | Decisiones del autor abiertas: **3c-1** (calibración siempre) y **D4** (decaimiento sin arrastre a alerta); con 7 fallado, 3c-1 sigue sin alternativa para el arranque | — | — | no | — |
+
+Descartadas con evidencia (no repetir salvo datos nuevos): 5 (cola), 6 (D1b'), 7 con T = 95, 10 con la demo actual.
+
+## Recomendación
+
+Un goal corto de **infra y agente**: A (latencia en la nube, cerrar el ítem 11 y mergear) + B (ruido de procesos). No necesita etiquetas y deja el sistema desplegado con la mejora.
+
+Si hay alguien disponible para etiquetar: un goal de **medición** con D (segundo analista) y, preregistrada antes, C (regla de U37) medida contra esas etiquetas.
+
+## Pasos concretos para retomar
+
+1. `git checkout evaluacion/comparticion` y `git pull`. Leer `docs/evaluacion_comparticion_20261209/00_bitacora.md` (últimas filas) y `08_latencia.md`.
+2. **A**: `infra/deploy/prender.ps1` → `infra/deploy/empaquetar_api.ps1` (desde Git Bash necesita el `tar.exe` de Windows primero en el PATH) → `infra/deploy/desplegar_api.ps1 -Release <id>` → verificar `SCORING_CONFIG_CACHE_SEG=5` en `/etc/scoring/config.env` → `python scripts/evidencia/bench_aws_latencia.py --base-url https://<ip>.sslip.io/api --out scripts/evidencia/bench_aws_resultado_<fecha>.json` (con `SCORING_AGENT_KEY` de un uid `test-*`) → replay A3 y demo → **`infra/deploy/apagar.ps1` siempre**.
+3. Si A pasa: actualizar `docs/contexto/estado_modelos.md` y `limitaciones.md` (latencia), `cierre.md` del goal, y abrir el PR de `evaluacion/comparticion` a `main`.
+4. **B**: preregistrar en `09_ruido_procesos.md` antes de tocar `agent/collectors.py`; recordar que el contrato JSON del evento no se cambia de un solo lado.
+5. Todavía sin hacer del cierre: `docs/contexto/estado_modelos.md` y `limitaciones.md` no reflejan R3 (matriz con 22 positivos) ni los ítems 5–11.
