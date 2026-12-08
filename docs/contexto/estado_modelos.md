@@ -91,8 +91,8 @@ Medidos y **no** adoptados (flags apagados o sin implementar): cola por `risk_is
 | medida | valor |
 |---|---|
 | Latencia `POST /eventos`, local (RNF-01) | p95 13,90 ms (07/12, default nuevo; 16/11: 13,51 ms) |
-| Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 **3.296 ms**, p50 2.692 ms (08/12, release `20261208-131900-821991d`, 10 viajes a Redis por evento; misma sesión con la release anterior: 3.513 / 3.332 ms; 07/12: 3.671; 16/11: 3.110). La red domina: RTT de `GET /health` ~1,3 s |
-| Demo de punta a punta en la nube | 08/12, release `20261208-131900-821991d`: crítico a 30,1 s y confirmado a 35,3 s. 07/12, release `20261207-160450-5148463`: crítico a 31,5 s del ataque y `terminar_y_denegar` confirmado a 42,7 s (16/11: 33,8–40,3 s y 46,3–49,1 s, 3 de 3 ensayos) |
+| Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 **2.770 ms**, p50 2.030 ms (08/12, release `20261208-144234-7879c08`: config en cache, 10 viajes a Redis y eventos crudos escritos en un hilo aparte, 0 perdidos). Antes: 3.513 (misma sesión), 3.671 (07/12), 3.110 (16/11). El RTT de `GET /health` es ~1,3 s |
+| Demo de punta a punta en la nube | 08/12, release `20261208-144234-7879c08`: crítico a 33,8 s y confirmado a 44,3 s (con `821991d`: 30,1 y 35,3 s). 07/12, release `20261207-160450-5148463`: crítico a 31,5 s del ataque y `terminar_y_denegar` confirmado a 42,7 s (16/11: 33,8–40,3 s y 46,3–49,1 s, 3 de 3 ensayos) |
 | Paridad EC2 contra local (replay A3 en proceso) | 0 niveles distintos y Δ score 0,0 en 689 eventos (07/12 y 08/12; antes Δ hasta 0,387 por empates del percentil) |
 | Ruido de procesos del agente con actividad de consola | 319 → 17 señales en 150 s con la coalescencia de consola (08/12, `docs/evaluacion_comparticion_20261209/10_ruido_procesos.md`) |
 | Reentrenamiento automático (RF-20/21) en sandbox | 2 h 30 de punta a punta (pipeline 1 h 57, gate 32 min) |

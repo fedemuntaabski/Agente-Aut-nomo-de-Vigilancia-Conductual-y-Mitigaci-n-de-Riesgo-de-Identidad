@@ -1,4 +1,4 @@
-# 8. Ítem 11: latencia en la nube (medido el 08/12: mejora, pero no pasa el criterio absoluto)
+# 8. Ítem 11: latencia en la nube (cerrado el 08/12: p95 2.770 ms, pasa)
 
 Criterios (de `alternativas_proximo_goal.md`): p95 en la nube ≤ 3.110 ms (valor del 16/11) y 0 diferencias en la regresión.
 
@@ -54,3 +54,20 @@ Notas:
 - La EC2 queda con la release `20261208-131900-821991d` (rama `evaluacion/comparticion`, no `main`); la anterior `20261207-160450-5148463` se conserva para rollback.
 - Quedan en la nube: Lucía en crítico (`reset_toma.ps1` la vuelve a bajo) y el uid `test-aws-lat-1`. La key `aws-lat-agent` se revocó.
 - Evidencia: `scripts/evidencia/bench_aws_resultado_base_20261208.json`, `bench_aws_resultado_20261208.json`, `reports/evaluacion_comparticion/demo_nube_ensayo_20261208.txt`; replay A3 en `data/sandbox/20261208_goal/` (no versionado).
+
+
+## Segunda iteración en la nube (08/12, 14:42–14:59): eventos crudos fuera del request
+
+Diagnóstico: desde la EC2 cada viaje a Postgres (Supabase, `sa-east-1`) cuesta ~124 ms, y la escritura de cada evento crudo (`BEGIN` + `INSERT` + `COMMIT`) iba dentro de `POST /eventos`. Cambio: `history_store.registrar_evento_crudo` la encola y la escribe un único hilo, en orden de llegada, con `SCORING_CRUDOS_ASYNC=1`. Se enciende **solo en la EC2** (`instalar_release.sh`, idempotente); en local sigue en línea, así que la regresión no cambia. Mismo criterio best-effort; lo nuevo es que un corte abrupto del proceso pierde lo que esté en cola (el apagado ordenado la vacía; si la cola se llena, se escribe en línea). Tests: api 597 passed (+5).
+
+| medida | release 20261207 (08/12) | release 821991d | **release `20261208-144234-7879c08`** | criterio |
+|---|---|---|---|---|
+| `POST /eventos` p50 | 3.331,6 ms | 2.692,2 ms | **2.030,0 ms** | — |
+| `POST /eventos` p95 | 3.513,1 ms | 3.296,3 ms | **2.769,8 ms** | ≤ 3.110: **pasa** |
+| `POST /eventos` p99 | 6.307,7 ms | 3.375,3 ms | 4.326,3 ms | — |
+| RTT `GET /health` p50 | 1.322,4 ms | 1.336,8 ms | 1.326,3 ms | (red, igual) |
+| eventos perdidos | — | — | **0** (`COUNT(*)` en Postgres 650 → 760, los 110 enviados) | 0 |
+| replay A3 | — | 0 diferencias | **0 diferencias**, Δ 0,0 | pasa |
+| demo de Lucía en la nube | — | crítico 30,1 s, confirmado 35,3 s | **crítico 33,8 s, confirmado 44,3 s**, resultado OK | pasa |
+
+**El ítem 11 queda cerrado: pasa los tres criterios.** EC2 apagada. La key `aws-lat-agent` se revocó. Evidencia: `scripts/evidencia/bench_aws_resultado_20261208_crudos_async.json`, `reports/evaluacion_comparticion/demo_nube_ensayo_20261208_crudos_async.txt`.
