@@ -59,7 +59,7 @@ def _entorno(monkeypatch):
     monkeypatch.setattr(routes, "write_reentrenamiento_log", lambda *args, **kwargs: None)
     monkeypatch.setattr(routes, "delete_historial", lambda uid: 0)
     monkeypatch.setattr(routes, "reload_artifacts", lambda: None)
-    monkeypatch.setattr(hybrid_service, "write_evento_crudo", lambda *args, **kwargs: None)
+    monkeypatch.setattr(hybrid_service, "registrar_evento_crudo", lambda *args, **kwargs: None)
     monkeypatch.setattr(hybrid_service, "write_closed_day", lambda **kwargs: None)
     monkeypatch.setattr(hybrid_service, "write_drift_alerts", lambda *args, **kwargs: None)
     _borrar_config()

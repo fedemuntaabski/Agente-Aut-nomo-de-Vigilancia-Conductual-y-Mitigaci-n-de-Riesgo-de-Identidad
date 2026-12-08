@@ -35,7 +35,7 @@ from app.scoring.features import (
     zona_horaria,
 )
 from app.scoring.drift_service import check_and_rotate_anchor
-from app.scoring.history_store import write_closed_day, write_drift_alerts, write_evento_crudo
+from app.scoring.history_store import registrar_evento_crudo, write_closed_day, write_drift_alerts
 from app.scoring.iam_service import resolver_rol_departamento, sincronizar_riesgo_iam
 from app.scoring.isoforest_service import feature_dict_desde, score_isoforest, update_daily_aggregate
 from app.scoring.lstm_service import LstmUserRisk, compute_lstm_user_risk, update_lstm_buffer
@@ -602,7 +602,7 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         })
     except Exception:
         logger.exception("No se pudo actualizar eventos recientes uid=%r", uid)
-    write_evento_crudo(uid, event_time, event["type"], event)
+    registrar_evento_crudo(uid, event_time, event["type"], event)
     if closed_day:
         write_closed_day(**closed_day)
         if umbral_movil_service.umbral_movil_activo():

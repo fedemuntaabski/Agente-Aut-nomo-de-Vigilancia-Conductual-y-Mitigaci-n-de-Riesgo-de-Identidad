@@ -5,9 +5,13 @@ verdad operacional. Cualquier falla acá se loguea y se traga: Postgres
 caído/pausado nunca debe tumbar `POST /eventos`."""
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import os
+import queue
+import threading
+import time
 from datetime import datetime
 
 from sqlalchemy import create_engine, text
@@ -435,6 +439,67 @@ def write_evento_crudo(uid: str, ts: datetime, tipo_evento: str, payload: dict) 
     except Exception:
         logger.exception("No se pudo persistir eventos_crudos uid=%r tipo_evento=%r", uid, tipo_evento)
         contar_error_postgres()
+
+
+# Item 11 (docs/evaluacion_comparticion_20261209/08_latencia.md): con Postgres en otra region, el INSERT de cada evento
+# crudo (BEGIN + INSERT + COMMIT, ~3 viajes de ~124 ms desde la EC2) iba dentro de POST /eventos. Con
+# SCORING_CRUDOS_ASYNC=1 se encola y lo escribe un unico hilo, en orden de llegada. Mismo criterio best-effort que
+# antes (write_evento_crudo traga y cuenta el error); lo nuevo es que un corte abrupto del proceso pierde lo que
+# este en la cola (el apagado ordenado la vacia, ver vaciar_cola_crudos). Si la cola se llena, se escribe en linea.
+CRUDOS_COLA_MAX = 5000
+_crudos_cola: queue.Queue | None = None
+_crudos_lock = threading.Lock()
+
+
+def crudos_async_activo() -> bool:
+    return os.getenv("SCORING_CRUDOS_ASYNC") == "1"
+
+
+def _crudos_worker(cola: queue.Queue) -> None:
+    while True:
+        args = cola.get()
+        try:
+            write_evento_crudo(*args)
+        finally:
+            cola.task_done()
+
+
+def _cola_crudos() -> queue.Queue:
+    global _crudos_cola
+    with _crudos_lock:
+        if _crudos_cola is None:
+            _crudos_cola = queue.Queue(maxsize=CRUDOS_COLA_MAX)
+            threading.Thread(target=_crudos_worker, args=(_crudos_cola,), name="eventos-crudos", daemon=True).start()
+        return _crudos_cola
+
+
+def registrar_evento_crudo(uid: str, ts: datetime, tipo_evento: str, payload: dict) -> None:
+    """Punto de entrada de POST /eventos: en linea por defecto; en segundo plano con SCORING_CRUDOS_ASYNC=1. El
+    payload se copia al encolar: el evento puede seguir mutando en el request."""
+    if not crudos_async_activo():
+        write_evento_crudo(uid, ts, tipo_evento, payload)
+        return
+    args = (uid, ts, tipo_evento, copy.deepcopy(payload))
+    try:
+        _cola_crudos().put_nowait(args)
+    except queue.Full:
+        logger.warning("Cola de eventos crudos llena (%d): se escribe en linea", CRUDOS_COLA_MAX)
+        write_evento_crudo(*args)
+
+
+def pendientes_crudos() -> int:
+    return _crudos_cola.unfinished_tasks if _crudos_cola is not None else 0
+
+
+def vaciar_cola_crudos(timeout_seg: float = 10.0) -> int:
+    """Espera a que el hilo escriba lo encolado (apagado ordenado). Devuelve cuantos quedaron sin escribir."""
+    limite = time.monotonic() + timeout_seg
+    while pendientes_crudos() and time.monotonic() < limite:
+        time.sleep(0.05)
+    quedan = pendientes_crudos()
+    if quedan:
+        logger.error("Apagado con %d eventos crudos sin escribir en Postgres", quedan)
+    return quedan
 
 
 def write_metrica_modelo(
