@@ -1,0 +1,51 @@
+{
+ "etiquetas_r3": {
+  "n": 227,
+  "veredictos": {
+   "no_merece": 225,
+   "merece_revision": 2
+  },
+  "positivos_por_bloque": {
+   "H1": 2
+  }
+ },
+ "alertas_sin_etiqueta": 0,
+ "M1_precision_default": {
+  "k": 13,
+  "n": 65,
+  "valor": 0.2,
+  "wilson_inf": 0.12077959241205476,
+  "wilson_sup": 0.3127013263816594
+ },
+ "M2_precision_3d": {
+  "k": 2,
+  "n": 6,
+  "valor": 0.3333333333333333,
+  "wilson_inf": 0.09677141110578041,
+  "wilson_sup": 0.700006684861608
+ },
+ "M2_censo_link_publico": {
+  "TP": 5,
+  "FP": 9,
+  "FN": 7,
+  "TN": 132
+ },
+ "M3_recall_comparticion": {
+  "k": 5,
+  "n": 12,
+  "valor": 0.4166666666666667,
+  "wilson_inf": 0.19326031365875665,
+  "wilson_sup": 0.6804886874504503
+ },
+ "M4_recall_ponderado": {
+  "valor": 0.5909090909090909,
+  "boot_inf": 0.2631006864988558,
+  "boot_sup": 0.8333333333333334,
+  "ancho": 0.5702326468344776
+ },
+ "criterios": {
+  "C1_precision_3d_ge_default": true,
+  "C2_recall_comparticion_publicado": true,
+  "C3_ancho_ic_recall_ponderado_le_0_30": false
+ }
+}

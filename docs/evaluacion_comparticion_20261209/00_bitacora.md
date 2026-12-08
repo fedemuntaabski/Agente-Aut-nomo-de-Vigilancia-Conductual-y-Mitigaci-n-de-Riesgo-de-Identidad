@@ -13,3 +13,7 @@ Rama `evaluacion/comparticion` (desde `modelos/implementacion-d1-d5`, 34885d8). 
 | 07/12 21:36 | 2 | preregistro de los ítems 5, 6, 7 y 10 (`03_preregistro_mejoras.md`) antes de medir | 8 (ETW) fuera de este goal por costo; 9 y 11 se preregistran al aislar la causa |
 | 07/12 21:36 | 2 | ítems 5 y 6 medidos (`04_cola_y_d1bp.md`) | 5 no pasa (empate 3–3 con k = 1); 6 no tiene efecto (0 días nuevos: el piso por `anom_iso` ya los alerta). Ninguno se implementa |
 | 07/12 21:38 | 2 | ítem 10 implementado detrás de flag y medido (`05_critico_dos_senales.md`) | no pasa: la demo con VPN pierde terminar (una sola señal); en DEV los 5 críticos son solo por score. Flag **apagado**. Decisión del autor: usar la demo con `--exponer` si quiere la política |
+| 07/12 21:34 | 2 | ítem 7 commiteado detrás de flag apagado (`SCORING_ARRANQUE_UMBRAL`) | — |
+| 07/12 21:35 | 3 | vuelve la planilla de la analista (227/227). El validador rechazaba severidad 0 en `no_merece`, que es lo que pide el protocolo §5: se corrige el validador, no la planilla | congelado y commiteado antes de abrir la clave |
+| 07/12 21:35 | 3 | `h_analisis.py analizar` (`07_ronda3.md`) | 2 positivos nuevos (los dos de U37, ninguno alertado). Precision default 0,200; 3d 0,333 (2/6); recall de compartición 0,417; recall ponderado 0,591 (IC 0,26–0,83). C1 y C2 pasan, C3 no |
+| 07/12 21:39 | 3 | ítems 5 y 6 re-medidos con R1 + R2 + R3; ítem 7 medido en frío (`06_arranque.md`) | 5 no pasa (3–3); 6 sin efecto; 7 no pasa (frío 0 %, demo en medio). Ningún cambio al default |
