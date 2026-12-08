@@ -15,7 +15,8 @@ Rama `evaluacion/comparticion` (pusheada, último commit 70071a5, **sin PR a `ma
 
 ## Próximas alternativas, por prioridad
 
-1. **Cuando vuelvan entregas de la ronda 4**: escribir `r4_analisis.py` (congelar sin leer la clave → preregistrar → analizar la unión R1–R4 con pesos). Meta: ≥ 50 positivos para el supervisado (ítem 12) y un IC más chico.
+1. ⚠ `planilla_ronda4_completa_vani.csv` (raíz, 08/12 14:43) **no se usó**: 1.000 casos completos ~12 min después de armar los paquetes, con comentarios de plantilla; no es plausible como triage humano. Confirmar su origen antes de congelarla.
+   **Cuando vuelvan entregas reales de la ronda 4**: escribir `r4_analisis.py` (congelar sin leer la clave → preregistrar → analizar la unión R1–R4 con pesos). Meta: ≥ 50 positivos para el supervisado (ítem 12) y un IC más chico.
 2. **Decisión del autor**: PR de `evaluacion/comparticion` a `main` (A y B pasaron todos sus criterios).
 3. **Alto por score 70–90 (0/17)**: con la ronda 4, ver si se sostiene antes de proponer cualquier cambio de umbral (regla: parámetros de negocio solo con evidencia documentada).
 4. **`risk_iso` como orden de revisión en el dashboard** (solo presentación, sin cambiar decisiones), si el autor lo quiere.
