@@ -36,5 +36,6 @@ Rama `evaluacion/comparticion` (desde `modelos/implementacion-d1-d5`, 34885d8). 
 | 09/12 | R4 | congelada (sha `9c9b123e…`); control de calidad Q1 100 %, Q2 8/8, Q3 14/14 (lectura literal de "masivo"; 79,7 % con cualquier borrado, declarado) | R4 entra en la unión, con R1–R3 al lado |
 | 09/12 | R4 + alt. 3 | 1 positivo (M, U54); unión 23 positivos; recall W4 0,565 (IC 0,24–0,81, C3 no pasa); specificity W4 0,991; AUC W4 `risk_iso` 0,874 contra `hibrido_decay` 0,882; ningún día de R4 ≥ 70 | ítem 12 bloqueado; ningún cambio al default |
 | 09/12 | CI | job `api`: el test de NETWORK_CONNECTION se saltea sin `psutil` → verde; `agent-windows` falla en los tests de `icacls` real (pasan localmente; problema anterior al goal) | anotado en el checklist del PR |
-| 09/12 | alt. 4 | no se implementa: con R4, `risk_iso` ya no ordena mejor (AUC 0,874 contra 0,882) | descartada con evidencia |
+| 09/12 | alt. 4 | no se implementa: la API no expone `risk_iso` (el plan prohíbe tocar la API de score) y la cola de `risk_iso` dio 0/300 en R4 | desvío declarado |
+| 09/12 | R4 (corrección) | Q3 dio 79,7 % con el primer criterio; la lectura "masivo" fue posterior y sin re-preregistrar → **opción conservadora: R4 fuera de la unión**, se informa por separado; las cifras oficiales siguen siendo las de R1–R3 | corrige la fila anterior |
 | 09/12 | cierre | `14_cierre.md`, `estado_modelos.md`, `limitaciones.md` y `alternativas_proximo_goal.md` actualizados | sin cambios al default; sin PR |
