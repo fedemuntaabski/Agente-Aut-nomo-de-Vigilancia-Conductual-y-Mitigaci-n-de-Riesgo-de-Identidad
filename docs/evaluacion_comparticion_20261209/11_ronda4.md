@@ -8,7 +8,7 @@ Pedido del autor durante el goal. Contexto: lo que queda sin etiquetar en DEV so
 |---|---|---|---|
 | M | todos los días **medio** sin etiquetar (censo) | 284 | 1 |
 | T | los 300 días **bajo** con `risk_iso` más alto (censo de la cola; umbral `risk_iso` ≥ 75,51) | 300 | 1 |
-| R/A | aleatorio en el resto de los días bajo de usuarios con algún link público | 265 | 3.137 − (los de T en A) … (`tamaño/cupo`) |
+| R/A | aleatorio en el resto de los días bajo de usuarios con algún link público | 265 | `tamaño/cupo` |
 | R/B | ídem, usuarios sin links públicos | 151 | `tamaño/cupo` |
 
 Los pesos de R reconstruyen los 4.358 días bajo fuera de T. **10 entregas** (99 a 102 casos) con la misma composición: dentro de cada estrato se baraja y se reparte por turnos, así cada entrega terminada es una submuestra válida. 53 usuarios. HOLDOUT sin usar; ningún día repetido de R1, R2 o R3. Sin segundo analista: **no resuelve la circularidad** (mismo protocolo). Su objetivo es sumar positivos (meta ≥ 50, para el ítem 12 y para achicar los intervalos).

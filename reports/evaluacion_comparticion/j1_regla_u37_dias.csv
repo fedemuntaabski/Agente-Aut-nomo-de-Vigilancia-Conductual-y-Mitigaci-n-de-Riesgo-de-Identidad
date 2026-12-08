@@ -1,0 +1,5 @@
+usuario,date,rutas_previas,dias_previos_sl,alerta,y,categoria
+U54,2022-02-05,128.0,2.0,True,True,comparticion_externa
+U37,2022-01-24,106.0,0.0,False,True,comparticion_externa
+U37,2022-09-08,109.0,1.0,False,True,comparticion_externa
+U37,2022-09-12,161.0,2.0,False,True,comparticion_externa
