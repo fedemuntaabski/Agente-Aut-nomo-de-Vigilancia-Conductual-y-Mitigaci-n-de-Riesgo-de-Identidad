@@ -1,0 +1,42 @@
+Python-dotenv could not parse statement starting at line 1
+Python-dotenv could not parse statement starting at line 6
+Python-dotenv could not parse statement starting at line 8
+Python-dotenv could not parse statement starting at line 10
+Python-dotenv could not parse statement starting at line 14
+Python-dotenv could not parse statement starting at line 20
+Python-dotenv could not parse statement starting at line 25
+Python-dotenv could not parse statement starting at line 29
+Python-dotenv could not parse statement starting at line 32
+Python-dotenv could not parse statement starting at line 34
+
+======================================================================
+  ESCENA 2/6 - Paso 1: exfiltracion de datos en curso - uid=demo-pfi
+======================================================================
+  Abriendo dashboard en el navegador: http://127.0.0.1:5173/usuarios/demo-pfi
+  Abriendo Explorador de Windows en: C:\PFI_DEMO\confidencial
+====================================================
+  EXFILTRACION DE DATOS EN CURSO
+  origen: C:\PFI_DEMO\confidencial
+====================================================
+  MODO ENSAYO (--no-notify): notif_niveles desactivado en los 4 niveles para esta corrida -- no se va a mandar ningun email real.
+  [01] copiando registros...
+
+******************************************************************
+  *** NIVEL ALTO ALCANZADO -- con el mapeo vigente 'alto' solo alerta.
+  *** Termina el proceso y deniega la carpeta recien en 'critico'
+  *** (terminar_y_denegar); cortar la grabacion despues de verlo. ***
+******************************************************************
+  [01] comprimiendo...
+  [01] preparando envio...
+  [01] borrando rastros...
+  [02] copiando registros...
+  [02] comprimiendo...
+  [02] preparando envio...
+  [02] borrando rastros...
+
+============================================================
+  ESCENA 2/6 - Paso 2: activando pais simulado (VPN RU)
+============================================================
+  >> saliendo por VPN (RU), fuera de la red corporativa
+  [03] copiando registros...
+escenario exit=15

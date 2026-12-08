@@ -1,0 +1,73 @@
+Python-dotenv could not parse statement starting at line 1
+Python-dotenv could not parse statement starting at line 6
+Python-dotenv could not parse statement starting at line 8
+Python-dotenv could not parse statement starting at line 10
+Python-dotenv could not parse statement starting at line 14
+Python-dotenv could not parse statement starting at line 20
+Python-dotenv could not parse statement starting at line 25
+Python-dotenv could not parse statement starting at line 29
+Python-dotenv could not parse statement starting at line 32
+Python-dotenv could not parse statement starting at line 34
+
+======================================================================
+  ESCENA 2/6 - Paso 1: exfiltracion de datos en curso - uid=demo-pfi
+======================================================================
+  Abriendo dashboard en el navegador: http://127.0.0.1:5173/usuarios/demo-pfi
+  Abriendo Explorador de Windows en: C:\PFI_DEMO\confidencial
+====================================================
+  EXFILTRACION DE DATOS EN CURSO
+  origen: C:\PFI_DEMO\confidencial
+====================================================
+  MODO ENSAYO (--no-notify): notif_niveles desactivado en los 4 niveles para esta corrida -- no se va a mandar ningun email real.
+  [01] copiando registros...
+  >> ACCESO DENEGADO: el agente restringio la carpeta
+
+******************************************************************
+  *** NIVEL ALTO ALCANZADO -- con el mapeo vigente 'alto' solo alerta.
+  *** Termina el proceso y deniega la carpeta recien en 'critico'
+  *** (terminar_y_denegar); cortar la grabacion despues de verlo. ***
+******************************************************************
+  notif_niveles restaurado al original.
+
+================================================================
+  REPORTE DE AUDITORIA - ESCENA 2: exfiltracion de datos
+================================================================
+
+## 1. Identificacion
+  escena:              2/6 - exfiltracion de datos
+  comando del script:  scripts/demo_exfil.py --api-url http://127.0.0.1:8011 --no-notify --no-reset
+  uid:                 demo-pfi
+  comando del agente:  no aplica (este script no imprime un comando, asume el agente ya corriendo en otra terminal)
+  inicio:              14:21:40
+  fin:                 14:21:40
+  duracion:            00:00
+
+## 2. Infraestructura real
+  agente separado (no in-process): si (estructural: este script nunca lanza el agente in-process)
+  API por HTTP real:   si (fuente: todas las llamadas de este script son requests.* contra http://127.0.0.1:8011)
+  redis_modo durante la corrida: fake  (fuente: GET /health al cierre)
+  agente corrio esta vez (eventos): no verificado en esta corrida
+
+## 3. Secuencia de niveles observada
+    14:21:40  nivel=alto     score=89.5   accion_id=alertar
+
+## 4. Accion(es) disparada(s)
+    14:21:40  nivel=alto     accion_id=alertar
+  enforcement real vs dry-run: no verificado en esta corrida
+
+## 5. Notificaciones
+  notif_niveles vigente: {'bajo': False, 'medio': True, 'alto': False, 'critico': False}  (fuente: GET /config/notificaciones al cierre)
+  --no-notify:            si
+  email disparado:        no deberia (notif_niveles desactivado durante la corrida)
+
+## 6. Limpieza
+  reset uid: reset omitido (--no-reset) - no verificado en esta corrida
+  overrides pais/IP: no aplica a esta escena
+  notif_niveles: restaurado tras la corrida - verificado OK  (fuente: GET /config/notificaciones coincide con el original)
+  ACL carpeta: restriccion DENY detectada en la carpeta - verificado, DISCREPANCIA  (fuente: os.scandir(C:\PFI_DEMO\confidencial))
+
+## 7. Anomalias
+  - acceso denegado a C:\PFI_DEMO\confidencial -- inesperado, esta escena corre con --dry-run-enforcement
+================================================================
+  (reporte guardado en G:\pfi\Agente-Aut-nomo-de-Vigilancia-Conductual-y-Mitigaci-n-de-Riesgo-de-Identidad\reports\narracion\2_demo_exfil_20261208_142140.md)
+escenario exit=2
