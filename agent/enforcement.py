@@ -120,6 +120,31 @@ def _run_icacls(args: list[str]) -> int:
     return int(match.group(1)) if match else 0
 
 
+# Denegacion total en la salida de icacls: "(N)" (sin acceso, la que aplica
+# _deny_path con F) o "(DENY)" (denegacion parcial). No se traducen: en es-ES
+# icacls tambien muestra "(N)".
+_MARCAS_DENY = ("(n)", "(deny)")
+
+
+def _deny_en_acl(path: Path, principal: str) -> bool:
+    """¿La ACL de `path` tiene una denegacion para `principal`? Ante cualquier
+    error de icacls responde False (el llamador vuelve a denegar, idempotente)."""
+    try:
+        proc = subprocess.run(["icacls", str(path)], capture_output=True, text=True,
+                              timeout=_ICACLS_TIMEOUT_SEC)
+    except (subprocess.SubprocessError, OSError) as exc:
+        logger.debug("No se pudo leer la ACL de %s: %s", path, exc)
+        return False
+    if proc.returncode != 0 or not isinstance(proc.stdout, str):
+        return False
+    prefijo = f"{principal}:".casefold()
+    for linea in proc.stdout.splitlines():
+        ace = linea.replace(str(path), "", 1).strip().casefold()
+        if ace.startswith(prefijo) and any(m in ace for m in _MARCAS_DENY):
+            return True
+    return False
+
+
 class Enforcer:
     """Aplica y revierte las acciones locales. Idempotente: no reaplica la
     denegación de carpeta mientras siga vigente en la máquina."""
@@ -255,6 +280,12 @@ class Enforcer:
         except OSError as exc:
             logger.debug("No se pudo verificar la denegacion sobre %s: %s",
                          self._policy.protected_path, exc)
+            return True
+        # El listado funciono, pero eso no prueba que la denegacion se haya ido:
+        # FindFirstFile abre la carpeta con intencion de backup, asi que un
+        # proceso elevado con SeBackupPrivilege habilitado (el runner de CI)
+        # lista igual. Se confirma en la ACL.
+        if _deny_en_acl(self._policy.protected_path, _current_principal()):
             return True
         self._path_denied = False
         return False
