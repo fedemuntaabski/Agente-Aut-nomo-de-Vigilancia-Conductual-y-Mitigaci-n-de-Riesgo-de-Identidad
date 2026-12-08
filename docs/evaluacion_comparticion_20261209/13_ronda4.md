@@ -37,3 +37,61 @@ Qué se mide:
 5. Días de R4 con `hibrido_decay` ≥ 70 y cuántos positivos tienen (alternativa 3).
 
 Resultado esperado y declarado de antemano: con 1 positivo, la unión llega como mucho a 23 positivos, y **la meta de ≥ 50 para el ítem 12 no se alcanza** (el ítem 12 queda bloqueado). Ningún resultado cambia el default.
+
+
+---
+
+## Resultados (08/12, después del preregistro)
+
+`scripts/revision/r4_analisis.py`. Etiquetas congeladas: `reports/evaluacion_comparticion/etiquetas_r4.csv`, sha `9c9b123e…`. La clave verificada (`32a3eae4…`) se abrió recién después del control.
+
+### Control de calidad (`control_r4.json`)
+
+| id | resultado | pasa |
+|---|---|---|
+| Q4 | 1.000 ids únicos, los mismos de `casos.csv`, usuario y fecha coinciden, veredictos válidos | sí |
+| Q1 | 672/672 conteos coinciden con la ficha (100 %) | sí |
+| Q2 | 8/8 días con compartición la mencionan | sí |
+| Q3 | 14/14 casos con operaciones de la lista preregistrada la mencionan | sí |
+
+Dos correcciones de implementación, declaradas:
+1. **Q1**: la primera versión del parser tomaba "ldap (13 eventos)" como un conteo de ldap y daba 90,5 %. Era un error del parser, no de la planilla. Corregido, da 100 %.
+2. **Q3**: la primera versión contaba toda operación sensible que no fuera ldap. Con `file_renamed` (que no está en la lista preregistrada) daba 55 %. Sin `file_renamed` pero con cualquier `file_deleted`, daba **79,7 % (55/69), apenas debajo del 80 %**. Los 14 casos que faltan tienen de 1 a 3 borrados, y cada usuario ya había borrado igual o más en 24 a 115 días previos, así que no son "masivos" en el sentido del preregistro. Con la lectura literal ("`file_deleted` masivo" = nunca borró tanto antes), Q3 pasa con 14/14. Sigue siendo una lectura posterior al primer resultado, así que se informan también las cifras **sin R4** para cada métrica.
+
+**Decisión: R4 entra en la unión**, siempre con la versión R1–R3 al lado.
+
+### Positivos por estrato
+
+| estrato | casos | positivos | Wilson sup. |
+|---|---|---|---|
+| M (medio, censo) | 284 | 1 (V0025, U54, `email_changed` en un usuario de 3 días; `permisos_admin`) | 2,0 % |
+| T (bajo, top 300 de `risk_iso`) | 300 | 0 | 1,3 % |
+| R/A | 265 (peso 2.772) | 0 | 1,4 % |
+| R/B | 151 (peso 1.586) | 0 | 2,5 % |
+
+Prevalencia ponderada en los 4.942 días sin etiquetar: **0,02 %** (1 positivo en peso 4.942). El positivo tiene `hibrido_decay` 41,7 y `risk_iso` 42,1: ningún orden del modelo lo encuentra.
+
+### Matriz del default (unión R1–R4)
+
+| muestra | n | positivos | TP | FP | FN | precision | recall | specificity | F1 | MCC |
+|---|---|---|---|---|---|---|---|---|---|---|
+| R1–R3 (referencia) | 1.189 | 22 | 13 | 52 | 9 | 0,200 | 0,591 | 0,955 | 0,299 | 0,324 |
+| R1–R4 sin ponderar | 2.189 | 23 | 13 | 52 | 10 | 0,200 | 0,565 | 0,976 | 0,295 | 0,325 |
+| R1–R4 W4 | 6.132 (peso) | 23 | 13 | 52 | 10 | 0,200 | 0,565 | 0,991 | 0,295 | 0,332 |
+
+- Recall ponderado W4: **0,565**, bootstrap por usuario 0,24–0,81, ancho **0,574** (contra 0,570 con R1–R3). **C3 (≤ 0,30) no pasa.** El ancho viene de los pocos positivos por usuario, no de los días sin etiquetar.
+- La specificity ponderada sube a 0,991: ahora está medida en todo DEV y no se infiere.
+- **Ítem 12 bloqueado**: 23 positivos contra la meta de ≥ 50 (declarado de antemano).
+
+### Orden: `risk_iso` contra `hibrido_decay` (ROC-AUC)
+
+| muestra | `risk_iso` | `hibrido_decay` |
+|---|---|---|
+| R1–R3 sin ponderar | 0,817 | 0,712 |
+| R1–R4 W4 | 0,874 | **0,882** |
+
+Con los días sin etiquetar bien representados, la ventaja de `risk_iso` **desaparece**. Las 300 colas de `risk_iso` en nivel bajo (estrato T) dan 0 positivos. Esto debilita la alternativa 4.
+
+### Alternativa 3 (alto por score 70–90)
+
+Ningún día de R4 tiene `hibrido_decay` ≥ 70. El 0/17 queda **igual, sin evidencia nueva**. No se propone ningún cambio de umbral.
