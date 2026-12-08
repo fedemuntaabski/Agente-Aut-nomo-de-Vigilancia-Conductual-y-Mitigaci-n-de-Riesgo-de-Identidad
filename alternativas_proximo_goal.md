@@ -10,7 +10,26 @@ Rama `evaluacion/comparticion`, sin PR a `main`. Docs: `docs/evaluacion_comparti
 - Alto por score 70–90: sin evidencia nueva (ningún día de R4 ≥ 70).
 - CI de la rama: `api` arreglado; **`agent-windows` falla** en los tests de `icacls` real (pasan localmente).
 
-## Próximas alternativas, por prioridad
+## ¿Queda algo por mejorar? (análisis del 08/12, al cierre)
+
+Con lo que hay hoy, **el modelo ya no se puede mejorar de forma demostrable**: cualquier cambio de umbral o de regla se mediría contra 22 positivos y un IC de recall de ±0,3. El límite no está en el código sino en la **medición**. Lo que sí se puede hacer, por impacto:
+
+| # | qué | por qué | costo | necesita |
+|---|---|---|---|---|
+| **1** | **Censo dirigido de operaciones de identidad y permisos** en DEV: los días-usuario con `email_changed` (3), `user_deleted` (1), `user_added_to_group` (5), `user_removed_from_group` (1) y `permission_changed` (53). Son unos 63 días y casi ninguno está etiquetado (conteo preliminar: verificar el cruce de uid y fecha antes de armar el paquete) | el único positivo de R4 fue de este tipo, con score 41,7: el modelo no lo ve. Es la categoría con más chance de rendir positivos por ficha, a diferencia de los días al azar (0,02 %) | ~65 fichas, bajo | Vani |
+| 2 | según lo que dé 1: una **regla de identidad detrás de un flag** ("cambio de email o de grupo en una cuenta con menos de N días de historia"), preregistrada | es el hueco que dejó ver R4 | bajo–medio | etiquetas de 1 |
+| 3 | **Arreglar `agent-windows` en CI** (`test_enforcement_icacls_real.py`) y después **PR a `main`** | la rama tiene A y B probados y sin mergear | bajo–medio | decisión del autor |
+| 4 | **Segundo analista** (60 casos a ciegas) | la circularidad del protocolo con la compartición sigue abierta; sin esto, las cifras de compartición son optimistas | 60 fichas | otra persona |
+| 5 | `login_failed` (286 días) como segundo censo, si 1 rinde | — | medio | Vani |
+| 6 | Alternativa 4 (`risk_iso` en el dashboard): necesita agregar `last_risk_iso` al estado de Redis y a `UsuarioResumen` (campo informativo) | solo presentación; la evidencia a favor es débil (0/300 en la cola de R4) | bajo | que el autor autorice tocar la salida de la API |
+
+**Lo que ya no conviene**: más rondas al azar (rinden ~0), ajustar los umbrales de alto 70–90 (sin datos posibles en DEV), el supervisado (necesita ≥ 50 positivos, a los que solo se llega con censos dirigidos) y otra cola por `risk_iso`.
+
+**Límites estructurales** (no se arreglan con un goal): IF entrenado en la nube (CLUE) y aplicado al host; un solo dataset real etiquetado y una sola analista; ETW para la exposición en el host (alto costo).
+
+---
+
+## Próximas alternativas, por prioridad (versión anterior a este análisis)
 
 1. **Arreglar `agent-windows` en CI** (`test_enforcement_icacls_real.py`: los permisos del runner) y después **PR a `main`** (decisión del autor; checklist en `14_cierre.md`).
 2. **Segundo analista (D)**: ahora es lo único que puede mejorar la medición. 60 casos a ciegas (los 23 positivos + 37 negativos), kappa ≥ 0,6. Sin él, la circularidad del protocolo con la compartición sigue abierta.
