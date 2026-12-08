@@ -67,14 +67,34 @@ Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: la
 
 El recall de 0,786 de la primera ronda estaba inflado por su diseño (casi todos los positivos eran alertas). El recall ponderado depende de un solo positivo aleatorio: no está medido con precisión útil. Detalle: `docs/mejora_matriz_20261207/`.
 
+
+### Tercera ronda y unión R1 + R2 + R3 (07/12) y análisis del 08/12
+
+Ronda 3 a ciegas (227 casos: censo de los 77 días con link público sin etiqueta y 150 aleatorios en scores bajos): **2 positivos nuevos**, los dos de U37 y ninguno alertado; **0 de 150** en el aleatorio (Wilson sup. 2,5 %). Unión: 1.190 casos, **22 positivos**, 61 usuarios (`reports/evaluacion_comparticion/etiquetas_unidas_r3.csv`; `docs/evaluacion_comparticion_20261209/07_ronda3.md`).
+
+| métrica del default (D1 + D5 + 3d) con la unión | valor |
+|---|---|
+| TP / FP / FN | **13 / 52 / 9** (65 alertas, todas etiquetadas) |
+| precision | **0,200** (Wilson 0,12 a 0,31) |
+| recall / recall ponderado | **0,591** / 0,591 (bootstrap por usuario 0,26 a 0,83) |
+| specificity / F1 / MCC | 0,955 / 0,299 / 0,324 |
+| ROC-AUC de `risk_iso` / del score final | 0,856 / 0,710 |
+| sin casos de compartición (08/12) | precision 0,154, recall 0,800 (8 de 10) |
+| dejando afuera un usuario (08/12) | recall de 0,50 (sin U34) a 0,68 (sin U37) |
+| precision por motivo de alerta (08/12) | crítico por score 4/5 · piso `anom_iso` 7/37 · exposición 2/6 · **alto por score 70–90: 0/17** · país nuevo: 0 alertas en DEV |
+| precision con presupuesto (08/12) | primeras 25 por `risk_iso`: 0,32; por score final: 0,16 |
+
+Medidos y **no** adoptados (flags apagados o sin implementar): cola por `risk_iso` (ítem 5), D1b' (6), umbral de arranque propio (7), crítico con dos señales (10), regla U37 (pasa sus criterios, pero es casi tautológica y no hay datos donde validarla). Detalle en `docs/evaluacion_comparticion_20261209/` (`04` a `07` y `12`). La **ronda 4** (1.000 casos, censo de medio, cola de `risk_iso` y aleatorio con pesos) está en manos de la analista (`11_ronda4.md`).
+
 ### Funcionamiento
 
 | medida | valor |
 |---|---|
 | Latencia `POST /eventos`, local (RNF-01) | p95 13,90 ms (07/12, default nuevo; 16/11: 13,51 ms) |
-| Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 3.671 ms (07/12; 16/11: 3.110 ms con RTT parecido; ver limitaciones) |
-| Demo de punta a punta en la nube | 07/12, release `20261207-160450-5148463`: crítico a 31,5 s del ataque y `terminar_y_denegar` confirmado a 42,7 s (16/11: 33,8–40,3 s y 46,3–49,1 s, 3 de 3 ensayos) |
-| Paridad EC2 contra local (replay A3 en proceso) | 0 niveles distintos y Δ score 0,0 en 689 eventos (07/12; antes Δ hasta 0,387 por empates del percentil) |
+| Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 **3.296 ms**, p50 2.692 ms (08/12, release `20261208-131900-821991d`, 10 viajes a Redis por evento; misma sesión con la release anterior: 3.513 / 3.332 ms; 07/12: 3.671; 16/11: 3.110). La red domina: RTT de `GET /health` ~1,3 s |
+| Demo de punta a punta en la nube | 08/12, release `20261208-131900-821991d`: crítico a 30,1 s y confirmado a 35,3 s. 07/12, release `20261207-160450-5148463`: crítico a 31,5 s del ataque y `terminar_y_denegar` confirmado a 42,7 s (16/11: 33,8–40,3 s y 46,3–49,1 s, 3 de 3 ensayos) |
+| Paridad EC2 contra local (replay A3 en proceso) | 0 niveles distintos y Δ score 0,0 en 689 eventos (07/12 y 08/12; antes Δ hasta 0,387 por empates del percentil) |
+| Ruido de procesos del agente con actividad de consola | 319 → 17 señales en 150 s con la coalescencia de consola (08/12, `docs/evaluacion_comparticion_20261209/10_ruido_procesos.md`) |
 | Reentrenamiento automático (RF-20/21) en sandbox | 2 h 30 de punta a punta (pipeline 1 h 57, gate 32 min) |
 | Tests | ver `testing.md` |
 
