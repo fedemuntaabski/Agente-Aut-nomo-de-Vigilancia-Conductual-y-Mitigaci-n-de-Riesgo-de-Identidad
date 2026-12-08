@@ -28,6 +28,10 @@ Limitaciones deliberadas o aceptadas, no bugs. Ante cualquier duda, el código e
 - **Salto al cerrar el primer chunk LSTM** (solo camino `lstm`): el autoencoder no aporta señal hasta completar 50 eventos; al cerrarse el primero el blend pasa de 100 % ISO a 50/50.
 - **Sesgo del RMS en el baseline personal**: `_rms_percentile` mapea un valor siempre ≥ 0 con una CDF normal de dos colas, lo que sesga hacia percentiles altos en usuarios inmaduros. Documentado, no rediseñado.
 - **Self-poisoning del baseline personal**: los eventos anómalos no actualizan el baseline, y el corrimiento lento se detecta y audita (`drift_alerts`), pero no hay reset automático.
+- **Alto solo por score: menos FP, pero no alcanza el criterio** (09/12, `docs/evaluacion_comparticion_20261209/15_precision.md`): de las 17 alertas "alto por score", 8 no tienen ninguna otra señal (ni `anom_iso`, ni exposición, ni país nuevo, ni D1); bajarlas a medio quita 8 FP sin perder TP, pero la precision llega a 0,228 y el criterio preregistrado era 0,25. No se implementó. Es una cifra optimista: se midió en los mismos datos donde se vio el patrón.
+- **Operaciones de identidad casi ausentes de la ventana evaluada** (09/12, `16_censo_identidad.md`): en CLUE, los días de los usuarios DEV con `email_changed`, `user_*` o `permission_changed` (62) son casi todos anteriores al corte del 2021-08-02; dentro de la ventana puntuada hay uno solo (el positivo de R4, sin alerta). El recall del default en esta categoría no se puede medir: los días previos al corte son el entrenamiento del IF. La ronda 5 (61 casos) mide la precision de una regla de identidad sobre esos días.
+- **El host no ve eventos de identidad**: el agente no lee el log de Seguridad de Windows (altas, bajas, grupos, contraseñas). Diseño en `17_identidad_host.md`, sin implementar (cambia el contrato y pide permisos de lectura del log).
+- **Denegación de carpeta y ACEs explícitas** (09/12): `icacls /deny` sobre la carpeta protegida llega a los archivos por herencia. Un archivo con una ACE explícita de permiso para el mismo usuario le gana a la denegación heredada (orden canónico de la ACL), así que ese archivo queda accesible. En una carpeta de `DEMO_ROOT` creada normalmente no pasa (todo heredado); se vio en el runner de CI.
 
 ## Agente
 
@@ -54,7 +58,7 @@ Limitaciones deliberadas o aceptadas, no bugs. Ante cualquier duda, el código e
 ## Frontend
 
 - Suite de 112 pruebas (07/12), con 98,3 % de líneas cubiertas: páginas y formularios renderizados con respuestas de la API simuladas (`src/test/api.tsx`). La integración real con la API se sigue validando a mano y en la demo.
-- **CI sin correr** desde el 08/11 (`startup_failure` del lado de GitHub): la suite se verifica en local.
+- **CI**: del 08/11 a principios de diciembre GitHub no iniciaba las corridas; desde el 09/12 los cuatro jobs (frontend, api, agent-windows, infra) pasan en la rama `evaluacion/comparticion`.
 - Páginas de listado y formularios de `/umbrales` con estructura repetida (deuda de mantenibilidad sin impacto funcional).
 - Bundle de `recharts` de ~764 kB.
 - **Alertas "alto" por score sin aciertos** (08/12): en CLUE DEV, las 17 alertas que llegan a alto solo por score (70 a 90, sin piso ni regla) no tienen ningún positivo; los aciertos vienen del piso por `anom_iso` (7/37), de la exposición (2/6) y de los críticos por score (4/5). Con 17 casos no alcanza para tocar umbrales (`docs/evaluacion_comparticion_20261209/12_puntos_1_2_3.md`).

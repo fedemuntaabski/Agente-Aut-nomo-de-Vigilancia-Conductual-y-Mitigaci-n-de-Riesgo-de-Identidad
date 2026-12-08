@@ -100,6 +100,10 @@ Medidos y **no** adoptados (flags apagados o sin implementar): cola por `risk_is
 
 En la sensibilidad con todo DEV representado, `risk_iso` deja de ordenar mejor que el score final. Lo que no depende de la unión: la cola de los 300 días bajos con `risk_iso` más alto da 0 positivos en R4.
 
+**Precision del default, variante A1 (09/12, `docs/evaluacion_comparticion_20261209/15_precision.md`, preregistrada)**: bajar a medio los días en alto solo por score (70–90, sin `anom_iso`, exposición, país nuevo ni D1). Son 8 de las 17 alertas "alto por score" (las otras 9 también tienen `anom_iso`), todas FP. Resultado con R1–R3: TP 13 · FP 44 · FN 9, **precision 0,228** (default 0,200), recall igual (0,591), 57 alertas y 18 usuarios alertados (default 65 y 24). Criterios: 0 TP perdidos (pasa), precision ≥ 0,25 (**no pasa**), demos y regresión sin validar porque no se implementó. **No se implementó y el default no cambia.** ⚠ La cifra es optimista: se decidió en los mismos datos donde se vio el 0/17. La lectura laxa (las 17, incluso con `anom_iso`) daría 0,271, pero es posterior al resultado y no decide.
+
+**Ronda 5 (09/12, en manos de Vani, `16_censo_identidad.md`)**: censo de los 61 días de usuarios DEV con operaciones de identidad o permisos (todos anteriores al corte). Medirá la precision de una regla "operación de identidad"; si da ≥ 3 positivos y precision ≥ 0,20, el próximo goal diseña esa regla detrás de un flag. El recall del default en esta categoría no es medible (no hay score de producción antes del corte).
+
 ### Funcionamiento
 
 | medida | valor |
