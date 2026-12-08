@@ -41,6 +41,7 @@ from starlette.responses import JSONResponse
 
 from app.scoring.artifacts import load_artifacts
 from app.scoring.auth import admin_key_configurada, agent_key_configurada, keys_configuradas
+from app.scoring.history_store import vaciar_cola_crudos
 from app.scoring.redis_state import fake_redis_activo, registrar_uids_existentes
 from app.scoring.reentrenamiento_scheduler import loop_reentrenamiento_periodico
 from app.scoring.routes import router
@@ -110,6 +111,7 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        vaciar_cola_crudos()
         if task is not None:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
