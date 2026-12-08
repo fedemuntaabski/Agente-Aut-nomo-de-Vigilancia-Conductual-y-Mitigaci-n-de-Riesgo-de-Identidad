@@ -1,4 +1,50 @@
-# Próximo goal: estado y alternativas (actualizado 08/12/2026, tarde)
+# Próximo goal: estado y alternativas (actualizado 09/12/2026)
+
+## Goal del 09/12 (cerrado): precision, censo de identidad y CI
+
+Rama `evaluacion/comparticion`, sin PR a `main`. Docs: `docs/evaluacion_comparticion_20261209/15_precision.md` a `18_cierre.md`. El default no cambió.
+
+| fase | resultado |
+|---|---|
+| A (bajar FP) | A1 (alto solo por score → medio) quita 8 FP sin perder TP, pero la precision llega a **0,228** (criterio 0,25): **no pasa, no se implementó**. A2: ningún subgrupo del piso por `anom_iso` cumple |
+| 1 (censo de identidad) | el cruce estaba bien; los días con operaciones de identidad y permisos son **anteriores al corte** (fuera de la ventana evaluada). Ronda 5: **61 casos** en `G:\Analista\Etiquetado_ronda5\`, clave sellada `1975e00c…`, `r5_analisis.py` probado con planilla de juguete |
+| 3 (CI) | **los 4 jobs en verde** a la primera: arreglo en `_deny_vigente` (proceso elevado) y ACL normalizada en el test de `icacls` real |
+| B (identidad en el host) | diseño en `17_identidad_host.md`; sin implementar |
+
+## Cuando vuelva la ronda 5
+
+```
+python scripts/revision/r5_analisis.py congelar --planilla G:/Analista/Etiquetado_ronda5/planilla_ronda5_entrega_1.csv
+python scripts/revision/r5_analisis.py control
+python scripts/revision/r5_analisis.py analizar
+```
+
+`congelar` no lee la clave; `analizar` exige el control previo y verifica los dos sha. Decisión ya fijada en `16_censo_identidad.md`:
+
+- **≥ 3 positivos y precision ≥ 0,20** → el próximo goal diseña una **regla de identidad detrás de un flag apagado** (por ejemplo, "operación de identidad o de permisos en una cuenta con poca historia"), preregistrada con un criterio de FP en la ventana puntuada. Ahí casi no hay días con estas operaciones, así que la regla no movería la matriz de DEV: su valor sería en el producto (y en el host, solo con B).
+- **Si no** → la línea se cierra y se documenta como límite.
+- Si el control de calidad falla, la decisión queda en suspenso hasta que el autor confirme la planilla.
+
+## Decisiones pendientes del autor
+
+| # | qué | estado | recomendación |
+|---|---|---|---|
+| 1 | **PR de `evaluacion/comparticion` a `main`** | CI verde en los 4 jobs; checklist en `18_cierre.md` | ya no hay bloqueos técnicos |
+| 2 | **A1** (alto sin señal → medio) | no pasó su criterio (0,228 < 0,25); sin flag | no encender. Si se quiere bajar ruido, cambiar la **acción** del alto sin señal (aviso sin `icacls`), con etiquetas nuevas y verificando la demo (su alto tiene score 76–80) |
+| 3 | **B** (eventos de identidad en el host) | solo diseño | tiene sentido si la ronda 5 justifica la regla; costo medio–alto y cambia el contrato de los dos lados |
+| 4 | Segundo analista (60 casos a ciegas) | sin hacer | sigue siendo lo único que ataca la circularidad del protocolo con la compartición |
+
+## Lo que ya no conviene
+
+Más rondas al azar (prevalencia 0,02 %), tocar el umbral de 70 (sin datos nuevos posibles en DEV), el supervisado (23 positivos contra 50), otra cola por `risk_iso`, y `login_failed` como censo dentro de la ventana evaluada (todos sus días son anteriores al corte; un censo sobre ellos tendría el mismo problema que la ronda 5: sin score de producción).
+
+## Límites estructurales
+
+IF entrenado en la nube (CLUE) y aplicado al host; un solo dataset real etiquetado y una sola analista; ETW para la exposición en el host; las operaciones de identidad de CLUE están casi todas en el período de entrenamiento.
+
+---
+
+# (Versión anterior, 08/12 tarde)
 
 ## Goal de la ronda 4 (cerrado)
 

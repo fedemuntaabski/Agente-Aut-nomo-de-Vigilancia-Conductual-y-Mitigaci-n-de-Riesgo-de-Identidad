@@ -5,9 +5,11 @@
 - **API** (`api/tests/`, pytest): 557 pruebas en 55 archivos.
   - Las que hacen `POST /eventos` necesitan los artefactos de modelo. No están versionados (vienen en el paquete del dataset) y sin ellos las pruebas se saltean.
   - `api/tests/conftest.py` fija `SCORING_TERCER_MODELO=iso`, el camino por defecto (el `.env` local puede traer otro), así que la suite corre ese camino. Las 18 pruebas propias de la versión 1 piden la fixture `camino_v1`, que fija `lstm` y recarga los artefactos solo para ese test.
-- **Agente** (`agent/tests/`, pytest, solo Windows): 203 pruebas en 17 archivos.
+- **Agente** (`agent/tests/`, pytest, solo Windows): 233 pruebas en 19 archivos (09/12).
   - Incluye 3 con `icacls` real (`test_enforcement_icacls_real.py`): deniegan una carpeta temporal, verifican que el acceso falla, revierten y comparan la ACL antes y después.
   - Sin elevación, `icacls /restore` sale con 1300 y el agente usa `/remove:d`.
+  - El fixture normaliza la ACL de la carpeta temporal con `icacls /reset` antes de medir: en el runner de GitHub el tmp de pytest trae ACEs explícitas sin herencia automática, y la comparación de antes y después fallaba por eso (09/12, `docs/evaluacion_comparticion_20261209/18_cierre.md`).
+  - `test_enforcement_deny_vigente.py`: la denegación se reconoce como vigente leyendo la ACL cuando el listado funciona igual (proceso elevado con `SeBackupPrivilege`, como el runner).
 - **Regresión del score** (`scripts/run_regression_test.py [--camino iso|lstm]`): reproduce por `POST /eventos` el historial real de 3 usuarios (67.066 eventos, intercalados por tiempo) y compara el puntaje y el nivel de cada usuario-día cerrado contra la simulación fuera de línea del mismo camino (`scripts/benchmark/puntuar.py`).
   - Tolerancia: 0 diferencias de nivel y |Δ| ≤ 0,5 (`iso`) o ≤ 0,05 (`lstm`).
   - Corre en local, porque necesita los artefactos: unos 22 min en `iso` y 25 min en `lstm`.
@@ -34,7 +36,7 @@ SCORING_FAKE_REDIS=1 SUPABASE_DB_URL= python -m pytest
 - `agent-windows`: `agent/tests` completo en `windows-latest`, umbral de 85 % de líneas (`scripts/cobertura_lineas.py`).
 - `infra`: `terraform fmt` y `terraform validate`.
 
-Desde el 08/11, GitHub no inicia ninguna corrida (`startup_failure`), ni siquiera de un workflow mínimo.
+Del 08/11 a principios de diciembre GitHub no iniciaba ninguna corrida (`startup_failure`). Desde el 09/12 los cuatro jobs pasan en la rama `evaluacion/comparticion` (run 48136999954).
 
 ## Cobertura
 
