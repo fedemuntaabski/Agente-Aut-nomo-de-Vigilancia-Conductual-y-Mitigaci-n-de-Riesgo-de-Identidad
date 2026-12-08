@@ -259,7 +259,8 @@ def run(cfg: AgentConfig) -> int:
         # vigila herramientas de exfiltracion (7z/dropbox/filezilla) y ahi la
         # fidelidad per-PID se preserva entera.
         ProcessCollector(cfg.process_noise_denylist, procesos_iniciales,
-                         coalesce_names=cfg.process_coalesce_names),
+                         coalesce_names=cfg.process_coalesce_names,
+                         console_parents=cfg.process_console_parents),
         AppAccessCollector(cfg.app_markers, procesos_iniciales),
         NetworkCollector(cfg.process_markers, procesos_iniciales, scope=cfg.network_scope, raiz=DEMO_ROOT),
     )

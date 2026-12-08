@@ -221,6 +221,28 @@ def _padre_de(proc: psutil.Process | None) -> dict[str, str]:
     return {"padre": nombre} if isinstance(nombre, str) and nombre else {}
 
 
+def _es_herramienta_msys(proc: psutil.Process) -> bool:
+    """Herramienta de Git Bash/MSYS/Cygwin (`...\\usr\\bin\\sleep.exe`) sin padre vivo. El fork+exec de MSYS deja
+    el ppid apuntando a un proceso intermedio que ya termino, asi que la cadena de padres no llega al shell; esas
+    herramientas solo se lanzan desde un shell (medido el 08/12: 76 de las 91 senales que quedaban eran sleep.exe)."""
+    try:
+        partes = [p.lower() for p in Path(proc.exe()).parts]
+    except (psutil.Error, OSError, AttributeError, TypeError, ValueError):
+        return False
+    return (len(partes) >= 3 and partes[-3:-1] == ["usr", "bin"]
+            and any(raiz in parte for parte in partes[:-3] for raiz in ("git", "msys", "cygwin")))
+
+
+def _pids_propios() -> frozenset[int]:
+    """PID del agente y de sus ancestros (el lanzador del venv, el shell que lo arranco)."""
+    pids = {os.getpid()}
+    try:
+        pids.update(p.pid for p in psutil.Process(os.getpid()).parents())
+    except (psutil.Error, OSError):
+        pass
+    return frozenset(pids)
+
+
 class ProcessCollector:
     """Detecta procesos iniciados y terminados comparando snapshots de PIDs.
 
@@ -260,11 +282,37 @@ class ProcessCollector:
     # reinicia entero entre dos polls".
     COALESCE_ZERO_POLLS = 2
 
+    # Niveles de ancestros que se recorren para decidir si un proceso corre "dentro de una consola".
+    CONSOLE_MAX_DEPTH = 8
+    # Polls con el nombre ausente antes de cerrar un grupo de consola. Mas largo que COALESCE_ZERO_POLLS: en una
+    # consola las herramientas se alternan (git, rg, python, sleep) y cada nombre falta unos segundos entre una
+    # vuelta y la siguiente; con 2 polls la primera version dejaba pasar el 31 % de las senales (10_ruido_procesos.md).
+    CONSOLE_ZERO_POLLS = 10
+
     def __init__(self, denylist: tuple[str, ...], procesos: list[psutil.Process],
-                 *, coalesce_names: tuple[str, ...] = ()) -> None:
+                 *, coalesce_names: tuple[str, ...] = (), console_parents: tuple[str, ...] = (),
+                 propios: frozenset[int] | None = None) -> None:
         self._denylist = tuple(name.lower() for name in denylist)
         self._coalesce = frozenset(name.lower() for name in coalesce_names)
+        # Item 9 (docs/evaluacion_comparticion_20261209/10_ruido_procesos.md): un proceso cuyo ancestro es un shell
+        # o consola se coalesce por nombre, igual que un navegador. La actividad de consola del operador (git, rg,
+        # python efimero) emitia ~2 senales por segundo y llevaba el dia a critico sin accion sobre los datos. Una
+        # consola abierta desde el escritorio se sigue reportando por PID: lo que se colapsa es lo que corre adentro.
+        self._console_parents = frozenset(name.lower() for name in console_parents)
+        # El agente y sus ancestros no cuentan para los grupos de consola: corren desde antes del arranque y nunca
+        # se reportan, pero si contaran, python.exe quedaria siempre activo y un python efimero (el auxiliar de
+        # scripts/demo_exfil.py) no emitiria su par de eventos.
+        self._propios = propios if propios is not None else (_pids_propios() if console_parents else frozenset())
         self._known = self._snapshot(procesos)
+        por_pid = {proc.pid: proc for proc in procesos}
+        self._consola: dict[int, str] = {
+            pid: name for pid, name in self._known.items()
+            if self._es_de_consola(pid, name, por_pid.get(pid))
+        }
+        self._consola_activo: dict[str, str] = {
+            name.lower(): name for pid, name in self._consola.items() if pid not in self._propios
+        }
+        self._consola_zero_polls: dict[str, int] = {}
         # Sembrado del snapshot inicial: un navegador ya abierto arranca como
         # activo, asi no genera un `app_enabled` espurio y su cierre si emite.
         # Clave normalizada a minusculas, valor = nombre tal cual se observo
@@ -299,18 +347,72 @@ class ProcessCollector:
     def poll(self, procesos: list[psutil.Process]) -> list[Signal]:
         current = self._snapshot(procesos)
         por_pid = {proc.pid: proc for proc in procesos}
+        for pid, name in current.items():
+            if pid not in self._known and self._es_de_consola(pid, name, por_pid.get(pid)):
+                self._consola[pid] = name
         signals = [
             Signal(PROCESS_STARTED, {"process": name, **_padre_de(por_pid.get(pid))}, f"start:{pid}")
             for pid, name in current.items()
-            if pid not in self._known and name.lower() not in self._coalesce
+            if pid not in self._known and name.lower() not in self._coalesce and pid not in self._consola
         ]
         signals += [
             Signal(PROCESS_ENDED, {"process": name}, f"end:{pid}")
             for pid, name in self._known.items()
-            if pid not in current and name.lower() not in self._coalesce
+            if pid not in current and name.lower() not in self._coalesce and pid not in self._consola
         ]
         signals += self._poll_coalesced(current, por_pid)
+        signals += self._poll_consola(current, por_pid)
+        self._consola = {pid: name for pid, name in self._consola.items() if pid in current}
         self._known = current
+        return signals
+
+    def _es_de_consola(self, pid: int, name: str, proc: psutil.Process | None) -> bool:
+        """Algun ancestro (hasta CONSOLE_MAX_DEPTH) es un shell o consola. Se decide una vez, al ver el PID por
+        primera vez. Un navegador queda en su propia coalescencia, y un ancestro ilegible corta la busqueda (el
+        proceso se reporta por PID, como antes: ante la duda no se pierde senal)."""
+        if not self._console_parents or proc is None or name.lower() in self._coalesce:
+            return False
+        try:
+            actual = proc.parent()
+            if actual is None:
+                return _es_herramienta_msys(proc)
+            for _ in range(self.CONSOLE_MAX_DEPTH):
+                if actual is None:
+                    return False
+                if actual.name().lower() in self._console_parents:
+                    return True
+                actual = actual.parent()
+        except (psutil.Error, OSError):
+            return False
+        return False
+
+    def _poll_consola(self, current: dict[int, str], por_pid: dict[int, psutil.Process]) -> list[Signal]:
+        """Igual que _poll_coalesced, sobre los procesos de consola (sin los del propio agente)."""
+        if not self._console_parents:
+            return []
+        presentes: dict[str, str] = {
+            name.lower(): name for pid, name in current.items()
+            if pid in self._consola and pid not in self._propios
+        }
+        signals: list[Signal] = []
+        for clave, nombre in presentes.items():
+            self._consola_zero_polls.pop(clave, None)
+            if clave not in self._consola_activo:
+                self._consola_activo[clave] = nombre
+                pid = next(p for p, n in current.items()
+                           if p in self._consola and p not in self._propios and n.lower() == clave)
+                signals.append(Signal(PROCESS_STARTED, {"process": nombre, **_padre_de(por_pid.get(pid))},
+                                      f"consola:start:{clave}"))
+        for clave in list(self._consola_activo):
+            if clave in presentes:
+                continue
+            ausencias = self._consola_zero_polls.get(clave, 0) + 1
+            self._consola_zero_polls[clave] = ausencias
+            if ausencias < self.CONSOLE_ZERO_POLLS:
+                continue
+            nombre = self._consola_activo.pop(clave)
+            self._consola_zero_polls.pop(clave, None)
+            signals.append(Signal(PROCESS_ENDED, {"process": nombre}, f"consola:end:{clave}"))
         return signals
 
     def _poll_coalesced(self, current: dict[int, str], por_pid: dict[int, psutil.Process]) -> list[Signal]:

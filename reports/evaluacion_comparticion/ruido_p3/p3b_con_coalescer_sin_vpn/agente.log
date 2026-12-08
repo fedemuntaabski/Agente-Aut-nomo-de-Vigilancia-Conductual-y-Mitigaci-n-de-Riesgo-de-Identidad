@@ -1,0 +1,25 @@
+2026-12-08 14:22:05,976 - INFO - Agente PEP activo. uid=demo-pfi agent_id=FEDE-PC-FEDE api=http://127.0.0.1:8011 vigilando=(WindowsPath('C:/PFI_DEMO/confidencial'),) dry_run=False
+2026-12-08 14:22:06,006 - INFO - login_successful -> score=72.29244821399445 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:19,404 - INFO - file_created -> score=43.67150546403523 nivel=medio cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:19,476 - INFO - app_enabled -> score=58.0974596448182 nivel=medio cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:19,579 - INFO - public_share_accessed -> score=66.28427239454714 nivel=medio cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:20,600 - INFO - file_written -> score=72.39239841863066 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:24,787 - INFO - file_renamed -> score=78.80149803364345 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:25,861 - INFO - app_disabled -> score=83.61440384498486 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:26,905 - INFO - file_deleted -> score=88.21149950749586 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:27,961 - INFO - file_created -> score=89.22813333619237 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:29,019 - INFO - file_written -> score=89.96412156439337 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:33,189 - INFO - file_renamed -> score=87.38959311604832 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:35,266 - INFO - file_deleted -> score=85.63168829180256 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:36,327 - INFO - file_created -> score=87.26667462806506 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:38,396 - INFO - file_written -> score=88.21281227950236 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:41,535 - INFO - file_renamed -> score=84.9643640693441 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:43,650 - INFO - file_deleted -> score=82.99693764687706 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:44,695 - INFO - file_created -> score=84.56600406249947 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:46,771 - INFO - file_written -> score=85.65987356060745 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:50,961 - INFO - file_renamed -> score=83.20016631861981 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:52,007 - INFO - file_deleted -> score=81.00563272934933 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:53,053 - INFO - file_created -> score=82.47269890036199 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:55,143 - INFO - file_written -> score=83.6706140914737 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:22:59,311 - INFO - file_renamed -> score=81.55819746517956 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:00,357 - INFO - file_deleted -> score=79.76508918066389 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True

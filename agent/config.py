@@ -103,6 +103,20 @@ DEFAULT_PROCESS_COALESCE_LIST = (
     "opera.exe", "vivaldi.exe",
 )
 
+# Item 9 (docs/evaluacion_comparticion_20261209/10_ruido_procesos.md): shells y consolas cuyos DESCENDIENTES
+# se coalescen por nombre en ProcessCollector. La consola misma, abierta desde el escritorio, se sigue reportando
+# por PID; lo que corre adentro (git, rg, python efimero, ~2 senales por segundo medidas el 08/12) emite un
+# app_enabled al aparecer el nombre y un app_disabled al desaparecer. AGENT_COALESCER_CONSOLA=0 lo apaga.
+DEFAULT_PROCESS_CONSOLE_PARENTS = (
+    "bash.exe", "sh.exe", "cmd.exe", "powershell.exe", "pwsh.exe",
+    "windowsterminal.exe", "openconsole.exe", "mintty.exe",
+)
+
+
+def default_console_parents() -> tuple[str, ...]:
+    return () if os.getenv("AGENT_COALESCER_CONSOLA") == "0" else DEFAULT_PROCESS_CONSOLE_PARENTS
+
+
 # El escenario de riesgo escribe el codigo de pais aca para simular una IP de
 # salida en otro pais (VPN). Es una simulacion declarada: un agente productivo
 # resolveria el pais desde su IP publica.
@@ -202,6 +216,7 @@ class AgentConfig:
     app_markers: tuple[str, ...] = DEFAULT_APP_MARKERS
     process_noise_denylist: tuple[str, ...] = DEFAULT_PROCESS_NOISE_DENYLIST
     process_coalesce_names: tuple[str, ...] = DEFAULT_PROCESS_COALESCE_LIST
+    process_console_parents: tuple[str, ...] = field(default_factory=default_console_parents)
     country_override_file: Path = COUNTRY_OVERRIDE_FILE
     is_local_ip_override_file: Path = ISLOCALIP_OVERRIDE_FILE
 
