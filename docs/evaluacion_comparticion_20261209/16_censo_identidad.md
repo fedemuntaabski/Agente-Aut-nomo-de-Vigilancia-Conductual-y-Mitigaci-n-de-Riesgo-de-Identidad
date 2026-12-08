@@ -45,3 +45,21 @@ Si falla alguno, la ronda 5 se informa igual pero **la decisión de abajo queda 
 - **Si no**: la línea se cierra y se documenta como límite en `limitaciones.md`.
 
 Advertencias: (a) la precision se mide en días anteriores al corte (2017–2021) y la regla correría en datos nuevos; (b) el protocolo de Vani marca `permisos_admin` como categoría, así que una regla de identidad medida con sus etiquetas tiene la misma circularidad parcial que la compartición; (c) con ~60 casos, una precision de 0,20 tiene un IC de Wilson de ±0,1.
+
+
+---
+
+## Muestra y paquete (09/12, después del preregistro)
+
+- `python scripts/revision/r5_muestra.py --out data/sandbox/20261209/r5`: 62 días con alguna de las cinco operaciones; 1 ya etiquetado (2022-01-18, el positivo de R4); **61 casos** en el censo (8 con operación de identidad, 53 solo con `permission_changed`), de **10 usuarios**, **todos anteriores al corte** (ninguno en la ventana puntuada). Peso 1 (no se llegó al tope de 150). Clave sellada: `clave_r5.csv`, sha256 `1975e00c…`.
+- `fichas.py`: 61 fichas, sin palabras prohibidas. Las operaciones aparecen en "Operaciones sensibles", con su historia previa (por ejemplo, "`email_changed` user=U59 … En su historia previa: 0 / 0").
+- `f_paquete_ciego.py --ronda 5 --entrega 1` → **`G:\Analista\Etiquetado_ronda5\entrega_1\`** + `entrega_1.zip` (214 KB) + `LEEME_PRIMERO.md` (explica que todos los casos tienen una operación de identidad o permisos y pide nombrarla en el comentario).
+- `f_prueba_html.cjs`: carga (0 de 61), aviso de incompleto, criterios (3 tablas), filtro de pendientes (59), exportación y reimportación en una página limpia (3 casos): **pasa**.
+
+## Análisis listo (`scripts/revision/r5_analisis.py`), probado con una planilla de juguete
+
+`congelar` (Q4, copia y sha, sin la clave) → `control` (Q1–Q3 contra las fichas) → `analizar` (exige el control previo, verifica los dos sha, abre la clave, mide y aplica la decisión preregistrada). `scripts/revision/r5_prueba_juguete.py` arma una copia con las fichas reales y una clave y una planilla de juguete (no la clave real) y verifica 10 cosas: Q4 detiene un id de más; Q4 pasa con la planilla correcta; `analizar` no corre sin control; Q1 detecta un conteo equivocado; Q3 da la tasa esperada y no pasa; cuenta los positivos; la decisión queda en suspenso si el control falla; con un control que pasa aplica la regla (4/61 → se cierra); detecta la planilla modificada después de congelar. **10 de 10.**
+
+Corrección declarada (antes de recibir la planilla real, detectada por la prueba de juguete): la lista de palabras de Q3 heredada de `r4_analisis.py` incluía "usuario" y "admin". Casi todo comentario dice "el usuario…", así que Q3 pasaba aunque el comentario no nombrara ninguna operación. En R5 se sacan esas dos palabras (lectura más estricta). R4 no se re-analiza: su decisión ya fue la conservadora.
+
+Cuando vuelva la planilla: `r5_analisis.py congelar --planilla G:/Analista/Etiquetado_ronda5/planilla_ronda5_entrega_1.csv` → `control` → `analizar`. **Este goal no la espera.**
