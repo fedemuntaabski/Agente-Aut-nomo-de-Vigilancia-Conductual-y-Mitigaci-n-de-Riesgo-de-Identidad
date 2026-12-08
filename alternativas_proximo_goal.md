@@ -1,4 +1,30 @@
-# Próximo goal: estado y alternativas (actualizado 07/12/2026, 22:20)
+# Próximo goal: estado y alternativas (actualizado 08/12/2026, 14:40)
+
+## Goal del 08/12 (cerrado): qué se hizo
+
+Rama `evaluacion/comparticion` (pusheada, último commit 70071a5, **sin PR a `main`**: decisión del autor). Docs: `docs/evaluacion_comparticion_20261209/` 08, 10, 11 y 12.
+
+| # | qué | resultado |
+|---|---|---|
+| A | latencia en la nube (ítem 11) | p95 3.513 → **3.296 ms** (p50 −19 %); **no pasa** el criterio de 3.110 (domina la red). Replay A3 0 diferencias, demo de Lucía OK (crítico 30,1 s, confirmado 35,3 s). EC2 **apagada**, con la release `20261208-131900-821991d` (rama, no `main`) |
+| B | ruido de procesos (ítem 9) | **pasa y queda encendido**: coalescencia por nombre de los procesos de consola (histéresis de 10 s, herramientas MSYS huérfanas). Con ruido de consola, 319 → 17 señales; `demo_exfil` sin VPN llega como máximo a alto, con VPN a crítico. `AGENT_COALESCER_CONSOLA=0` lo apaga |
+| 1 | regla U37 | pasa sus criterios, pero es casi tautológica y no hay datos donde validarla: **no se implementó** |
+| 2 | sensibilidad | sin compartición: precision 0,15, recall 0,80 (10 positivos); un usuario mueve el recall 0,50–0,68; alto por score 70–90: **0 de 17**; país nuevo: 0 alertas en DEV |
+| 3 | precision con presupuesto | `risk_iso` ordena mejor que el score final en todo presupuesto (top 25: 0,32 contra 0,16) |
+| R4 | 1.000 casos para Vani | en `G:\Analista\Etiquetado_ronda4\` (10 entregas), clave sellada `32a3eae4…` en `data/sandbox/20261208/r4/` |
+
+## Próximas alternativas, por prioridad
+
+1. **Cuando vuelvan entregas de la ronda 4**: escribir `r4_analisis.py` (congelar sin leer la clave → preregistrar → analizar la unión R1–R4 con pesos). Meta: ≥ 50 positivos para el supervisado (ítem 12) y un IC más chico.
+2. **Decisión del autor**: PR de `evaluacion/comparticion` a `main` (la latencia no pasó el criterio absoluto, pero mejora y no cambia resultados; el agente nuevo pasó todo).
+3. **Alto por score 70–90 (0/17)**: con la ronda 4, ver si se sostiene antes de proponer cualquier cambio de umbral (regla: parámetros de negocio solo con evidencia documentada).
+4. **`risk_iso` como orden de revisión en el dashboard** (solo presentación, sin cambiar decisiones), si el autor lo quiere.
+5. Pendientes previos: segundo analista (D), ETW (E), 3c-1 y D4 (G).
+
+---
+
+# (Versión anterior, 07/12)
+
 
 Rama de trabajo: `evaluacion/comparticion` (pusheada; sin merge a `main`). Documentación del goal anterior en `docs/evaluacion_comparticion_20261209/` (`00_bitacora.md` y `01_diseno.md` a `08_latencia.md`). Complementa `G:\pfi\plan_goal_evaluacion_comparticion.md`.
 
