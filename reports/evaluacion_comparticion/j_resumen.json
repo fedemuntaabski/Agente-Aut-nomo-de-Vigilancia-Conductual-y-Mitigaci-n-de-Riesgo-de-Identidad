@@ -1,0 +1,329 @@
+{
+ "punto1": {
+  "base": {
+   "TP": 13,
+   "FP": 52,
+   "FN": 9,
+   "TN": 1115,
+   "alertas": 65,
+   "alertas_sin_etiqueta": 0,
+   "precision": 0.2,
+   "recall": 0.591,
+   "recall_ponderado": 0.591
+  },
+  "variantes": {
+   "rutas>=50, dias_previos<=0": {
+    "TP": 14,
+    "FP": 52,
+    "FN": 8,
+    "TN": 1115,
+    "alertas": 66,
+    "alertas_sin_etiqueta": 0,
+    "precision": 0.212,
+    "recall": 0.636,
+    "recall_ponderado": 0.636,
+    "alertas_nuevas": 1,
+    "fn_u37_recuperados": 1,
+    "recall_comparticion": "6/12"
+   },
+   "rutas>=50, dias_previos<=2": {
+    "TP": 16,
+    "FP": 52,
+    "FN": 6,
+    "TN": 1115,
+    "alertas": 68,
+    "alertas_sin_etiqueta": 0,
+    "precision": 0.235,
+    "recall": 0.727,
+    "recall_ponderado": 0.727,
+    "alertas_nuevas": 3,
+    "fn_u37_recuperados": 3,
+    "recall_comparticion": "8/12"
+   },
+   "rutas>=50, dias_previos<=5": {
+    "TP": 16,
+    "FP": 52,
+    "FN": 6,
+    "TN": 1115,
+    "alertas": 68,
+    "alertas_sin_etiqueta": 0,
+    "precision": 0.235,
+    "recall": 0.727,
+    "recall_ponderado": 0.727,
+    "alertas_nuevas": 3,
+    "fn_u37_recuperados": 3,
+    "recall_comparticion": "8/12"
+   },
+   "rutas>=100, dias_previos<=0": {
+    "TP": 14,
+    "FP": 52,
+    "FN": 8,
+    "TN": 1115,
+    "alertas": 66,
+    "alertas_sin_etiqueta": 0,
+    "precision": 0.212,
+    "recall": 0.636,
+    "recall_ponderado": 0.636,
+    "alertas_nuevas": 1,
+    "fn_u37_recuperados": 1,
+    "recall_comparticion": "6/12"
+   },
+   "rutas>=100, dias_previos<=2": {
+    "TP": 16,
+    "FP": 52,
+    "FN": 6,
+    "TN": 1115,
+    "alertas": 68,
+    "alertas_sin_etiqueta": 0,
+    "precision": 0.235,
+    "recall": 0.727,
+    "recall_ponderado": 0.727,
+    "alertas_nuevas": 3,
+    "fn_u37_recuperados": 3,
+    "recall_comparticion": "8/12"
+   },
+   "rutas>=100, dias_previos<=5": {
+    "TP": 16,
+    "FP": 52,
+    "FN": 6,
+    "TN": 1115,
+    "alertas": 68,
+    "alertas_sin_etiqueta": 0,
+    "precision": 0.235,
+    "recall": 0.727,
+    "recall_ponderado": 0.727,
+    "alertas_nuevas": 3,
+    "fn_u37_recuperados": 3,
+    "recall_comparticion": "8/12"
+   },
+   "rutas>=200, dias_previos<=0": {
+    "TP": 13,
+    "FP": 52,
+    "FN": 9,
+    "TN": 1115,
+    "alertas": 65,
+    "alertas_sin_etiqueta": 0,
+    "precision": 0.2,
+    "recall": 0.591,
+    "recall_ponderado": 0.591,
+    "alertas_nuevas": 0,
+    "fn_u37_recuperados": 0,
+    "recall_comparticion": "5/12"
+   },
+   "rutas>=200, dias_previos<=2": {
+    "TP": 13,
+    "FP": 52,
+    "FN": 9,
+    "TN": 1115,
+    "alertas": 65,
+    "alertas_sin_etiqueta": 0,
+    "precision": 0.2,
+    "recall": 0.591,
+    "recall_ponderado": 0.591,
+    "alertas_nuevas": 0,
+    "fn_u37_recuperados": 0,
+    "recall_comparticion": "5/12"
+   },
+   "rutas>=200, dias_previos<=5": {
+    "TP": 13,
+    "FP": 52,
+    "FN": 9,
+    "TN": 1115,
+    "alertas": 65,
+    "alertas_sin_etiqueta": 0,
+    "precision": 0.2,
+    "recall": 0.591,
+    "recall_ponderado": 0.591,
+    "alertas_nuevas": 0,
+    "fn_u37_recuperados": 0,
+    "recall_comparticion": "5/12"
+   }
+  },
+  "principal": {
+   "TP": 16,
+   "FP": 52,
+   "FN": 6,
+   "TN": 1115,
+   "alertas": 68,
+   "alertas_sin_etiqueta": 0,
+   "precision": 0.235,
+   "recall": 0.727,
+   "recall_ponderado": 0.727,
+   "alertas_nuevas": 3,
+   "fn_u37_recuperados": 3,
+   "recall_comparticion": "8/12"
+  },
+  "C-a": true,
+  "C-b": true
+ },
+ "punto2": {
+  "2a": {
+   "completa": {
+    "TP": 13,
+    "FP": 52,
+    "FN": 9,
+    "TN": 1115,
+    "alertas": 65,
+    "alertas_sin_etiqueta": 0,
+    "precision": 0.2,
+    "recall": 0.591,
+    "recall_ponderado": 0.591
+   },
+   "sin_casos_comparticion": {
+    "TP": 8,
+    "FP": 44,
+    "FN": 2,
+    "TN": 972,
+    "alertas": 52,
+    "alertas_sin_etiqueta": 0,
+    "precision": 0.154,
+    "recall": 0.8,
+    "recall_ponderado": 0.8
+   },
+   "solo_dias_sin_link_publico": {
+    "TP": 8,
+    "FP": 43,
+    "FN": 2,
+    "TN": 983,
+    "alertas": 51,
+    "alertas_sin_etiqueta": 0,
+    "precision": 0.157,
+    "recall": 0.8,
+    "recall_ponderado": 0.8
+   }
+  },
+  "2b": {
+   "recall_min": 0.5,
+   "recall_max": 0.684,
+   "precision_min": 0.169,
+   "precision_max": 0.213,
+   "recall_ponderado_min": 0.5,
+   "recall_ponderado_max": 0.684,
+   "mas_influyentes_recall": [
+    {
+     "sin_usuario": "U37",
+     "recall": 0.684,
+     "recall_ponderado": 0.684,
+     "positivos_usuario": 3
+    },
+    {
+     "sin_usuario": "U34",
+     "recall": 0.5,
+     "recall_ponderado": 0.5,
+     "positivos_usuario": 4
+    },
+    {
+     "sin_usuario": "U04",
+     "recall": 0.526,
+     "recall_ponderado": 0.526,
+     "positivos_usuario": 3
+    }
+   ]
+  },
+  "2c": [
+   {
+    "motivo": "alto por exposicion (3d)",
+    "alertas": 6,
+    "TP": 2,
+    "etiquetadas": 6
+   },
+   {
+    "motivo": "alto por piso anom_iso",
+    "alertas": 37,
+    "TP": 7,
+    "etiquetadas": 37
+   },
+   {
+    "motivo": "alto por score",
+    "alertas": 17,
+    "TP": 0,
+    "etiquetadas": 17
+   },
+   {
+    "motivo": "critico por score",
+    "alertas": 5,
+    "TP": 4,
+    "etiquetadas": 5
+   }
+  ]
+ },
+ "punto3": {
+  "hibrido_decay": {
+   "global": {
+    "K=25": {
+     "precision": 0.16,
+     "TP": 4,
+     "etiquetados": 1.0
+    },
+    "K=50": {
+     "precision": 0.08,
+     "TP": 4,
+     "etiquetados": 1.0
+    },
+    "K=65": {
+     "precision": 0.062,
+     "TP": 4,
+     "etiquetados": 1.0
+    },
+    "K=100": {
+     "precision": 0.05,
+     "TP": 5,
+     "etiquetados": 1.0
+    }
+   },
+   "por_dia": {
+    "k=1/dia": {
+     "precision": 0.0189,
+     "TP": 8,
+     "revisados": 423,
+     "etiquetados": 0.629
+    },
+    "k=2/dia": {
+     "precision": 0.0189,
+     "TP": 16,
+     "revisados": 846,
+     "etiquetados": 0.534
+    }
+   }
+  },
+  "risk_iso": {
+   "global": {
+    "K=25": {
+     "precision": 0.32,
+     "TP": 8,
+     "etiquetados": 1.0
+    },
+    "K=50": {
+     "precision": 0.18,
+     "TP": 9,
+     "etiquetados": 1.0
+    },
+    "K=65": {
+     "precision": 0.138,
+     "TP": 9,
+     "etiquetados": 1.0
+    },
+    "K=100": {
+     "precision": 0.12,
+     "TP": 12,
+     "etiquetados": 1.0
+    }
+   },
+   "por_dia": {
+    "k=1/dia": {
+     "precision": 0.0355,
+     "TP": 15,
+     "revisados": 423,
+     "etiquetados": 0.643
+    },
+    "k=2/dia": {
+     "precision": 0.0213,
+     "TP": 18,
+     "revisados": 846,
+     "etiquetados": 0.535
+    }
+   }
+  },
+  "dias_calendario": 423
+ }
+}
