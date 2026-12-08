@@ -39,3 +39,5 @@ Rama `evaluacion/comparticion` (desde `modelos/implementacion-d1-d5`, 34885d8). 
 | 09/12 | alt. 4 | no se implementa: la API no expone `risk_iso` (el plan prohíbe tocar la API de score) y la cola de `risk_iso` dio 0/300 en R4 | desvío declarado |
 | 09/12 | R4 (corrección) | Q3 dio 79,7 % con el primer criterio; la lectura "masivo" fue posterior y sin re-preregistrar → **opción conservadora: R4 fuera de la unión**, se informa por separado; las cifras oficiales siguen siendo las de R1–R3 | corrige la fila anterior |
 | 09/12 | cierre | `14_cierre.md`, `estado_modelos.md`, `limitaciones.md` y `alternativas_proximo_goal.md` actualizados | sin cambios al default; sin PR |
+| 09/12 | inicio | goal `plan_goal_precision_identidad.md`: timer de 20 min creado, `git pull` al día | fases A, 1, 3 y B |
+| 09/12 | A | preregistro `15_precision.md` y `scripts/revision/k_precision.py` commiteados antes de medir. A1 = intersección estricta de las condiciones del plan; A2 con tres subgrupos fijos y, aunque cumpla, no se implementa (opción conservadora: comparaciones múltiples) | sin medir todavía |
