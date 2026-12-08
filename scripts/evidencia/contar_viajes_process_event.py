@@ -41,7 +41,7 @@ class Contador:
 
 class PipelineProxy:
     def __init__(self, real, c: Contador) -> None:
-        self._real, self._c, self._en_multi = real, c, False
+        self._real, self._c, self._en_multi, self._vigilado = real, c, False, False
 
     def multi(self):
         self._en_multi = True
@@ -58,7 +58,9 @@ class PipelineProxy:
             return attr
 
         def llamada(*a, **k):
-            if nombre not in ("reset",) and not self._en_multi:
+            self._vigilado |= nombre == "watch"
+            # sin WATCH, redis-py bufferiza todo hasta EXECUTE; con WATCH, lo de antes de MULTI va inmediato
+            if nombre != "reset" and self._vigilado and not self._en_multi:
                 self._c.viajes[f"pipe.{nombre}"] += 1
             return attr(*a, **k)
         return llamada
