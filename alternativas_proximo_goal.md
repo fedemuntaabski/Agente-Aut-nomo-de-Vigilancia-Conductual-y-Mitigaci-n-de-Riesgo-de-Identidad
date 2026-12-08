@@ -10,18 +10,22 @@ Rama `evaluacion/comparticion`, sin PR a `main`. Docs: `docs/evaluacion_comparti
 - Alto por score 70–90: sin evidencia nueva (ningún día de R4 ≥ 70).
 - CI de la rama: `api` arreglado; **`agent-windows` falla** en los tests de `icacls` real (pasan localmente).
 
-## ¿Queda algo por mejorar? (análisis del 08/12, al cierre)
+## ¿Queda algo por mejorar? (análisis del 08/12, al cierre; corregido)
 
-Con lo que hay hoy, **el modelo ya no se puede mejorar de forma demostrable**: cualquier cambio de umbral o de regla se mediría contra 22 positivos y un IC de recall de ±0,3. El límite no está en el código sino en la **medición**. Lo que sí se puede hacer, por impacto:
+El **recall** ya no se puede mejorar de forma demostrable: cualquier cambio que agregue alertas se mediría contra 22 positivos y un IC de ±0,3. La **precision** sí: **todas las alertas del default en DEV están etiquetadas** (65 de 65, `alertas_sin_etiqueta` = 0), así que un cambio que **solo quite alertas** se mide exacto con las etiquetas de hoy (cuántos FP se van y cuántos TP se pierden). Por eso hay dos líneas que no dependen de la analista (A y B) y una que sí (1).
 
 | # | qué | por qué | costo | necesita |
 |---|---|---|---|---|
+| **A** | **Bajar FP sin perder TP**, detrás de un flag. La candidata concreta son las alertas "alto por score" (score 70–90 sin otro motivo): **17 alertas, 0 TP** (`j2_motivo_alertas.csv`). Pasarlas a medio, o dejarlas como aviso sin acción, daría en la muestra precision 13/48 = **0,27** (hoy 0,20) con el mismo recall. Revisar también el piso por `anom_iso` (37 alertas, 7 TP) por subgrupo | es la única métrica que se puede mejorar y medir hoy | bajo | criterios preregistrados: 0 TP perdidos; `demo_exfil` (con y sin VPN) y la demo de Lucía sin cambios. ⚠ Se decide sobre los mismos datos donde se vio el 0/17 (la cifra es optimista, y HOLDOUT ya tiene tres usos): declararlo en la tesis. Es un cambio de parámetro de negocio, así que la decisión es del autor |
+| **B** | **Eventos de identidad en el host**: leer del log de Seguridad de Windows las altas y bajas de usuarios y los cambios de grupo y de cuenta (4720, 4726, 4728/4732, 4738, 4724) y mapearlos a los tipos de CLUE que ya conoce el modelo (`user_deleted`, `user_added_to_group`, …) | el sistema se llama "riesgo de identidad", pero en el host hoy no ve ningún evento de identidad: solo procesos, archivos y red. Es una mejora del producto, no de las métricas | medio–alto: cambia el contrato JSON de los dos lados (`collectors.py` ↔ `features.py`) y el agente necesita permiso de lectura del log de Seguridad | se mide con un escenario nuevo en la demo, no con etiquetas |
 | **1** | **Censo dirigido de operaciones de identidad y permisos** en DEV: los días-usuario con `email_changed` (3), `user_deleted` (1), `user_added_to_group` (5), `user_removed_from_group` (1) y `permission_changed` (53). Son unos 63 días y casi ninguno está etiquetado (conteo preliminar: verificar el cruce de uid y fecha antes de armar el paquete) | el único positivo de R4 fue de este tipo, con score 41,7: el modelo no lo ve. Es la categoría con más chance de rendir positivos por ficha, a diferencia de los días al azar (0,02 %) | ~65 fichas, bajo | la analista |
 | 2 | según lo que dé 1: una **regla de identidad detrás de un flag** ("cambio de email o de grupo en una cuenta con menos de N días de historia"), preregistrada | es el hueco que dejó ver R4 | bajo–medio | etiquetas de 1 |
 | 3 | **Arreglar `agent-windows` en CI** (`test_enforcement_icacls_real.py`) y después **PR a `main`** | la rama tiene A y B probados y sin mergear | bajo–medio | decisión del autor |
 | 4 | **Segundo analista** (60 casos a ciegas) | la circularidad del protocolo con la compartición sigue abierta; sin esto, las cifras de compartición son optimistas | 60 fichas | otra persona |
 | 5 | `login_failed` (286 días) como segundo censo, si 1 rinde | — | medio | la analista |
 | 6 | Alternativa 4 (`risk_iso` en el dashboard): necesita agregar `last_risk_iso` al estado de Redis y a `UsuarioResumen` (campo informativo) | solo presentación; la evidencia a favor es débil (0/300 en la cola de R4) | bajo | que el autor autorice tocar la salida de la API |
+
+**Orden sugerido para el próximo goal**: A (no espera a nadie) y, en paralelo, armar el paquete de 1 para la analista; 3 (CI y PR) al final. B solo si el autor quiere sumar funcionalidad antes de la entrega.
 
 **Lo que ya no conviene**: más rondas al azar (rinden ~0), ajustar los umbrales de alto 70–90 (sin datos posibles en DEV), el supervisado (necesita ≥ 50 positivos, a los que solo se llega con censos dirigidos) y otra cola por `risk_iso`.
 
