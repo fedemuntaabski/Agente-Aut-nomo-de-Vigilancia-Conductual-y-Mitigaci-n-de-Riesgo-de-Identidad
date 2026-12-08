@@ -34,6 +34,7 @@ class _InMemoryRedis:
     def __init__(self) -> None:
         self._store: dict[str, str] = {}
         self._lists: dict[str, list[str]] = {}
+        self._sets: dict[str, set[str]] = {}
 
     def get(self, key: str) -> str | None:
         return self._store.get(key)
@@ -48,6 +49,7 @@ class _InMemoryRedis:
     def delete(self, key: str) -> None:
         self._store.pop(key, None)
         self._lists.pop(key, None)
+        self._sets.pop(key, None)
 
     def ping(self) -> bool:
         return True
@@ -76,6 +78,15 @@ class _InMemoryRedis:
     def mget(self, keys: list[str]) -> list[str | None]:
         return [self.get(key) for key in keys]
 
+    def sadd(self, key: str, *values: str) -> None:
+        self._sets.setdefault(key, set()).update(values)
+
+    def srem(self, key: str, *values: str) -> None:
+        self._sets.get(key, set()).difference_update(values)
+
+    def smembers(self, key: str) -> set[str]:
+        return set(self._sets.get(key, set()))
+
     def pipeline(self, transaction: bool = True) -> "_InMemoryPipeline":
         return _InMemoryPipeline(self._store, self)
 
@@ -96,6 +107,9 @@ class _InMemoryPipeline:
 
     def ltrim(self, key: str, start: int, end: int) -> None:
         self._listas.append(lambda: self._redis.ltrim(key, start, end))
+
+    def sadd(self, key: str, *values: str) -> None:
+        self._listas.append(lambda: self._redis.sadd(key, *values))
 
     def watch(self, key: str) -> None:
         pass
@@ -319,6 +333,11 @@ def _redis_key(uid: str) -> str:
 # se excluyen por prefijo (no por nombre exacto): cualquier config nueva se
 # excluye sola en vez de aparecer como un uid fantasma.
 CONFIG_KEY_PREFIX = "config:"
+# SET con los uids que tienen estado: GET /usuarios lo lee en un viaje en vez de recorrer todo Redis con SCAN
+# (las claves de dedup crecen con cada evento). Bajo config: para que el SCAN de respaldo lo saltee.
+UIDS_KEY = f"scoring:{CONFIG_KEY_PREFIX}uids"
+# scoring:login_fail:{usuario} (STRING JSON, ver app.scoring.auth): intentos fallidos de login. No es un uid.
+LOGIN_FAIL_KEY_PREFIX = "login_fail:"
 
 # scoring:{uid}:eventos (LIST, ver _eventos_key) vive bajo el mismo prefijo
 # scoring: que scoring:{uid} (STRING); sin excluir este sufijo, list_uids()
@@ -376,7 +395,20 @@ UMBRAL_MOVIL_KEY_PREFIX = "umbral_movil:"
 
 
 def list_uids() -> list[str]:
-    """Uids con estado conocido, via SCAN (nunca KEYS) sobre scoring:*."""
+    """Uids con estado conocido (SET UIDS_KEY, mantenido por update_state/save_state/reset_state)."""
+    return list(get_redis_client().smembers(UIDS_KEY))
+
+
+def registrar_uids_existentes() -> int:
+    """Al arrancar: suma al SET los uids de estados escritos antes de que existiera (idempotente)."""
+    uids = _scan_uids()
+    if uids:
+        get_redis_client().sadd(UIDS_KEY, *uids)
+    return len(uids)
+
+
+def _scan_uids() -> list[str]:
+    """Uids con estado conocido, via SCAN (nunca KEYS) sobre scoring:*. Solo para registrar_uids_existentes."""
     prefix = "scoring:"
     uids = []
     # count=1000: el default de SCAN (10 claves por viaje) recorre las claves de dedup y
@@ -400,6 +432,8 @@ def list_uids() -> list[str]:
         if suffix.startswith(SESSION_KEY_PREFIX):
             continue
         if suffix.startswith(UMBRAL_MOVIL_KEY_PREFIX):
+            continue
+        if suffix.startswith(LOGIN_FAIL_KEY_PREFIX):
             continue
         uids.append(suffix)
     return uids
@@ -473,10 +507,12 @@ def load_states(uids: list[str]) -> list[UserScoringState]:
 
 def save_state(uid: str, state: UserScoringState) -> None:
     get_redis_client().set(_redis_key(uid), json.dumps(asdict(state)))
+    get_redis_client().sadd(UIDS_KEY, uid)
 
 
 def reset_state(uid: str) -> None:
     get_redis_client().delete(_redis_key(uid))
+    get_redis_client().srem(UIDS_KEY, uid)
 
 
 def _eventos_key(uid: str) -> str:
@@ -565,6 +601,7 @@ def update_state(
             new_state = mutate_fn(state)
             pipe.multi()
             pipe.set(key, json.dumps(asdict(new_state)))
+            pipe.sadd(UIDS_KEY, uid)
             pipe.execute()
             return new_state
         except redis.WatchError:

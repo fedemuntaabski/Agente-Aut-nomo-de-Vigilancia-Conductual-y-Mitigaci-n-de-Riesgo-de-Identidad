@@ -9,17 +9,6 @@ from __future__ import annotations
 import os
 
 
-def umbral_arranque() -> float | None:
-    """Item 7 (docs/evaluacion_comparticion_20261209/03_preregistro_mejoras.md): SCORING_ARRANQUE_UMBRAL=T hace que, sin
-    3 dias de historia, el nivel por score o piso solo llegue a alto si el score es >= T. Vacio o 0: apagado."""
-    v = os.environ.get("SCORING_ARRANQUE_UMBRAL", "").strip()
-    return float(v) if v and float(v) > 0 else None
-
-
-def limitar_arranque(nivel: str, score: float, con_historia: bool, umbral: float | None) -> str:
-    return "medio" if umbral is not None and not con_historia and nivel in ("alto", "critico") and score < umbral else nivel
-
-
 def calibracion_siempre() -> bool:
     return os.environ.get("SCORING_CALIBRACION_SIEMPRE", "").strip() == "1"
 

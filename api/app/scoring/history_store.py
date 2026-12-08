@@ -399,6 +399,19 @@ def contar_eventos_crudos() -> int:
         raise
 
 
+def estimar_eventos_crudos() -> int:
+    """Total aproximado de eventos_crudos para /health (que el panel pide cada 2 s): la estimacion del planificador
+    (pg_class.reltuples) no recorre la tabla como COUNT(*). -1 (tabla nunca analizada) se informa como 0."""
+    query = text("SELECT GREATEST(reltuples, 0)::bigint FROM pg_class WHERE oid = 'eventos_crudos'::regclass")
+    try:
+        engine = get_engine()
+        with engine.connect() as conn:
+            return int(conn.execute(query).scalar_one())
+    except Exception:
+        logger.exception("No se pudo estimar eventos_crudos")
+        raise
+
+
 def write_evento_crudo(uid: str, ts: datetime, tipo_evento: str, payload: dict) -> None:
     """RF-19 (captura de eventos crudos): persiste cada evento recibido en
     POST /eventos tal cual llego (payload = EventoIn.model_dump(), sin
