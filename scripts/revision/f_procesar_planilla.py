@@ -64,7 +64,7 @@ def congelar(a):
     err += [f"{i} categoria_2={v!r}" for i, v in zip(p.caso_id, p.categoria_2) if v and v not in CATS]
     err += [f"{i} confianza={v!r}" for i, v, h in zip(p.caso_id, p.confianza, hecho) if h and v not in {"1", "2", "3"}]
     err += [f"{i} severidad={s!r} con {v}" for i, v, s in zip(p.caso_id, p.veredicto, p.severidad)
-            if (v == "merece_revision" and s not in {"1", "2", "3"}) or (v and v != "merece_revision" and s)]
+            if (v == "merece_revision" and s not in {"1", "2", "3"}) or (v and v != "merece_revision" and s not in {"", "0"})]  # protocolo §5: 0 si no merece
     if err:
         detener("valores fuera de dominio:\n  " + "\n  ".join(err[:50]))
     incompletos = int((~hecho).sum())

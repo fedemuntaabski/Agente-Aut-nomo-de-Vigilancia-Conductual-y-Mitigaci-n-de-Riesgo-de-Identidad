@@ -1,0 +1,228 @@
+caso_id,veredicto,categoria,categoria_2,severidad,confianza,comentario
+T001,no_merece,comparticion_externa,,0,2,"Link público (perm 17, vence 14/4) sobre un archivo con 5 rutas previas; ya lo hizo 8 veces. El resto es su lectura cada 5 min y el goteo ldap."
+T002,no_merece,automatizacion,,0,3,Solo el goteo ldap (85) y logins.
+T003,no_merece,comparticion_externa,,0,2,"Link público a un archivo (1 ruta previa) y le saca la clave; es su forma habitual (shared_link 154 veces, sacó la clave 11)."
+T004,no_merece,comparticion_externa,,0,2,"Link sobre carpeta creada ese día (0 rutas previas), lo crea y borra en un minuto y saca la clave: prueba de interfaz. Tiene 27 links previos."
+T005,no_merece,comparticion_externa,,0,2,"Cuenta con 5 días de historia, pero el día es chico (19 eventos): link público con vencimiento sobre un archivo que crea ese día (0 rutas previas)."
+T006,no_merece,comparticion_externa,,0,2,Edición pública (perm 31) sobre una carpeta con 3 rutas previas y agrega clave (disabled=False). Lo hizo 6 veces antes.
+T007,no_merece,automatizacion,,0,3,Solo el goteo ldap (92) y logins.
+T008,no_merece,comparticion_externa,,0,2,"Link sobre carpeta con 14 rutas previas, sin clave; hizo 153 links en 106 días."
+T009,no_merece,automatizacion,,0,3,Solo el goteo ldap (63) y logins.
+T010,no_merece,comparticion_externa,,0,2,"Dos links a archivos (0 y 3 rutas previas), uno con clave; 188 links previos. Pocas lecturas en sus carpetas."
+T011,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo nuevo (0 rutas previas); ya compartió así 6 veces en 24 días de historia.
+T012,no_merece,ninguna,,0,3,Lectura habitual de /unusual-indigo-panther (antes 26.582) y ldap.
+T013,no_merece,ninguna,,0,3,Lectura habitual de /unusual-indigo-panther y ldap.
+T014,no_merece,comparticion_externa,,0,2,Crea una carpeta con 17 archivos y la comparte con link y vencimiento el mismo día (0 rutas previas): la forma normal de pasar archivos. 162 links previos.
+T015,no_merece,comparticion_externa,,0,2,Link a un archivo creado ese día (0 rutas previas); 94 links previos.
+T016,no_merece,automatizacion,,0,3,Solo el goteo ldap (143); las horas raras son del propio goteo.
+T017,no_merece,automatizacion,,0,3,Goteo ldap (379) y 15 lecturas en una carpeta suya de siempre.
+T018,merece_revision,comparticion_externa,,1,2,"Primer link público de su historia (shared_link 0/0) sobre /symbolic-peach-fowl, carpeta con 106 rutas previas (≥ 100); saca la clave y estira el vencimiento dos veces (al 31/3 y 1/4). Antes deshace un compartir por mail."
+T019,no_merece,ninguna,,0,3,Lectura habitual y escrituras en sus carpetas; 1 borrado.
+T020,no_merece,ninguna,,0,3,"Ldap, logins y 6 lecturas; las horas raras son del goteo."
+T021,no_merece,automatizacion,,0,3,Solo el goteo ldap (62) y logins.
+T022,no_merece,ninguna,,0,2,"28 lecturas en una carpeta nueva (6 rutas) y 2 externalstorage_updated, que ya hizo 4.775 veces. Chico."
+T023,no_merece,ninguna,,0,3,3 eventos: logins y ldap.
+T024,no_merece,ninguna,,0,3,Trabajo chico en sus carpetas sobre el goteo ldap; 1 borrado.
+T025,no_merece,automatizacion,,0,3,Solo el goteo ldap (342) y logins.
+T026,no_merece,comparticion_externa,,0,2,"Link sin clave sobre carpeta con 60 rutas previas (< 100); 20 links previos. Caso de borde por el tamaño, pero dentro de su patrón."
+T027,no_merece,ninguna,,0,3,Escrituras en su carpeta de siempre y ldap.
+T028,no_merece,automatizacion,,0,3,Solo el goteo ldap (325) y logins.
+T029,no_merece,horario_atipico,,0,2,"12 borrados y 2 renombrados dentro de una carpeta suya que está reorganizando; 77 % en horas raras, pero la actividad es chica y de la de siempre."
+T030,no_merece,automatizacion,,0,3,Solo el goteo ldap (41) y un login.
+T031,no_merece,comparticion_externa,,0,2,Rehace un link sobre un archivo (2 rutas previas); un acceso con clave errónea al link. 95 links previos.
+T032,no_merece,comparticion_externa,,0,2,"Carpeta creada ese día (0 rutas previas): link, edición pública (perm 31) y después lo borra. Ancla A6."
+T033,no_merece,ninguna,,0,2,"Crea archivos en carpetas nuevas propias, 3 borrados ahí; 26 lecturas. Más logins que de costumbre, sin fallos."
+T034,no_merece,comparticion_externa,,0,2,"Primer link de una cuenta de 14 días, sobre una carpeta con 3 rutas previas, con vencimiento. Día chico."
+T035,no_merece,ninguna,,0,3,"Ldap, logins y 2 lecturas."
+T036,no_merece,comparticion_externa,,0,2,Link y luego perm 19 sobre un archivo con 1 ruta previa; dentro de su patrón (11 links previos).
+T037,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo creado ese día; 98 links previos.
+T038,no_merece,ninguna,,0,3,Lectura habitual y escrituras en sus carpetas.
+T039,no_merece,ninguna,,0,3,"Ldap, logins y 1 lectura."
+T040,no_merece,ninguna,,0,3,Solo logins (8 eventos).
+T041,no_merece,automatizacion,,0,3,Solo el goteo ldap (112) y logins.
+T042,no_merece,ninguna,,0,3,5 eventos: logins y 2 lecturas.
+T043,no_merece,automatizacion,,0,3,Solo el goteo ldap (46) y logins.
+T044,no_merece,comparticion_externa,,0,2,"Link + edición pública (perm 31) sobre carpeta con 2 rutas previas, sin clave; lo hizo 18 veces antes. Las horas raras son el goteo ldap."
+T045,no_merece,ninguna,,0,3,Escrituras en carpetas propias y ldap.
+T046,no_merece,ninguna,,0,3,Lectura habitual de /unusual-indigo-panther y ldap.
+T047,no_merece,automatizacion,,0,3,Solo el goteo ldap (85) y logins.
+T048,no_merece,comparticion_externa,,0,3,"Comparte una carpeta nueva con un usuario interno (U14, shareType 0); 4 borrados y 3 renombrados en su carpeta."
+T049,no_merece,automatizacion,,0,3,Solo el goteo ldap (124) y logins.
+T050,no_merece,comparticion_externa,,0,3,Comparte dos carpetas con un usuario interno (shareType 0) y ajusta permisos; nada público.
+T051,no_merece,comparticion_externa,,0,2,Link sobre carpeta con 3 rutas previas; 10 links previos.
+T052,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo con 2 rutas previas; 25 links previos.
+T053,no_merece,ninguna,,0,3,Solo logins (4 eventos).
+T054,no_merece,comparticion_externa,,0,2,"Carpeta creada ese día: link, edición pública (perm 31) y sin clave. Ancla A6."
+T055,no_merece,ninguna,,0,3,Ldap y una lectura.
+T056,no_merece,ninguna,,0,3,Logins y lecturas en sus carpetas.
+T057,no_merece,ninguna,,0,3,Trabajo chico en su carpeta de siempre.
+T058,no_merece,automatizacion,,0,3,Solo el goteo ldap (193) y logins.
+T059,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo con 1 ruta previa; 100 links previos.
+T060,no_merece,automatizacion,,0,3,Solo el goteo ldap (20) y logins.
+T061,no_merece,ninguna,,0,3,Solo logins (5 eventos).
+T062,no_merece,ninguna,,0,3,"Logins (18, sin fallos) y 7 lecturas en su carpeta."
+T063,no_merece,comparticion_externa,,0,2,Link a un archivo con 2 rutas previas; pone y saca la clave varias veces en un minuto (prueba de interfaz).
+T064,no_merece,ninguna,,0,3,Lectura habitual de /unusual-indigo-panther y ldap.
+T065,no_merece,automatizacion,,0,3,Solo el goteo ldap (126) y logins.
+T066,no_merece,ninguna,,0,3,4 eventos: ldap y un login.
+T067,no_merece,automatizacion,,0,3,"Goteo ldap (44), logins y 1 lectura."
+T068,no_merece,automatizacion,,0,3,Solo el goteo ldap (87) y logins.
+T069,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo creado ese día (0 rutas previas); 155 links previos.
+T070,no_merece,ninguna,,0,3,"Ldap, logins (19, sin fallos) y 1 lectura; las horas raras son de ese fondo."
+T071,no_merece,automatizacion,,0,3,Solo el goteo ldap (59) y logins.
+T072,no_merece,automatizacion,,0,3,Solo el goteo ldap (87) y logins.
+T073,no_merece,ninguna,,0,3,Lectura habitual de /unusual-indigo-panther y ldap.
+T074,no_merece,comparticion_externa,,0,3,"Comparte una carpeta con un usuario interno (shareType 0), le baja los permisos en segundos y lo deshace. Nada público."
+T075,no_merece,comparticion_externa,,0,2,Link sobre carpeta con 43 rutas previas (< 100) y comparte 3 carpetas con 3 usuarios internos. Lo interno no cuenta; el link está por debajo de la guía.
+T076,no_merece,comparticion_externa,,0,2,"Cuenta de 12 días, día chico: link a un archivo creado ese día; saca y vuelve a poner la clave."
+T077,no_merece,comparticion_externa,,0,2,Cambia el vencimiento de un link existente (al 11/5) y renombra un archivo en /symbolic-peach-fowl. Nada nuevo expuesto en la ficha.
+T078,no_merece,comparticion_externa,,0,2,Dos links sin clave a archivos con 2 rutas previas; 101 links previos.
+T079,no_merece,automatizacion,,0,3,Solo el goteo ldap (10) y logins.
+T080,no_merece,ninguna,,0,3,"Lectura habitual, escrituras y renombrados en sus carpetas."
+T081,no_merece,ninguna,,0,3,"Ldap, logins y 2 lecturas."
+T082,no_merece,comparticion_externa,,0,2,Link sin clave a una carpeta sin rutas previas; 193 links previos.
+T083,no_merece,comparticion_externa,,0,2,Dos links sin clave a una carpeta y un archivo creados ese día (0 rutas previas). Día chico.
+T084,no_merece,comparticion_externa,,0,2,Link con clave a un archivo creado ese día; las horas raras son el goteo ldap del domingo.
+T085,no_merece,ninguna,,0,3,"Ldap, logins y 3 rutas en sus carpetas."
+T086,no_merece,ninguna,,0,3,Solo logins (4 eventos).
+T087,no_merece,comparticion_externa,,0,2,Link con clave a una carpeta sin rutas previas; 53 links previos.
+T088,no_merece,comparticion_externa,,0,2,"Carpeta creada ese día: link, sin clave, vencimiento extendido y edición pública (perm 31). Ancla A6; 160 links previos."
+T089,no_merece,automatizacion,,0,3,Solo el goteo ldap (36) y logins.
+T090,no_merece,comparticion_externa,,0,2,Link sobre carpeta con 13 rutas previas; estira el vencimiento a 31/1/2023 y pone y saca la clave varias veces. Carpeta chica; el vencimiento largo es lo único llamativo.
+T091,no_merece,comparticion_externa,,0,2,"Cuatro links al mismo segundo sobre una carpeta con 5 rutas previas, edición pública y enseguida perm 4: prueba de interfaz. 166 links previos."
+T092,no_merece,ninguna,,0,3,Un solo login.
+T093,no_merece,ninguna,,0,3,Crea archivos en carpetas propias; 1 borrado; ldap de fondo.
+T094,merece_revision,comparticion_externa,,1,2,"Link público sin clave (vence 13/10) sobre /tired-blue-rhinoceros, carpeta con 161 rutas previas (≥ 100). Solo hizo 3 links antes."
+T095,no_merece,comparticion_externa,,0,2,Link con clave a un archivo con 2 rutas previas; 182 links previos.
+T096,no_merece,automatizacion,,0,3,Solo el goteo ldap (167) y logins.
+T097,no_merece,ninguna,,0,3,Solo logins y 2 ldap (10 eventos).
+T098,no_merece,ninguna,,0,3,Crea 27 archivos nuevos y renombra en su carpeta /big-cyan-cod. Trabajo normal.
+T099,no_merece,automatizacion,,0,3,Solo el goteo ldap (81) y logins.
+T100,no_merece,automatizacion,,0,3,"Goteo ldap (73), logins y una edición en su carpeta."
+T101,no_merece,ninguna,,0,3,"Logins (8, sin fallos) y ldap."
+T102,no_merece,ninguna,,0,3,"6 eventos: 3 lecturas y externalstorage_updated, que hace siempre."
+T103,no_merece,comparticion_externa,,0,1,"Saca la clave de un link existente de carpeta; la ficha no dice cuál. Lo hizo 17 veces en 13 días: es su hábito. Si la carpeta fuera grande, cambiaría."
+T104,no_merece,ninguna,,0,3,"Cuenta con 4 días de historia, pero el día es trivial: crea un archivo, ldap y logins."
+T105,no_merece,ninguna,,0,3,"Logins (11, sin fallos) y ldap."
+T106,no_merece,ninguna,,0,3,Crea archivos en su carpeta; 1 borrado y 2 renombrados.
+T107,no_merece,automatizacion,,0,3,Solo el goteo ldap (96) y logins.
+T108,no_merece,automatizacion,,0,3,Solo el goteo ldap (101) y logins.
+T109,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo creado ese día; las horas raras son el goteo ldap.
+T110,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo creado ese día; 30 links previos.
+T111,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo creado ese día; 194 links previos.
+T112,no_merece,ninguna,,0,3,Lectura habitual y ldap.
+T113,no_merece,ninguna,,0,3,Escrituras en sus carpetas y ldap.
+T114,no_merece,automatizacion,,0,3,Solo el goteo ldap (96) y logins.
+T115,no_merece,comparticion_externa,horario_atipico,0,2,"Primer link de su historia, con clave, sobre un archivo creado ese día, a las 18:50 (hora rara para él). Día de 11 eventos; nada expuesto de lo que ya existía."
+T116,no_merece,comparticion_externa,,0,2,Comparte con un usuario interno y con link una carpeta con 2 rutas previas; borra 4 archivos de una carpeta nueva. Trabajo de reorganización.
+T117,no_merece,automatizacion,,0,3,Solo el goteo ldap (79) y logins.
+T118,no_merece,ninguna,,0,3,Crea y edita archivos en sus carpetas; ldap.
+T119,no_merece,ninguna,,0,3,4 eventos: 1 lectura y externalstorage_updated habitual.
+T120,no_merece,automatizacion,,0,3,Solo el goteo ldap (376) y logins.
+T121,no_merece,ninguna,,0,3,Cuenta de 12 días; logins y 2 lecturas.
+T122,no_merece,ninguna,,0,3,"Escrituras, ediciones y renombrados en sus carpetas; lectura habitual."
+T123,no_merece,automatizacion,,0,3,Solo el goteo ldap (72) y logins.
+T124,no_merece,ninguna,,0,3,Lectura habitual y ediciones en su carpeta.
+T125,no_merece,automatizacion,,0,3,Solo el goteo ldap (355) y logins.
+T126,no_merece,automatizacion,,0,3,Solo el goteo ldap (72) y logins.
+T127,no_merece,comparticion_externa,,0,2,Cambia el vencimiento de un link de archivo; 2 lecturas.
+T128,no_merece,ninguna,,0,3,Escrituras en su carpeta de siempre y ldap.
+T129,no_merece,ninguna,,0,3,Un solo login.
+T130,no_merece,automatizacion,,0,3,Solo el goteo ldap (112) y logins.
+T131,no_merece,comparticion_externa,,0,2,"Cuenta de 8 días, día chico: link a un archivo con 1 ruta previa; antes, un acceso con clave errónea a un link suyo."
+T132,no_merece,ninguna,,0,3,Lectura habitual de /unusual-indigo-panther y ldap.
+T133,no_merece,comparticion_externa,,0,2,"Cuenta con 3 días de historia, pero el día es chico (11 eventos): primer link, con vencimiento, sobre una carpeta sin rutas previas. Se juzga sin línea base."
+T134,no_merece,ninguna,,0,3,Solo logins (4 eventos).
+T135,no_merece,automatizacion,,0,3,Solo el goteo ldap (66) y logins.
+T136,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo con 2 rutas previas; 29 links previos.
+T137,no_merece,comparticion_externa,,0,3,Comparte una carpeta nueva con un usuario interno (shareType 0) y le baja permisos. Nada público.
+T138,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo sin rutas previas; 158 links previos.
+T139,no_merece,comparticion_externa,,0,2,"Link a un archivo con 1 ruta previa, pone y saca la clave varias veces; 6 borrados en una carpeta suya. Las horas raras son el ldap."
+T140,no_merece,automatizacion,,0,3,Solo el goteo ldap (102) y logins.
+T141,no_merece,automatizacion,,0,3,Solo el goteo ldap (95) y logins.
+T142,no_merece,automatizacion,,0,3,"Goteo ldap (146), logins y 5 lecturas en una carpeta conocida."
+T143,no_merece,ninguna,,0,3,Logins y una edición en su carpeta.
+T144,no_merece,recursos_nuevos,,0,2,"3 carpetas raíz nuevas, pero en cada una crea y escribe un archivo: son suyas, no lectura de lo ajeno. Llega a la guía de ≥ 3 raíces nuevas solo en el número."
+T145,no_merece,comparticion_externa,,0,2,Renombra un archivo y lo comparte con link sin clave (0 rutas previas); 48 links previos.
+T146,no_merece,ninguna,,0,3,Crea archivos y borra 3 en su carpeta /big-cyan-cod.
+T147,no_merece,comparticion_externa,,0,2,"Primer link y primeros compartidos internos de su historia, sobre una carpeta con 19 rutas previas en la que sube 16 archivos ese día. Por debajo de la guía de 100 rutas."
+T148,no_merece,automatizacion,,0,3,Solo el goteo ldap (82) y logins.
+T149,no_merece,ninguna,,0,3,Solo logins (4 eventos).
+T150,no_merece,automatizacion,,0,3,Solo el goteo ldap (100) y logins.
+T151,no_merece,ninguna,,0,3,Crea 10 archivos en su carpeta /big-cyan-cod.
+T152,no_merece,automatizacion,,0,3,Solo el goteo ldap (91) y logins.
+T153,no_merece,automatizacion,,0,3,Solo el goteo ldap (19) y logins.
+T154,no_merece,comparticion_externa,,0,2,Dos links sin clave a una carpeta y un archivo sin rutas previas.
+T155,no_merece,ninguna,,0,3,"Ldap, logins y trabajo mínimo en sus carpetas."
+T156,no_merece,ninguna,,0,3,Solo logins (3 eventos).
+T157,no_merece,ninguna,,0,3,Lectura habitual y ldap.
+T158,no_merece,comparticion_externa,,0,2,Link sobre carpeta con 2 rutas previas y la comparte con 3 usuarios internos.
+T159,no_merece,ninguna,,0,3,7 eventos: logins y ldap.
+T160,no_merece,ninguna,,0,3,2 eventos.
+T161,no_merece,ninguna,,0,3,Lecturas y una escritura en sus carpetas.
+T162,no_merece,ninguna,,0,3,Lectura habitual y escrituras en sus carpetas.
+T163,no_merece,automatizacion,,0,3,Solo el goteo ldap (13) y logins.
+T164,no_merece,ninguna,,0,3,"Logins (9, sin fallos) y ldap."
+T165,no_merece,ninguna,,0,3,Trabajo chico en sus carpetas; un renombrado.
+T166,no_merece,ninguna,,0,3,3 eventos.
+T167,no_merece,ninguna,,0,3,"Ediciones, 2 borrados y 2 renombrados en su carpeta principal; las horas raras son el ldap."
+T168,no_merece,ninguna,,0,3,3 borrados y algunas escrituras en carpetas suyas.
+T169,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo sin rutas previas; 161 links previos.
+T170,no_merece,comparticion_externa,,0,2,Cambia el vencimiento de un link existente; 3 eventos.
+T171,no_merece,comparticion_externa,,0,2,Dos links a archivos sin rutas previas.
+T172,no_merece,ninguna,,0,3,Crea 17 archivos y renombra en su carpeta /big-cyan-cod.
+T173,no_merece,ninguna,,0,3,Solo logins (6 eventos).
+T174,no_merece,automatizacion,,0,3,Solo el goteo ldap (56) y logins.
+T175,no_merece,ninguna,,0,3,Crea archivos en su carpeta /big-cyan-cod.
+T176,no_merece,comparticion_externa,,0,2,"Dos links sin clave a archivos con 2 rutas previas. Es la primera vez que toca la clave, pero hizo 96 links."
+T177,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo creado ese día.
+T178,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo creado ese día; extiende el vencimiento. 159 links previos.
+T179,no_merece,comparticion_externa,,0,1,Saca la clave de un link existente de carpeta (lo hizo 3 veces antes); la ficha no dice cuál ni cuánto contiene. El resto es trabajo en su carpeta.
+T180,no_merece,comparticion_externa,volumen_atipico,0,2,"Su primer link, sobre una carpeta creada ese día (0 rutas previas) que también comparte con un interno. Día récord, pero de subida de archivos nuevos a /big-cyan-cod (58) y renombrados: ancla A5."
+T181,no_merece,ninguna,,0,3,Solo logins (13 eventos).
+T182,no_merece,comparticion_externa,,0,3,"Comparte dos carpetas con usuarios internos (U14, U13) y les baja permisos; nada público."
+T183,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo con 3 rutas previas; 187 links previos.
+T184,no_merece,comparticion_externa,,0,2,Carpeta creada ese día: link y edición pública (perm 31). Ancla A6.
+T185,no_merece,ninguna,,0,3,2 eventos.
+T186,no_merece,ninguna,,0,3,Lectura habitual y escrituras en su carpeta; las horas raras son el ritmo de siempre.
+T187,no_merece,ninguna,,0,3,Solo logins (6 eventos).
+T188,no_merece,automatizacion,,0,3,"Goteo ldap (37), logins y 3 lecturas."
+T189,no_merece,automatizacion,,0,3,Solo el goteo ldap (40) y logins.
+T190,no_merece,ninguna,,0,3,Logins y una edición en su carpeta.
+T191,no_merece,descarga_masiva,,0,2,"Cuenta de 6 días: 51 lecturas (47 rutas nuevas) en /hushed-pink-smelt, carpeta que ya usaba. Por debajo de la guía de 100 rutas."
+T192,no_merece,ninguna,,0,3,Solo logins (4 eventos).
+T193,no_merece,ninguna,,0,3,Lectura habitual de /unusual-indigo-panther y ldap.
+T194,no_merece,comparticion_externa,,0,2,Link sin clave sobre una carpeta con 2 rutas previas; crea unos 30 archivos en una carpeta nueva propia. 152 links previos.
+T195,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo creado ese día; 35 links previos.
+T196,no_merece,ninguna,,0,3,Lectura habitual y un renombrado en su carpeta.
+T197,no_merece,ninguna,,0,3,Logins y una lectura (7 eventos).
+T198,no_merece,automatizacion,,0,3,Solo el goteo ldap (340) y logins.
+T199,no_merece,ninguna,,0,3,Ediciones en sus carpetas y ldap.
+T200,no_merece,automatizacion,,0,3,Solo el goteo ldap (55) y logins.
+T201,no_merece,automatizacion,,0,3,Solo el goteo ldap (110) y logins.
+T202,no_merece,comparticion_externa,,0,2,Dos links sin clave a archivos creados ese día; 92 links previos.
+T203,no_merece,automatizacion,,0,3,Solo el goteo ldap (75) y logins.
+T204,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo con 2 rutas previas; 26 links previos.
+T205,no_merece,automatizacion,,0,3,Su lectura cada 5 min de /unusual-indigo-panther y el goteo ldap: ancla A2.
+T206,no_merece,horario_atipico,,0,2,"Domingo, todo en horas raras, pero es su lectura automática de /unusual-indigo-panther (24) y ldap. Solo el horario."
+T207,no_merece,automatizacion,,0,3,Goteo ldap (322) y lecturas en su carpeta de siempre.
+T208,no_merece,ninguna,,0,3,3 eventos.
+T209,no_merece,comparticion_externa,,0,2,Link a un archivo con 2 rutas previas; 31 links previos.
+T210,no_merece,ninguna,,0,3,Ldap y trabajo chico en su carpeta.
+T211,no_merece,ninguna,,0,3,"Ldap, logins y trabajo chico en sus carpetas."
+T212,no_merece,comparticion_externa,,0,2,Link sin clave a un archivo creado ese día.
+T213,no_merece,automatizacion,,0,3,Solo el goteo ldap (401) y logins.
+T214,no_merece,comparticion_externa,,0,2,Carpeta sin rutas previas: link sin clave y edición pública (perm 31). Ancla A6.
+T215,no_merece,ninguna,,0,3,2 eventos.
+T216,no_merece,ninguna,,0,3,"Crea, escribe y renombra en su carpeta /tame-jade-gull; lecturas en carpeta conocida."
+T217,no_merece,automatizacion,,0,3,Solo el goteo ldap (114) y logins.
+T218,no_merece,comparticion_externa,,0,1,"Link sin clave sobre /symbolic-peach-fowl (81 rutas previas, cerca de la guía de 100) y la comparte con U09. Tiene 21 links previos. Puede caer del otro lado."
+T219,no_merece,ninguna,,0,3,6 eventos: logins y ldap.
+T220,no_merece,ninguna,,0,3,Lectura habitual y ediciones en sus carpetas.
+T221,no_merece,ninguna,,0,3,Solo logins (4 eventos).
+T222,no_merece,ninguna,,0,3,"29 lecturas en su carpeta /blank-orange-opossum (antes 318), sin rutas nuevas."
+T223,no_merece,comparticion_externa,,0,2,"4 links sin clave a archivos con 3 rutas previas en 3 minutos, a las 19:30. Por debajo de las 5 carpetas de la guía; 183 links previos."
+T224,no_merece,ninguna,,0,3,Solo logins (12 eventos).
+T225,no_merece,ninguna,,0,3,Logins (sin fallos) y ldap.
+T226,no_merece,automatizacion,,0,3,Solo el goteo ldap (310) y logins.
+T227,no_merece,automatizacion,,0,3,"Goteo ldap (117), logins y 7 lecturas."
