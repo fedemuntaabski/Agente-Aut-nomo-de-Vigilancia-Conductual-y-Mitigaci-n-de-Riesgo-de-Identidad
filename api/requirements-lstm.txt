@@ -1,0 +1,3 @@
+# Solo para SCORING_TERCER_MODELO=lstm (camino v1) y sus tests: el default (iso) no importa tensorflow,
+# asi que la EC2 no lo instala. Local: pip install -r api/requirements.txt -r api/requirements-lstm.txt
+tensorflow==2.16.1

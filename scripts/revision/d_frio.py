@@ -24,7 +24,6 @@ ap.add_argument("--artifacts-dir", type=Path, default=REPO)
 ap.add_argument("--percentil", choices=["derecha", "medio"], default="derecha")
 ap.add_argument("--d4", action="store_true")
 ap.add_argument("--exclusiones", type=Path, default=None, help="P2: (uid, date, type) a excluir del agregado")
-ap.add_argument("--arranque", type=float, default=None, help="item 7: sin historia, alerta solo con score >= T")
 ap.add_argument("--umbral", type=float, default=None, help="P4: alerta = score con decaimiento >= umbral (sin piso)")
 a_ = ap.parse_args()
 if a_.percentil == "medio":
@@ -78,7 +77,6 @@ for uid, g in ev.groupby("uid", sort=True):
         nd = [("medio" if (n in ("alto", "critico") and m not in ("alto", "critico")) else n) for n, m in zip(nd, ndia)]
     if a_.umbral is not None:
         nd = ["alto" if x >= a_.umbral else "bajo" for x in z]
-    nd = [P.calibracion_service.limitar_arranque(n, x, c, a_.arranque) for n, x, c in zip(nd, z, con)]
     nd = [us.aplicar_piso(v, nivel_pais, umb) if pn.get((uid, f)) else v for v, f in zip(nd, d["date"])]
     if P.exposicion_service.detector_exposicion():  # 3d: mismos eventos con params (solo los 3 primeros dias)
         gx = pd.concat([pd.read_parquet(fx, columns=["uid", "time", "type", "id", "params_json"], filters=[("uid", "==", uid)])
@@ -93,6 +91,6 @@ rng = np.random.default_rng(0)
 grup = [g.nivel.isin(["alto", "critico"]).to_numpy() for _, g in df.groupby("uid")]
 bs = [np.concatenate([grup[i] for i in rng.integers(0, len(grup), len(grup))]).mean() for _ in range(1000)]
 print(json.dumps({"artefactos": str(a_.artifacts_dir), "percentil": a_.percentil, "d4": a_.d4,
-                  "exclusiones": str(a_.exclusiones) if a_.exclusiones else None, "umbral": a_.umbral, "arranque": a_.arranque, "usuarios": int(df.uid.nunique()),
+                  "exclusiones": str(a_.exclusiones) if a_.exclusiones else None, "umbral": a_.umbral, "usuarios": int(df.uid.nunique()),
                   "dias": len(df), "alertas": int(al.sum()), "fpr": round(float(al.mean()), 4),
                   "ic95": [round(float(q), 4) for q in np.quantile(bs, [.025, .975])]}))

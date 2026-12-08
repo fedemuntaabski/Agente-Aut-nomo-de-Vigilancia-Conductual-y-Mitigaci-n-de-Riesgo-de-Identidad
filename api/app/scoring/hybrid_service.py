@@ -492,9 +492,6 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             risk_score_hibrido, iso_result.is_anomaly or escala_novedad, is_anomaly_lstm_user and markov_service.piso_markov(),
             thresholds=umbrales, nivel_piso=artifacts.config["regla_piso"]["nivel_minimo"],
         )
-        if iso_solo:  # item 7, apagado por defecto
-            nivel_sugerido = calibracion_service.limitar_arranque(
-                nivel_sugerido, risk_score_hibrido, con_historia, calibracion_service.umbral_arranque())
         # D1: antes de la regla de ubicacion, que conserva su piso (los backdated no suman a la linea base de hoy)
         motivo_lb = None
         if linea_base_service.puerta_activa() and not is_backdated:
@@ -620,15 +617,20 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
             logger.exception("No se pudo registrar la novedad de destino del dia uid=%r", uid)
     if drift_findings:
         write_drift_alerts(uid, event_date, drift_findings)
-    if get_notif_niveles().get(response.get("nivel_sugerido"), False):
-        notificar_admin_si_corresponde(
-            uid,
-            response.get("nivel_sugerido"),
-            response.get("risk_score_hibrido"),
-            explicacion=response.get("explicacion"),
-            timestamp=event_time.isoformat(),
-            accion_id=response.get("accion_id"),
-        )
+    # Desde aca el estado ya esta guardado: una excepcion daria 500 sin cachear el dedup y el reintento del agente
+    # contaria el evento dos veces. Todo lo que sigue es best-effort.
+    try:
+        if get_notif_niveles().get(response.get("nivel_sugerido"), False):
+            notificar_admin_si_corresponde(
+                uid,
+                response.get("nivel_sugerido"),
+                response.get("risk_score_hibrido"),
+                explicacion=response.get("explicacion"),
+                timestamp=event_time.isoformat(),
+                accion_id=response.get("accion_id"),
+            )
+    except Exception:
+        logger.exception("No se pudo evaluar la notificacion uid=%r", uid)
 
     # Eje 3 (b): enriquecimiento de contexto via mock IAM -- nunca dentro de
     # _mutate (llamada HTTP, no puede vivir en el closure de reintento
@@ -657,7 +659,10 @@ def process_event(uid: str, event: dict, artifacts: Artifacts) -> dict:
         state.last_iam_nivel = nivel_iam
         return state
 
-    update_state(uid, _mutate_iam)
+    try:
+        update_state(uid, _mutate_iam)
+    except Exception:
+        logger.exception("No se pudo guardar rol/departamento IAM uid=%r", uid)
     response["role"] = role
     response["department"] = department
 

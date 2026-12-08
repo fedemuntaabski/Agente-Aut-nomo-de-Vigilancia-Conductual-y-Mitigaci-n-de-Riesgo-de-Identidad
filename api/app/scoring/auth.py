@@ -50,7 +50,7 @@ import time
 
 from fastapi import Header, HTTPException
 
-from app.scoring.redis_state import AGENT_KEY_PREFIX, SESSION_KEY_PREFIX, get_redis_client
+from app.scoring.redis_state import AGENT_KEY_PREFIX, LOGIN_FAIL_KEY_PREFIX, SESSION_KEY_PREFIX, get_redis_client
 
 logger = logging.getLogger(__name__)
 
@@ -270,6 +270,42 @@ def _password_configurada(var: str, valor_ejemplo: str) -> str | None:
         )
         return None
     return value
+
+
+# Limite de intentos de login (fuerza bruta contra la API publica): tras LOGIN_MAX_FALLOS fallos seguidos de un
+# usuario existente, se rechaza sin comparar la password hasta LOGIN_BLOQUEO_SEG despues del primer fallo.
+LOGIN_MAX_FALLOS = 10
+LOGIN_BLOQUEO_SEG = 900
+USUARIOS_LOGIN = ("admin", "operador")
+
+
+def _login_fail_key(username: str) -> str:
+    return f"scoring:{LOGIN_FAIL_KEY_PREFIX}{username}"
+
+
+def login_bloqueado(username: str) -> bool:
+    raw = get_redis_client().get(_login_fail_key(username)) if username in USUARIOS_LOGIN else None
+    if not raw:
+        return False
+    data = json.loads(raw)
+    return data["n"] >= LOGIN_MAX_FALLOS and time.time() < data["hasta"]
+
+
+def registrar_fallo_login(username: str) -> None:
+    """Epoch-en-valor (mismo patron que las sesiones): el Redis falso no expira. Solo usuarios existentes, para
+    que nombres inventados no llenen Redis."""
+    if username not in USUARIOS_LOGIN:
+        return
+    raw = get_redis_client().get(_login_fail_key(username))
+    data = json.loads(raw) if raw else None
+    if data is None or time.time() >= data["hasta"]:
+        data = {"n": 0, "hasta": time.time() + LOGIN_BLOQUEO_SEG}
+    data["n"] += 1
+    get_redis_client().set(_login_fail_key(username), json.dumps(data), ex=LOGIN_BLOQUEO_SEG)
+
+
+def limpiar_fallos_login(username: str) -> None:
+    get_redis_client().delete(_login_fail_key(username))
 
 
 def authenticate(username: str, password: str) -> str | None:

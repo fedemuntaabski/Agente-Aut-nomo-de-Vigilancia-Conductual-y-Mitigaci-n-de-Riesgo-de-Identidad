@@ -57,9 +57,10 @@ jobs:
           cache: pip
           cache-dependency-path: |
             api/requirements.txt
+            api/requirements-lstm.txt
             requirements-dev.txt
-      # tensorflow, numpy y pandas ya estan pineados en api/requirements.txt.
-      - run: pip install -r api/requirements.txt -r requirements-dev.txt
+      # numpy y pandas estan pineados en api/requirements.txt; tensorflow en api/requirements-lstm.txt (tests del camino lstm).
+      - run: pip install -r api/requirements.txt -r api/requirements-lstm.txt -r requirements-dev.txt
       # Los 4 archivos ignorados necesitan artefactos de modelo no versionados
       # (scripts/models y models/score_hibrido/*.pkl): el lifespan hace
       # SystemExit(1) sin ellos y cada test falla (medido en arbol limpio sin

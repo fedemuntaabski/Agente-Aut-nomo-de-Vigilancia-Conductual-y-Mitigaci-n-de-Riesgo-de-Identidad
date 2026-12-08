@@ -16,7 +16,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.scoring import main as scoring_main  # noqa: E402
-from app.scoring.auth import PASSWORDS_PLACEHOLDER  # noqa: E402
+from app.scoring.auth import LOGIN_MAX_FALLOS, PASSWORDS_PLACEHOLDER, limpiar_fallos_login  # noqa: E402
 
 USUARIOS = [
     ("admin", "ADMIN_PASSWORD", "admin", "SCORING_ADMIN_KEY"),
@@ -30,6 +30,8 @@ def _entorno(monkeypatch):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("SCORING_ADMIN_KEY", "admin-key-test")
     monkeypatch.setenv("SCORING_API_KEY", "dashboard-key-test")
+    for usuario in ("admin", "operador"):  # el Redis en memoria es del proceso: los fallos se acumulan entre tests
+        limpiar_fallos_login(usuario)
 
 
 @pytest.fixture
@@ -110,3 +112,24 @@ def test_credenciales_no_ascii_dan_401_no_500(client, monkeypatch):
         assert r.status_code == 401, ruta
     r = client.delete("/usuarios/x", headers={"X-API-Key": "ñandú".encode("latin-1")})
     assert r.status_code == 403  # tier admin rechaza con 403, no 500
+
+
+def test_bloqueo_tras_fallos_seguidos(client, monkeypatch):
+    monkeypatch.setenv("ADMIN_PASSWORD", "password-propia-123")
+    for _ in range(LOGIN_MAX_FALLOS):
+        assert _login(client, "admin", "mal").status_code == 401
+    # bloqueado: ni la password correcta entra; el otro usuario no se ve afectado
+    assert _login(client, "admin", "password-propia-123").status_code == 429
+    monkeypatch.setenv("OPERADOR_PASSWORD", "otra-password-456")
+    assert _login(client, "operador", "otra-password-456").status_code == 200
+    limpiar_fallos_login("admin")
+    assert _login(client, "admin", "password-propia-123").status_code == 200
+
+
+def test_login_exitoso_reinicia_el_contador(client, monkeypatch):
+    monkeypatch.setenv("ADMIN_PASSWORD", "password-propia-123")
+    for _ in range(LOGIN_MAX_FALLOS - 1):
+        _login(client, "admin", "mal")
+    assert _login(client, "admin", "password-propia-123").status_code == 200
+    assert _login(client, "admin", "mal").status_code == 401
+    assert _login(client, "admin", "password-propia-123").status_code == 200

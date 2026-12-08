@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import time
 from pathlib import Path
 
@@ -35,8 +36,7 @@ def append_event(path: Path, event: dict, max_events: int) -> None:
                     "Buffer lleno (%d/%d eventos), se descartan los %d mas antiguos para bufferizar %s",
                     len(lineas), max_events, len(lineas) - len(conservar), event.get("type"),
                 )
-                with path.open("w", encoding="utf-8") as fh:
-                    fh.writelines(conservar)
+                _reemplazar(path, conservar)
 
         path.parent.mkdir(parents=True, exist_ok=True)
         record = {"buffered_at": time.time(), "event": event}
@@ -63,10 +63,16 @@ def _read_pending(path: Path) -> list[dict]:
     return records
 
 
+def _reemplazar(path: Path, lineas: list[str]) -> None:
+    """Escribe en un temporal y lo renombra encima: un corte a mitad de escritura deja el buffer viejo entero."""
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with tmp.open("w", encoding="utf-8") as fh:
+        fh.writelines(lineas)
+    os.replace(tmp, path)
+
+
 def _write_pending(path: Path, records: list[dict]) -> None:
-    with path.open("w", encoding="utf-8") as fh:
-        for record in records:
-            fh.write(json.dumps(record) + "\n")
+    _reemplazar(path, [json.dumps(record) + "\n" for record in records])
 
 
 def flush_pending(path: Path, client: ScoringClient, ttl_hours: float) -> None:

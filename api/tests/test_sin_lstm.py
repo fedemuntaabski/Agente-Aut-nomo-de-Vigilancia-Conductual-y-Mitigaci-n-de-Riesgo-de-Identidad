@@ -1,4 +1,5 @@
 """Camino por defecto sin LSTM: no importa TensorFlow y falla claro sin markov_reference.json."""
+import importlib.util
 import os
 import subprocess
 import sys
@@ -21,6 +22,7 @@ def test_default_no_importa_tensorflow():
     assert r.returncode == 0, r.stderr
 
 
+@pytest.mark.skipif(importlib.util.find_spec("tensorflow") is None, reason="sin api/requirements-lstm.txt")
 def test_lstm_importa_tensorflow_antes_que_numpy():
     r = _correr("import sys\nfrom app.scoring import artifacts\nassert sys.modules.get('tensorflow') is not None",
                 SCORING_TERCER_MODELO="lstm")

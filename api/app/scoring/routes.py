@@ -18,6 +18,9 @@ from app.scoring.auth import (
     autorizar_agente,
     cerrar_sesion,
     crear_sesion,
+    limpiar_fallos_login,
+    login_bloqueado,
+    registrar_fallo_login,
     require_admin_key,
     require_agent_key,
     require_api_key,
@@ -49,7 +52,7 @@ from app.scoring.dedup_service import compute_event_hash, get_cached_response, s
 from app.scoring.explainability import explicar_features
 from app.scoring.history_store import (
     contar_error_postgres,
-    contar_eventos_crudos,
+    estimar_eventos_crudos,
     delete_historial,
     get_errores_postgres_total,
     get_historial,
@@ -785,7 +788,7 @@ def health() -> HealthStatus:
 
     postgres_configurado_flag = postgres_configurado()
     _, postgres_ok = _con_fallback_postgres(list_historial_uids, limit=1, default=None)
-    total_eventos_crudos, _ = _con_fallback_postgres(contar_eventos_crudos, default=None)
+    total_eventos_crudos, _ = _con_fallback_postgres(estimar_eventos_crudos, default=None)
 
     status = "healthy" if _es_sano(artefactos_cargados, redis_ok) else "degraded"
     return HealthStatus(
@@ -844,9 +847,13 @@ def login(credentials: LoginIn) -> LoginOut:
     necesitaría reemplazar esto por un store real. Devuelve un token de
     sesion opaco (8 h, ver `crear_sesion` en auth.py), nunca la key fija del
     tier: el cliente lo manda como X-API-Key igual que antes."""
+    if login_bloqueado(credentials.username):
+        raise HTTPException(status_code=429, detail="Demasiados intentos fallidos: probar de nuevo en unos minutos")
     role = authenticate(credentials.username, credentials.password)
     if role is None:
+        registrar_fallo_login(credentials.username)
         raise HTTPException(status_code=401, detail="Usuario o contraseña inválidos")
+    limpiar_fallos_login(credentials.username)
     return LoginOut(role=role, api_key=crear_sesion(role))
 
 

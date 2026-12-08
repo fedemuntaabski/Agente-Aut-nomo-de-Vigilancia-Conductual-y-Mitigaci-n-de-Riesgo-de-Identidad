@@ -37,6 +37,9 @@ class _Pipe:
     def set(self, key, value):
         self.pendiente.append((key, value))
 
+    def sadd(self, key, *values):  # SET de uids (redis_state.UIDS_KEY): no participa del conflicto
+        pass
+
     def execute(self):
         with self.r.lock:
             if any(self.r.version.get(k, 0) != v for k, v in self.vista.items()):
