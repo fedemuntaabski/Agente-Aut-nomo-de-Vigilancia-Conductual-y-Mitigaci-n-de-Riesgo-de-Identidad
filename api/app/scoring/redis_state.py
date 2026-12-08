@@ -77,7 +77,7 @@ class _InMemoryRedis:
         return [self.get(key) for key in keys]
 
     def pipeline(self, transaction: bool = True) -> "_InMemoryPipeline":
-        return _InMemoryPipeline(self._store)
+        return _InMemoryPipeline(self._store, self)
 
 
 class _InMemoryPipeline:
@@ -85,9 +85,17 @@ class _InMemoryPipeline:
     `update_state()` (watch/get/multi/set/execute/reset). Proceso único en
     tests, así que no hay concurrencia real que WatchError necesite detectar."""
 
-    def __init__(self, store: dict[str, str]) -> None:
+    def __init__(self, store: dict[str, str], redis: "_InMemoryRedis | None" = None) -> None:
         self._store = store
+        self._redis = redis
         self._pending: tuple[str, str] | None = None
+        self._listas: list = []  # lpush/ltrim encolados (pipeline sin transaccion de push_recent_event)
+
+    def lpush(self, key: str, value: str) -> None:
+        self._listas.append(lambda: self._redis.lpush(key, value))
+
+    def ltrim(self, key: str, start: int, end: int) -> None:
+        self._listas.append(lambda: self._redis.ltrim(key, start, end))
 
     def watch(self, key: str) -> None:
         pass
@@ -104,6 +112,9 @@ class _InMemoryPipeline:
     def execute(self) -> list:
         if self._pending is not None:
             self._store[self._pending[0]] = self._pending[1]
+        for op in self._listas:
+            op()
+        self._listas = []
         return [True]
 
     def reset(self) -> None:
@@ -475,9 +486,9 @@ def _eventos_key(uid: str) -> str:
 def push_recent_event(uid: str, entry: dict, max_len: int | None = None) -> None:
     """RF-09: registro acotado de los últimos `max_len` eventos evaluados de
     `uid`, aditivo a `scoring:{uid}` (que solo guarda el último snapshot).
-    Dos llamadas sueltas (no pipeline transaccional): a diferencia de
+    Un pipeline sin transaccion (un solo viaje de red): a diferencia de
     `update_state()`, no hay lectura-antes-de-escribir que proteger — LPUSH
-    es atómico por sí solo y el LTRIM inmediato solo acota el tamaño.
+    es atómico por sí solo y el LTRIM solo acota el tamaño.
 
     `max_len=None` (el caso real, ver hybrid_service.py) resuelve el limite
     configurado en caliente (`config_store.get_eventos_recientes_limite`,
@@ -489,10 +500,11 @@ def push_recent_event(uid: str, entry: dict, max_len: int | None = None) -> None
 
         max_len = get_eventos_recientes_limite()
 
-    client = get_redis_client()
     key = _eventos_key(uid)
-    client.lpush(key, json.dumps(entry))
-    client.ltrim(key, 0, max_len - 1)
+    pipe = get_redis_client().pipeline(transaction=False)
+    pipe.lpush(key, json.dumps(entry))
+    pipe.ltrim(key, 0, max_len - 1)
+    pipe.execute()
 
 
 def list_recent_events(uid: str) -> list[dict]:

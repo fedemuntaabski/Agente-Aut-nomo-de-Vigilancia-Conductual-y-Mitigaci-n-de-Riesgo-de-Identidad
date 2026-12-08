@@ -100,6 +100,10 @@ fi
 
 chown -R scoring:scoring "$REL" "$BASE/venv"
 
+# Cache de config en proceso (item 11, -6 viajes a Redis por evento). Un solo uvicorn: un PUT /config la vacia
+# en el mismo proceso, asi que no se ve config vieja. Idempotente. No va en user_data: cambiarlo reemplaza la instancia.
+grep -q '^SCORING_CONFIG_CACHE_SEG=' /etc/scoring/config.env || echo 'SCORING_CONFIG_CACHE_SEG=5' >> /etc/scoring/config.env
+
 # ---------------------------------------------------------------------------
 # 4. Activacion: symlink atomico + reinicio
 # ---------------------------------------------------------------------------
