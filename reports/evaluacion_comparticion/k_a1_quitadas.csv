@@ -1,0 +1,9 @@
+usuario,date,nivel_decay,hibrido_decay,risk_iso,anom_iso,n_events,motivo,a1,solo_ldap_login,etiquetado,y,veredicto,categoria,categoria_2
+U07,2022-04-07,alto,72.17955265605507,72.29244821399445,False,1.0,alto por score,True,True,True,False,no_merece,ninguna,
+U28,2022-08-03,alto,83.97488174849103,83.97488174849127,False,12.0,alto por score,True,True,True,False,no_merece,fallos_login,
+U42,2022-09-28,alto,76.89678627005813,96.38925134562062,False,14.0,alto por score,True,False,True,False,no_merece,comparticion_externa,
+U53,2022-05-31,alto,78.38138149904727,78.38138150383298,False,1.0,alto por score,True,True,True,False,no_merece,ninguna,
+U53,2022-08-30,alto,78.38138150383298,78.38138150383298,False,1.0,alto por score,True,True,True,False,no_merece,ninguna,
+U31,2022-02-08,alto,73.50203874923481,78.38138150383298,False,1.0,alto por score,True,True,True,False,no_merece,ninguna,
+U56,2022-04-13,alto,78.80443647039634,78.80443647039634,False,288.0,alto por score,True,False,True,False,no_merece,descarga_masiva,
+U56,2022-04-14,alto,73.3558893606223,52.39357364214647,False,86.0,alto por score,True,False,True,False,no_merece,automatizacion,

@@ -53,3 +53,55 @@ Se informan también: la matriz del default y de A1 sin ponderar y ponderada con
 ## Advertencia, declarada de antemano
 
 Se decide sobre **los mismos datos** donde se vio el 0/17 (`12_puntos_1_2_3.md`), y el HOLDOUT ya tiene tres usos, así que no se abre. **La cifra de A1 es optimista** y así va en la tesis: es una medición dentro de muestra de una regla sugerida por esos mismos datos. Además, A1 cambia la acción en la banda 70–90, que es un parámetro de negocio: este goal deja la evidencia y la decisión es del autor.
+
+
+---
+
+## Resultados (09/12, después del preregistro)
+
+`python scripts/revision/k_precision.py` → `reports/evaluacion_comparticion/k_resumen.json`, `k_matrices.csv`, `k_alertas.csv`, `k_a1_quitadas.csv`.
+
+### A1
+
+De las 17 alertas "alto por score" de `j_puntos.py`, **8 cumplen las seis condiciones de A1**. Las otras 9 tienen score ≥ 70 **y** `anom_iso` (6 son de U34): el IF también las marcó, así que no son "solo por score". Ninguna de las 17 tiene exposición, país nuevo ni D1.
+
+| variante | alertas | TP | FP | FN | precision | recall | recall ponderado (`w`) | usuarios con alerta |
+|---|---|---|---|---|---|---|---|---|
+| default | 65 | 13 | 52 | 9 | 0,200 | 0,591 | 0,591 | 24 |
+| **A1** | **57** | 13 | 44 | 9 | **0,228** | 0,591 | 0,591 | 18 |
+
+Las 8 que se van son todas `no_merece`: U07 (2022-04-07, `ninguna`), U28 (2022-08-03, `fallos_login`), U31 (2022-02-08, `ninguna`), U42 (2022-09-28, `comparticion_externa`), U53 (2022-05-31 y 2022-08-30, `ninguna`), U56 (2022-04-13 `descarga_masiva` y 2022-04-14 `automatizacion`).
+
+| criterio | resultado | |
+|---|---|---|
+| C-A1 (0 TP perdidos) | 0 TP perdidos | **pasa** |
+| C-A2 (precision ≥ 0,25) | 0,228 (13/57; todas las alertas están etiquetadas, así que la estricta y la de etiquetadas coinciden) | **no pasa** |
+| C-A3 (demos iguales con el flag) | A1 no se implementó | **sin validar** (no aplica) |
+| C-A4 (regresión con el flag apagado) | A1 no se implementó; la API no cambió en este goal | **sin validar** (no aplica) |
+
+**A1 no se implementa** (el preregistro lo exige si C-A2 no pasa). No se agrega el flag `SCORING_ALTO_SOLO_CON_SENAL`.
+
+Lectura que **no** decide (es posterior al resultado y más laxa, así que no se usa): si "alto por score" se leyera como en `j_puntos.py` (cualquier score ≥ 70, aunque también haya `anom_iso`), se irían las 17 alertas, todas FP, y la precision sería 13/48 = 0,271. Esa variante incluye días donde el IF marcó anomalía, es decir, apaga el piso del IF en la banda 70–90, y fue sugerida por los mismos datos. Queda anotada para el autor y no se re-preregistra.
+
+Matriz ponderada con `w` (bootstrap por usuario, `k_matrices.csv`): las mismas celdas, porque las alertas tienen peso 1. Specificity 0,955 → 0,962.
+
+### Sensibilidad con R1–R4 (`w4`, no decide)
+
+| variante | TP | FP | FN | precision | recall | specificity W4 | MCC W4 |
+|---|---|---|---|---|---|---|---|
+| default | 13 | 52 | 10 | 0,200 | 0,565 | 0,991 | 0,332 |
+| A1 | 13 | 44 | 10 | 0,228 | 0,565 | 0,993 | 0,355 |
+
+### A2 (exploratoria)
+
+| subgrupo | alertas que bajan | TP perdidos | precision resultante | cumple C-A1 y C-A2 |
+|---|---|---|---|---|
+| A2-1 solo ldap/login | 3 | 0 | 0,210 | no |
+| A2-2 `hibrido_decay` < 30 | 0 | 0 | 0,200 | no |
+| A2-3 `n_events` ≤ 20 | 0 | 0 | 0,200 | no |
+
+A2-2 y A2-3 no tocan ninguna alerta: el piso por `anom_iso` nunca cae en días de score final < 30 ni de ≤ 20 eventos. Ningún subgrupo cumple; nada que implementar.
+
+### Recomendación al autor
+
+**No encender nada**: con el criterio preregistrado, A1 no llega a precision 0,25. Ganaría 8 FP menos (−15 % de alertas, −6 usuarios alertados) sin perder TP, pero sobre 22 positivos y dentro de la muestra donde se encontró el patrón, así que la cifra real sería más baja que 0,228. Si el autor igual quiere bajar ruido en la banda 70–90, el parámetro de negocio que tocaría es la **acción del nivel alto cuando no hay señal** (dejarla como aviso sin `icacls`), no el umbral de 70. Para decidirlo con evidencia hacen falta etiquetas nuevas (ronda 5 o el HOLDOUT, con su propio preregistro).

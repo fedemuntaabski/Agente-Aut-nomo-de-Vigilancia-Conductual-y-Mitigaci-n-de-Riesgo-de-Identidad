@@ -126,7 +126,7 @@ def main():
                      "cumple_C-A1_y_C-A2": mats[k]["tp_perdidos"] == 0 and (mats[k]["precision_estricta"] or 0) >= 0.25}
                  for k in sub}
 
-    cols = ["usuario", "uid", "date", "nivel_decay", "hibrido_decay", "risk_iso", "anom_iso", "n_events", "motivo",
+    cols = ["usuario", "date", "nivel_decay", "hibrido_decay", "risk_iso", "anom_iso", "n_events", "motivo",
             "a1", "solo_ldap_login", "etiquetado", "y", "veredicto", "categoria", "categoria_2"]
     s[s.alerta].sort_values(["motivo", "usuario", "date"])[cols].to_csv(OUT / "k_alertas.csv", index=False)
     s[s.a1][cols].to_csv(OUT / "k_a1_quitadas.csv", index=False)
