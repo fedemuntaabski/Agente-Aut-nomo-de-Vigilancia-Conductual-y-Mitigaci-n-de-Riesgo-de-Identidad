@@ -27,6 +27,13 @@ def entorno(tmp_path):
     (protegida / "sub").mkdir(parents=True)
     (protegida / "x.txt").write_text("dato", encoding="utf-8")
     (protegida / "sub" / "y.txt").write_text("otro", encoding="utf-8")
+    # ACL normal, heredada del padre (la de una carpeta de DEMO_ROOT). En el
+    # runner de GitHub el tmp de pytest tiene ACEs explicitas sin herencia
+    # automatica (sin "AI"): la propagacion de icacls /deny las convierte en
+    # heredadas y la ACL final ya no es identica a la previa aunque los permisos
+    # sean los mismos, y tras un /restore una ACE explicita de permiso le gana a
+    # la denegacion heredada. Eso es del entorno, no del agente.
+    subprocess.run(["icacls", str(protegida), "/reset", "/T", "/C"], check=True, capture_output=True)
     policy = EnforcementPolicy(process_markers=(), protected_path=protegida,
                                acl_backup_path=tmp_path / "acl_backup.txt",
                                suspended_state_path=tmp_path / "suspendidos.json")
@@ -44,6 +51,11 @@ def _sin_acceso(protegida: Path) -> bool:
     return False
 
 
+def _privilegios() -> str:
+    """Diagnostico para el mensaje de una asercion fallida."""
+    salida = subprocess.run(["whoami", "/priv"], capture_output=True, text=True)
+    return salida.stdout
+
 def _elevado() -> bool:
     import ctypes
     return bool(ctypes.windll.shell32.IsUserAnAdmin())
@@ -59,7 +71,8 @@ def test_deniega_y_revierte_con_backup(entorno):
     assert enforcer.apply("critico", ACCION_DENEGAR_CARPETA) == [f"acceso denegado a {policy.protected_path}"]
     assert enforcer.ultimos_fallos == []
     assert _sin_acceso(policy.protected_path)
-    assert enforcer.apply("critico", ACCION_DENEGAR_CARPETA) == []  # idempotente: sigue vigente
+    # idempotente: sigue vigente (tambien elevado, donde el listado saltea la DACL)
+    assert enforcer.apply("critico", ACCION_DENEGAR_CARPETA) == [], _privilegios()
 
     outcome = enforcer.revert()
     assert outcome.ok, outcome
