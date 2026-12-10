@@ -1,4 +1,39 @@
-# Próximo goal: estado y alternativas (actualizado 09/12/2026)
+# Próximo goal: estado y alternativas (actualizado 10/12/2026)
+
+## Goal del 10/12 (cerrado): ronda 5
+
+Rama `evaluacion/comparticion`, sin PR a `main`. Docs: `docs/evaluacion_comparticion_20261209/19_ronda5.md` y `20_cierre.md`. El default no cambió; AWS sin prender.
+
+| fase | resultado |
+|---|---|
+| R (ronda 5) | control de calidad pasa (Q3 86,9 %). **8 positivos de 61, precision 0,131** (Wilson 0,068–0,238): C-R1 y C-R2 pasan, **C-R3 no pasa** (criterio 0,20). Decisión preregistrada: **la línea de la regla de identidad se cierra como límite** |
+| I (regla de identidad) | no habilitada por C-R3: C-I1 a C-I5 **sin validar** |
+| P (PR a `main`) | no autorizada en el texto del goal: **sin validar** |
+
+Lecturas posteriores (no deciden): identidad sola 3/8 (IC 0,14–0,69, sin días donde medirla en la ventana puntuada); 4 de los 5 positivos de `permission_changed` son compartición (sacar la contraseña del link, link editable sobre ≥ 100 rutas).
+
+Desvíos: la planilla se tomó de la raíz (`planilla_ronda5_entrega_vani.csv`, no hay `G:` en esta máquina) y el sandbox está en `data/data/sandbox/` (se pasó `--dir`). Si el anidamiento `data/data` no es intencional, conviene moverlo: los scripts de `scripts/revision/` usan `data/sandbox/` por defecto.
+
+## Decisiones pendientes del autor
+
+| # | qué | estado | recomendación |
+|---|---|---|---|
+| 1 | **PR de `evaluacion/comparticion` a `main`** | CI verde en los 4 jobs (09/12); checklist en `18_cierre.md`; la ronda 5 solo suma docs y reportes | sin bloqueos técnicos. Para hacerlo en un goal: `/goal Abrir el PR de evaluacion/comparticion a main con el checklist de 18_cierre.md y 20_cierre.md, sin mergear; se cumple con el PR abierto y el CI verde en el PR` |
+| 2 | **B** (eventos de identidad en el host, `17_identidad_host.md`) | solo diseño | la ronda 5 no lo justifica por métricas; es mejora de producto. Si se hace, preregistrar una regla "solo identidad" en el host con el 3/8 como indicio |
+| 3 | **A1** (alto sin señal → medio) | no pasó (0,228 < 0,25) | no encender; si se quiere bajar ruido, cambiar la acción del alto sin señal con etiquetas nuevas |
+| 4 | Segundo analista (60 casos a ciegas) | sin hacer | sigue siendo lo único que ataca la circularidad; la ronda 5 la vuelve a mostrar (4 de 8 positivos son de compartición) |
+
+## Lo que ya no conviene
+
+Lo de la versión anterior (rondas al azar, umbral de 70, supervisado, cola por `risk_iso`, censo de `login_failed`) y, desde el 10/12, **una regla de identidad o permisos en DEV**: medida da 0,131 y en la ventana puntuada no hay días donde aplicarla.
+
+## Límites estructurales
+
+IF entrenado en la nube (CLUE) y aplicado al host; un solo dataset real etiquetado y una sola analista; ETW para la exposición en el host; las operaciones de identidad de CLUE están casi todas en el período de entrenamiento, y su precision como regla (0,131) no alcanza.
+
+---
+
+# (Versión anterior, 09/12)
 
 ## Goal del 09/12 (cerrado): precision, censo de identidad y CI
 
