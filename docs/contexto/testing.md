@@ -2,7 +2,7 @@
 
 ## Suites
 
-- **API** (`api/tests/`, pytest): 557 pruebas en 55 archivos.
+- **API** (`api/tests/`, pytest): 596 aprobadas y 1 omitida en 62 archivos (14/12).
   - Las que hacen `POST /eventos` necesitan los artefactos de modelo. No están versionados (vienen en el paquete del dataset) y sin ellos las pruebas se saltean.
   - `api/tests/conftest.py` fija `SCORING_TERCER_MODELO=iso`, el camino por defecto (el `.env` local puede traer otro), así que la suite corre ese camino. Las 18 pruebas propias de la versión 1 piden la fixture `camino_v1`, que fija `lstm` y recarga los artefactos solo para ese test.
 - **Agente** (`agent/tests/`, pytest, solo Windows): 233 pruebas en 19 archivos (09/12).
@@ -14,9 +14,9 @@
   - Tolerancia: 0 diferencias de nivel y |Δ| ≤ 0,5 (`iso`) o ≤ 0,05 (`lstm`).
   - Corre en local, porque necesita los artefactos: unos 22 min en `iso` y 25 min en `lstm`.
   - Cualquier cambio a `hybrid_service.py`, `isoforest_service.py`, `lstm_service.py`, `novedad_service.py` o `ubicacion_service.py` tiene que pasar este test.
-- **Frontend** (`frontend/src/**/*.test.ts(x)`, vitest + Testing Library en jsdom): 35 pruebas en 5 archivos.
-  - Cubren el cliente HTTP, los esquemas zod contra respuestas reales, los badges, el formulario de umbrales y la guardia de sesión.
-  - `npm test` corre con cobertura v8.
+- **Frontend** (`frontend/src/**/*.test.ts(x)`, vitest + Testing Library en jsdom): 128 pruebas en 15 archivos (14/12).
+  - Cubren el cliente HTTP, los esquemas zod contra respuestas reales, los badges, los formularios de configuración (incluidos los errores de la API), las páginas principales con la API simulada (`src/test/api.tsx`), la guardia de sesión y la vista "Por qué pasó esto" (reglas de nivel del `motivo` y novedad de recurso como contexto).
+  - `npm test` corre con cobertura v8 y falla por debajo del piso de `vite.config.ts` (líneas, sentencias y funciones 95 %, ramas 90 %).
 
 Cómo correr la suite de la API en local sin tocar bases reales:
 
@@ -31,7 +31,7 @@ SCORING_FAKE_REDIS=1 SUPABASE_DB_URL= python -m pytest
 
 `.github/workflows/ci.yml` corre en cada `push`, sin secrets ni AWS, con cuatro jobs:
 
-- `frontend`: `npm ci`, `lint`, `npm test` (cobertura como artifact) y `build`.
+- `frontend`: `npm ci`, `lint`, `npm test` (cobertura como artifact, con piso de cobertura) y `build`.
 - `api`: pytest sin artefactos de modelo (`SCORING_FAKE_REDIS=1`), umbral de cobertura combinado de 85 %.
 - `agent-windows`: `agent/tests` completo en `windows-latest`, umbral de 85 % de líneas (`scripts/cobertura_lineas.py`).
 - `infra`: `terraform fmt` y `terraform validate`.
@@ -40,14 +40,13 @@ Del 08/11 a principios de diciembre GitHub no iniciaba ninguna corrida (`startup
 
 ## Cobertura
 
-Medido el 2026-11-16 con `scripts/cobertura_local.ps1`, en el camino por defecto y con artefactos:
+API y agente medidos el 2026-12-14 con `scripts/cobertura_local.ps1`, en el camino por defecto y con artefactos; frontend con `npm test`:
 
 | Componente | Líneas | Con ramas | Sentencias | Archivos |
 |---|---|---|---|---|
-| API | 95,35 % | 94,10 % | 3.332 | 30 |
-| Agente | 92,97 % | 92,32 % | 1.124 | 8 |
-| Total | 94,75 % | — | 4.456 | — |
-| Frontend (`npm test`) | 34,92 % | — | 945 líneas | — |
+| API (incluye `scripts/_score_common.py` y `_audit_common.py`) | 95,55 % | 94,42 % | 3.640 | 35 |
+| Agente | 93,71 % | 93,15 % | 1.240 | 8 |
+| Frontend (`npm test`) | 99,28 % | ramas 93,55 % | 975 líneas | — |
 
 Copia limpia sin artefactos ni `.env`, con los 4 archivos que ignora el CI: 515 aprobadas, 33 omitidas y 0 fallidas. Las omitidas son 28 por artefactos de modelo, 3 por datos v2 y 2 por la referencia Markov de sandbox.
 

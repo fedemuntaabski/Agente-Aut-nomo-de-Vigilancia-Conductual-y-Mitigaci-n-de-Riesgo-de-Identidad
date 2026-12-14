@@ -3,7 +3,16 @@ import { ArrowLeft, Info, LineChart, Lightbulb, MessageSquareText, ShieldCheck }
 import { useUserScore } from '../hooks/useUserScore'
 import { useUserEventosRecientes } from '../hooks/useUserEventosRecientes'
 import { useUmbrales } from '../hooks/useUmbrales'
-import { accionTexto, featureFrase, intensidadDesvio, intensidadPct, tipoEventoLabel } from '../lib/featureLabels'
+import {
+  accionTexto,
+  esNovedad,
+  featureFrase,
+  intensidadDesvio,
+  intensidadPct,
+  minusculaInicial,
+  tipoEventoLabel,
+} from '../lib/featureLabels'
+import { reglasDelMotivo } from '../lib/motivo'
 import { formatFechaHora, hora } from '../lib/formatFecha'
 import { formatScore, franjaDeScore, nivelLabel } from '../lib/nivelDisplay'
 import EventRiskTimeline from '../components/EventRiskTimeline'
@@ -20,9 +29,7 @@ const AVISO_COBERTURA: Record<Cobertura, string> = {
   completa:
     'El score combina dos modelos: uno mira el comportamiento del día y otro la secuencia de eventos. ' +
     'Esta explicación cubre solo el primero; el modelo de secuencias no ofrece explicación.',
-  parcial:
-    'En calibración: todavía no hay eventos suficientes para el modelo de secuencias, así que el score ' +
-    'usa solo el modelo de comportamiento del día.',
+  parcial: 'El score usa el modelo de comportamiento del día (Isolation Forest).',
   sin_score: 'Todavía no hay score para este usuario.',
 }
 
@@ -88,7 +95,11 @@ function UserExplanationPage() {
   if (isError) return <ErrorState message={(error as Error).message} onRetry={refetch} />
 
   const items = eventos.data?.items ?? []
-  const explicacion = data.explicacion ?? []
+  const explicacionTotal = data.explicacion ?? []
+  // Las señales del modelo tienen dirección e intensidad; la novedad de recurso es un hecho de contexto.
+  const explicacion = explicacionTotal.filter((c) => !esNovedad(c.feature))
+  const novedades = explicacionTotal.filter((c) => esNovedad(c.feature))
+  const reglas = reglasDelMotivo(data.motivo)
   const score = data.risk_score_hibrido
   const limiteNivel = data.nivel_sugerido ? umbrales.data?.[data.nivel_sugerido]?.[0] : undefined
   const franjaHoy = franjaDeScore(score, umbrales.data)
@@ -141,27 +152,35 @@ function UserExplanationPage() {
                 Con los umbrales vigentes, un puntaje de {formatScore(score)} cae en la franja{' '}
                 <strong>{nivelLabel(franjaHoy)}</strong>. El nivel <strong>{nivelLabel(data.nivel_sugerido)}</strong> lo
                 decidió la API al llegar el último evento
-                {ultimoEvento ? ` (${formatFechaHora(ultimoEvento)})` : ''}, con la regla de piso o con la
+                {ultimoEvento ? ` (${formatFechaHora(ultimoEvento)})` : ''}, por una regla de nivel o con la
                 configuración de umbrales de ese momento. Se recalcula con el próximo evento.
               </p>
             )}
             {data.regla_piso_aplicada && (
               <p>
-                Uno de los dos modelos detectó una anomalía por su cuenta. Cuando eso pasa, el sistema nunca deja el
-                nivel por debajo de <strong>alto</strong>, aunque el puntaje combinado sea menor.
+                El modelo marcó el día como anómalo por su cuenta. Cuando eso pasa (regla de piso), el sistema nunca
+                deja el nivel por debajo de <strong>alto</strong>, aunque el puntaje sea menor.
               </p>
             )}
+            {reglas.map((regla) => (
+              <p key={regla}>{regla}</p>
+            ))}
             {explicacion.length > 0 && (
               <p>
                 Lo que más pesó:{' '}
                 {explicacion.map((c, i) => (
                   <span key={c.feature}>
                     {i > 0 && (i === explicacion.length - 1 ? ' y ' : '; ')}
-                    <strong>{featureFrase(c).toLowerCase()}</strong> ({intensidadDesvio(c.z_score).toLowerCase()} fuera
+                    <strong>{minusculaInicial(featureFrase(c))}</strong> ({intensidadDesvio(c.z_score).toLowerCase()} fuera
                     de lo típico)
                   </span>
                 ))}
                 .
+              </p>
+            )}
+            {novedades.length > 0 && (
+              <p>
+                Como contexto (no cambia el puntaje): {novedades.map((c) => minusculaInicial(featureFrase(c))).join('; ')}.
               </p>
             )}
             <p>
@@ -220,6 +239,17 @@ function UserExplanationPage() {
           <p className="text-sm text-text-secondary">
             Ningún indicador se desvió lo suficiente del comportamiento típico en el último evento.
           </p>
+        )}
+        {novedades.length > 0 && (
+          <div className="mt-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-text-muted">Recursos usados por primera vez</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-text">
+              {novedades.map((c) => (
+                <li key={c.feature}>{featureFrase(c)}</li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-text-muted">Dato de contexto para el analista: no suma al puntaje.</p>
+          </div>
         )}
         <p className="mt-3 text-xs text-text-muted">
           Explicación del último evento. Compara con el comportamiento típico aprendido por el modelo, no con el

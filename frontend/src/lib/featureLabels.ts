@@ -58,7 +58,37 @@ const FEATURE_FRASE: Record<string, Record<FeatureContribucion['direccion'], str
   },
 }
 
+/** La API agrega a la explicacion la novedad de recurso como "primer acceso a <tipo>:<recurso>"
+ * (api/app/scoring/hybrid_service.py; tipos en novedad_service.py). No es una variable del modelo:
+ * es un hecho ("uso algo por primera vez"), sin direccion ni intensidad de desvio. */
+const PREFIJO_NOVEDAD = 'primer acceso a '
+
+const RECURSO_TEXTO: Record<string, string> = {
+  carpeta: 'la carpeta',
+  carpeta_vigilada: 'la carpeta vigilada',
+  destino: 'el destino de red',
+  proceso: 'el programa',
+  proceso_destino: 'la conexión',
+}
+
+/** Primera letra en minuscula, para insertar la frase dentro de una oracion sin tocar nombres propios. */
+export function minusculaInicial(texto: string): string {
+  return texto.charAt(0).toLowerCase() + texto.slice(1)
+}
+
+export function esNovedad(feature: string): boolean {
+  return feature.startsWith(PREFIJO_NOVEDAD)
+}
+
+function novedadFrase(feature: string): string {
+  const recurso = feature.slice(PREFIJO_NOVEDAD.length).replace(/ \(informativo\)$/, '')
+  const sep = recurso.indexOf(':')
+  const tipo = sep > 0 ? RECURSO_TEXTO[recurso.slice(0, sep)] : undefined
+  return tipo ? `Usó por primera vez ${tipo} ${recurso.slice(sep + 1)}` : `Usó por primera vez ${recurso}`
+}
+
 export function featureFrase({ feature, direccion }: FeatureContribucion): string {
+  if (esNovedad(feature)) return novedadFrase(feature)
   return FEATURE_FRASE[feature]?.[direccion] ?? `${featureLabel(feature)} ${DIRECCION_TEXTO[direccion]}`
 }
 

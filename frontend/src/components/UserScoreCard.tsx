@@ -5,7 +5,7 @@ import Card from './Card'
 import { useNivelOrden } from '../hooks/useNivelOrden'
 import { formatScore, nivelLabel, nivelStyle, nivelTextClassName } from '../lib/nivelDisplay'
 import { KeyRound } from 'lucide-react'
-import { DIRECCION_TEXTO, featureLabel } from '../lib/featureLabels'
+import { DIRECCION_TEXTO, esNovedad, featureFrase, featureLabel, minusculaInicial } from '../lib/featureLabels'
 import { formatFechaHora } from '../lib/formatFecha'
 import type { EventoScoreOut, FeatureContribucion } from '../types'
 
@@ -32,8 +32,9 @@ type UserScoreCardProps = {
   }
 }
 
-function describirContribucion({ feature, direccion }: FeatureContribucion) {
-  return `${featureLabel(feature)} ${DIRECCION_TEXTO[direccion]}`
+function describirContribucion(c: FeatureContribucion) {
+  if (esNovedad(c.feature)) return minusculaInicial(featureFrase(c))
+  return `${featureLabel(c.feature)} ${DIRECCION_TEXTO[c.direccion]}`
 }
 
 function UserScoreCard({

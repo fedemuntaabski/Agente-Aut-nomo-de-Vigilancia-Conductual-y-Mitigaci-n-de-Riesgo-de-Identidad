@@ -46,7 +46,7 @@ se versiona.
    - Navegador 1: dashboard, logueado como admin, en la lista de usuarios.
    - Navegador 2 (pestaña): `https://<host>/auth/realms/ueba-demo/account` logueado como `lucia.fernandez`
      (contraseña del paso 4). Así hay una sesión real que el sistema va a cerrar.
-   - Pestaña de Gmail del administrador (llega a `ssantiagomociulsky@gmail.com` y `fedemunta@gmail.com`).
+   - Pestaña de Gmail del administrador (llega a las casillas de administrador configuradas en el panel).
    - Explorador de archivos en `C:\Empresa\Administracion` (se ven `Proveedores` y `Sueldos 2026`).
    - Consola de PowerShell en la raíz del repo, lista para `.\demo\atacar.ps1` y después `.\demo\revertir.ps1`.
    - (Fuera de cuadro) `.\demo\monitor.ps1` y la ventana del agente.

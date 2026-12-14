@@ -192,6 +192,38 @@ describe('UserExplanationPage', () => {
     expect(container.querySelector('circle[r="4"]')).not.toBeNull()
   })
 
+  it('explica un critico por la regla de ubicacion y separa la novedad de las señales del modelo', async () => {
+    apiUsuario({
+      [`GET ${BASE}/score`]: {
+        ...SCORE,
+        risk_score_hibrido: 86.8,
+        nivel_sugerido: 'critico',
+        cobertura: 'parcial',
+        regla_piso_aplicada: false,
+        motivo: 'Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.',
+        explicacion: [
+          { feature: 'n_file_events', z_score: 3.1, direccion: 'por_encima' },
+          { feature: 'primer acceso a carpeta:Sueldos 2026', z_score: 1, direccion: 'por_encima' },
+          { feature: 'primer acceso a destino:203.0.113.7 (informativo)', z_score: 1, direccion: 'por_encima' },
+        ],
+      },
+    })
+    explicacion()
+    expect(await screen.findByText(/La regla de ubicación fijó el nivel mínimo en Crítico/)).toHaveTextContent(
+      '(RU). El modelo no usa el país',
+    )
+    expect(screen.getByText(/por una regla de nivel o con la/)).toBeInTheDocument()
+    expect(screen.queryByText(/nunca deja el nivel por debajo/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Lo que más pesó/)).toHaveTextContent('trabajó con más archivos de lo habitual (muy fuera de lo típico).')
+    expect(screen.getByText(/Como contexto/)).toHaveTextContent(
+      'usó por primera vez la carpeta Sueldos 2026; usó por primera vez el destino de red 203.0.113.7.',
+    )
+    expect(screen.getByText('Usó por primera vez la carpeta Sueldos 2026')).toBeInTheDocument()
+    expect(screen.getByText(/no suma al puntaje/)).toBeInTheDocument()
+    expect(screen.getAllByText(/fuera de lo típico$/)).toHaveLength(1)
+    expect(screen.getByText('El score usa el modelo de comportamiento del día (Isolation Forest).')).toBeInTheDocument()
+  })
+
   it('sin score ni eventos lo dice en lenguaje llano', async () => {
     apiUsuario({
       [`GET ${BASE}/score`]: {
