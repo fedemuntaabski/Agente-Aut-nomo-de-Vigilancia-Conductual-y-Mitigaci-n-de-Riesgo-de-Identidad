@@ -18,7 +18,7 @@ Fuente: `07_ronda3.md`, `reports/evaluacion_comparticion/etiquetas_unidas_r3.csv
 | specificity | 0,955 | — |
 | F1 / MCC | 0,299 / 0,324 | — |
 
-Decir junto con estas cifras: (a) es juicio de triage ("¿un analista lo abriría?"), no verdad de ataque; (b) una sola analista: kappa 0,870 con la propuesta (efecto de ancla) y 0,890 consigo misma a ciegas en 40 repetidos; sin segundo analista; (c) circularidad parcial: el protocolo usa la compartición pública, la misma noción que 3d. Sin los casos de compartición: precision 0,15, recall 0,80 (10 positivos); (d) el IC del recall es ancho: un solo usuario lo mueve entre 0,50 y 0,68.
+Decir junto con estas cifras: (a) es juicio de triage ("¿un analista lo abriría?"), no verdad de ataque; (b) una sola analista: kappa 0,870 con la propuesta (efecto de ancla) y 0,890 consigo misma a ciegas en 40 repetidos; un segundo analista (14/12, parcial: 100 de los 403 casos de R1, sin firma) da kappa **0,389** contra ella y recall 0,382 si se toman sus veredictos, sobre todo porque marca como positivo el ritmo de máquina habitual que el protocolo excluye; no cambia la cifra oficial (`22_segundo_analista.md`); (c) circularidad parcial: el protocolo usa la compartición pública, la misma noción que 3d. Sin los casos de compartición: precision 0,15, recall 0,80 (10 positivos); (d) el IC del recall es ancho: un solo usuario lo mueve entre 0,50 y 0,68.
 
 ### Rondas que se informan por separado (no cambian la cifra oficial)
 
