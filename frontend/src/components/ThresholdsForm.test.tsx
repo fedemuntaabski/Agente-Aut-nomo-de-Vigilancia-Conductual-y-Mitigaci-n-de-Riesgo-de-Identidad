@@ -36,7 +36,60 @@ describe('ThresholdsForm', () => {
     cambiar(5, '')
     expect(screen.getByText(/Ingresá un número en "Alto hasta"/)).toBeInTheDocument()
     cambiar(6, '150')
-    expect(screen.getByText(/"Crítico desde" tiene que ser mayor que 70 y menor que 100.0001/)).toBeInTheDocument()
+    expect(screen.getByText(/"Crítico desde" tiene que ser mayor que 70 y como máximo 100,/)).toBeInTheDocument()
+    expect(screen.queryByText(/100\.0001/)).not.toBeInTheDocument()
+  })
+
+  it('un "hasta" valido mueve el "desde" del nivel de arriba', () => {
+    montar()
+    cambiar(3, '65') // medio hasta 65 -> alto desde 65
+    expect(screen.getAllByRole('spinbutton')[4]).toHaveValue(65)
+  })
+
+  it('rechaza un "hasta" que pisa el techo del nivel de arriba', () => {
+    montar()
+    cambiar(3, '95') // medio hasta 95 >= alto hasta 90
+    expect(screen.getByText(/"Medio hasta" tiene que ser mayor que 40 y menor que 90/)).toBeInTheDocument()
+    expect(screen.getAllByRole('spinbutton')[3]).toHaveValue(70)
+  })
+
+  it('Enter aplica el valor y Escape lo descarta', () => {
+    montar()
+    const input = () => screen.getAllByRole('spinbutton')[4]
+    fireEvent.change(input(), { target: { value: '72' } })
+    fireEvent.keyDown(input(), { key: 'Enter' })
+    expect(screen.getAllByRole('spinbutton')[3]).toHaveValue(72)
+    fireEvent.change(input(), { target: { value: '80' } })
+    fireEvent.keyDown(input(), { key: 'Escape' })
+    expect(input()).toHaveValue(72)
+  })
+
+  it('el ultimo nivel muestra 100 fijo y el primero no se edita', () => {
+    montar()
+    expect(screen.getByDisplayValue('100')).toBeDisabled()
+    expect(screen.getAllByRole('spinbutton')[0]).toBeDisabled()
+  })
+
+  it('en solo lectura deshabilita los campos y el boton', () => {
+    const onSave = vi.fn()
+    const qc = new QueryClient({ defaultOptions: { queries: { enabled: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <ThresholdsForm initial={INICIAL} onSave={onSave} readOnly />
+      </QueryClientProvider>,
+    )
+    for (const input of screen.getAllByRole('spinbutton')) expect(input).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Guardar umbrales' })).toBeDisabled()
+  })
+
+  it('muestra "Guardando..." mientras espera la respuesta', async () => {
+    const onSave = montar()
+    let liberar: () => void = () => {}
+    onSave.mockReturnValueOnce(new Promise<void>((r) => { liberar = r }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar umbrales' }))
+    expect(await screen.findByRole('button', { name: 'Guardando...' })).toBeDisabled()
+    liberar()
+    expect(await screen.findByText('Umbrales guardados.')).toBeInTheDocument()
   })
 
   it('un cambio valido mueve el limite contiguo y guarda la config', async () => {

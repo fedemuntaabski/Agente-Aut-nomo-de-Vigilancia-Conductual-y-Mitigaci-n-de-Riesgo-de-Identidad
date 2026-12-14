@@ -41,7 +41,7 @@ Supabase en el camino); el evento crítico tarda ~6-8 s porque arma el correo de
 acción: 8,8 / 12,5 / 10,0 s. El evento de prueba del checklist (`verificar.ps1`) tardó 3,9 s.
 
 **Correo:** enviado en los tres ensayos (log de la API: `narrativa generada con Gemini modelo=gemini-3.1-flash-lite`,
-`email enviado a ssantiagomociulsky@gmail.com, fedemunta@gmail.com`). La llegada a la bandeja no se verificó desde
+`email enviado a <casillas del administrador>`). La llegada a la bandeja no se verificó desde
 acá: revisarla en el ensayo con navegador.
 
 ## Hallazgos (para el informe, sin cambiar código)

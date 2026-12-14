@@ -37,7 +37,9 @@ No se agregó ningún endpoint. La vista reusa los hooks existentes (`useUserSco
 | "Este usuario está en nivel **Crítico**" | `nivel_sugerido` | `nivelLabel()` (`lib/nivelDisplay.ts`) |
 | "su puntaje de riesgo es **94.5 de 100**" | `risk_score_hibrido` | `formatScore()` (`lib/nivelDisplay.ts`, 1 decimal, mismo formato en todo el dashboard) |
 | "y ese nivel empieza en **90**" | `umbrales[nivel][0]` | `UserExplanationPage.tsx` |
-| "Uno de los dos modelos detectó una anomalía por su cuenta…" | `regla_piso_aplicada` | `UserExplanationPage.tsx` |
+| "El modelo marcó el día como anómalo por su cuenta…" | `regla_piso_aplicada` | `UserExplanationPage.tsx` |
+| "La regla de ubicación fijó el nivel mínimo en Crítico…" (y exposición, puerta de línea base, novedad al nivel) | `motivo` | `reglasDelMotivo()` (`lib/motivo.ts`) |
+| "Usó por primera vez la carpeta Sueldos 2026" (sin barra: dato de contexto) | `explicacion[].feature` que empieza con "primer acceso a" | `esNovedad()` / `featureFrase()` (`lib/featureLabels.ts`) |
 | "se conectó desde más países de lo habitual" | `explicacion[].feature` + `direccion` | `featureFrase()` (`lib/featureLabels.ts`) |
 | "(extremadamente fuera de lo típico)" + barra | `explicacion[].z_score` | `intensidadDesvio()` / `intensidadPct()` |
 | "le indicó al agente: **bloquear el acceso a la carpeta protegida**" | `accion_id` (o `accion_sugerida` si falta) | `accionTexto()` |
@@ -53,11 +55,13 @@ La página tiene cuatro cards, en este orden:
 ### 3.1 "En resumen"
 Un párrafo armado con el snapshot actual, frase por frase y cada una solo si hay dato para ella:
 1. Nivel + puntaje sobre 100 + límite inferior del nivel. Si los umbrales todavía no cargaron, esa última parte se omite.
-2. **Aviso de nivel desfasado** (agregado en la revisión visual, Q4): si con los umbrales vigentes el puntaje cae en otra franja que el nivel informado, se aclara que el nivel lo decidió la API al llegar el último evento, con la regla de piso o con los umbrales de ese momento, y que se recalcula con el próximo evento. Es solo una comparación para redactar el texto; no recalcula el nivel.
+2. **Aviso de nivel desfasado** (agregado en la revisión visual, Q4): si con los umbrales vigentes el puntaje cae en otra franja que el nivel informado, se aclara que el nivel lo decidió la API al llegar el último evento, por una regla de nivel o con los umbrales de ese momento, y que se recalcula con el próximo evento. Es solo una comparación para redactar el texto; no recalcula el nivel.
 3. Regla de piso, si vino `regla_piso_aplicada`: el nivel no puede quedar por debajo de "alto" aunque el puntaje sea menor. Ojo: el piso solo sube hasta "alto". Un uid en "crítico" con 79 (por ejemplo `197608`) se explica por el aviso 2, porque los umbrales cambiaron después de su último evento.
-4. "Lo que más pesó": las hasta 3 frases de `featureFrase()`, cada una con su intensidad.
-5. La acción indicada al agente, en texto llano.
-6. El período de aprendizaje, si corresponde, aclarando que la acción se suaviza salvo en archivos sensibles.
+4. Reglas de nivel leídas del `motivo` (`reglasDelMotivo()`): regla de ubicación, detector de exposición, puerta de línea base y novedad al nivel, cada una en una frase. Una regla no reconocida no aparece.
+5. "Lo que más pesó": las frases de `featureFrase()` de las variables del modelo, cada una con su intensidad.
+6. "Como contexto (no cambia el puntaje)": la novedad de recurso ("Usó por primera vez…"), separada de las señales del modelo.
+7. La acción indicada al agente, en texto llano.
+8. El período de aprendizaje, si corresponde, aclarando que la acción se suaviza salvo en archivos sensibles.
 
 Con cobertura `sin_score` solo dice que todavía no hay datos suficientes.
 
@@ -70,6 +74,8 @@ Cada feature del top 3 se muestra como:
 - su frase en lenguaje llano (`featureFrase`): hay un diccionario por dirección para las 8 features de IsoForest v1. Una feature que no esté en el diccionario (por ejemplo, de v2) cae a la etiqueta genérica más "por encima/por debajo de lo habitual", sin inventar una frase;
 - una **barra de intensidad** (`intensidadPct`, satura en |z| = 6);
 - una **palabra** (`intensidadDesvio`): Algo (< 2), Bastante (< 3), Muy (< 5), Extremadamente (≥ 5).
+
+Las entradas de novedad de recurso ("primer acceso a …" en `explicacion`) no son variables del modelo: no llevan barra ni intensidad y se listan aparte, bajo "Recursos usados por primera vez", con la aclaración "Dato de contexto para el analista: no suma al puntaje".
 
 El z exacto no se muestra en pantalla: queda en el tooltip nativo (`title`) del ítem, disponible para quien lo pida. El pie aclara que la comparación es contra la población de entrenamiento, y un aviso según `cobertura` explica qué modelo cubre la explicación.
 

@@ -35,8 +35,9 @@ function ThresholdsForm({ initial, onSave, readOnly }: ThresholdsFormProps) {
     if (low !== prevLow) {
       const piso = idx > 0 ? umbrales[nivelOrden[idx - 1]][0] : 0
       if (!Number.isFinite(low)) error = `Ingresá un número en "${label} desde".`
+      // El techo del ultimo nivel se guarda como 100.0001 (la API exige > 100); al usuario se le muestra 100.
       else if (!(low > piso && low < high))
-        error = `"${label} desde" tiene que ser mayor que ${piso} y menor que ${high}, para respetar el orden de los niveles.`
+        error = `"${label} desde" tiene que ser mayor que ${piso} y ${high > 100 ? 'como máximo 100' : `menor que ${high}`}, para respetar el orden de los niveles.`
       // Contigüidad: el "hasta" del nivel de abajo sigue al "desde" de este.
       else if (idx > 0) next[nivelOrden[idx - 1]] = [next[nivelOrden[idx - 1]][0], low]
     }
