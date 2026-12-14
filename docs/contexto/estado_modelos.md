@@ -104,6 +104,8 @@ En la sensibilidad con todo DEV representado, `risk_iso` deja de ordenar mejor q
 
 **Ronda 5 (10/12, `docs/evaluacion_comparticion_20261209/19_ronda5.md`, preregistrada en `16_censo_identidad.md`)**: censo de los 61 días de usuarios DEV con operaciones de identidad o permisos (todos anteriores al corte), etiquetado por la analista. Control de calidad Q1–Q4: pasa (Q3 86,9 %). **8 positivos de 61, precision 0,131** (Wilson 0,068–0,238); identidad 3/8, solo `permission_changed` 5/53 (4 de esos 5 son compartición: sacar la contraseña del link o link editable sobre ≥ 100 rutas). No llega al 0,20 preregistrado: **la regla de identidad no se diseña y la línea se cierra como límite**. Se informa por separado: las cifras oficiales siguen siendo las de R1–R3 (los días del censo no tienen score de producción). El recall del default en esta categoría no es medible.
 
+**Segundo analista sobre R1 (14/12, `docs/evaluacion_comparticion_20261209/22_segundo_analista.md`)**: revisó 100 de los 403 casos de la ronda 1. Kappa contra la analista 0,389 (26 positivos contra 14). En 12 de sus 16 positivos nuevos la categoría es `automatizacion` habitual, que el protocolo (A2) excluye. Con sus veredictos, precision 0,200 (sin cambio) y recall 0,382. **Las cifras oficiales siguen siendo las de la analista**; queda como limitación de acuerdo entre analistas.
+
 ### Funcionamiento
 
 | medida | valor |
