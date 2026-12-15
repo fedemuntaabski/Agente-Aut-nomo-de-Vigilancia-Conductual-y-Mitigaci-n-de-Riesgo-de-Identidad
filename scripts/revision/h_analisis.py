@@ -1,4 +1,4 @@
-"""H: procesa la planilla de la ronda 3 (diseno en docs/evaluacion_comparticion_20261209/01_diseno.md).
+"""H: procesa la planilla de la ronda 3.
 
   congelar   valida la planilla contra casos.csv (misma validacion que f_procesar_planilla.py) y escribe
              reports/evaluacion_comparticion/etiquetas_h.csv + .sha256. NO lee la clave.

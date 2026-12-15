@@ -1,5 +1,4 @@
-"""R5: procesa la planilla de la ronda 5, censo de operaciones de identidad y permisos
-(preregistro: docs/evaluacion_comparticion_20261209/16_censo_identidad.md).
+"""R5: procesa la planilla de la ronda 5, censo de operaciones de identidad y permisos.
 
   congelar  valida el formato (Q4) y copia la planilla a reports/evaluacion_comparticion/etiquetas_r5.csv + .sha256.
             NO lee la clave.
@@ -153,7 +152,7 @@ def analizar(a):
                                "nota": "los dias anteriores al corte no tienen score de produccion (entrenamiento del IF)"}
     cumple = res["censo"]["k"] >= MIN_POSITIVOS and (res["censo"]["valor"] or 0) >= MIN_PRECISION
     res["decision"] = ("en suspenso: el control de calidad no paso" if not ctrl["todos"] else
-                       "proximo goal: regla de identidad detras de un flag" if cumple else
+                       "siguiente paso: regla de identidad detras de un flag" if cumple else
                        "se cierra la linea y se documenta como limite")
     res["cumple_regla"] = bool(cumple)
     cols = ["caso_id", "usuario", "date", "tipos", "identidad", "periodo", "veredicto", "categoria", "categoria_2", "y"]

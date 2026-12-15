@@ -6,7 +6,7 @@ coalescencia de consola del item 9, encendida por defecto en el agente nuevo) y 
   - dueno: el usuario del agente, otro usuario o SYSTEM/servicio (sin permiso de lectura = "desconocido");
   - sesion de Windows (ProcessIdToSessionId): 0 = servicios, la del agente = interactiva;
   - ancestro terminal: algun ancestro es un shell o terminal (bash, sh, cmd, powershell, pwsh, conhost,
-    WindowsTerminal, claude, node, python): proceso lanzado desde una consola, no desde el escritorio.
+    WindowsTerminal, node, python): proceso lanzado desde una consola, no desde el escritorio.
 
     python scripts/evidencia/medir_ruido_procesos.py --segundos 180 --out salida.json
 """
@@ -33,7 +33,7 @@ from agent.config import (  # noqa: E402
 from agent.process_filter import _normalized_account_name  # noqa: E402
 
 TERMINALES = {"bash.exe", "sh.exe", "cmd.exe", "powershell.exe", "pwsh.exe", "conhost.exe", "windowsterminal.exe",
-              "openconsole.exe", "mintty.exe", "claude.exe", "node.exe", "python.exe", "pythonw.exe"}
+              "openconsole.exe", "mintty.exe", "node.exe", "python.exe", "pythonw.exe"}
 
 
 def sesion(pid: int) -> int | None:

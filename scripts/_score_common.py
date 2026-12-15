@@ -143,7 +143,7 @@ def assign_nivel_con_piso(
     return nivel_base
 
 
-# D1, puerta de línea base propia (docs/implementacion_20261208/03_d1.md; prototipo scripts/revision/d_evaluar.py y
+# D1, puerta de línea base propia (prototipo scripts/revision/d_evaluar.py y
 # linea_base.py). Un nivel >= alto se mantiene solo si el día supera FACTOR x p90 propio (VENTANA días activos previos)
 # en eventos o en algún grupo de operación, o es récord en alguno; con menos de MIN_DIAS días previos no aplica.
 # Parámetros de negocio en config_score_hibrido.json ("puerta_linea_base"); estos son los preregistrados.

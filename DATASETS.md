@@ -18,4 +18,4 @@ No se usan para entrenar ni se redistribuyen; se obtienen de su fuente.
 - IAM-UEBA (Mayor Gallego et al., 2026): auditoría de una plataforma IAM/SSO en producción. https://doi.org/10.5281/zenodo.22871318. Licencia CC BY 4.0, con prohibición de re-identificar. Detalle en `docs/data/iam_ueba.md`.
 
 ## Evaluados y no usados
-LANL (anonimización excesiva), RUU (acuerdo de uso, sitio sin respuesta), TWOS (disponibilidad sin confirmar), WUIL (masqueraders por scripts), DARPA TC E3/E5 (grafos de procedencia), OTRF Security Datasets, IBM Cloud Console. Detalle en `Datasets reales complementarios a CLUE-LDS.md`.
+LANL (anonimización excesiva), RUU (acuerdo de uso, sitio sin respuesta), TWOS (disponibilidad sin confirmar), WUIL (masqueraders por scripts), DARPA TC E3/E5 (grafos de procedencia), OTRF Security Datasets, IBM Cloud Console. Detalle en `docs/data/relevamiento_datasets.md`.

@@ -8,7 +8,7 @@
 - **Agente** (`agent/tests/`, pytest, solo Windows): 233 pruebas en 19 archivos (09/12).
   - Incluye 3 con `icacls` real (`test_enforcement_icacls_real.py`): deniegan una carpeta temporal, verifican que el acceso falla, revierten y comparan la ACL antes y después.
   - Sin elevación, `icacls /restore` sale con 1300 y el agente usa `/remove:d`.
-  - El fixture normaliza la ACL de la carpeta temporal con `icacls /reset` antes de medir: en el runner de GitHub el tmp de pytest trae ACEs explícitas sin herencia automática, y la comparación de antes y después fallaba por eso (09/12, `docs/evaluacion_comparticion_20261209/18_cierre.md`).
+  - El fixture normaliza la ACL de la carpeta temporal con `icacls /reset` antes de medir: en el runner de GitHub el tmp de pytest trae ACEs explícitas sin herencia automática, y la comparación de antes y después fallaba por eso (09/12).
   - `test_enforcement_deny_vigente.py`: la denegación se reconoce como vigente leyendo la ACL cuando el listado funciona igual (proceso elevado con `SeBackupPrivilege`, como el runner).
 - **Regresión del score** (`scripts/run_regression_test.py [--camino iso|lstm]`): reproduce por `POST /eventos` el historial real de 3 usuarios (67.066 eventos, intercalados por tiempo) y compara el puntaje y el nivel de cada usuario-día cerrado contra la simulación fuera de línea del mismo camino (`scripts/benchmark/puntuar.py`).
   - Tolerancia: 0 diferencias de nivel y |Δ| ≤ 0,5 (`iso`) o ≤ 0,05 (`lstm`).

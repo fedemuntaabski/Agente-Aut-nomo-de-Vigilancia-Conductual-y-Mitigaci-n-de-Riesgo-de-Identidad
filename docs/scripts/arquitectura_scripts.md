@@ -453,7 +453,7 @@ Constantes: `UID_ENSAYO = "ensayo-pep"` (`ensayo_demo_pep.py:54`, sin flag),
 - **Pipeline de datos, una sola vez:** `extract_user_events.py`, `export_train_references.py`.
 
 Los pasos operativos de la demo, el orden obligatorio de reversión y por qué
-`country_override.txt` debe limpiarse están en [DEMO.md](../../DEMO.md) y `README.md`; no se
+`country_override.txt` debe limpiarse están en [demo/README.md](../../demo/README.md); no se
 reproducen acá.
 
 ---
@@ -503,13 +503,13 @@ Sin corregir.
    por `extract_user_events.py`.
 
 4. **El default de `--ciclos` contradice la documentación.** `demo_exfil.py:69` usa `5`,
-   mientras `README.md:189-190` y `DEMO.md:215` indican `--ciclos 2` o `3` porque 5 ciclos
+   mientras la guía de la demo indicaba `--ciclos 2` o `3` porque 5 ciclos
    "sólo entran si la máquina está realmente quieta". El valor seguro no es el default.
 
 5. **`demo_exfil.py` escribe `country_override.txt` y no tiene ninguna ruta de limpieza.**
    `demo_exfil.py:92` lo crea; nada en el script lo borra, ni siquiera en el camino de salida
-   0. `DEMO.md:338-340` describe explícitamente el modo de falla resultante (el uid se va a
-   `critico` en cada corrida siguiente). Una corrida con `--vpn` que termina normalmente deja
+   0. Modo de falla resultante: el uid se va a
+   `critico` en cada corrida siguiente. Una corrida con `--vpn` que termina normalmente deja
    la máquina armada.
 
 6. **Import de un símbolo privado cruzando el límite de módulo.** `ensayo_demo_pep.py:52`
@@ -541,7 +541,7 @@ Sin corregir.
 11. **Tres documentos, tres juegos de números para la misma medición.** El docstring de
     `ensayo_demo_pep.py:15-18` documenta la curva sin override como
     `06:00 → bajo 6.5 · 11:00 → 16.6 · 16:00 → 62`, mientras `README.md:131-136` y
-    `DEMO.md:41-46` usan `09:00 → 6.5 · 11:00 → 17-24 · 16:00 → 76`. Sigue divergente.
+    la guía de la demo usaban `09:00 → 6.5 · 11:00 → 17-24 · 16:00 → 76`. Sigue divergente.
 
 12. **`ensayo_demo_pep.py` fija `UID_ENSAYO = "ensayo-pep"` sin flag**
     (`ensayo_demo_pep.py:54`), mientras la demo del README usa `demo-pfi`

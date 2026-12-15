@@ -1,5 +1,4 @@
-"""Ronda 5 para la analista: censo de los dias-usuario con operaciones de identidad o permisos
-(preregistro: docs/evaluacion_comparticion_20261209/16_censo_identidad.md).
+"""Ronda 5 para la analista: censo de los dias-usuario con operaciones de identidad o permisos.
 
 Poblacion: dias UTC de los 63 usuarios DEV (sin HOLDOUT), de cualquier fecha, sin etiquetar en R1-R4, con al menos un
 evento de TIPOS. Censo con peso 1 (si pasara de TOPE: todos los de identidad y un aleatorio de permission_changed).

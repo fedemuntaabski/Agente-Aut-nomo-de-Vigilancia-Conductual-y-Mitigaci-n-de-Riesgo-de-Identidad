@@ -1,4 +1,4 @@
-"""3d: exposición de contenido existente hacia un destino externo nuevo (docs/implementacion_20261208/02_preregistro.md).
+"""3d: exposición de contenido existente hacia un destino externo nuevo.
 
 Criterio de seguridad: en un mismo día, el usuario expone a un destino externo que no usó en los últimos VENTANA_DIAS
 días contenido que ya existía antes de ese día. Fija el nivel mínimo NIVEL para el resto del día, con explicación y
@@ -12,7 +12,7 @@ tiene:
 - Host: `public_share_accessed` (conexión del agente) a una IP global; destino = la IP; contenido existente = el mismo
   proceso tiene abierto un archivo de DEMO_ROOT con al menos 1 día (`params.archivos_abiertos`, agent/collectors.py).
 
-SCORING_DETECTOR_EXPOSICION: encendido por defecto (pasó su preregistro, docs/implementacion_20261208/06_3d.md); "0" lo
+SCORING_DETECTOR_EXPOSICION: encendido por defecto (pasó su preregistro); "0" lo
 apaga sin redeploy de código (sin estado ni costo).
 
 Estado por uid (`UserScoringState.exposicion`, dict JSON-nativo, None con el flag apagado):

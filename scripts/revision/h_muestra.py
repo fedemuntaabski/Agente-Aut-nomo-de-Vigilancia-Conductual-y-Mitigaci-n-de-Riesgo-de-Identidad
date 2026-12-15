@@ -1,4 +1,4 @@
-"""H: muestra de la tercera ronda de la analista (diseno en docs/evaluacion_comparticion_20261209/01_diseno.md).
+"""H: muestra de la tercera ronda de la analista.
 No muestra scores. Escribe en --out/analista: casos.csv (T001...), mapa_uid.csv, clave_h.csv (SELLADA) y clave_h.sha256.
 
     python scripts/revision/h_muestra.py --out data/sandbox/20261209/h

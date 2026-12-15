@@ -95,7 +95,7 @@ se versiona.
 - **Aprendizaje:** Lucía tiene 64 eventos antes de empezar (umbral de aprendizaje en AWS: 21), así que la acción no se
   ablanda.
 - **Lo que lleva a crítico:** el ataque arranca local (medio, a veces) y en el ciclo 2 la sesión sale por otro país
-  (`country_override.txt`, la simulación de VPN declarada en `DEMO.md`). Dos países en el mismo día es la señal más
+  (`country_override.txt`, la simulación de VPN de la demo). Dos países en el mismo día es la señal más
   fuerte del Isolation Forest (feature set v1, `n_distinct_countries`). Sin ese cambio, la exfiltración sola queda en
   medio (~57): no alcanza para alto.
 - **Regla de piso:** en estas tomas **no se activa**. El percentil poblacional del Isolation Forest queda en ~98, por

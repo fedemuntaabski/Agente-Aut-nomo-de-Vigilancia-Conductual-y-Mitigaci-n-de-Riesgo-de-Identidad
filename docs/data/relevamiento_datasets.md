@@ -1,6 +1,6 @@
 # Relevamiento de datasets de referencia (consolidado, 2026-11-16)
 
-Reúne en un solo archivo versionado lo que estaba disperso en `DATASETS.md`, `Datasets reales complementarios a CLUE-LDS.md` (23/10) y las notas `08_`, `20_` y `24_` de la revisión de modelos del 28/10. Estas últimas solo estaban en la copia de trabajo no versionada `data/sandbox/20261029/h4/repo/docs/revision_modelos_20261028/`. Es la tabla de la §4b del LaTeX, con la fuente de cada celda.
+Reúne los datasets reales evaluados como complemento de CLUE-LDS. Es la tabla de la §4b del documento final, con la fuente de cada celda.
 
 Criterio de selección (decisión del autor, 28 y 29/10):
 1. Datos **reales**, con actividad de personas u organizaciones en su trabajo normal.

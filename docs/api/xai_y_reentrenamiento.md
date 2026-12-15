@@ -210,7 +210,7 @@ if suffix.startswith(CONFIG_KEY_PREFIX):
 ### 1. El score no cambió
 
 `python scripts/ensayo_demo_pep.py` (sin flags), exit code 0. Reproduce los hitos documentados
-en `README.md:126` y `DEMO.md:44`:
+para la demo:
 
 ```
  28  exfiltracion   file_deleted        70.95  alto     terminar demo_exfil

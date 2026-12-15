@@ -440,7 +440,7 @@ def _validate_iam(proveedores: list[dict]) -> list[dict]:
     return limpios
 
 
-# 3b (docs/implementacion_20261208/02_preregistro.md): cuentas de servicio declaradas. Un evento de un (uid, tipo)
+# 3b: cuentas de servicio declaradas. Un evento de un (uid, tipo)
 # declarado no entra al agregado diario del IF; se guarda igual y sigue sujeto a las reglas. Lista vacia = nada declarado.
 CUENTAS_SERVICIO_REDIS_KEY = "scoring:config:cuentas_servicio"
 CUENTAS_SERVICIO_MAX = 200

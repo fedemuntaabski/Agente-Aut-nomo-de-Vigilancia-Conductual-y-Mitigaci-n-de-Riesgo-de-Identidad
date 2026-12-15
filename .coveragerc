@@ -19,7 +19,7 @@ omit =
 [report]
 show_missing = True
 skip_empty = True
-# Unicas dos exclusiones (01_cobertura.md §4.3):
+# Unicas dos exclusiones:
 #  - el envoltorio sys.exit(main()) del entrypoint del agente;
 #  - load_lstm_split_arrays: la API no la llama, solo scripts/analysis (offline).
 exclude_also =

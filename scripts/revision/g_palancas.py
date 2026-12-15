@@ -1,4 +1,4 @@
-"""G, fase D: palancas preregistradas (docs/mejora_matriz_20261207/02_preregistro.md) medidas igual que el vigente.
+"""G, fase D: palancas preregistradas medidas igual que el vigente.
 
 P1 D1 y P1b D1b (confirmatorio), P2 D2' (si existe scores_rev_d2p.parquet), P2+D1, P3 D1+D4, P4 umbral unico sobre
 hibrido_decay elegido en R1 (LOUO, optimista), P4b presupuesto de alertas, P5 techo supervisado (LOUO en la union),

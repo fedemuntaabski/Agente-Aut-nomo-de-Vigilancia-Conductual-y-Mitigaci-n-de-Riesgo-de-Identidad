@@ -60,7 +60,6 @@ Cada caso se decidió solo con su ficha. Al leer aparecieron relaciones que la f
 | Segunda pasada de consistencia | `etiquetado/consistencia_r2.csv` |
 | Clave (alerta, origen, estrato, peso) | `etiquetado/clave.csv` |
 | Cruce | `etiquetado/cruce.md` |
-| Planilla para el analista (vacía) | `etiquetado/planilla_analista.csv` |
 | Scripts | `scripts/etiquetado/` (`muestra`, `fichas`, `consistencia`, `cruzar`, `paquete`) |
 | Fichas, página y zip (no versionados) | `data/sandbox/20261111/etiquetado/` (`fichas/`, `revision.html`, `LEEME_analista.md`, `paquete_analista.zip`) |
 

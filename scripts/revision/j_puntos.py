@@ -1,4 +1,4 @@
-"""Puntos 1, 2 y 3 del goal del 08/12 (preregistro: docs/evaluacion_comparticion_20261209/12_puntos_1_2_3.md).
+"""Puntos 1, 2 y 3 del análisis del 08/12 (preregistrados).
 
     python scripts/revision/j_puntos.py
 Escribe reports/evaluacion_comparticion/j_*.csv y j_resumen.json. No cambia nada del default.

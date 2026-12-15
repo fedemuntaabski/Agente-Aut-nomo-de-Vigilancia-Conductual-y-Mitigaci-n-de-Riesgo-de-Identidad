@@ -1,4 +1,4 @@
-"""F, entrega 2: ~100 usuario-dias de CLUE DEV (diseno en docs/revision_modelos_20261207/05_propuestas.md).
+"""F, entrega 2: ~100 usuario-dias de CLUE DEV.
 Excluye la ronda 1 y la entrega 1. Escribe en --out: casos.csv, mapa_uid.csv, clave_f2.csv (SELLADA) y su sha256.
 
     python scripts/revision/f2_muestra.py --out data/sandbox/20261207/f2

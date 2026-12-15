@@ -534,7 +534,7 @@ nivel→acción (`/umbrales` → `PUT /config/acciones`), la periodicidad de ree
 (`/umbrales` → `PUT /config/reentrenamiento`) y el email de admin para `notificar_admin`
 (`/umbrales` → `PUT /config/notificaciones`, nuevo — ver §3.8). El efecto de los umbrales y el
 mapeo nivel→acción sobre el enforcement del agente, y el hecho de que el reset de un uid
-**no** los revierte, están cubiertos en [DEMO.md](../../DEMO.md). El mapeo nivel→acción
+**no** los revierte, están cubiertos en [demo/README.md](../../demo/README.md). El mapeo nivel→acción
 vigente para la demo del 18/08 (`bajo→alertar, medio→alertar, alto→terminar_procesos,
 critico→terminar_y_denegar`) se aplicó y confirmó persistido en Redis + reflejado en el
 frontend el 2026-08-07 — ver
@@ -564,7 +564,7 @@ explícitamente marcado como exclusivo de demo/dev**, no solo un "valor" de demo
 
 El resto de las siete rutas (listado, detalle, historial, alertas, umbrales, auditoría, salud)
 sigue siendo funcionalidad de producción. Bajar el umbral de `alto` desde `/umbrales` durante
-la demostración sigue siendo un **valor** de demo, no un mecanismo — ver [DEMO.md](../../DEMO.md).
+la demostración sigue siendo un **valor** de demo, no un mecanismo — ver [demo/README.md](../../demo/README.md).
 
 ---
 

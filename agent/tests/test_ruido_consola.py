@@ -1,6 +1,6 @@
 """Item 9: coalescencia por nombre de los procesos que corren dentro de una consola (ProcessCollector).
 
-Ver docs/evaluacion_comparticion_20261209/10_ruido_procesos.md. Procesos fake con cadena de padres, sin depender
+Procesos fake con cadena de padres, sin depender
 de procesos reales del SO.
 """
 import sys

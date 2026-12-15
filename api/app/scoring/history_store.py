@@ -441,7 +441,7 @@ def write_evento_crudo(uid: str, ts: datetime, tipo_evento: str, payload: dict) 
         contar_error_postgres()
 
 
-# Item 11 (docs/evaluacion_comparticion_20261209/08_latencia.md): con Postgres en otra region, el INSERT de cada evento
+# Con Postgres en otra region, el INSERT de cada evento
 # crudo (BEGIN + INSERT + COMMIT, ~3 viajes de ~124 ms desde la EC2) iba dentro de POST /eventos. Con
 # SCORING_CRUDOS_ASYNC=1 se encola y lo escribe un unico hilo, en orden de llegada. Mismo criterio best-effort que
 # antes (write_evento_crudo traga y cuenta el error); lo nuevo es que un corte abrupto del proceso pierde lo que

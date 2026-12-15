@@ -1,4 +1,4 @@
-"""Fase A del goal del 09/12: precision del default (preregistro: docs/evaluacion_comparticion_20261209/15_precision.md).
+"""Fase A del análisis del 09/12: precision del default (preregistrada).
 
     python scripts/revision/k_precision.py
 Escribe reports/evaluacion_comparticion/k_*.csv y k_resumen.json. No cambia nada del default.

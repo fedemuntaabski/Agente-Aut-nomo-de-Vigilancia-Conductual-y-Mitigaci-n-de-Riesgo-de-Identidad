@@ -1,4 +1,4 @@
-"""D: evaluacion de las variantes con los criterios preregistrados (docs/revision_modelos_20261207/04_criterios.md).
+"""D: evaluacion de las variantes con los criterios preregistrados.
 
 Variantes: vigente, D1, D1b, D2, D3 (+ control reentrenado), D4, D5. D6 (techo supervisado) aparte. Escribe
 reports/revision_modelos/d/ y data/sandbox/20261207/d/alertas_variantes.parquet (para la entrega 2).

@@ -1,4 +1,4 @@
-"""R4: procesa la planilla de la ronda 4 (preregistro en docs/evaluacion_comparticion_20261209/13_ronda4.md).
+"""R4: procesa la planilla de la ronda 4.
 
   congelar  valida el formato (Q4) y copia la planilla a reports/evaluacion_comparticion/etiquetas_r4.csv + .sha256.
             NO lee la clave.

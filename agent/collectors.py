@@ -286,7 +286,7 @@ class ProcessCollector:
     CONSOLE_MAX_DEPTH = 8
     # Polls con el nombre ausente antes de cerrar un grupo de consola. Mas largo que COALESCE_ZERO_POLLS: en una
     # consola las herramientas se alternan (git, rg, python, sleep) y cada nombre falta unos segundos entre una
-    # vuelta y la siguiente; con 2 polls la primera version dejaba pasar el 31 % de las senales (10_ruido_procesos.md).
+    # vuelta y la siguiente; con 2 polls la primera version dejaba pasar el 31 % de las senales.
     CONSOLE_ZERO_POLLS = 10
 
     def __init__(self, denylist: tuple[str, ...], procesos: list[psutil.Process],
@@ -294,7 +294,7 @@ class ProcessCollector:
                  propios: frozenset[int] | None = None) -> None:
         self._denylist = tuple(name.lower() for name in denylist)
         self._coalesce = frozenset(name.lower() for name in coalesce_names)
-        # Item 9 (docs/evaluacion_comparticion_20261209/10_ruido_procesos.md): un proceso cuyo ancestro es un shell
+        # Coalescencia de consola: un proceso cuyo ancestro es un shell
         # o consola se coalesce por nombre, igual que un navegador. La actividad de consola del operador (git, rg,
         # python efimero) emitia ~2 senales por segundo y llevaba el dia a critico sin accion sobre los datos. Una
         # consola abierta desde el escritorio se sigue reportando por PID: lo que se colapsa es lo que corre adentro.

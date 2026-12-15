@@ -75,7 +75,7 @@ se evalúa igual, sin contexto IAM y sin sincronizar nada.
 
 ## Escena de demo
 
-Guion de grabación: ver `DEMO.md`. Entre tomas,
+Guion de grabación: ver `demo/guion_demo.md`. Entre tomas,
 `scripts/reset_iam_demo.py --uid demo-pfi` deja al usuario sin
 `ueba_risk_level`, sin OTP y sin sesiones (el reset de la API no toca Keycloak).
 

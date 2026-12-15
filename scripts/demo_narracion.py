@@ -6,7 +6,7 @@ escena (checklist de infraestructura/limpieza + secuencia de niveles
 observada). Las verificaciones de reporte_auditoria son llamadas HTTP/icacls
 de solo lectura hechas al cierre de la corrida -- nunca deciden nivel de
 riesgo ni accion, solo documentan lo que ya paso. Pensado para grabacion en
-camara -- ver DEMO.md para el guion.
+camara -- ver demo/guion_demo.md para el guion.
 """
 from __future__ import annotations
 

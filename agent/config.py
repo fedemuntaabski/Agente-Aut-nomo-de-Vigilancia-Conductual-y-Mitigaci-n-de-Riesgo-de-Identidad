@@ -103,7 +103,7 @@ DEFAULT_PROCESS_COALESCE_LIST = (
     "opera.exe", "vivaldi.exe",
 )
 
-# Item 9 (docs/evaluacion_comparticion_20261209/10_ruido_procesos.md): shells y consolas cuyos DESCENDIENTES
+# Coalescencia de consola: shells y consolas cuyos DESCENDIENTES
 # se coalescen por nombre en ProcessCollector. La consola misma, abierta desde el escritorio, se sigue reportando
 # por PID; lo que corre adentro (git, rg, python efimero, ~2 senales por segundo medidas el 08/12) emite un
 # app_enabled al aparecer el nombre y un app_disabled al desaparecer. AGENT_COALESCER_CONSOLA=0 lo apaga.

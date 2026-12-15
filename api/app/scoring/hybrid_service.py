@@ -108,7 +108,7 @@ ACCION_USUARIO_NUEVO = "alertar"
 ACCION_SIN_MAPEO = "alertar"
 
 
-# Item 10 (docs/evaluacion_comparticion_20261209/03_preregistro_mejoras.md): con SCORING_CRITICO_DOS_SENALES=1,
+# Con SCORING_CRITICO_DOS_SENALES=1,
 # la accion de critico (destructiva en el host) exige dos senales independientes; con una sola, la accion de alto.
 SCORE_SENAL_CRITICO = 90.0
 

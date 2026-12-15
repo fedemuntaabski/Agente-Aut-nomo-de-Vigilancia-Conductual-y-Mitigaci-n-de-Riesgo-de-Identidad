@@ -4,7 +4,7 @@ Ante cualquier duda, el código es la fuente de verdad. Solo se usan datos reale
 
 ## Camino por defecto
 
-**IsolationForest sin país + regla de ubicación + novedad de recurso informativa + puerta de línea base propia (D1) + detector de exposición (3d)**, sin Markov ni LSTM (`SCORING_TERCER_MODELO` vacío o `iso`). Cambió el 16/11 y el 07/12 (D1, D5, 3b y 3d; release `20261207-160450-5148463`, `docs/implementacion_20261208/`).
+**IsolationForest sin país + regla de ubicación + novedad de recurso informativa + puerta de línea base propia (D1) + detector de exposición (3d)**, sin Markov ni LSTM (`SCORING_TERCER_MODELO` vacío o `iso`). Cambió el 16/11 y el 07/12 (D1, D5, 3b y 3d; release `20261207-160450-5148463`, `reports/implementacion_20261208/`).
 
 - **IsolationForest** sobre el agregado usuario-día (8 columnas, 7 efectivas: `n_distinct_countries` fue constante en train y ningún árbol la usa; la explicación la omite. Columnas: `n_events`, `n_distinct_types`, `n_distinct_countries`, `n_file_events`, `n_login_events`, `avg_hour`, `off_hours_ratio`, `type_entropy`; ver `api/app/scoring/features.py`). Con ≥ 3 días de historia en los últimos 90 el riesgo se calibra con `models/score_hibrido/iso_calibracion.json` (cuantiles 0,80/0,95/0,99 en días reales de train, `scripts/export_iso_calibracion.py`); sin esa historia se usa ISO sin calibrar.
 - **Regla de ubicación** (`ubicacion_service.py`): un país conocido que el usuario no usó en 90 días (con ≥ 3 días de historia, o con otro país conocido en la ventana) fija el nivel mínimo `SCORING_PAIS_NUEVO_NIVEL` (default `critico`; `0` la apaga) por el resto del día, con explicación y motivo.
@@ -14,7 +14,7 @@ Ante cualquier duda, el código es la fuente de verdad. Solo se usan datos reale
 - **Percentil ISO con rango medio (D5, desde el 07/12)**: `to_risk_percentile` toma el medio del bloque de empates (tolerancia 1e-9).
 - **Exposición de contenido existente hacia un destino externo nuevo (3d, desde el 07/12)** (`exposicion_service.py`): en un mismo día, contenido que ya existía expuesto a un destino externo no usado en 90 días fija el nivel mínimo `alto` con explicación y motivo. CLUE: link público con escritura sobre una ruta con historia; host: conexión a una IP global con un archivo de `DEMO_ROOT` de días anteriores abierto por el mismo proceso (`params.archivos_abiertos` del agente). `SCORING_DETECTOR_EXPOSICION=0` lo apaga.
 - **Cuentas de servicio declaradas (3b, desde el 07/12)**: `PUT /config/cuentas_servicio` (admin, auditado) saca del agregado del IF los eventos de `(uid, tipo)` declarados. Lista vacía por defecto; sin editor en el frontend.
-- Variantes de calibración medidas y apagadas: `SCORING_CALIBRACION_SIEMPRE`, `SCORING_DECAY_SIN_DILUIR` (`docs/implementacion_20261208/05_3c.md`).
+- Variantes de calibración medidas y apagadas: `SCORING_CALIBRACION_SIEMPRE`, `SCORING_DECAY_SIN_DILUIR` (`reports/implementacion_20261208/criterios_3b_3c.csv`).
 
 Caminos alternativos (mismo código, misma API):
 
@@ -33,14 +33,14 @@ Partición: usuarios DEV (63) y HOLDOUT (60), corte temporal fijo `2021-08-02` (
 | Arranque en frío (FPR ≥ alto, primeros 3 días, 130 usuarios sin HOLDOUT) | **10,00 %** (IC 6,0–14,1; 16/11 y 07/12 con D1 + 3d; antes 11,43 %) |
 | IF en el test de Fase 4 / IF sin calibrar como único detector en DEV | 0,83 % de anomalías (101 de 12.236) / FPR ≥ alto de 16,59 % (16/11; con país: 0,81 % / 15,17 %) |
 | Evidencia externa real (no decide) | Regla de ubicación: dispara en el 1,82 % de los usuario-días en IAM-UEBA y no concuerda con la marca de Google en HEIAuthRisk (lift 0,96) (`docs/data/`) |
-| Gate RF-21, candidato reentrenado contra vigente | 2,95 % contra 2,66 %: promueve (16/11). Con el default del 07/12, vigente contra vigente: 1,06 % contra 1,06 %, promueve (`docs/implementacion_20261208/08_reentrenamiento.md`) |
+| Gate RF-21, candidato reentrenado contra vigente | 2,95 % contra 2,66 %: promueve (16/11). Con el default del 07/12, vigente contra vigente: 1,06 % contra 1,06 %, promueve (`reports/implementacion_20261208/gate_vigente_vs_vigente.json`) |
 | Exposición (3d) en LANL 2017 | no puede dispararse (WLS no trae archivos ni conexiones salientes); cota del componente "destino nuevo": 9,02 % de usuario-días |
 | HOLDOUT (usado una sola vez, v1) | FPR ≥ alto 4 % en negativos, 5 % en la población de test; crítico ~0 % |
 | ISO de CLUE aplicado a telemetría de host (LANL 2017) contra un ISO de host | **53,66 % contra 4,13 %**, Spearman −0,15 (ver limitaciones) |
 
 ### Etiquetado de CLUE DEV, revisado por la analista (07/12)
 
-Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: las 163 alertas del default del 11/11 y 240 días sin alerta muestreados con peso. La analista revisó los 403: confirmó 389 y corrigió 14 (4 cambios de veredicto). Quedan **14 `merece_revision`**. Acuerdo entre la propuesta y la analista: kappa 0,870 (IC 0,745 a 0,996), con efecto de ancla porque vio la propuesta. Etiquetas congeladas en `reports/matriz_confusion/etiquetas_finales.csv` (sha256 `cbb8e5cc…`). No es verdad de ataque: *recall* es "días que merecían revisión y fueron alertados". Detalle en `docs/revision_modelos_20261207/`.
+Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: las 163 alertas del default del 11/11 y 240 días sin alerta muestreados con peso. La analista revisó los 403: confirmó 389 y corrigió 14 (4 cambios de veredicto). Quedan **14 `merece_revision`**. Acuerdo entre la propuesta y la analista: kappa 0,870 (IC 0,745 a 0,996), con efecto de ancla porque vio la propuesta. Etiquetas congeladas en `reports/matriz_confusion/etiquetas_finales.csv` (sha256 `cbb8e5cc…`). No es verdad de ataque: *recall* es "días que merecían revisión y fueron alertados". Detalle en `reports/revision_modelos/`.
 
 | métrica (frente al juicio de la analista; sin ponderar, IC Wilson) | default vigente (AWS, release a8d2365) | default del 11/11 |
 |---|---|---|
@@ -63,14 +63,14 @@ Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: la
 | recall ponderado (6.132 días DEV) | 0,211 (0,035 a 0,833) | 0,211 | **0,250** |
 | solo ronda 2: TP / FP / FN | 0 / 6 / 6 | 0 / 1 / 6 | 2 / 3 / 4 |
 
-⚠ El aporte de 3d es parcialmente circular: el protocolo de etiquetado usa la compartición pública con edición sobre contenido existente (`docs/implementacion_20261208/06_3d.md`).
+⚠ El aporte de 3d es parcialmente circular: el protocolo de etiquetado usa la compartición pública con edición sobre contenido existente (`reports/implementacion_20261208/criterios_3d.csv`).
 
-El recall de 0,786 de la primera ronda estaba inflado por su diseño (casi todos los positivos eran alertas). El recall ponderado depende de un solo positivo aleatorio: no está medido con precisión útil. Detalle: `docs/mejora_matriz_20261207/`.
+El recall de 0,786 de la primera ronda estaba inflado por su diseño (casi todos los positivos eran alertas). El recall ponderado depende de un solo positivo aleatorio: no está medido con precisión útil. Detalle: `reports/revision_modelos/g/`.
 
 
 ### Tercera ronda y unión R1 + R2 + R3 (07/12) y análisis del 08/12
 
-Ronda 3 a ciegas (227 casos: censo de los 77 días con link público sin etiqueta y 150 aleatorios en scores bajos): **2 positivos nuevos**, los dos de U37 y ninguno alertado; **0 de 150** en el aleatorio (Wilson sup. 2,5 %). Unión: 1.190 casos, **22 positivos**, 61 usuarios (`reports/evaluacion_comparticion/etiquetas_unidas_r3.csv`; `docs/evaluacion_comparticion_20261209/07_ronda3.md`).
+Ronda 3 a ciegas (227 casos: censo de los 77 días con link público sin etiqueta y 150 aleatorios en scores bajos): **2 positivos nuevos**, los dos de U37 y ninguno alertado; **0 de 150** en el aleatorio (Wilson sup. 2,5 %). Unión: 1.190 casos, **22 positivos**, 61 usuarios (`reports/evaluacion_comparticion/etiquetas_unidas_r3.csv`).
 
 | métrica del default (D1 + D5 + 3d) con la unión | valor |
 |---|---|
@@ -84,9 +84,9 @@ Ronda 3 a ciegas (227 casos: censo de los 77 días con link público sin etiquet
 | precision por motivo de alerta (08/12) | crítico por score 4/5 · piso `anom_iso` 7/37 · exposición 2/6 · **alto por score 70–90: 0/17** · país nuevo: 0 alertas en DEV |
 | precision con presupuesto (08/12) | primeras 25 por `risk_iso`: 0,32; por score final: 0,16 |
 
-Medidos y **no** adoptados (flags apagados o sin implementar): cola por `risk_iso` (ítem 5), D1b' (6), umbral de arranque propio (7), crítico con dos señales (10), regla U37 (pasa sus criterios, pero es casi tautológica y no hay datos donde validarla). Detalle en `docs/evaluacion_comparticion_20261209/` (`04` a `07` y `12`). La **ronda 4** se analizó el 08/12 (ver abajo).
+Medidos y **no** adoptados (flags apagados o sin implementar): cola por `risk_iso` (ítem 5), D1b' (6), umbral de arranque propio (7), crítico con dos señales (10), regla U37 (pasa sus criterios, pero es casi tautológica y no hay datos donde validarla). Detalle en `reports/evaluacion_comparticion/`. La **ronda 4** se analizó el 08/12 (ver abajo).
 
-**Ronda 4 (08/12, `13_ronda4.md`)**: 1.000 días sin etiquetar (censo de medio, top 300 de `risk_iso` en bajo y aleatorio con pesos). Origen confirmado por el autor. El control de calidad contra las fichas **no pasó** con el criterio aplicado primero (Q3 79,7 % < 80 %), así que la ronda **se informa por separado y no entra en la unión: las métricas oficiales siguen siendo las de R1–R3**. Resultado: **1 positivo** (en medio, `permisos_admin`, score 41,7). Unión R1–R4: 2.190 casos y **23 positivos**. Ponderación W4: los días etiquetados se representan a sí mismos y R4 representa los 4.942 sin etiquetar.
+**Ronda 4 (08/12, `reports/evaluacion_comparticion/resumen_r4.json`)**: 1.000 días sin etiquetar (censo de medio, top 300 de `risk_iso` en bajo y aleatorio con pesos). Origen confirmado por el autor. El control de calidad contra las fichas **no pasó** con el criterio aplicado primero (Q3 79,7 % < 80 %), así que la ronda **se informa por separado y no entra en la unión: las métricas oficiales siguen siendo las de R1–R3**. Resultado: **1 positivo** (en medio, `permisos_admin`, score 41,7). Unión R1–R4: 2.190 casos y **23 positivos**. Ponderación W4: los días etiquetados se representan a sí mismos y R4 representa los 4.942 sin etiquetar.
 
 | métrica (default, unión R1–R4, W4; **solo sensibilidad**) | valor |
 |---|---|
@@ -100,11 +100,11 @@ Medidos y **no** adoptados (flags apagados o sin implementar): cola por `risk_is
 
 En la sensibilidad con todo DEV representado, `risk_iso` deja de ordenar mejor que el score final. Lo que no depende de la unión: la cola de los 300 días bajos con `risk_iso` más alto da 0 positivos en R4.
 
-**Precision del default, variante A1 (09/12, `docs/evaluacion_comparticion_20261209/15_precision.md`, preregistrada)**: bajar a medio los días en alto solo por score (70–90, sin `anom_iso`, exposición, país nuevo ni D1). Son 8 de las 17 alertas "alto por score" (las otras 9 también tienen `anom_iso`), todas FP. Resultado con R1–R3: TP 13 · FP 44 · FN 9, **precision 0,228** (default 0,200), recall igual (0,591), 57 alertas y 18 usuarios alertados (default 65 y 24). Criterios: 0 TP perdidos (pasa), precision ≥ 0,25 (**no pasa**), demos y regresión sin validar porque no se implementó. **No se implementó y el default no cambia.** ⚠ La cifra es optimista: se decidió en los mismos datos donde se vio el 0/17. La lectura laxa (las 17, incluso con `anom_iso`) daría 0,271, pero es posterior al resultado y no decide.
+**Precision del default, variante A1 (09/12, `reports/evaluacion_comparticion/k_resumen.json`, preregistrada)**: bajar a medio los días en alto solo por score (70–90, sin `anom_iso`, exposición, país nuevo ni D1). Son 8 de las 17 alertas "alto por score" (las otras 9 también tienen `anom_iso`), todas FP. Resultado con R1–R3: TP 13 · FP 44 · FN 9, **precision 0,228** (default 0,200), recall igual (0,591), 57 alertas y 18 usuarios alertados (default 65 y 24). Criterios: 0 TP perdidos (pasa), precision ≥ 0,25 (**no pasa**), demos y regresión sin validar porque no se implementó. **No se implementó y el default no cambia.** ⚠ La cifra es optimista: se decidió en los mismos datos donde se vio el 0/17. La lectura laxa (las 17, incluso con `anom_iso`) daría 0,271, pero es posterior al resultado y no decide.
 
-**Ronda 5 (10/12, `docs/evaluacion_comparticion_20261209/19_ronda5.md`, preregistrada en `16_censo_identidad.md`)**: censo de los 61 días de usuarios DEV con operaciones de identidad o permisos (todos anteriores al corte), etiquetado por la analista. Control de calidad Q1–Q4: pasa (Q3 86,9 %). **8 positivos de 61, precision 0,131** (Wilson 0,068–0,238); identidad 3/8, solo `permission_changed` 5/53 (4 de esos 5 son compartición: sacar la contraseña del link o link editable sobre ≥ 100 rutas). No llega al 0,20 preregistrado: **la regla de identidad no se diseña y la línea se cierra como límite**. Se informa por separado: las cifras oficiales siguen siendo las de R1–R3 (los días del censo no tienen score de producción). El recall del default en esta categoría no es medible.
+**Ronda 5 (10/12, `reports/evaluacion_comparticion/resumen_r5.json`, preregistrada)**: censo de los 61 días de usuarios DEV con operaciones de identidad o permisos (todos anteriores al corte), etiquetado por la analista. Control de calidad Q1–Q4: pasa (Q3 86,9 %). **8 positivos de 61, precision 0,131** (Wilson 0,068–0,238); identidad 3/8, solo `permission_changed` 5/53 (4 de esos 5 son compartición: sacar la contraseña del link o link editable sobre ≥ 100 rutas). No llega al 0,20 preregistrado: **la regla de identidad no se diseña y la línea se cierra como límite**. Se informa por separado: las cifras oficiales siguen siendo las de R1–R3 (los días del censo no tienen score de producción). El recall del default en esta categoría no es medible.
 
-**Segundo analista sobre R1 (14/12, `docs/evaluacion_comparticion_20261209/22_segundo_analista.md`)**: revisó 100 de los 403 casos de la ronda 1. Kappa contra la analista 0,389 (26 positivos contra 14). En 12 de sus 16 positivos nuevos la categoría es `automatizacion` habitual, que el protocolo (A2) excluye. Con sus veredictos, precision 0,200 (sin cambio) y recall 0,382. **Las cifras oficiales siguen siendo las de la analista**; queda como limitación de acuerdo entre analistas.
+**Segundo analista sobre R1 (14/12, `reports/evaluacion_comparticion/l_segundo_analista.json`)**: revisó 100 de los 403 casos de la ronda 1. Kappa contra la analista 0,389 (26 positivos contra 14). En 12 de sus 16 positivos nuevos la categoría es `automatizacion` habitual, que el protocolo (A2) excluye. Con sus veredictos, precision 0,200 (sin cambio) y recall 0,382. **Las cifras oficiales siguen siendo las de la analista**; queda como limitación de acuerdo entre analistas.
 
 ### Funcionamiento
 
@@ -114,7 +114,7 @@ En la sensibilidad con todo DEV representado, `risk_iso` deja de ordenar mejor q
 | Latencia `POST /eventos`, nube (EC2 + Upstash + Supabase) | p95 **2.770 ms**, p50 2.030 ms (08/12, release `20261208-144234-7879c08`: config en cache, 10 viajes a Redis y eventos crudos escritos en un hilo aparte, 0 perdidos). Antes: 3.513 (misma sesión), 3.671 (07/12), 3.110 (16/11). El RTT de `GET /health` es ~1,3 s |
 | Demo de punta a punta en la nube | 08/12, release `20261208-144234-7879c08`: crítico a 33,8 s y confirmado a 44,3 s (con `821991d`: 30,1 y 35,3 s). 07/12, release `20261207-160450-5148463`: crítico a 31,5 s del ataque y `terminar_y_denegar` confirmado a 42,7 s (16/11: 33,8–40,3 s y 46,3–49,1 s, 3 de 3 ensayos) |
 | Paridad EC2 contra local (replay A3 en proceso) | 0 niveles distintos y Δ score 0,0 en 689 eventos (07/12 y 08/12; antes Δ hasta 0,387 por empates del percentil) |
-| Ruido de procesos del agente con actividad de consola | 319 → 17 señales en 150 s con la coalescencia de consola (08/12, `docs/evaluacion_comparticion_20261209/10_ruido_procesos.md`) |
+| Ruido de procesos del agente con actividad de consola | 319 → 17 señales en 150 s con la coalescencia de consola (08/12) |
 | Reentrenamiento automático (RF-20/21) en sandbox | 2 h 30 de punta a punta (pipeline 1 h 57, gate 32 min) |
 | Tests | ver `testing.md` |
 

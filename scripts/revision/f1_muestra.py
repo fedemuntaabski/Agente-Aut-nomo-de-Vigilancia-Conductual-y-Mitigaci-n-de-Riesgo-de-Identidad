@@ -1,5 +1,4 @@
-"""F, entrega 1: muestra de 500 usuario-dias de CLUE DEV para la segunda ronda de la analista (diseno en
-docs/revision_modelos_20261207/07_segunda_ronda.md). No muestra scores: escribe en --out
+"""F, entrega 1: muestra de 500 usuario-dias de CLUE DEV para la segunda ronda de la analista. No muestra scores: escribe en --out
 
   casos.csv       caso_id (R001...), usuario enmascarado (misma mascara que la ronda 1), fecha; orden barajado
   mapa_uid.csv    copia de la ronda 1 (lo lee fichas.py)

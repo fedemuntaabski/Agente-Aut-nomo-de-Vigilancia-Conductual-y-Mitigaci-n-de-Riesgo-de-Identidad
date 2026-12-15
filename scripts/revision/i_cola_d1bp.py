@@ -1,5 +1,5 @@
-"""I: items 5 (cola de revision de la banda media) y 6 (D1b'), preregistrados en
-docs/evaluacion_comparticion_20261209/03_preregistro_mejoras.md. Escribe reports/evaluacion_comparticion/i_*.
+"""I: items 5 (cola de revision de la banda media) y 6 (D1b'), preregistrados.
+Escribe reports/evaluacion_comparticion/i_*.
 
     python scripts/revision/i_cola_d1bp.py          # union R1 + R2
     python scripts/revision/i_cola_d1bp.py --r3     # union R1 + R2 + R3 (h_analisis.py analizar), salidas *_r3

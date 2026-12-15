@@ -1,4 +1,4 @@
-"""Criterios preregistrados (docs/revision_modelos_20261207/04_criterios.md, docs/mejora_matriz_20261207/02_preregistro.md)
+"""Criterios preregistrados
 para una corrida de puntuar.py: gate RF-21 (FPR >= alto y p90 semanal contra el vigente), R1, R2 y union (sin ponderar y
 ponderada, con las funciones de g_consolidar), alertas de U34. Referencia: scores_rev_vigente.parquet.
 

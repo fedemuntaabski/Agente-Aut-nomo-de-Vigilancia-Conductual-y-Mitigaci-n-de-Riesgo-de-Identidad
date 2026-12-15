@@ -1,4 +1,4 @@
-"""D1, puerta de línea base propia (docs/implementacion_20261208/03_d1.md). La lógica vive en
+"""D1, puerta de línea base propia. La lógica vive en
 `_score_common` (compartida con scripts/benchmark/puntuar.py); acá solo el flag y los parámetros.
 
 - SCORING_PUERTA_LINEA_BASE: encendida por defecto; "0" la apaga sin redeploy de código.

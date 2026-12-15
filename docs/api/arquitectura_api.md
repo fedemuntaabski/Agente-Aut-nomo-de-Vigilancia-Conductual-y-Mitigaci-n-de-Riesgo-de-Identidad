@@ -548,7 +548,7 @@ Son **cuatro**, no una:
    agrega al menos un email. El PUT reemplaza la lista completa (§3.6, documentación de trabajo previa (no incluida)).
 
 El paso de demo que baja el umbral `alto`, y el hecho de que el reset **no** lo revierte,
-están documentados en [DEMO.md](../../DEMO.md); no se reproducen acá.
+están documentados en [demo/README.md](../../demo/README.md); no se reproducen acá.
 
 **Nota**: siguen siendo cuatro, no cinco — RF-17 (`POST/GET /config/auditoria`, §3.4c) no es
 un quinto parámetro hot-config, es un log de auditoría de cambios ya aplicados a estos
@@ -732,7 +732,7 @@ Sin corregir. Ordenadas por relevancia.
 
 11. **`GET /health` no distingue el Redis real del fake.** `_InMemoryRedis.ping()` siempre
     devuelve `True` (`redis_state.py:39-40`), así que con `SCORING_FAKE_REDIS=1` el health
-    reporta `healthy`. Reconocido en [DEMO.md](../../DEMO.md).
+    reporta `healthy`.
 
 12. **Degradación de Postgres inconsistente entre endpoints hermanos.**
     `list_historial_uids` re-lanza para que la ruta reporte `postgres_ok=false`

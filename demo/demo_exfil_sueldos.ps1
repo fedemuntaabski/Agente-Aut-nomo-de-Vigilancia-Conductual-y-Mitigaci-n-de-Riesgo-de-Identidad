@@ -9,7 +9,7 @@
     Cada ciclo hace lo que el agente puede ver: crear un .zip en la carpeta (file_created), agregarle datos
     (file_written), un proceso auxiliar de "subida" (app_enabled / app_disabled), renombrarlo a _enviado
     (file_renamed) y borrarlo (file_deleted). Desde el ciclo -VpnDesde la sesion sale por otro pais (override de
-    pais del agente, simulacion declarada en DEMO.md).
+    pais del agente, simulacion de la demo).
     Las pausas (default 4 s) superan la latencia de la nube (~3 s por evento): el agente manda un evento a la vez.
 #>
 [CmdletBinding()]

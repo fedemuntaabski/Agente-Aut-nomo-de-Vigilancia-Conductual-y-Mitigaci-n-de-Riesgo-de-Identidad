@@ -297,7 +297,7 @@ argumentos (`load_dotenv()`) al importar el módulo — busca `.env` hacia arrib
 directorio de trabajo actual. A diferencia del bug corregido en
 `api/app/scoring/main.py` el 2026-08-07 (ver documentación de trabajo previa (no incluida), no repetido
 acá), esto no es explotable de la misma forma: el agente siempre se invoca como
-`python -m agent.main ...` desde la **raíz del repo** (ver `README.md`/`DEMO.md`), así
+`python -m agent.main ...` desde la **raíz del repo** (ver `README.md`), así
 que `cwd` ya es la raíz cuando `load_dotenv()` corre, y la búsqueda hacia arriba encuentra
 directamente el `.env` real de la raíz sin nunca llegar a leer `api/.env` ni ningún otro
 `.env` de subcarpeta. El default de `api_key` (`os.getenv("SCORING_ADMIN_KEY")`,
@@ -561,7 +561,7 @@ leer, pero como ya ejecuta el `accion_id` tal cual llega en la respuesta
 tocar ni redeployar el agente (ver §8, punto 14).
 
 Los pasos de demo asociados a `--hora-simulada`, al `country_override.txt` y al orden
-obligatorio de reversión están en [DEMO.md](../../DEMO.md); no se reproducen acá.
+obligatorio de reversión están en [demo/README.md](../../demo/README.md); no se reproducen acá.
 
 ### Constantes fijas del enforcement
 
@@ -657,11 +657,7 @@ Sin corregir. Ubicación exacta en cada punto.
    acciones aunque los archivos nunca hayan existido. El `--revert` siempre reporta ambas
    limpiezas.
 
-4. **Referencia de línea desactualizada en la documentación** — `DEMO.md:251` cita
-   `agent/enforcement.py:111` como ubicación del fix de `_deny_vigente`. `_deny_vigente`
-   está hoy en `enforcement.py:187-207` — la referencia de `DEMO.md` ya estaba
-   desactualizada antes de este trabajo y sigue sin corregirse (fuera de alcance de esta
-   pasada, que no toca `DEMO.md`).
+4. ~~Referencia de línea desactualizada en la guía de la demo~~ — **obsoleta**: esa guía ya no forma parte del repositorio.
 
 5. **Acoplamiento por nombre de archivo** — el default de `process_markers`
    (`DEFAULT_PROCESS_MARKERS = ("demo_exfil",)`, `config.py:27`) sigue siendo un match de
@@ -695,7 +691,7 @@ Sin corregir. Ubicación exacta en cada punto.
     `C:/PFI_DEMO/confidencial`. Consecuencia: el enforcement ciega al `FileSystemCollector`
     de esa carpeta (ver §7); con `watch_dirs` ahora siendo una tupla, sumar más carpetas
     con `--watch-dir` no cambia esta propiedad, solo agrega colectores que no se ven
-    afectados. Es deliberado y está documentado en `DEMO.md:280-293`, pero es una
+    afectados. Es deliberado, pero es una
     propiedad del entorno de PoC, no del diseño general.
 
 11. **`--api-key` se resuelve al construir el parser** — `main.py:76` instancia
