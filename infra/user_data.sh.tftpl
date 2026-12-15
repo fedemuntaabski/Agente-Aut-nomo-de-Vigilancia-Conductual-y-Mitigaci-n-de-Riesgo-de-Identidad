@@ -1,0 +1,245 @@
+#!/bin/bash
+# ---------------------------------------------------------------------------
+# Bootstrap de la instancia de la API (Amazon Linux 2023). SIN Docker.
+#
+# Este script prepara el HOST: swap, Python 3.11, un usuario de sistema, el
+# lector de secretos y la unit de systemd. NO despliega la aplicacion: el codigo,
+# los artefactos del modelo y el venv los lleva un paso aparte (deploy por
+# S3 + SSM Run Command, ver infra/README.md).
+#
+# Corre como root, una vez por instancia (cloud-init). Todos los pasos son
+# idempotentes para poder reejecutarlo a mano si hace falta. Al terminar deja
+# /etc/scoring/.bootstrap-ok: si esa marca no existe, el bootstrap se corto
+# (p. ej. la instancia se apago antes de tiempo) y hay que reejecutarlo.
+#
+# ---------------------------------------------------------------------------
+# Estructura de carpetas que espera la unit `scoring-api` (la arma el deploy):
+#
+#   /opt/scoring/
+#     venv/                          python3.11 -m venv + pip install -r api/requirements.txt
+#     releases/<timestamp>/          una carpeta por deploy, con el layout del repo:
+#       api/                         codigo de la API (app/scoring/main.py es el entrypoint)
+#       scripts/_audit_common.py     los dos helpers que artifacts.py importa
+#       scripts/_score_common.py     (tambien es el ancla que paths.py usa para hallar la raiz)
+#       scripts/models/isolation_forest.joblib
+#       scripts/models/lstm_autoencoder.keras
+#       scripts/models/lstm_threshold.pkl
+#       scripts/models/lstm_split_users.pkl                (opcional)
+#       scripts/models/{isoforest,lstm}_test_results.parquet (opcionales: metricas_service, best-effort)
+#       data/feature/scaler_isoforest.pkl
+#       data/feature/scaler_lstm.pkl
+#       data/feature/type_encoding.pkl
+#       models/score_hibrido/config_score_hibrido.json
+#       models/score_hibrido/iso_train_reference.pkl
+#       models/score_hibrido/lstm_user_mean_error_train_reference.pkl
+#     current -> releases/<timestamp>   symlink que el deploy actualiza
+#
+# Fuentes: api/app/scoring/artifacts.py (ARTIFACT_PATHS: los 9 artefactos),
+# api/app/scoring/paths.py (SCORING_REPO_ROOT o ancla scripts/_score_common.py),
+# scripts/_audit_common.py (FEATURE_DIR/MODEL_DIR relativos a su propio archivo).
+#
+# Entrypoint y directorio de trabajo: los mismos que la API local, `cd api &&
+# uvicorn app.scoring.main:app --port 8001` (api/app/scoring/main.py:5,
+# docs/general/arquitectura_actual.md:118-119, docker_config/Dockerfile.api:
+# WORKDIR /app/api + CMD uvicorn app.scoring.main:app), sin --reload.
+# ---------------------------------------------------------------------------
+set -euxo pipefail
+
+exec > >(tee /var/log/bootstrap-scoring.log | logger -t bootstrap-scoring -s 2>/dev/console) 2>&1
+
+# ---------------------------------------------------------------------------
+# 1. Swap
+#
+# TensorFlow y el autoencoder LSTM cargados en el lifespan de la API pueden
+# superar la RAM de la instancia en el arranque. El swapfile evita que muera por
+# OOM. Es EBS, asi que es lento: si el arranque tarda minutos, la respuesta es
+# subir instance_type, no agrandar el swap.
+# ---------------------------------------------------------------------------
+if [ ! -f /swapfile ]; then
+  fallocate -l ${swap_gb}G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# ---------------------------------------------------------------------------
+# 2. Paquetes base. Sin `dnf update` completo: la AMI ya es reciente y una
+# actualizacion total suma minutos de primer arranque sin aportar nada.
+# El CLI de AWS viene preinstalado en AL2023; se instala solo si falta.
+# ---------------------------------------------------------------------------
+dnf install -y python3.11 python3.11-pip unzip tar gzip
+command -v aws >/dev/null 2>&1 || dnf install -y awscli
+
+# ---------------------------------------------------------------------------
+# 3. Usuario de sistema sin login y directorios.
+#
+# El proceso de la API corre como `scoring`. Tiene un home propio porque
+# TensorFlow/Keras escriben cache de configuracion ahi.
+# ---------------------------------------------------------------------------
+if ! id scoring >/dev/null 2>&1; then
+  useradd --system --home-dir /var/lib/scoring --create-home --shell /sbin/nologin scoring
+fi
+
+install -d -m 0755 -o scoring -g scoring /opt/scoring
+install -d -m 0755 -o scoring -g scoring /opt/scoring/releases
+install -d -m 0755 /etc/scoring
+
+# ---------------------------------------------------------------------------
+# 4. Config NO secreta.
+#
+# Se escribe una sola vez: si el archivo ya existe, se respeta lo que el autor
+# haya editado a mano. Un cambio requiere `systemctl restart scoring-api`.
+#
+# Sin IAM_PROVIDER a proposito: el default es `none` (no hay IAM integrado y el
+# mock iam_mock/ no se despliega). Tampoco IAM_MOCK_URL.
+# ---------------------------------------------------------------------------
+if [ ! -f /etc/scoring/config.env ]; then
+  cat > /etc/scoring/config.env <<'EOF'
+# Config no secreta de la API (systemd EnvironmentFile: KEY=valor, una por linea).
+SCORING_REPO_ROOT=/opt/scoring/current
+PYTHONUNBUFFERED=1
+
+# Fail-closed: con las API keys cargadas en Parameter Store, un 503 es mejor
+# senal que una API abierta. Poner 0 solo para depurar.
+SCORING_STRICT_AUTH=1
+
+# El scheduler de reentrenamiento NO debe correr en la EC2: el pipeline
+# (notebooks Fase1-6) no esta en el despliegue y la config de reentrenamiento
+# vive en el mismo Redis que usa la API local. Sin /docs ni /openapi.json.
+SCORING_DISABLE_SCHEDULER=1
+SCORING_DISABLE_DOCS=1
+
+# Sin SCORING_CORS_ORIGINS a proposito: con el proxy /api/* de CloudFront el
+# dashboard es same-origin y no depende de CORS, asi que la API usa su default
+# (api/app/scoring/main.py: http://localhost:5173, un origen local inocuo).
+
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+NOTIF_COOLDOWN_SEC=600
+EOF
+  chmod 0644 /etc/scoring/config.env
+fi
+
+# ---------------------------------------------------------------------------
+# 5. Lector de secrets.
+#
+# Traduce cada parametro SecureString de SSM Parameter Store a una linea del
+# archivo que consume systemd (EnvironmentFile). El nombre del parametro es
+# "/<prefijo>/<VARIABLE>", asi que la variable de entorno sale del propio nombre
+# y no hace falta tabla de mapeo.
+#
+# Formato: VAR="valor" con `\` y `"` escapados. systemd (a diferencia de
+# `docker --env-file`) interpreta comillas y barras invertidas, asi que sin
+# comillas un valor con `#`, espacios o `\` se leeria mal. Los valores
+# multilinea se descartan.
+#
+# Los parametros que todavia tienen el placeholder se OMITEN a proposito: dejar
+# SCORING_ADMIN_KEY con un valor conocido y publico seria peor que no tenerla.
+# ---------------------------------------------------------------------------
+cat > /usr/local/bin/fetch-secrets.sh <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+
+PREFIX="__SECRET_PREFIX__"
+REGION="__AWS_REGION__"
+DEST="/etc/scoring/api.env"
+PLACEHOLDER="PLACEHOLDER_CARGAR_MANUALMENTE"
+
+NOMBRES="__SECRET_NAMES__"
+
+TMP="$(mktemp)"
+chmod 0600 "$TMP"
+
+for nombre in $NOMBRES; do
+  # $PREFIX ya trae la barra inicial que SSM exige: "$PREFIX/$nombre" da
+  # /pfi-ueba/SCORING_ADMIN_KEY.
+  valor="$(aws ssm get-parameter \
+    --region "$REGION" \
+    --name "$PREFIX/$nombre" \
+    --with-decryption \
+    --query Parameter.Value \
+    --output text 2>/dev/null || true)"
+
+  if [ -z "$valor" ] || [ "$valor" = "None" ]; then
+    echo "fetch-secrets: $nombre no se pudo leer, se omite" >&2
+    continue
+  fi
+
+  if [ "$valor" = "$PLACEHOLDER" ]; then
+    echo "fetch-secrets: $nombre sigue con el placeholder, se omite" >&2
+    continue
+  fi
+
+  # Un valor multilinea rompe el formato de una variable por linea.
+  if [ "$(printf '%s' "$valor" | wc -l)" -ne 0 ]; then
+    echo "fetch-secrets: $nombre contiene saltos de linea, se omite" >&2
+    continue
+  fi
+
+  escapado="$(printf '%s' "$valor" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
+  printf '%s="%s"\n' "$nombre" "$escapado" >> "$TMP"
+done
+
+install -m 0600 -o root -g root "$TMP" "$DEST"
+rm -f "$TMP"
+echo "fetch-secrets: $DEST actualizado ($(wc -l < "$DEST") variables)"
+SCRIPT
+
+sed -i "s|__SECRET_PREFIX__|${secret_prefix}|" /usr/local/bin/fetch-secrets.sh
+sed -i "s|__AWS_REGION__|${aws_region}|" /usr/local/bin/fetch-secrets.sh
+sed -i "s|__SECRET_NAMES__|${secret_names}|" /usr/local/bin/fetch-secrets.sh
+chmod 0700 /usr/local/bin/fetch-secrets.sh
+
+# Primera corrida: deja /etc/scoring/api.env existiendo (probablemente vacio,
+# porque los parametros pueden seguir con el placeholder) para que el
+# EnvironmentFile de la unit no falle por archivo inexistente.
+/usr/local/bin/fetch-secrets.sh || touch /etc/scoring/api.env
+chmod 0600 /etc/scoring/api.env
+
+# ---------------------------------------------------------------------------
+# 6. Unit de systemd.
+#
+# ExecStartPre relee los parametros en cada arranque (el "+" lo corre como root
+# aunque el servicio corra como `scoring`, que no puede leer api.env ni tiene
+# por que llamar a SSM): cargar un valor nuevo en la consola de AWS y hacer
+# `systemctl restart scoring-api` alcanza. systemd lee los EnvironmentFile como
+# root, asi que api.env puede quedar 0600 root.
+#
+# Queda `enabled` pero NO `started`. Las dos ConditionPathExists hacen que,
+# mientras no se haya desplegado el venv y el codigo, systemd saltee el arranque
+# en silencio en vez de entrar en un loop de reinicios.
+# ---------------------------------------------------------------------------
+cat > /etc/systemd/system/scoring-api.service <<'UNIT'
+[Unit]
+Description=API de scoring UEBA (PDP)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/scoring/venv/bin/uvicorn
+ConditionPathExists=/opt/scoring/current/api/app/scoring/main.py
+
+[Service]
+Type=simple
+User=scoring
+Group=scoring
+WorkingDirectory=/opt/scoring/current/api
+EnvironmentFile=/etc/scoring/config.env
+EnvironmentFile=/etc/scoring/api.env
+
+ExecStartPre=+/usr/local/bin/fetch-secrets.sh
+ExecStart=/opt/scoring/venv/bin/uvicorn app.scoring.main:app --host 0.0.0.0 --port ${api_port}
+
+Restart=on-failure
+RestartSec=10
+# El import de TensorFlow y la carga de modelos son lentos en una instancia chica.
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable scoring-api.service
+
+touch /etc/scoring/.bootstrap-ok
+echo "bootstrap-scoring: host listo. Falta desplegar venv y codigo en /opt/scoring (ver infra/README.md)."

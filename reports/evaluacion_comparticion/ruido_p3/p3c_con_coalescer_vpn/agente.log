@@ -1,0 +1,113 @@
+2026-12-08 14:23:20,365 - INFO - Agente PEP activo. uid=demo-pfi agent_id=FEDE-PC-FEDE api=http://127.0.0.1:8011 vigilando=(WindowsPath('C:/PFI_DEMO/confidencial'),) dry_run=False
+2026-12-08 14:23:20,394 - INFO - login_successful -> score=72.29244821399445 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:33,797 - INFO - file_created -> score=43.67150546403523 nivel=medio cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:33,874 - INFO - app_enabled -> score=58.0974596448182 nivel=medio cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:33,973 - INFO - public_share_accessed -> score=66.28427239454714 nivel=medio cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:34,994 - INFO - file_written -> score=72.39239841863066 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:39,165 - INFO - file_renamed -> score=78.80149803364345 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:40,229 - INFO - app_disabled -> score=83.61440384498486 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:41,272 - INFO - file_deleted -> score=88.21149950749586 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:42,324 - INFO - file_created -> score=89.22813333619237 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:43,385 - INFO - file_written -> score=89.96412156439337 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:47,555 - INFO - file_renamed -> score=87.38959311604832 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:48,607 - INFO - app_disabled -> score=85.63168829180256 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:48,627 - INFO - app_disabled -> score=83.95858601355127 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:49,669 - INFO - file_deleted -> score=82.69570963879696 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-08 14:23:50,713 - WARNING - Pais SIMULADO: los eventos se declaran desde RU por C:\PFI_DEMO\country_override.txt, no desde el configurado (AR)
+2026-12-08 14:23:50,714 - WARNING - isLocalIP SIMULADO en False por C:\PFI_DEMO\islocalip_override.txt: los eventos se declaran fuera de la red corporativa
+2026-12-08 14:23:50,727 - INFO - file_created -> score=85.24891169809663 nivel=critico cobertura=parcial accion_id=terminar_y_denegar isLocalIP=False
+2026-12-08 14:23:50,730 - WARNING - Proceso no accesible durante el barrido: (pid=88)
+2026-12-08 14:23:50,730 - WARNING - Proceso no accesible durante el barrido: (pid=156, name='Registry')
+2026-12-08 14:23:50,731 - WARNING - Proceso no accesible durante el barrido: (pid=644, name='smss.exe')
+2026-12-08 14:23:50,731 - WARNING - Proceso no accesible durante el barrido: (pid=744, name='dwm.exe')
+2026-12-08 14:23:50,731 - WARNING - Proceso no accesible durante el barrido: (pid=944, name='wininit.exe')
+2026-12-08 14:23:50,731 - WARNING - Proceso no accesible durante el barrido: (pid=968, name='csrss.exe')
+2026-12-08 14:23:50,732 - WARNING - Proceso no accesible durante el barrido: (pid=992, name='csrss.exe')
+2026-12-08 14:23:50,732 - WARNING - Proceso no accesible durante el barrido: (pid=1048, name='services.exe')
+2026-12-08 14:23:50,732 - WARNING - Proceso no accesible durante el barrido: (pid=1056, name='LsaIso.exe')
+2026-12-08 14:23:50,732 - WARNING - Proceso no accesible durante el barrido: (pid=1076, name='lsass.exe')
+2026-12-08 14:23:50,732 - WARNING - Proceso no accesible durante el barrido: (pid=1164, name='winlogon.exe')
+2026-12-08 14:23:50,733 - WARNING - Proceso no accesible durante el barrido: (pid=1292, name='svchost.exe')
+2026-12-08 14:23:50,733 - WARNING - Proceso no accesible durante el barrido: (pid=1308, name='svchost.exe')
+2026-12-08 14:23:50,733 - WARNING - Proceso no accesible durante el barrido: (pid=1320, name='fontdrvhost.exe')
+2026-12-08 14:23:50,733 - WARNING - Proceso no accesible durante el barrido: (pid=1328, name='fontdrvhost.exe')
+2026-12-08 14:23:50,734 - WARNING - Proceso no accesible durante el barrido: (pid=1392, name='WUDFHost.exe')
+2026-12-08 14:23:50,734 - WARNING - Proceso no accesible durante el barrido: (pid=1452, name='svchost.exe')
+2026-12-08 14:23:50,734 - WARNING - Proceso no accesible durante el barrido: (pid=1612, name='WUDFHost.exe')
+2026-12-08 14:23:50,734 - WARNING - Proceso no accesible durante el barrido: (pid=1720, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=1728, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=1756, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=1764, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=1772, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=1868, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=2172, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=2236, name='NVDisplay.Container.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=2344, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=2456, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=2496, name='dasHost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=2560, name='MemCompression')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=2712, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=2752, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=2792, name='nvcontainer.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=2800, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=2896, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=2980, name='NVDisplay.Container.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=3000, name='svchost.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=3020, name='RstMwService.exe')
+2026-12-08 14:23:50,735 - WARNING - Proceso no accesible durante el barrido: (pid=3080, name='sqlwriter.exe')
+2026-12-08 14:23:50,743 - WARNING - Proceso no accesible durante el barrido: (pid=3088, name='jhi_service.exe')
+2026-12-08 14:23:50,743 - WARNING - Proceso no accesible durante el barrido: (pid=3260, name='enterprise_companion.exe')
+2026-12-08 14:23:50,743 - WARNING - Proceso no accesible durante el barrido: (pid=3292, name='svchost.exe')
+2026-12-08 14:23:50,743 - WARNING - Proceso no accesible durante el barrido: (pid=3300, name='svchost.exe')
+2026-12-08 14:23:50,744 - WARNING - Proceso no accesible durante el barrido: (pid=3348, name='pg_ctl.exe')
+2026-12-08 14:23:50,744 - WARNING - Proceso no accesible durante el barrido: (pid=3368, name='hamachi-2.exe')
+2026-12-08 14:23:50,744 - WARNING - Proceso no accesible durante el barrido: (pid=3380, name='WMIRegistrationService.exe')
+2026-12-08 14:23:50,745 - WARNING - Proceso no accesible durante el barrido: (pid=3424, name='wslservice.exe')
+2026-12-08 14:23:50,745 - WARNING - Proceso no accesible durante el barrido: (pid=3484, name='GameInputRedistService.exe')
+2026-12-08 14:23:50,745 - WARNING - Proceso no accesible durante el barrido: (pid=3600, name='RtkAudUService64.exe')
+2026-12-08 14:23:50,745 - WARNING - Proceso no accesible durante el barrido: (pid=3608, name='XboxService.exe')
+2026-12-08 14:23:50,746 - WARNING - Proceso no accesible durante el barrido: (pid=3616, name='pservice.exe')
+2026-12-08 14:23:50,746 - WARNING - Proceso no accesible durante el barrido: (pid=3640, name='svchost.exe')
+2026-12-08 14:23:50,746 - WARNING - Proceso no accesible durante el barrido: (pid=3792, name='spoolsv.exe')
+2026-12-08 14:23:50,746 - WARNING - Proceso no accesible durante el barrido: (pid=3828, name='svchost.exe')
+2026-12-08 14:23:50,747 - WARNING - Proceso no accesible durante el barrido: (pid=3888, name='MsMpEng.exe')
+2026-12-08 14:23:50,747 - WARNING - Proceso no accesible durante el barrido: (pid=4008, name='svchost.exe')
+2026-12-08 14:23:50,747 - WARNING - Proceso no accesible durante el barrido: (pid=4056, name='svchost.exe')
+2026-12-08 14:23:50,747 - WARNING - Proceso no accesible durante el barrido: (pid=4160, name='MpDefenderCoreService.exe')
+2026-12-08 14:23:50,748 - WARNING - Proceso no accesible durante el barrido: (pid=4168, name='WmiPrvSE.exe')
+2026-12-08 14:23:50,748 - WARNING - Proceso no accesible durante el barrido: (pid=4500, name='wlanext.exe')
+2026-12-08 14:23:50,748 - WARNING - Proceso no accesible durante el barrido: (pid=4536, name='postgres.exe')
+2026-12-08 14:23:50,749 - WARNING - Proceso no accesible durante el barrido: (pid=4648, name='svchost.exe')
+2026-12-08 14:23:50,749 - WARNING - Proceso no accesible durante el barrido: (pid=4680, name='LMIGuardianSvc.exe')
+2026-12-08 14:23:50,749 - WARNING - Proceso no accesible durante el barrido: (pid=4696, name='BraveCrashHandler.exe')
+2026-12-08 14:23:50,749 - WARNING - Proceso no accesible durante el barrido: (pid=4792, name='conhost.exe')
+2026-12-08 14:23:50,750 - WARNING - Proceso no accesible durante el barrido: (pid=4944, name='DefenderAiPlatformHost.exe')
+2026-12-08 14:23:50,751 - WARNING - Proceso no accesible durante el barrido: (pid=5716, name='SecurityHealthService.exe')
+2026-12-08 14:23:50,752 - WARNING - Proceso no accesible durante el barrido: (pid=5824, name='postgres.exe')
+2026-12-08 14:23:50,752 - WARNING - Proceso no accesible durante el barrido: (pid=5872, name='conhost.exe')
+2026-12-08 14:23:50,753 - WARNING - Proceso no accesible durante el barrido: (pid=6176, name='nvcontainer.exe')
+2026-12-08 14:23:50,753 - WARNING - Proceso no accesible durante el barrido: (pid=6324, name='postgres.exe')
+2026-12-08 14:23:50,753 - WARNING - Proceso no accesible durante el barrido: (pid=6332, name='postgres.exe')
+2026-12-08 14:23:50,754 - WARNING - Proceso no accesible durante el barrido: (pid=6496, name='postgres.exe')
+2026-12-08 14:23:50,754 - WARNING - Proceso no accesible durante el barrido: (pid=6504, name='postgres.exe')
+2026-12-08 14:23:50,754 - WARNING - Proceso no accesible durante el barrido: (pid=6512, name='postgres.exe')
+2026-12-08 14:23:50,755 - WARNING - Proceso no accesible durante el barrido: (pid=6800, name='dllhost.exe')
+2026-12-08 14:23:50,756 - WARNING - Proceso no accesible durante el barrido: (pid=7124, name='enterprise_companion.exe')
+2026-12-08 14:23:50,757 - WARNING - Proceso no accesible durante el barrido: (pid=7308, name='cowork-svc.exe')
+2026-12-08 14:23:50,757 - WARNING - Proceso no accesible durante el barrido: (pid=7324, name='gamingservicesnet.exe')
+2026-12-08 14:23:50,758 - WARNING - Proceso no accesible durante el barrido: (pid=7332, name='gamingservices.exe')
+2026-12-08 14:23:50,758 - WARNING - Proceso no accesible durante el barrido: (pid=7392, name='NisSrv.exe')
+2026-12-08 14:23:50,759 - WARNING - Proceso no accesible durante el barrido: (pid=7728, name='vmcompute.exe')
+2026-12-08 14:23:50,762 - WARNING - Proceso no accesible durante el barrido: (pid=9172, name='SearchIndexer.exe')
+2026-12-08 14:23:50,763 - WARNING - Proceso no accesible durante el barrido: (pid=9724, name='BraveCrashHandler64.exe')
+2026-12-08 14:23:50,764 - WARNING - Proceso no accesible durante el barrido: (pid=10852, name='SteamService.exe')
+2026-12-08 14:23:50,774 - WARNING - Proceso terminado por politica (no reversible): python.exe (pid=12164)
+2026-12-08 14:23:50,775 - WARNING - Proceso no accesible durante el barrido: (pid=12364, name='WmiPrvSE.exe')
+2026-12-08 14:23:50,776 - WARNING - Proceso no accesible durante el barrido: (pid=12904, name='DiscSoftBusServiceLite.exe')
+2026-12-08 14:23:50,778 - WARNING - Proceso no accesible durante el barrido: (pid=13552, name='svchost.exe')
+2026-12-08 14:23:50,780 - WARNING - Proceso no accesible durante el barrido: (pid=14004, name='audiodg.exe')
+2026-12-08 14:23:50,780 - WARNING - Proceso no accesible durante el barrido: process no longer exists (pid=14168, name='python.exe')
+2026-12-08 14:23:50,791 - WARNING - Acceso denegado a C:\PFI_DEMO\confidencial para FEDE-PC\FEDE
+2026-12-08 14:23:50,792 - WARNING - ENFORCEMENT (terminar_y_denegar): proceso terminado python.exe (pid=12164) - no reversible
+2026-12-08 14:23:50,792 - WARNING - ENFORCEMENT (terminar_y_denegar): acceso denegado a C:\PFI_DEMO\confidencial
+2026-12-08 14:23:51,827 - ERROR - Sin acceso a C:\PFI_DEMO\confidencial: la denegacion del enforcement alcanza tambien al agente. No se detectan cambios de archivos hasta revertirla

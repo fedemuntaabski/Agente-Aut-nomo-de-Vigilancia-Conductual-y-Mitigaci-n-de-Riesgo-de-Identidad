@@ -1,0 +1,41 @@
+version: "3.8"
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker_config/Dockerfile.api
+    ports:
+      - "8001:8001"
+    environment:
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+    volumes:
+      # Layout de repo preservado en la imagen (ver Dockerfile.api): el
+      # codigo va en /app/api y los artefactos de modelo se montan aparte.
+      - ../api:/app/api
+      - ../scripts/models:/app/scripts/models:ro
+      - ../data/feature:/app/data/feature:ro
+      - ../models/score_hibrido:/app/models/score_hibrido:ro
+
+  # El agente PEP (agent/) no se containeriza: corre en el host porque debe
+  # observar procesos y archivos reales del endpoint y aplicar restricciones
+  # sobre esa maquina. Ver README, seccion "Agente PEP".
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  frontend:
+    image: node:lts-alpine
+    working_dir: /app
+    volumes:
+      - ../frontend:/app
+    command: sh -c "npm install && npm run dev -- --host"
+    environment:
+      - VITE_API_URL=http://localhost:8001
+      - VITE_SCORING_API_KEY=${VITE_SCORING_API_KEY:-}
+    ports:
+      - "5173:5173"

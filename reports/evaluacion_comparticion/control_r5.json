@@ -1,0 +1,90 @@
+{
+ "Q1": {
+  "n": 2,
+  "coinciden": 2,
+  "tasa": 1.0,
+  "no_coinciden": []
+ },
+ "Q2": {
+  "n": 54,
+  "mencionan": 54,
+  "no_mencionan": [],
+  "tasa": 1.0
+ },
+ "Q3": {
+  "n": 61,
+  "mencionan": 53,
+  "no_mencionan": [
+   [
+    "I013",
+    [
+     "permission_changed",
+     "shared_user"
+    ]
+   ],
+   [
+    "I021",
+    [
+     "permission_changed",
+     "public_share_expiration_date_changed",
+     "shared_link",
+     "shared_user",
+     "unshared_link"
+    ]
+   ],
+   [
+    "I025",
+    [
+     "permission_changed",
+     "shared_user"
+    ]
+   ],
+   [
+    "I027",
+    [
+     "file_renamed",
+     "permission_changed",
+     "shared_user"
+    ]
+   ],
+   [
+    "I035",
+    [
+     "permission_changed",
+     "shared_user"
+    ]
+   ],
+   [
+    "I036",
+    [
+     "permission_changed",
+     "shared_user"
+    ]
+   ],
+   [
+    "I038",
+    [
+     "permission_changed",
+     "shared_user"
+    ]
+   ],
+   [
+    "I053",
+    [
+     "file_deleted",
+     "file_renamed",
+     "permission_changed",
+     "shared_user",
+     "unshared_user"
+    ]
+   ]
+  ],
+  "tasa": 0.8688524590163934
+ },
+ "pasa": {
+  "Q1": true,
+  "Q2": true,
+  "Q3": true
+ },
+ "todos": true
+}

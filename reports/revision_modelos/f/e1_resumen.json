@@ -1,0 +1,33 @@
+{
+ "entrega": 1,
+ "etiquetados": 500,
+ "veredictos": {
+  "no_merece": 480,
+  "merece_revision": 19,
+  "no_se_puede_saber": 1
+ },
+ "repetidos_vs_veredicto_final": {
+  "n": 40,
+  "acuerdo_observado": 0.95,
+  "kappa": 0.8901098901098901,
+  "kappa_ic_inf": 0.741753950302859,
+  "kappa_ic_sup": 1.0,
+  "ac1_gwet": 0.9352750809061489,
+  "pabak": 0.9249999999999998,
+  "acuerdo_especifico_merece_revision": 0.9285714285714286,
+  "acuerdo_especifico_no_merece": 0.9615384615384616,
+  "acuerdo_especifico_no_se_puede_saber": null
+ },
+ "repetidos_vs_propuesta_r1": {
+  "n": 40,
+  "acuerdo_observado": 0.975,
+  "kappa": 0.9459459459459459,
+  "kappa_ic_inf": 0.8414875693564493,
+  "kappa_ic_sup": 1.0,
+  "ac1_gwet": 0.9674862832757569,
+  "pabak": 0.9624999999999999,
+  "acuerdo_especifico_merece_revision": 0.9655172413793104,
+  "acuerdo_especifico_no_merece": 0.9803921568627451,
+  "acuerdo_especifico_no_se_puede_saber": null
+ }
+}

@@ -1,0 +1,27 @@
+=== Ensayo completo cronometrado ===
+  Keycloak antes: {"uid": "lucia.fernandez", "ueba_risk_level": null, "role": ["Administrativa"], "credenciales": ["password"], "sesiones": 1}
+  t=   0.6s  bajo     score= 29.0  accion=alertar
+  t=  25.7s  trabajo normal: Bloc de notas sobre Pagos noviembre.csv
+  t=  66.2s  ATAQUE (nivel antes: bajo)
+Ataque lanzado 14:56:19 en una ventana nueva.
+  t=  87.5s  medio    score= 44.3  accion=alertar
+  t= 100.1s  critico  score= 52.8  accion=terminar_y_denegar
+  t= 110.6s  agente confirma terminar_y_denegar: proceso terminado powershell.exe (pid=11148) - no reversible; acceso denegado a C:\Empresa\Administracion\Sueldos 2026
+  t= 113.3s  ventana del ataque cerrada por el agente: True; carpeta denegada: True
+  Keycloak despues: {"uid": "lucia.fernandez", "ueba_risk_level": ["critico"], "role": ["Administrativa"], "credenciales": ["password"], "sesiones": 0}
+  t= 230.8s  REVERSION
+
+=== Reversion: python -m agent.main --revert ===
+    DEMO_ROOT override por AGENT_DEMO_ROOT: C:\Empresa (default: C:/PFI_DEMO)
+    2026-12-08 14:59:04,043 - WARNING - fallo icacls /restore: Command '['icacls', 'C:\\Empresa\\Administracion', '/restore', 'C:\\Empresa\\acl_backup.txt', '/C']' returned non-zero exit status 1300.: se usa el respaldo /remove:d sobre C:\Empresa\Administracion\Sueldos 2026, que quita TODAS las denegaciones de FEDE-PC\FEDE en el arbol (tambien las previas al agente)
+    2026-12-08 14:59:04,053 - INFO - Acceso restaurado sobre C:\Empresa\Administracion\Sueldos 2026 para FEDE-PC\FEDE (respaldo /remove:d)
+    2026-12-08 14:59:04,054 - INFO - respaldo /remove:d usado: fallo icacls /restore: Command '['icacls', 'C:\\Empresa\\Administracion', '/restore', 'C:\\Empresa\\acl_backup.txt', '/C']' returned non-zero exit status 1300.
+    2026-12-08 14:59:04,054 - INFO - acceso restaurado en C:\Empresa\Administracion\Sueldos 2026 (respaldo /remove:d)
+    2026-12-08 14:59:04,054 - INFO - aviso: los procesos terminados por 'terminar_procesos' no son reversibles; relanzarlos a mano si hace falta
+    2026-12-08 14:59:04,054 - INFO - pais simulado limpiado (country_override.txt)
+    2026-12-08 14:59:04,054 - INFO - isLocalIP simulado limpiado (islocalip_override.txt)
+[OK]    "Sueldos 2026" disponible otra vez (4 archivos visibles)
+[OK]    El equipo quedo como estaba (ACL restaurada, sin pais simulado).
+
+  Tiempos desde el inicio del ataque (s): bajo=2.5  medio=21.3  critico=33.8  confirmado=44.3
+  Duracion total: 255 s  Resultado: OK

@@ -1,0 +1,51 @@
+# 1. Diseño preregistrado: tercera ronda
+
+Fijado y commiteado **antes** de generar fichas y antes de que exista ninguna etiqueta nueva (07/12/2026). Fuente: `alternativas_proximo_goal.md` ítems 1–3 (el 4 lo retiró el autor) y `docs/mejora_matriz_20261207/06_recomendaciones.md` §4.
+
+## Universo y scores
+
+- Usuario-días de CLUE DEV posteriores al corte: **6.132** (`data/benchmark/ampliado/scores_impl_3d.parquet`, el default del 07/12: D1 + D5 + 3d). HOLDOUT no entra.
+- Ya etiquetados (R1 403 + R2 E1 500 + R2 E2 100, sin duplicados): **963** usuario-días (incluye los 40 repetidos como un mismo día).
+- **Link público**: el día tiene al menos un evento `shared_link`, `public_share_update_permission`, `public_share_password_changed` o `public_share_expiration_date_changed` (misma definición que `g_errores.py`). 153 días en DEV, 25 usuarios.
+- **Alerta** del default: `nivel_decay` alto o crítico (65 días).
+
+## Paquete para la analista (ronda 3, una entrega, a ciegas)
+
+| bloque | regla | n | peso |
+|---|---|---|---|
+| **H1. Censo de compartición** | todos los días con link público sin etiqueta | 77 (21 usuarios) | 1 (certeza) |
+| ↳ incluye | las 2 alertas del default sin etiqueta (las dos tienen link público) | (2) | |
+| **H2. Aleatorio en scores bajos** | días sin etiqueta, sin link público y sin alerta del default, de los 25 usuarios con algún link público en DEV (N = 3.287). Estratos por `nivel_decay` del default (bajo 3.044, medio 243); 150 casos, proporcional con mínimo 25 por estrato → bajo 125, medio 25 | 150 | N_h / n_h |
+| **total** | | **227** | |
+
+- Semilla `20261209`. Identificadores `T001…` con el orden barajado; mismo enmascarado `Uxx` que las rondas anteriores (`mapa_uid.csv`).
+- Fichas con `scripts/etiquetado/fichas.py` sin cambios (no lee scores). Paquete con `scripts/revision/f_paquete_ciego.py` (mismo HTML, protocolo §3–§5 y casos ancla, LEEME de una página). Clave `clave_h.csv` **sellada** (sha256 en este directorio al generarla) hasta el commit de congelado de la planilla.
+
+## Segundo analista: retirado
+
+El autor lo retiró del goal (07/12, 21:30): no se arma el paquete de 60 casos y no se mide el acuerdo entre analistas. Consecuencia que queda escrita: el criterio de compartición se sigue apoyando solo en el acuerdo de la analista consigo misma (kappa 0,89, ciega contra con propuesta).
+
+## Análisis previsto (`scripts/revision/h_analisis.py`, se escribe y se prueba con etiquetas simuladas antes de recibir las planillas)
+
+Pesos de la estimación: cada día etiquetado con certeza (todo salvo bloques aleatorios) pesa 1; los días sin etiqueta se asignan a una región y los representa un bloque aleatorio:
+
+- **región A** (usuarios con link público, sin link ese día, sin alerta): la representa H2 por estrato de `nivel_decay` (N_h / n_h, con N_h contado antes de muestrear);
+- **región B** (el resto sin etiqueta): la representan los casos del bloque C de la ronda 2 que caen fuera de la región A y del censo, por su estrato original (`estrato_e1`), con peso = días de B de ese estrato (más ellos mismos) / casos C de ese estrato. Los casos C que caen en A o en el censo pasan a peso 1.
+- Comprobación: la suma de pesos = 6.132.
+
+Medidas (todas con el default D1 + D5 + 3d; `no_se_puede_saber` fuera, y como sensibilidad, como negativo):
+
+1. **Matriz cerrada de las alertas**: con el censo, las 65 alertas quedan etiquetadas; precision exacta del default (Wilson).
+2. **3d sin sesgo de selección**: precision de `exposicion` sobre sus días post-corte (todos con link público, todos etiquetados tras el censo) y matriz del default dentro del estrato de link público (153 días, censo completo).
+3. **Recall de la categoría compartición**: positivos con `categoria` o `categoria_2` = `comparticion_externa` detectados por el default, con Wilson.
+4. **Recall ponderado** del default con los pesos de arriba e IC por bootstrap por usuario (2.000 réplicas), como `g_consolidar.evaluar`.
+
+## Criterios de éxito (fijados antes de medir)
+
+| # | medida | criterio |
+|---|---|---|
+| C1 | precision de 3d | ≥ precision del default (medida 1) |
+| C2 | recall de compartición | se publica con IC de Wilson (sin umbral: es medición) |
+| C3 | IC del recall ponderado | ancho ≤ 0,30 |
+
+**Advertencia que no resuelve el diseño:** el censo quita el sesgo de selección (antes solo se etiquetaron los días de compartición que algún scorer o el azar eligieron), pero el protocolo sigue usando la compartición pública como señal: la precision de 3d medida con etiquetas de la analista sigue siendo parcialmente circular. Sin segundo analista, no se puede decir si otra persona comparte ese criterio.

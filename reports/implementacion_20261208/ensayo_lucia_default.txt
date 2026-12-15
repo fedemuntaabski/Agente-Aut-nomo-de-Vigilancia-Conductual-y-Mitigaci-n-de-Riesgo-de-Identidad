@@ -1,0 +1,19 @@
+siembra: 64 eventos; ultimo bajo 18.7
+ciclo 1 AR file_created  bajo      34.25 alertar             Score ISO calibrado.
+ciclo 1 AR file_written  bajo      37.54 alertar             Score ISO calibrado.
+ciclo 1 AR app_enabled   bajo      37.86 alertar             Score ISO calibrado.
+ciclo 1 AR app_disabled  bajo      38.62 alertar             Score ISO calibrado.
+ciclo 1 AR file_renamed  medio     46.68 alertar             Score ISO calibrado.
+ciclo 1 AR file_deleted  medio     58.10 alertar             Score ISO calibrado.
+ciclo 2 RU file_created  critico   58.79 terminar_y_denegar  Piso aplicado. Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.
+ciclo 2 RU file_written  critico   58.28 terminar_y_denegar  Piso aplicado. Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.
+ciclo 2 RU app_enabled   critico   55.35 terminar_y_denegar  Piso aplicado. Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.
+ciclo 2 RU app_disabled  critico   55.33 terminar_y_denegar  Piso aplicado. Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.
+ciclo 2 RU file_renamed  critico   57.52 terminar_y_denegar  Piso aplicado. Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.
+ciclo 2 RU file_deleted  critico   58.09 terminar_y_denegar  Piso aplicado. Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.
+ciclo 3 RU file_created  critico   58.23 terminar_y_denegar  Piso aplicado. Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.
+ciclo 3 RU file_written  critico   57.67 terminar_y_denegar  Piso aplicado. Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.
+ciclo 3 RU app_enabled   critico   55.63 terminar_y_denegar  Piso aplicado. Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.
+ciclo 3 RU app_disabled  critico   56.63 terminar_y_denegar  Piso aplicado. Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.
+ciclo 3 RU file_renamed  critico   56.70 terminar_y_denegar  Piso aplicado. Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.
+ciclo 3 RU file_deleted  critico   56.46 terminar_y_denegar  Piso aplicado. Score ISO calibrado. Nivel minimo critico por ubicacion nueva (RU), regla de ubicacion.

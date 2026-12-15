@@ -1,0 +1,28 @@
+# Copiar a terraform.tfvars y completar. terraform.tfvars esta gitignoreado.
+#
+# NUNCA poner aca un secreto de la aplicacion (passwords, API keys, cadenas de
+# conexion). Esos van a SSM Parameter Store, que Terraform crea con un
+# placeholder y el autor carga por afuera. Ver infra/README.md.
+#
+# Ya no hay variables obligatorias: no hay SSH ni acceso directo a la API (la
+# administracion es por SSM Session Manager y todo el trafico entra por
+# CloudFront). Los IDs de VPC, subnet y AMI de variables.tf son de us-east-2.
+
+# Region. La unica que permite el SCP de la Organization es us-east-2.
+aws_region = "us-east-2"
+
+# --- Opcionales (descomentar para cambiar el default) ---------------------
+
+# project_name = "pfi-ueba"
+
+# Default t3.small (2 GiB): TensorFlow en 1 GiB (t3.micro) arranca muy lento.
+# instance_type = "t3.small"
+
+# Dejar en false para que el stack se aplique con la instancia apagada. En el
+# primer apply de una instancia nueva conviene true, hasta que exista
+# /etc/scoring/.bootstrap-ok (ver infra/README.md).
+# instancia_encendida = true
+
+# false (default): plan B, sin CloudFront (Caddy en la EC2 sirve 80/443). Poner
+# true solo cuando AWS habilite CloudFront en la cuenta.
+# cloudfront_habilitado = false

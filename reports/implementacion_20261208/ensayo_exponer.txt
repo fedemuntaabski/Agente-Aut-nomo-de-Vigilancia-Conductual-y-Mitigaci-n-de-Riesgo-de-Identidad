@@ -1,0 +1,109 @@
+2026-12-07 15:38:29,240 - app.scoring.main - INFO - Cargando artefactos de modelo (IsolationForest, tercer modelo, scalers, config)...
+2026-12-07 15:38:29,970 - app.scoring.main - INFO - Artefactos cargados.
+2026-12-07 15:38:30,852 - agent - INFO - login_successful -> score=54.08579350839994 nivel=medio cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:31,039 - agent - INFO - file_written -> score=14.428722883705758 nivel=bajo cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:31,215 - agent - INFO - app_enabled -> score=31.125019382218298 nivel=bajo cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:31,401 - agent - INFO - file_written -> score=31.045579440351293 nivel=bajo cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:31,584 - agent - INFO - app_enabled -> score=31.37201563981899 nivel=bajo cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:31,766 - agent - INFO - file_written -> score=35.702272121833104 nivel=bajo cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:31,949 - agent - INFO - app_enabled -> score=36.1846384957597 nivel=bajo cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:32,137 - agent - INFO - file_written -> score=39.66999530922821 nivel=bajo cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:32,317 - agent - INFO - app_enabled -> score=39.18108671541849 nivel=bajo cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:32,499 - agent - INFO - app_enabled -> score=39.48885357778753 nivel=bajo cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:32,685 - agent - INFO - public_share_accessed -> score=52.59528935862284 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:32,854 - agent - INFO - file_created -> score=57.354493337859125 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:33,048 - agent - INFO - file_written -> score=59.0626163216448 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:33,227 - agent - INFO - app_enabled -> score=58.57284455348418 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:33,407 - agent - INFO - app_disabled -> score=68.62955673380267 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:33,588 - agent - INFO - file_renamed -> score=75.96014846813105 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:33,769 - agent - INFO - file_deleted -> score=85.86215805206733 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:33,950 - agent - INFO - file_created -> score=85.65958612033783 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:34,131 - agent - INFO - file_written -> score=85.63601584045982 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:34,309 - agent - INFO - app_enabled -> score=83.87027671274066 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:34,496 - agent - INFO - app_disabled -> score=83.1483232760427 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:34,677 - agent - INFO - file_renamed -> score=82.43033707112956 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:34,857 - agent - INFO - file_deleted -> score=81.9393084984583 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:35,044 - agent - INFO - file_created -> score=83.26140348655447 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:35,225 - agent - INFO - file_written -> score=83.55219771709343 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:35,406 - agent - INFO - app_enabled -> score=81.85256036588132 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:35,604 - agent - INFO - app_disabled -> score=81.25635028849072 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:35,789 - agent - INFO - file_renamed -> score=80.76041709623392 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:35,969 - agent - INFO - file_deleted -> score=80.1480109673164 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:36,152 - agent - INFO - file_created -> score=81.67283111984199 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:36,332 - agent - INFO - file_written -> score=82.3947937901353 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:36,513 - agent - INFO - app_enabled -> score=81.1429849118372 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:36,696 - agent - INFO - app_disabled -> score=80.4011326248024 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:36,877 - agent - INFO - file_renamed -> score=79.75263099115143 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:37,060 - agent - INFO - file_deleted -> score=79.45228733127747 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:37,240 - agent - INFO - file_created -> score=80.80251831701494 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:37,408 - agent - INFO - file_written -> score=81.57891658961807 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:37,599 - agent - INFO - app_enabled -> score=80.44063241702139 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:37,774 - agent - INFO - app_disabled -> score=79.76132527156201 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:37,963 - agent - INFO - file_renamed -> score=79.3587095340801 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:38,139 - agent - INFO - file_deleted -> score=78.9266529129977 nivel=alto cobertura=parcial accion_id=alertar isLocalIP=True
+2026-12-07 15:38:38,321 - agent - INFO - file_created -> score=80.28818586912752 nivel=critico cobertura=parcial accion_id=terminar_y_denegar isLocalIP=False
+2026-12-07 15:38:38,511 - agent - INFO - file_written -> score=92.72114141646384 nivel=critico cobertura=parcial accion_id=terminar_y_denegar isLocalIP=False
+2026-12-07 15:38:38,688 - agent - INFO - app_enabled -> score=91.19227423594977 nivel=critico cobertura=parcial accion_id=terminar_y_denegar isLocalIP=False
+2026-12-07 15:38:38,870 - agent - INFO - app_disabled -> score=89.49232344281688 nivel=critico cobertura=parcial accion_id=terminar_y_denegar isLocalIP=False
+2026-12-07 15:38:39,061 - agent - INFO - file_renamed -> score=88.11726546673371 nivel=critico cobertura=parcial accion_id=terminar_y_denegar isLocalIP=False
+2026-12-07 15:38:39,290 - agent - INFO - file_deleted -> score=86.70770369157921 nivel=critico cobertura=parcial accion_id=terminar_y_denegar isLocalIP=False
+Reloj de la maquina simulado: 15:00 ART
+Eventos sellados desde 2026-12-07 14:00 UTC (11:00 ART) por --hora-simulada
+  #  fase          tipo           pais  score  nivel    aprendizaje  accion_id           efecto en el PEP
+----------------------------------------------------------------------------------------------------
+  1  calentamiento login_successful AR    54.09  medio    si (1/20)    alertar             -
+  2  calentamiento file_written   AR    14.43  bajo     si (2/20)    alertar             -
+  3  calentamiento app_enabled    AR    31.13  bajo     si (3/20)    alertar             -
+  4  calentamiento file_written   AR    31.05  bajo     si (4/20)    alertar             -
+  5  calentamiento app_enabled    AR    31.37  bajo     si (5/20)    alertar             -
+  6  calentamiento file_written   AR    35.70  bajo     si (6/20)    alertar             -
+  7  calentamiento app_enabled    AR    36.18  bajo     si (7/20)    alertar             -
+  8  calentamiento file_written   AR    39.67  bajo     si (8/20)    alertar             -
+  9  calentamiento app_enabled    AR    39.18  bajo     si (9/20)    alertar             -
+ 10  exfiltracion  app_enabled    AR    39.49  bajo     si (10/20)   alertar             -
+ 11  exposicion    public_share_accessed AR    52.60  alto     si (11/20)   alertar             -
+ 12  exfiltracion  file_created   AR    57.35  alto     si (12/20)   alertar             -
+ 13  exfiltracion  file_written   AR    59.06  alto     si (13/20)   alertar             -
+ 14  exfiltracion  app_enabled    AR    58.57  alto     si (14/20)   alertar             -
+ 15  exfiltracion  app_disabled   AR    68.63  alto     si (15/20)   alertar             -
+ 16  exfiltracion  file_renamed   AR    75.96  alto     si (16/20)   alertar             -
+ 17  exfiltracion  file_deleted   AR    85.86  alto     si (17/20)   alertar             -
+ 18  exfiltracion  file_created   AR    85.66  alto     si (18/20)   alertar             -
+ 19  exfiltracion  file_written   AR    85.64  alto     si (19/20)   alertar             -
+ 20  exfiltracion  app_enabled    AR    83.87  alto     no           alertar             -
+ 21  exfiltracion  app_disabled   AR    83.15  alto     no           alertar             -
+ 22  exfiltracion  file_renamed   AR    82.43  alto     no           alertar             -
+ 23  exfiltracion  file_deleted   AR    81.94  alto     no           alertar             -
+ 24  exfiltracion  file_created   AR    83.26  alto     no           alertar             -
+ 25  exfiltracion  file_written   AR    83.55  alto     no           alertar             -
+ 26  exfiltracion  app_enabled    AR    81.85  alto     no           alertar             -
+ 27  exfiltracion  app_disabled   AR    81.26  alto     no           alertar             -
+ 28  exfiltracion  file_renamed   AR    80.76  alto     no           alertar             -
+ 29  exfiltracion  file_deleted   AR    80.15  alto     no           alertar             -
+ 30  exfiltracion  file_created   AR    81.67  alto     no           alertar             -
+ 31  exfiltracion  file_written   AR    82.39  alto     no           alertar             -
+ 32  exfiltracion  app_enabled    AR    81.14  alto     no           alertar             -
+ 33  exfiltracion  app_disabled   AR    80.40  alto     no           alertar             -
+ 34  exfiltracion  file_renamed   AR    79.75  alto     no           alertar             -
+ 35  exfiltracion  file_deleted   AR    79.45  alto     no           alertar             -
+ 36  exfiltracion  file_created   AR    80.80  alto     no           alertar             -
+ 37  exfiltracion  file_written   AR    81.58  alto     no           alertar             -
+ 38  exfiltracion  app_enabled    AR    80.44  alto     no           alertar             -
+ 39  exfiltracion  app_disabled   AR    79.76  alto     no           alertar             -
+ 40  exfiltracion  file_renamed   AR    79.36  alto     no           alertar             -
+ 41  exfiltracion  file_deleted   AR    78.93  alto     no           alertar             -
+ 42  vpn           file_created   RU    80.29  critico  no           terminar_y_denegar  terminar+denegar
+ 43  vpn           file_written   RU    92.72  critico  no           terminar_y_denegar  terminar
+ 44  vpn           app_enabled    RU    91.19  critico  no           terminar_y_denegar  terminar
+ 45  vpn           app_disabled   RU    89.49  critico  no           terminar_y_denegar  terminar
+ 46  vpn           file_renamed   RU    88.12  critico  no           terminar_y_denegar  terminar
+ 47  vpn           file_deleted   RU    86.71  critico  no           terminar_y_denegar  terminar
+
+  primer 'bajo': evento #2
+  primer 'medio': evento #1
+  primer 'alto': evento #11
+  primer 'critico': evento #42
+  primer 'exposicion': evento #11
+  eventos totales: 47 (cobertura 'parcial')
+  confirmaciones del agente: 6; ultima en GET /score: terminar_y_denegar / ejecutado
+  OK: captura -> decision -> accion -> confirmacion (ciclo PDP->PEP cerrado).

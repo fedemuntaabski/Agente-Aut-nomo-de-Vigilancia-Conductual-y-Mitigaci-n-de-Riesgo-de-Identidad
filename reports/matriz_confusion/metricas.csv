@@ -1,0 +1,73 @@
+poblacion,no_se_puede_saber,ponderacion,metrica,valor,ic_inf,ic_sup,metodo_ic
+revisados,excluido,sin_ponderar,precision,0.067485,0.038097,0.116789,wilson
+revisados,excluido,sin_ponderar,recall,0.785714,0.524108,0.924286,wilson
+revisados,excluido,sin_ponderar,specificity,0.609254,0.559926,0.656447,wilson
+revisados,excluido,sin_ponderar,npv,0.987500,0.963900,0.995740,wilson
+revisados,excluido,sin_ponderar,f1,0.124294,,,ver bootstrap.csv
+revisados,excluido,sin_ponderar,accuracy,0.615385,0.567009,0.661582,wilson
+revisados,excluido,ponderada,precision,0.067485,,,ver bootstrap.csv
+revisados,excluido,ponderada,recall,0.149051,,,ver bootstrap.csv
+revisados,excluido,ponderada,specificity,0.974910,,,ver bootstrap.csv
+revisados,excluido,ponderada,npv,0.989479,,,ver bootstrap.csv
+revisados,excluido,ponderada,f1,0.092905,,,ver bootstrap.csv
+revisados,excluido,ponderada,accuracy,0.964971,,,ver bootstrap.csv
+revisados,positivo,sin_ponderar,precision,0.067485,0.038097,0.116789,wilson
+revisados,positivo,sin_ponderar,recall,0.785714,0.524108,0.924286,wilson
+revisados,positivo,sin_ponderar,specificity,0.609254,0.559926,0.656447,wilson
+revisados,positivo,sin_ponderar,npv,0.987500,0.963900,0.995740,wilson
+revisados,positivo,sin_ponderar,f1,0.124294,,,ver bootstrap.csv
+revisados,positivo,sin_ponderar,accuracy,0.615385,0.567009,0.661582,wilson
+revisados,positivo,ponderada,precision,0.067485,,,ver bootstrap.csv
+revisados,positivo,ponderada,recall,0.149051,,,ver bootstrap.csv
+revisados,positivo,ponderada,specificity,0.974910,,,ver bootstrap.csv
+revisados,positivo,ponderada,npv,0.989479,,,ver bootstrap.csv
+revisados,positivo,ponderada,f1,0.092905,,,ver bootstrap.csv
+revisados,positivo,ponderada,accuracy,0.964971,,,ver bootstrap.csv
+revisados,negativo,sin_ponderar,precision,0.067485,0.038097,0.116789,wilson
+revisados,negativo,sin_ponderar,recall,0.785714,0.524108,0.924286,wilson
+revisados,negativo,sin_ponderar,specificity,0.609254,0.559926,0.656447,wilson
+revisados,negativo,sin_ponderar,npv,0.987500,0.963900,0.995740,wilson
+revisados,negativo,sin_ponderar,f1,0.124294,,,ver bootstrap.csv
+revisados,negativo,sin_ponderar,accuracy,0.615385,0.567009,0.661582,wilson
+revisados,negativo,ponderada,precision,0.067485,,,ver bootstrap.csv
+revisados,negativo,ponderada,recall,0.149051,,,ver bootstrap.csv
+revisados,negativo,ponderada,specificity,0.974910,,,ver bootstrap.csv
+revisados,negativo,ponderada,npv,0.989479,,,ver bootstrap.csv
+revisados,negativo,ponderada,f1,0.092905,,,ver bootstrap.csv
+revisados,negativo,ponderada,accuracy,0.964971,,,ver bootstrap.csv
+todos,excluido,sin_ponderar,precision,0.067485,0.038097,0.116789,wilson
+todos,excluido,sin_ponderar,recall,0.785714,0.524108,0.924286,wilson
+todos,excluido,sin_ponderar,specificity,0.609254,0.559926,0.656447,wilson
+todos,excluido,sin_ponderar,npv,0.987500,0.963900,0.995740,wilson
+todos,excluido,sin_ponderar,f1,0.124294,,,ver bootstrap.csv
+todos,excluido,sin_ponderar,accuracy,0.615385,0.567009,0.661582,wilson
+todos,excluido,ponderada,precision,0.067485,,,ver bootstrap.csv
+todos,excluido,ponderada,recall,0.149051,,,ver bootstrap.csv
+todos,excluido,ponderada,specificity,0.974910,,,ver bootstrap.csv
+todos,excluido,ponderada,npv,0.989479,,,ver bootstrap.csv
+todos,excluido,ponderada,f1,0.092905,,,ver bootstrap.csv
+todos,excluido,ponderada,accuracy,0.964971,,,ver bootstrap.csv
+todos,positivo,sin_ponderar,precision,0.067485,0.038097,0.116789,wilson
+todos,positivo,sin_ponderar,recall,0.785714,0.524108,0.924286,wilson
+todos,positivo,sin_ponderar,specificity,0.609254,0.559926,0.656447,wilson
+todos,positivo,sin_ponderar,npv,0.987500,0.963900,0.995740,wilson
+todos,positivo,sin_ponderar,f1,0.124294,,,ver bootstrap.csv
+todos,positivo,sin_ponderar,accuracy,0.615385,0.567009,0.661582,wilson
+todos,positivo,ponderada,precision,0.067485,,,ver bootstrap.csv
+todos,positivo,ponderada,recall,0.149051,,,ver bootstrap.csv
+todos,positivo,ponderada,specificity,0.974910,,,ver bootstrap.csv
+todos,positivo,ponderada,npv,0.989479,,,ver bootstrap.csv
+todos,positivo,ponderada,f1,0.092905,,,ver bootstrap.csv
+todos,positivo,ponderada,accuracy,0.964971,,,ver bootstrap.csv
+todos,negativo,sin_ponderar,precision,0.067485,0.038097,0.116789,wilson
+todos,negativo,sin_ponderar,recall,0.785714,0.524108,0.924286,wilson
+todos,negativo,sin_ponderar,specificity,0.609254,0.559926,0.656447,wilson
+todos,negativo,sin_ponderar,npv,0.987500,0.963900,0.995740,wilson
+todos,negativo,sin_ponderar,f1,0.124294,,,ver bootstrap.csv
+todos,negativo,sin_ponderar,accuracy,0.615385,0.567009,0.661582,wilson
+todos,negativo,ponderada,precision,0.067485,,,ver bootstrap.csv
+todos,negativo,ponderada,recall,0.149051,,,ver bootstrap.csv
+todos,negativo,ponderada,specificity,0.974910,,,ver bootstrap.csv
+todos,negativo,ponderada,npv,0.989479,,,ver bootstrap.csv
+todos,negativo,ponderada,f1,0.092905,,,ver bootstrap.csv
+todos,negativo,ponderada,accuracy,0.964971,,,ver bootstrap.csv

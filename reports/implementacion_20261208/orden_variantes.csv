@@ -1,0 +1,9 @@
+variante,score,n,positivos,pr_auc,roc_auc,pr_auc_pond,roc_auc_pond
+rev_vigente,hibrido_decay,962,20,0.2021,0.7102,0.0857,0.6671
+rev_vigente,risk_iso,962,20,0.2487,0.8564,0.1024,0.5669
+impl_d1d5,hibrido_decay,962,20,0.2021,0.7105,0.0857,0.6672
+impl_d1d5,risk_iso,962,20,0.2487,0.8564,0.1024,0.5669
+impl_3c1,hibrido_decay,962,20,0.2382,0.7619,0.0990,0.6831
+impl_3c1,risk_iso,962,20,0.2487,0.8564,0.1024,0.5669
+impl_3c2,hibrido_decay,962,20,0.2400,0.8347,0.0988,0.6128
+impl_3c2,risk_iso,962,20,0.2487,0.8564,0.1024,0.5669

@@ -1,0 +1,138 @@
+{
+ "veredictos": {
+  "no_merece": 53,
+  "merece_revision": 8
+ },
+ "control_pasa": true,
+ "censo": {
+  "k": 8,
+  "n": 61,
+  "valor": 0.13114754098360656,
+  "wilson_inf": 0.0679807727490011,
+  "wilson_sup": 0.23801880192993463
+ },
+ "censo_ponderado": 0.13114754098360656,
+ "identidad": {
+  "k": 3,
+  "n": 8,
+  "valor": 0.375,
+  "wilson_inf": 0.13684428582359742,
+  "wilson_sup": 0.6942576053973727
+ },
+ "permission_changed_solo": {
+  "k": 5,
+  "n": 53,
+  "valor": 0.09433962264150944,
+  "wilson_inf": 0.04097264149725047,
+  "wilson_sup": 0.20253727376296274
+ },
+ "positivos": [
+  {
+   "caso_id": "I023",
+   "usuario": "U39",
+   "date": "2019-03-26",
+   "tipos": "permission_changed",
+   "periodo": "pre_corte",
+   "categoria": "comparticion_externa",
+   "categoria_2": "",
+   "severidad": "1",
+   "comentario": "Primer link público de su historia (0 previos) sobre carpeta con 5 rutas previas, con edición pública (permissions=15), y public_share_password_changed disabled=True dos veces: pone contraseña y la saca a los 11 s, y lo repite a las 9:49. Queda un link editable sin contraseña. Atenuantes: carpeta chica, vencimiento a un mes."
+  },
+  {
+   "caso_id": "I026",
+   "usuario": "U38",
+   "date": "2018-11-30",
+   "tipos": "email_changed",
+   "periodo": "pre_corte",
+   "categoria": "permisos_admin",
+   "categoria_2": "",
+   "severidad": "2",
+   "comentario": "email_changed sobre otro usuario (U59) a las 12:11; nunca hizo esa operación (0 previas) y su rol es external. Cambiar el mail de otra cuenta sirve para tomarla (reseteo de contraseña). El resto del día es su trabajo de siempre."
+  },
+  {
+   "caso_id": "I028",
+   "usuario": "U30",
+   "date": "2018-11-28",
+   "tipos": "permission_changed",
+   "periodo": "pre_corte",
+   "categoria": "comparticion_externa",
+   "categoria_2": "",
+   "severidad": "1",
+   "comentario": "Sobre /victorious-fuchsia-wildfowl (2 rutas previas): share por mail con permissions=14, edición pública (permissions=15, shareType=3) y a las 10:01 public_share_password_changed disabled=True, o sea saca la contraseña del link. Carpeta casi vacía, puede ser comodidad, pero sacar la contraseña es la señal que nombra el protocolo."
+  },
+  {
+   "caso_id": "I031",
+   "usuario": "U30",
+   "date": "2018-12-03",
+   "tipos": "permission_changed",
+   "periodo": "pre_corte",
+   "categoria": "descarga_masiva",
+   "categoria_2": "comparticion_externa",
+   "severidad": "2",
+   "comentario": "643 lecturas (p90 24, récord previo 607): 543 rutas en /jewish-copper-peafowl y 71 en /frequent-red-donkey, carpetas que nunca tocó, a ritmo de máquina (hasta 453/min). El mismo día crea 132 archivos en /involved-coffee-donkey, que tiene shares por mail hacia afuera, y cambia esos permisos (shareType=4, 14/15) 10 veces en un minuto. Puede ser armado de proyecto, pero lectura amplia de lo ajeno junto a una carpeta compartida afuera no se cierra con la ficha."
+  },
+  {
+   "caso_id": "I045",
+   "usuario": "U30",
+   "date": "2018-10-08",
+   "tipos": "user_added_to_group",
+   "periodo": "pre_corte",
+   "categoria": "permisos_admin",
+   "categoria_2": "descarga_masiva",
+   "severidad": "1",
+   "comentario": "4 user_added_to_group en el mismo segundo al grupo broken-harlequin-octopus-*: primera vez que hace altas (0 previas), y primeros user_data_viewed. Antes lee 433 rutas de /broken-harlequin-octopus, una carpeta que nunca tocó, a 433/min. Después comparte 3 carpetas de 264-310 rutas con 2 usuarios. Todo apunta a que le dieron la gestión de un equipo, pero son altas en ráfaga sin historia."
+  },
+  {
+   "caso_id": "I049",
+   "usuario": "U38",
+   "date": "2018-07-09",
+   "tipos": "permission_changed",
+   "periodo": "pre_corte",
+   "categoria": "comparticion_externa",
+   "categoria_2": "",
+   "severidad": "1",
+   "comentario": "Link público con edición (permissions=15) sobre /creepy-rose-roundworm, que tiene 266 rutas previas: cumple el umbral de 100 rutas. Atenuantes: pone contraseña y comparte links seguido (11 previos). El resto del día es trabajo en su carpeta."
+  },
+  {
+   "caso_id": "I051",
+   "usuario": "U09",
+   "date": "2018-10-04",
+   "tipos": "permission_changed",
+   "periodo": "pre_corte",
+   "categoria": "comparticion_externa",
+   "categoria_2": "",
+   "severidad": "1",
+   "comentario": "Sobre /italian-jade-earthworm (9 rutas previas): shares internos, los saca y los rehace, link con vencimiento, y a las 12:41 public_share_password_changed disabled=True (saca la contraseña). Carpeta chica y con vencimiento; sacar la contraseña es lo único que no se explica solo."
+  },
+  {
+   "caso_id": "I052",
+   "usuario": "U30",
+   "date": "2019-10-01",
+   "tipos": "user_deleted,user_removed_from_group",
+   "periodo": "pre_corte",
+   "categoria": "permisos_admin",
+   "categoria_2": "horario_atipico",
+   "severidad": "2",
+   "comentario": "3 user_deleted + 3 user_removed_from_group (mismo grupo) entre 19:09 y 19:10, en una cuenta que casi no se usa (1 día por semana) y nunca hizo bajas (0 previas); 80 % del día en horas raras. Puede ser una baja de personal, pero borrar usuarios sin historia hay que confirmarlo."
+  }
+ ],
+ "categorias_positivos": {
+  "comparticion_externa": 4,
+  "permisos_admin": 3,
+  "descarga_masiva": 1
+ },
+ "ventana_puntuada": {
+  "casos_del_censo": 0,
+  "positivos": 0,
+  "alertados": 0,
+  "r4_identidad": {
+   "usuario": "U54",
+   "date": "2022-01-18",
+   "alertado": false,
+   "hibrido_decay": 41.7
+  },
+  "nota": "los dias anteriores al corte no tienen score de produccion (entrenamiento del IF)"
+ },
+ "decision": "se cierra la linea y se documenta como limite",
+ "cumple_regla": false
+}

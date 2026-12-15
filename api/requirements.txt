@@ -1,0 +1,24 @@
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+sqlalchemy==2.0.52
+psycopg2-binary==2.9.9
+redis==5.0.0
+pydantic==2.4.2
+python-dotenv==1.0.0
+
+# Fase 7 - motor de scoring (api/app/scoring): carga de artefactos ya
+# entrenados en Fase 3-6, sin reentrenar nada.
+joblib==1.4.2
+scikit-learn==1.4.2
+pandas==2.2.2
+# parquet: el gate de promocion (metricas_service) y los tests lo leen/escriben.
+pyarrow==16.1.0
+numpy==1.26.4
+scipy==1.13.0
+
+# Cliente HTTP del simulador/replayer (scripts/simulator.py).
+requests==2.34.2
+
+# Testing (api/tests/) -- unico test framework usado, standalone.
+pytest==9.1.1
+httpx==0.25.1

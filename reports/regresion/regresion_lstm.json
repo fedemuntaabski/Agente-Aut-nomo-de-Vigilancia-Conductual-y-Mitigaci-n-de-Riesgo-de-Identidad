@@ -1,0 +1,15 @@
+{
+ "camino": "lstm",
+ "eventos": 67066,
+ "usuario_dias": 1923,
+ "tolerancia": 0.05,
+ "max_delta": 0.0,
+ "diferencias_nivel": 0,
+ "fallas": 0,
+ "por_usuario": {
+  "big-maroon-lynx-radiocontroller": 1910,
+  "digital-harlequin-possum-procuratorfiscal": 8,
+  "structural-teal-starfish-homeeconomist": 5
+ },
+ "segundos": 1366
+}

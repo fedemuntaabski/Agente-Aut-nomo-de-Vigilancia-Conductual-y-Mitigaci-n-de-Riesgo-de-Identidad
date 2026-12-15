@@ -1,0 +1,232 @@
+{
+ "revisados": 100,
+ "total": 403,
+ "confirma": {
+  "si": 79,
+  "no": 21
+ },
+ "positivos_100": {
+  "analista": 14,
+  "segundo": 26
+ },
+ "acuerdo_kappa": {
+  "segundo_vs_vani": [
+   0.8,
+   0.389
+  ],
+  "propuesta_vs_vani": [
+   0.97,
+   0.886
+  ],
+  "propuesta_vs_segundo": [
+   0.79,
+   0.385
+  ]
+ },
+ "discrepancias": [
+  {
+   "caso": "C005",
+   "usuario": "U48",
+   "fecha": "2021-09-29",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "automatizacion"
+  },
+  {
+   "caso": "C011",
+   "usuario": "U34",
+   "fecha": "2022-02-13",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "automatizacion"
+  },
+  {
+   "caso": "C012",
+   "usuario": "U58",
+   "fecha": "2022-05-17",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "ninguna"
+  },
+  {
+   "caso": "C013",
+   "usuario": "U13",
+   "fecha": "2021-11-03",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": ""
+  },
+  {
+   "caso": "C014",
+   "usuario": "U34",
+   "fecha": "2022-04-05",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "automatizacion"
+  },
+  {
+   "caso": "C015",
+   "usuario": "U34",
+   "fecha": "2022-01-24",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "automatizacion"
+  },
+  {
+   "caso": "C016",
+   "usuario": "U14",
+   "fecha": "2021-09-26",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "automatizacion"
+  },
+  {
+   "caso": "C018",
+   "usuario": "U34",
+   "fecha": "2022-01-12",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "automatizacion"
+  },
+  {
+   "caso": "C027",
+   "usuario": "U34",
+   "fecha": "2022-04-08",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "automatizacion"
+  },
+  {
+   "caso": "C054",
+   "usuario": "U05",
+   "fecha": "2022-08-01",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "ninguna"
+  },
+  {
+   "caso": "C055",
+   "usuario": "U34",
+   "fecha": "2022-01-31",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "automatizacion"
+  },
+  {
+   "caso": "C068",
+   "usuario": "U34",
+   "fecha": "2022-01-27",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "automatizacion"
+  },
+  {
+   "caso": "C071",
+   "usuario": "U34",
+   "fecha": "2022-04-26",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "automatizacion"
+  },
+  {
+   "caso": "C078",
+   "usuario": "U34",
+   "fecha": "2022-02-15",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "automatizacion"
+  },
+  {
+   "caso": "C085",
+   "usuario": "U04",
+   "fecha": "2022-03-17",
+   "analista": "merece_revision",
+   "segundo": "no_merece",
+   "categoria_segundo": "borrado_masivo"
+  },
+  {
+   "caso": "C106",
+   "usuario": "U34",
+   "fecha": "2021-12-16",
+   "analista": "merece_revision",
+   "segundo": "no_merece",
+   "categoria_segundo": "descarga_masiva"
+  },
+  {
+   "caso": "C180",
+   "usuario": "U28",
+   "fecha": "2022-08-03",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "fallos_login"
+  },
+  {
+   "caso": "C223",
+   "usuario": "U27",
+   "fecha": "2021-09-27",
+   "analista": "merece_revision",
+   "segundo": "no_merece",
+   "categoria_segundo": "descarga_masiva"
+  },
+  {
+   "caso": "C234",
+   "usuario": "U03",
+   "fecha": "2022-08-06",
+   "analista": "no_merece",
+   "segundo": "merece_revision",
+   "categoria_segundo": "descarga_masiva"
+  },
+  {
+   "caso": "C364",
+   "usuario": "U09",
+   "fecha": "2022-08-22",
+   "analista": "merece_revision",
+   "segundo": "no_merece",
+   "categoria_segundo": "borrado_masivo"
+  }
+ ],
+ "matriz_100": {
+  "analista": {
+   "TP": 11,
+   "FP": 14,
+   "FN": 3,
+   "TN": 72,
+   "precision": 0.44,
+   "recall": 0.786
+  },
+  "segundo": {
+   "TP": 11,
+   "FP": 14,
+   "FN": 15,
+   "TN": 60,
+   "precision": 0.44,
+   "recall": 0.423
+  }
+ },
+ "matriz_union_r1_r3": {
+  "analista": {
+   "TP": 13,
+   "FP": 52,
+   "FN": 9,
+   "TN": 1116,
+   "precision": 0.2,
+   "recall": 0.591
+  },
+  "segundo_en_sus_100": {
+   "TP": 13,
+   "FP": 52,
+   "FN": 21,
+   "TN": 1104,
+   "precision": 0.2,
+   "recall": 0.382
+  },
+  "segundo_sin_automatizacion": {
+   "TP": 12,
+   "FP": 53,
+   "FN": 11,
+   "TN": 1114,
+   "precision": 0.185,
+   "recall": 0.522
+  }
+ }
+}

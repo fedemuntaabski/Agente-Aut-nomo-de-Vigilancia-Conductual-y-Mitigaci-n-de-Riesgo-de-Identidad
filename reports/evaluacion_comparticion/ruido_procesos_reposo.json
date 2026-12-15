@@ -1,0 +1,45 @@
+{
+ "etiqueta": "reposo",
+ "segundos": 180.0,
+ "intervalo": 1.0,
+ "n_senales": 2,
+ "por_tipo": {
+  "app_disabled": 2
+ },
+ "por_dueno": {
+  "desconocido": 2
+ },
+ "por_sesion": {
+  "None": 2
+ },
+ "por_terminal": {
+  "False": 2
+ },
+ "interactiva_sin_terminal": 0,
+ "por_proceso": {
+  "SearchProtocolHost.exe": 1,
+  "SearchFilterHost.exe": 1
+ },
+ "senales": [
+  {
+   "t": 151.4,
+   "tipo": "app_disabled",
+   "proceso": "SearchProtocolHost.exe",
+   "padre": null,
+   "dedup": "end:8816",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 151.4,
+   "tipo": "app_disabled",
+   "proceso": "SearchFilterHost.exe",
+   "padre": null,
+   "dedup": "end:12624",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  }
+ ]
+}

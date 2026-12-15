@@ -1,0 +1,20 @@
+# State: contiene en claro todo lo que Terraform lee, incluidos los valores de
+# los secrets que se hayan resuelto. Nunca se versiona.
+*.tfstate
+*.tfstate.*
+.terraform/
+crash.log
+crash.*.log
+
+# Valores de entrada reales (region y overrides locales).
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Planes guardados: pueden contener valores sensibles.
+*.tfplan
+tfplan*
+*.binary
+
+# .terraform.lock.hcl SI se versiona a proposito: fija las versiones exactas de
+# los providers para que un apply futuro resuelva lo mismo.

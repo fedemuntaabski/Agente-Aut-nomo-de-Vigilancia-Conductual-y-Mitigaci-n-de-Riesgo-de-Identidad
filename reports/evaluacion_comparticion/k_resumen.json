@@ -1,0 +1,186 @@
+{
+ "definicion_a1": "nivel alto, 70 <= hibrido_decay < 90, sin anom_iso, sin exposicion, sin pais nuevo, sin D1",
+ "alto_por_score_j_puntos": 17,
+ "a1_dias": 8,
+ "a1_dentro_de_alto_por_score_j": 8,
+ "motivos": {
+  "alto por piso anom_iso": 37,
+  "alto por score": 17,
+  "alto por exposicion (3d)": 6,
+  "critico": 5
+ },
+ "matrices": {
+  "default": {
+   "TP": 13,
+   "FP": 52,
+   "FN": 9,
+   "TN": 1115,
+   "alertas": 65,
+   "alertas_sin_etiqueta": 0,
+   "precision": 0.2,
+   "recall": 0.591,
+   "recall_ponderado": 0.591,
+   "precision_estricta": 0.2,
+   "dias_usuario_alerta": 65,
+   "usuarios_con_alerta": 24,
+   "alertas_quitadas": 0,
+   "tp_perdidos": 0,
+   "quitadas_sin_etiqueta": 0
+  },
+  "A1": {
+   "TP": 13,
+   "FP": 44,
+   "FN": 9,
+   "TN": 1123,
+   "alertas": 57,
+   "alertas_sin_etiqueta": 0,
+   "precision": 0.228,
+   "recall": 0.591,
+   "recall_ponderado": 0.591,
+   "precision_estricta": 0.228,
+   "dias_usuario_alerta": 57,
+   "usuarios_con_alerta": 18,
+   "alertas_quitadas": 8,
+   "tp_perdidos": 0,
+   "quitadas_sin_etiqueta": 0
+  },
+  "A2-1 solo ldap/login": {
+   "TP": 13,
+   "FP": 49,
+   "FN": 9,
+   "TN": 1118,
+   "alertas": 62,
+   "alertas_sin_etiqueta": 0,
+   "precision": 0.21,
+   "recall": 0.591,
+   "recall_ponderado": 0.591,
+   "precision_estricta": 0.21,
+   "dias_usuario_alerta": 62,
+   "usuarios_con_alerta": 24,
+   "alertas_quitadas": 3,
+   "tp_perdidos": 0,
+   "quitadas_sin_etiqueta": 0
+  },
+  "A2-2 hibrido_decay < 30": {
+   "TP": 13,
+   "FP": 52,
+   "FN": 9,
+   "TN": 1115,
+   "alertas": 65,
+   "alertas_sin_etiqueta": 0,
+   "precision": 0.2,
+   "recall": 0.591,
+   "recall_ponderado": 0.591,
+   "precision_estricta": 0.2,
+   "dias_usuario_alerta": 65,
+   "usuarios_con_alerta": 24,
+   "alertas_quitadas": 0,
+   "tp_perdidos": 0,
+   "quitadas_sin_etiqueta": 0
+  },
+  "A2-3 n_events <= 20": {
+   "TP": 13,
+   "FP": 52,
+   "FN": 9,
+   "TN": 1115,
+   "alertas": 65,
+   "alertas_sin_etiqueta": 0,
+   "precision": 0.2,
+   "recall": 0.591,
+   "recall_ponderado": 0.591,
+   "precision_estricta": 0.2,
+   "dias_usuario_alerta": 65,
+   "usuarios_con_alerta": 24,
+   "alertas_quitadas": 0,
+   "tp_perdidos": 0,
+   "quitadas_sin_etiqueta": 0
+  }
+ },
+ "C-A1": {
+  "tp_perdidos": 0,
+  "pasa": true
+ },
+ "C-A2": {
+  "precision_estricta": 0.228,
+  "precision_etiquetadas": 0.228,
+  "pasa": false
+ },
+ "A2": {
+  "A2-1 solo ldap/login": {
+   "alertas_quitadas": 3,
+   "tp_perdidos": 0,
+   "precision_estricta": 0.21,
+   "cumple_C-A1_y_C-A2": false
+  },
+  "A2-2 hibrido_decay < 30": {
+   "alertas_quitadas": 0,
+   "tp_perdidos": 0,
+   "precision_estricta": 0.2,
+   "cumple_C-A1_y_C-A2": false
+  },
+  "A2-3 n_events <= 20": {
+   "alertas_quitadas": 0,
+   "tp_perdidos": 0,
+   "precision_estricta": 0.2,
+   "cumple_C-A1_y_C-A2": false
+  }
+ },
+ "sensibilidad_r4": {
+  "default": {
+   "TP": 13,
+   "FP": 52,
+   "FN": 10,
+   "TN": 2114,
+   "alertas": 65,
+   "alertas_sin_etiqueta": 0,
+   "precision": 0.2,
+   "recall": 0.565,
+   "recall_ponderado": 0.565
+  },
+  "default_w4": {
+   "pred": "pred_default",
+   "ponderacion": "w4",
+   "n": 2189,
+   "usuarios": 62,
+   "positivos": 23,
+   "TP": 13.0,
+   "FP": 52.0,
+   "FN": 10.0,
+   "TN": 6055.999866,
+   "precision": 0.2,
+   "recall": 0.5652173913043478,
+   "specificity": 0.9914865747968568,
+   "f1": 0.29545454545454547,
+   "mcc": 0.33229963654618894,
+   "fpr": 0.00851342520314325
+  },
+  "A1": {
+   "TP": 13,
+   "FP": 44,
+   "FN": 10,
+   "TN": 2122,
+   "alertas": 57,
+   "alertas_sin_etiqueta": 0,
+   "precision": 0.228,
+   "recall": 0.565,
+   "recall_ponderado": 0.565
+  },
+  "A1_w4": {
+   "pred": "pred_a1",
+   "ponderacion": "w4",
+   "n": 2189,
+   "usuarios": 62,
+   "positivos": 23,
+   "TP": 13.0,
+   "FP": 44.0,
+   "FN": 10.0,
+   "TN": 6063.999866,
+   "precision": 0.22807017543859648,
+   "recall": 0.5652173913043478,
+   "specificity": 0.9927963325204172,
+   "f1": 0.325,
+   "mcc": 0.3554540695157942,
+   "fpr": 0.007203667479582751
+  }
+ }
+}

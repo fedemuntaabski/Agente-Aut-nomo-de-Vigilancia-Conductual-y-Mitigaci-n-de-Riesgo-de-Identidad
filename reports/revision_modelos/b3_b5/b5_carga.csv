@@ -1,0 +1,3 @@
+modelo,usuario_dias,alertas,alert_rate,alert_rate_p90_semanal,usuarios,usuarios_con_alerta,top5_user_share,max_alertas_un_usuario,alertas_por_dia_con_alguna_mediana,dias_calendario_con_alguna_alerta,dias_calendario
+vigente,6132,111,0.0181,0.0519,63,25,0.7568,61,1.0000,100,423
+default_1111,6132,163,0.0266,0.0495,63,30,0.6994,56,1.0000,130,423

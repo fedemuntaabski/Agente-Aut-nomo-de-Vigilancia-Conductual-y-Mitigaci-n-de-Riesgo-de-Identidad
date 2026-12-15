@@ -1,0 +1,101 @@
+caso_id,veredicto,categoria,categoria_2,severidad,confianza,comentario
+S001,no_merece,automatizacion,,,3,Goteo ldap (429) y logins.
+S002,no_merece,automatizacion,,,3,"Su automatismo: 181 lecturas de 4 rutas conocidas, ldap 149. Horario raro, pero solo con su actividad de siempre."
+S003,no_merece,ninguna,,,3,"Solo logins (3 eventos). Poca historia (3 días), pero es un día trivial."
+S004,no_merece,ninguna,,,3,"Trabajo normal en sus carpetas: 42 operaciones de archivo, 2 rutas (0 nuevas)."
+S005,no_merece,ninguna,,,3,"Trabajo normal en sus carpetas: 162 operaciones de archivo, 47 rutas (19 nuevas)."
+S006,no_merece,automatizacion,,,3,Goteo ldap (348) y logins.
+S007,no_merece,automatizacion,,,3,"Su automatismo: 164 lecturas de 5 rutas conocidas, ldap 81. Horario raro, pero solo con su actividad de siempre."
+S008,no_merece,ninguna,,,3,"Trabajo normal en sus carpetas: 214 operaciones de archivo, 42 rutas (4 nuevas)."
+S009,no_merece,automatizacion,,,3,"Su automatismo: 187 lecturas de 5 rutas conocidas, ldap 99. Horario raro, pero solo con su actividad de siempre."
+S010,no_merece,automatizacion,,,3,"Su automatismo: 137 lecturas de 8 rutas conocidas, ldap 106. Horario raro, pero solo con su actividad de siempre."
+S011,no_merece,ninguna,,,3,Solo logins (16 eventos).
+S012,no_merece,ninguna,,,3,"Trabajo normal en sus carpetas: 144 operaciones de archivo, 11 rutas (1 nuevas). Horario raro, pero solo con su actividad de siempre."
+S013,no_merece,ninguna,,,3,Solo logins (1 eventos).
+S014,no_merece,ninguna,,,3,"Trabajo normal en sus carpetas: 268 operaciones de archivo, 33 rutas (6 nuevas). Horario raro, pero solo con su actividad de siempre."
+S015,no_merece,ninguna,,,3,Solo logins (2 eventos).
+S016,no_merece,automatizacion,,,3,"Reintentos de login de cliente (139 intentos, 3 éxitos, 0 fallos), sin tocar datos."
+S017,no_merece,automatizacion,,,3,"Su automatismo: 179 lecturas de 5 rutas conocidas, ldap 322."
+S018,no_merece,automatizacion,,,3,"Su automatismo: 161 lecturas de 4 rutas conocidas, ldap 163. Horario raro, pero solo con su actividad de siempre."
+S019,no_merece,descarga_masiva,,,2,"115 lecturas de /nasty-blue-silverfish (antes 0). En esta entrega, U44 (S029), U62 (S032) y U23 (S060) leen esa misma carpeta nueva el mismo día: es una carpeta de equipo recién compartida. Volumen chico (< 500)."
+S020,no_merece,automatizacion,,,3,"Goteo ldap (395) y trabajo chico en carpetas propias. Horario raro, pero solo con su actividad de siempre."
+S021,no_merece,automatizacion,,,3,"Su automatismo: 140 lecturas de 3 rutas conocidas, ldap 257."
+S022,no_merece,automatizacion,,,3,"Su automatismo: 201 lecturas de 4 rutas conocidas, ldap 206. Horario raro, pero solo con su actividad de siempre."
+S023,no_merece,automatizacion,,,3,Goteo ldap (426) y logins.
+S024,no_merece,automatizacion,,,3,"Goteo ldap (343) y trabajo chico en carpetas propias. Horario raro, pero solo con su actividad de siempre."
+S025,no_merece,descarga_masiva,,,2,173 lecturas en sus carpetas de trabajo (ruling-magenta-fly antes 922) y 24 archivos nuevos propios.
+S026,no_merece,automatizacion,,,3,"Su automatismo: 169 lecturas de 3 rutas conocidas, ldap 117. Horario raro, pero solo con su actividad de siempre."
+S027,no_merece,automatizacion,,,3,"Su automatismo: 298 lecturas de 8 rutas conocidas, ldap 393. Horario raro, pero solo con su actividad de siempre."
+S028,no_merece,ninguna,,,3,"Solo logins (16 eventos, algo de ldap)."
+S029,no_merece,descarga_masiva,,,2,"127 lecturas de /nasty-blue-silverfish (antes 0); supera el doble de su máximo (12), pero U29 (S019), U62 (S032) y U23 (S060) leen esa misma carpeta nueva el mismo día: carpeta de equipo recién compartida."
+S030,no_merece,automatizacion,,,3,Goteo ldap (117) y trabajo chico en carpetas propias.
+S031,no_merece,comparticion_externa,,,3,Link sobre una carpeta chica (4 rutas previas) con vencimiento; patrón suyo.
+S032,no_merece,descarga_masiva,,,3,"115 lecturas de /nasty-blue-silverfish (antes 0), lejos de su máximo; otros tres usuarios leen la misma carpeta nueva ese día (S019, S029, S060)."
+S033,no_merece,ninguna,,,3,"Trabajo normal en sus carpetas: 29 operaciones de archivo, 18 rutas (2 nuevas). Horario raro, pero solo con su actividad de siempre."
+S034,no_merece,ninguna,,,3,Solo logins (1 eventos).
+S035,no_merece,automatizacion,,,3,"Su automatismo: 234 lecturas de 7 rutas conocidas, ldap 11."
+S036,no_merece,ninguna,,,3,"Trabajo normal en sus carpetas: 139 operaciones de archivo, 37 rutas (16 nuevas)."
+S037,no_merece,ninguna,,,3,"Cuenta con 1 día previo: 22 eventos, 5 lecturas. Trivial."
+S038,no_merece,automatizacion,,,3,Goteo ldap (39) y logins.
+S039,no_merece,ninguna,,,3,"Primer día de la cuenta: 16 eventos (logins, un archivo propio, 2 lecturas)."
+S040,no_merece,automatizacion,,,3,"Su automatismo: 248 lecturas de 6 rutas conocidas, ldap 292. Horario raro, pero solo con su actividad de siempre."
+S041,no_merece,automatizacion,,,3,Goteo ldap (342) y logins.
+S042,no_merece,descarga_masiva,,,1,"Cuenta de 11 días: 227 lecturas, 124 en una carpeta de equipo nueva para ella (/blank-orange-opossum). Supera el doble de su máximo (92), pero el volumen es chico y no llega a 500 rutas en carpeta nueva. Caso de borde."
+S043,no_merece,automatizacion,,,3,"Su automatismo: 225 lecturas de 5 rutas conocidas, ldap 220. Horario raro, pero solo con su actividad de siempre."
+S044,no_merece,ninguna,,,3,Solo logins (1 eventos).
+S045,no_merece,automatizacion,,,3,"Goteo ldap (285) y trabajo chico en carpetas propias. Horario raro, pero solo con su actividad de siempre."
+S046,no_merece,automatizacion,,,3,"Su automatismo: 288 lecturas de 2 rutas conocidas, ldap 698."
+S047,no_merece,ninguna,,,3,"Solo logins (1 eventos). Poca historia (2 días), pero es un día trivial."
+S048,no_merece,automatizacion,,,3,Goteo ldap (88) y trabajo chico en carpetas propias.
+S049,no_merece,automatizacion,,,3,"Su automatismo: 142 lecturas de 3 rutas conocidas, ldap 276."
+S050,no_merece,ninguna,,,3,"Trabajo normal en sus carpetas: 150 operaciones de archivo, 13 rutas (2 nuevas). Horario raro, pero solo con su actividad de siempre."
+S051,no_merece,descarga_masiva,,,2,"117 lecturas en una carpeta de equipo nueva (105 rutas, < 500), lejos de su máximo (515)."
+S052,no_merece,automatizacion,,,3,"Su automatismo: 228 lecturas de 2 rutas conocidas, ldap 455. Horario raro, pero solo con su actividad de siempre."
+S053,no_merece,automatizacion,,,3,"Goteo ldap (457) y trabajo chico en carpetas propias. Horario raro, pero solo con su actividad de siempre."
+S054,no_merece,ninguna,,,3,Solo logins (1 eventos).
+S055,no_merece,automatizacion,,,3,"Su automatismo: 222 lecturas de 3 rutas conocidas, ldap 260. Horario raro, pero solo con su actividad de siempre."
+S056,no_merece,automatizacion,,,3,"Su automatismo: 187 lecturas de 2 rutas conocidas, ldap 461."
+S057,no_merece,automatizacion,,,3,"Su automatismo: 292 lecturas de 5 rutas conocidas, ldap 662."
+S058,no_merece,descarga_masiva,,,3,"161 lecturas, 0 rutas nuevas, en carpetas conocidas."
+S059,no_merece,automatizacion,,,3,Goteo ldap (332) y logins.
+S060,no_merece,descarga_masiva,,,2,"63 lecturas de /nasty-blue-silverfish (antes 0); otros tres usuarios leen la misma carpeta nueva ese día (S019, S029, S032)."
+S061,no_merece,descarga_masiva,,,1,"244 lecturas (214 rutas nuevas) en dos carpetas de equipo que ya conocía (antes 233 y 24). Supera el doble de su máximo (51), pero sobre una base chica y sin entrar en carpetas nuevas grandes. Caso de borde."
+S062,no_merece,automatizacion,,,3,"Su automatismo: 289 lecturas de 2 rutas conocidas, ldap 716."
+S063,no_merece,automatizacion,,,3,Goteo ldap (434) y trabajo chico en carpetas propias.
+S064,no_merece,descarga_masiva,,,3,"105 lecturas, 72 en una carpeta nueva; lejos de su máximo (1.360)."
+S065,no_merece,descarga_masiva,,,3,"175 lecturas, 0 rutas nuevas, en una carpeta conocida (antes 688)."
+S066,merece_revision,borrado_masivo,,2,2,"Cuenta dormida (0 días activos en las últimas 8 semanas, último día el 3/9) que vuelve a las 18 h y en una hora borra 140 archivos repartidos en 10 carpetas raíz con historia (p90 0). Sin renombrados ni subidas que lo expliquen."
+S067,no_merece,descarga_masiva,,,2,"371 lecturas, 152 en una carpeta de equipo nueva (< 500), lejos de su máximo (11.774); el resto es su lectura habitual."
+S068,no_merece,automatizacion,,,3,Goteo ldap (119) y logins.
+S069,no_merece,automatizacion,,,3,"Su automatismo: 179 lecturas de 4 rutas conocidas, ldap 126."
+S070,no_merece,automatizacion,,,3,Goteo ldap (339) y logins.
+S071,no_merece,automatizacion,,,3,Goteo ldap (362) y logins.
+S072,no_merece,automatizacion,,,3,"Su automatismo: 120 lecturas de 3 rutas conocidas, ldap 61."
+S073,no_merece,automatizacion,,,3,"Su automatismo: 146 lecturas de 3 rutas conocidas, ldap 144. Horario raro, pero solo con su actividad de siempre."
+S074,no_merece,ninguna,,,3,Solo logins (14 eventos).
+S075,no_merece,ninguna,,,3,Solo logins (1 eventos).
+S076,no_merece,automatizacion,,,3,"Su automatismo: 249 lecturas de 2 rutas conocidas, ldap 448. Horario raro, pero solo con su actividad de siempre."
+S077,no_merece,automatizacion,,,3,"Su automatismo: 208 lecturas de 6 rutas conocidas, ldap 110. Horario raro, pero solo con su actividad de siempre."
+S078,no_merece,automatizacion,,,3,"Su automatismo: 67 lecturas de 2 rutas conocidas, ldap 110."
+S079,no_merece,automatizacion,,,3,"Su automatismo: 132 lecturas de 2 rutas conocidas, ldap 126. Horario raro, pero solo con su actividad de siempre."
+S080,no_merece,descarga_masiva,,,1,"Cuenta de 12 días: 216 lecturas de rutas nuevas, sobre todo en /horizontal-emerald-canidae (antes 2). Supera el doble de su máximo (37), pero es la sincronización inicial de carpetas de equipo de una cuenta nueva, con volumen chico. Caso de borde."
+S081,no_merece,descarga_masiva,,,3,"124 lecturas, 0 rutas nuevas, en carpetas conocidas."
+S082,no_merece,automatizacion,,,3,"Su automatismo: 259 lecturas de 2 rutas conocidas, ldap 659."
+S083,no_merece,descarga_masiva,,,2,"220 lecturas de una carpeta de equipo nueva (115 rutas, < 500), lejos de su máximo (2.818)."
+S084,no_merece,ninguna,,,3,"Trabajo chico en su carpeta; ""otras cuentas: 1"" es constante en este usuario."
+S085,no_merece,automatizacion,,,3,"Goteo ldap (62) y trabajo chico en carpetas propias. Horario raro, pero solo con su actividad de siempre."
+S086,no_merece,automatizacion,,,3,"Su automatismo: 144 lecturas de 6 rutas conocidas, ldap 112. Horario raro, pero solo con su actividad de siempre."
+S087,no_merece,automatizacion,,,3,"Su automatismo: 156 lecturas de 2 rutas conocidas, ldap 171. Horario raro, pero solo con su actividad de siempre."
+S088,no_merece,automatizacion,,,3,"Su automatismo: 289 lecturas de 2 rutas conocidas, ldap 730."
+S089,no_merece,ninguna,,,3,Solo logins (1 eventos).
+S090,no_merece,ninguna,,,3,Solo logins (4 eventos).
+S091,no_merece,ninguna,,,3,Solo logins (7 eventos).
+S092,no_merece,automatizacion,,,3,"Su automatismo: 289 lecturas de 2 rutas conocidas, ldap 685."
+S093,no_merece,automatizacion,,,3,"Su automatismo: 138 lecturas de 2 rutas conocidas, ldap 164. Horario raro, pero solo con su actividad de siempre."
+S094,no_merece,descarga_masiva,,,1,"Cuenta de 23 días: 210 lecturas, 128 en una carpeta de equipo nueva para ella. Supera el doble de su máximo (11), pero sobre una base mínima y lejos de 500 rutas en carpeta nueva. Caso de borde."
+S095,no_merece,ninguna,,,3,"Trabajo normal en sus carpetas: 201 operaciones de archivo, 11 rutas (3 nuevas)."
+S096,no_merece,ninguna,,,3,"Trabajo normal en sus carpetas: 151 operaciones de archivo, 38 rutas (36 nuevas)."
+S097,no_merece,ninguna,,,3,Solo logins (32 eventos).
+S098,no_merece,automatizacion,,,3,"Su automatismo: 216 lecturas de 2 rutas conocidas, ldap 118. Horario raro, pero solo con su actividad de siempre."
+S099,no_merece,ninguna,,,3,"Solo logins (1 eventos). Poca historia (0 días), pero es un día trivial."
+S100,no_merece,ninguna,,,3,"Solo logins (18 eventos, algo de ldap)."

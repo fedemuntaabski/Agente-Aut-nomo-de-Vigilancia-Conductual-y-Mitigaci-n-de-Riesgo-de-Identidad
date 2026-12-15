@@ -1,0 +1,39 @@
+pandas==2.2.2
+numpy==1.26.4
+matplotlib==3.8.4
+seaborn==0.13.2
+jupyter==1.0.0
+ipykernel==6.29.4
+scikit-learn==1.4.2
+pyarrow==16.0.0
+tqdm==4.66.4
+
+# Usados directamente por los notebooks/scripts pero sin pin en este manifest
+# (detectado por import real, no estaba declarado antes):
+scipy==1.13.0
+joblib==1.4.2
+duckdb==1.5.2
+tensorflow==2.16.1
+
+# Necesarios para scripts/run_regression_test.py (TestClient in-process contra
+# api/app/scoring, sin servidor real) y para scripts/ensayo_demo_pep.py, que
+# tambien depende de fastapi/httpx/redis via agent.enforcement:
+fastapi==0.104.1
+httpx==0.25.1
+redis==5.0.0
+
+# Necesarios para scripts/ensayo_demo_pep.py: requests para hablar con la API,
+# psutil de forma transitiva via agent.enforcement:
+requests>=2.32
+psutil>=7.0
+
+# Necesario porque varios scripts (caso_*.py, demo_*.py, catalogo_acciones.py)
+# importan agent.config, que carga dotenv al importarse:
+python-dotenv>=1.0
+
+# Necesarios para scripts/export_clue_combinado.py (lee eventos_crudos de
+# Supabase/Postgres para el adapter RF-19; mismas versiones que
+# api/requirements.txt para consistencia, aunque scripts/ y api/ son
+# manifests separados):
+sqlalchemy==2.0.52
+psycopg2-binary==2.9.9

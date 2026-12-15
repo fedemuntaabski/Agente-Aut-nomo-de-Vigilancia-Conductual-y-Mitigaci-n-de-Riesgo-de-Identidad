@@ -1,0 +1,80 @@
+{
+  "condiciones": {
+    "so": "Windows-10-10.0.19045-SP0",
+    "python": "3.12.3",
+    "cpu": "Intel64 Family 6 Model 165 Stepping 3, GenuineIntel",
+    "nucleos_logicos": 12,
+    "ram_gb": 15.9,
+    "redis": "fake (in-memory)",
+    "n": 1000,
+    "warmup": 50,
+    "uids": 5,
+    "seed": 42,
+    "health": {
+      "status": "healthy",
+      "artefactos_cargados": true,
+      "redis_ok": true,
+      "redis_modo": "fake",
+      "postgres_configurado": false,
+      "postgres_ok": false,
+      "detalle": {
+        "isolation_forest": true,
+        "scaler_isoforest": true,
+        "lstm_autoencoder": true,
+        "scaler_lstm": true,
+        "type_encoding": true,
+        "lstm_threshold": true,
+        "config_score_hibrido": true,
+        "train_references": true
+      },
+      "total_eventos_crudos": null,
+      "errores_redis_total": 0,
+      "errores_postgres_total": 2
+    }
+  },
+  "cliente_e2e_ms": {
+    "ok": 1000,
+    "errores": 0,
+    "media": 16.96,
+    "p50": 13.35,
+    "p95": 14.91,
+    "p99": 148.87,
+    "max": 880.26,
+    "min": 12.22,
+    "throughput_ev_s": 59.0
+  },
+  "errores_detalle": [],
+  "5_mas_lentos_(ms, idx_medicion, tipo)": [
+    [
+      880.3,
+      195,
+      "file_written"
+    ],
+    [
+      177.3,
+      448,
+      "file_created"
+    ],
+    [
+      169.8,
+      446,
+      "file_written"
+    ],
+    [
+      168.8,
+      447,
+      "file_written"
+    ],
+    [
+      163.8,
+      948,
+      "file_renamed"
+    ]
+  ],
+  "api_health_metrics_ultimas_100": {
+    "muestras": 100,
+    "promedio_ms": 18.2,
+    "p95_ms": 16.09
+  },
+  "uids_borrados": "0/5 (DELETE exige Postgres; Redis fake descartado al matar el proceso)"
+}

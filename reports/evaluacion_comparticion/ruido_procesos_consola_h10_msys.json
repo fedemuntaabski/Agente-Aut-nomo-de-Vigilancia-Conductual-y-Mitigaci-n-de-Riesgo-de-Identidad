@@ -1,0 +1,3339 @@
+{
+ "etiqueta": "consola_h10_msys",
+ "segundos": 150.0,
+ "intervalo": 1.0,
+ "n_senales": 319,
+ "por_tipo": {
+  "app_disabled": 162,
+  "app_enabled": 157
+ },
+ "por_dueno": {
+  "agente": 306,
+  "desconocido": 13
+ },
+ "por_sesion": {
+  "interactiva": 306,
+  "None": 13
+ },
+ "por_terminal": {
+  "True": 226,
+  "False": 93
+ },
+ "interactiva_sin_terminal": 80,
+ "por_proceso": {
+  "python.exe": 150,
+  "bash.exe": 83,
+  "sleep.exe": 76,
+  "claude.exe": 4,
+  "FileCoAuth.exe": 2,
+  "git.exe": 2,
+  "SearchFilterHost.exe": 1,
+  "SearchProtocolHost.exe": 1
+ },
+ "n_senales_con_coalescencia_de_consola": 17,
+ "por_proceso_con_coalescencia_de_consola": {
+  "bash.exe": 5,
+  "python.exe": 4,
+  "sleep.exe": 2,
+  "FileCoAuth.exe": 2,
+  "git.exe": 2,
+  "SearchFilterHost.exe": 1,
+  "SearchProtocolHost.exe": 1
+ },
+ "senales": [
+  {
+   "t": 0.0,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:5856",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 0.0,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:10784",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 0.0,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11048",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 0.0,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:12732",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 1.1,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:2184",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 1.1,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:9472",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 1.2,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:14264",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 1.2,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:5856",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 4.2,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:12272",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 4.2,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:2184",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 4.2,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:9472",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 4.2,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:14264",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 5.3,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:5908",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 5.3,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:11436",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 5.3,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:12188",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 5.3,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:12272",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 7.3,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:12444",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 7.3,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:5908",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 7.3,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11436",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 7.3,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:12188",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 8.4,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:6940",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 8.5,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:12732",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 8.5,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13304",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 8.5,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:12444",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 11.5,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:13332",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 11.5,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:6940",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 11.5,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:12732",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 11.5,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:13304",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 12.6,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:10136",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 12.6,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:11168",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 12.7,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13948",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 12.7,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:13332",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 14.8,
+   "tipo": "app_enabled",
+   "proceso": "FileCoAuth.exe",
+   "padre": "svchost.exe",
+   "dedup": "start:588",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 14.8,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:2956",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 14.8,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:10136",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 14.8,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11168",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 14.8,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13948",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 15.8,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:4952",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 15.9,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:11120",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 15.9,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:14328",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 15.9,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:2956",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 18.9,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:6836",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 18.9,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:4952",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 18.9,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:11120",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 18.9,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:14328",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 20.0,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:312",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 20.0,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:3460",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 20.1,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:10236",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 20.1,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:6836",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 21.1,
+   "tipo": "app_disabled",
+   "proceso": "FileCoAuth.exe",
+   "padre": null,
+   "dedup": "end:588",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 22.1,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:10180",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 22.1,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:312",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 22.1,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:3460",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 22.1,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:10236",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 23.2,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:12308",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 23.2,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:12664",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 23.2,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13388",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 23.2,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:10180",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 26.3,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:13524",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 26.3,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:12308",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 26.3,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:12664",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 26.3,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13388",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 27.3,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:4780",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 27.4,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:9312",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 27.4,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:11388",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 27.4,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:13524",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 29.4,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:10236",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 29.4,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:4780",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 29.4,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:9312",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 29.4,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:11388",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 30.5,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:8600",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 30.5,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:10792",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 30.5,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13168",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 30.5,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:10236",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 33.6,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:14288",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 33.6,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:8600",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 33.6,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:10792",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 33.6,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13168",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 34.6,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:9936",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 34.7,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:11156",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 34.7,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:14224",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 34.7,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:14288",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 36.7,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:3876",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 36.7,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:9936",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 36.7,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11156",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 36.7,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:14224",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 37.8,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:12308",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 37.8,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:12820",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 37.9,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:13964",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 37.9,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:3876",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 40.9,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:5076",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 40.9,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:12308",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 40.9,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:12820",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 40.9,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13964",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 42.0,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:11108",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 42.0,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13520",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 42.0,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:13860",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 42.0,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:5076",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 44.1,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:8500",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 44.1,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11108",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 44.1,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:13520",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 44.1,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13860",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 45.1,
+   "tipo": "app_enabled",
+   "proceso": "claude.exe",
+   "padre": null,
+   "dedup": "start:1648",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 45.1,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "start:9084",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 45.1,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:8500",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 46.1,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:588",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 46.2,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:11388",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 46.2,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:14120",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 46.2,
+   "tipo": "app_disabled",
+   "proceso": "claude.exe",
+   "padre": null,
+   "dedup": "end:1648",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 46.2,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:9084",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 48.2,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:7800",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 48.2,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:588",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 48.2,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11388",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 48.2,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:14120",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 49.3,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:764",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 49.3,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:10628",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 49.4,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:11048",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 49.4,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:7800",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 51.4,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:4032",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 51.4,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:764",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 51.4,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:10628",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 51.4,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:11048",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 52.4,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:6128",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 52.4,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:4032",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 53.5,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:11096",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 53.5,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:11156",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 53.6,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:14212",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 53.6,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:6128",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 55.6,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:11116",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 55.6,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11096",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 55.6,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11156",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 55.6,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:14212",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 56.6,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:3416",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 56.7,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:6888",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 56.7,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13044",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 56.7,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:11116",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 59.7,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:13964",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 59.7,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:3416",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 59.7,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:6888",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 59.7,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13044",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 60.8,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:5968",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 60.8,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:9472",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 60.9,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:12032",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 60.9,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:13964",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 62.9,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:13972",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 62.9,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:5968",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 62.9,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:9472",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 62.9,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:12032",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 63.9,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:5772",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 64.0,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:11188",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 64.0,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13352",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 64.0,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:13972",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 67.0,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:4780",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 67.0,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:5772",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 67.0,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11188",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 67.0,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:13352",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 68.1,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:3356",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 68.1,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:4852",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 68.2,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:12364",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 68.2,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:4780",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 70.2,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:11956",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 70.2,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:3356",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 70.2,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:4852",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 70.2,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:12364",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 71.2,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:6128",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 71.3,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:6940",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 71.3,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:13152",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 71.3,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:11956",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 74.3,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:10180",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 74.3,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:6128",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 74.3,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:6940",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 74.3,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13152",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 75.4,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:6476",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 75.4,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:6676",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 75.5,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:12420",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 75.5,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:10180",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 77.5,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:5372",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 77.5,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:6476",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 77.5,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:6676",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 77.5,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:12420",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 78.5,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:3416",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 78.6,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:6984",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 78.6,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13636",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 78.6,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:5372",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 81.6,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:6296",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 81.6,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:3416",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 81.6,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:6984",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 81.6,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13636",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 82.7,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:2568",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 82.7,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:5968",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 82.8,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:12032",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 82.8,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:6296",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 84.8,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:13520",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 84.8,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:2568",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 84.8,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:5968",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 84.8,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:12032",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 85.9,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:1100",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 85.9,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:7616",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 85.9,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13352",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 85.9,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:13520",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 89.0,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:10236",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 89.0,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:1100",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 89.0,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:7616",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 89.0,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13352",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 90.0,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:3356",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 90.1,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:12144",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 90.1,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:14040",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 90.1,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:10236",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 92.1,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:7644",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 92.1,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:3356",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 92.1,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:12144",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 92.1,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:14040",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 93.2,
+   "tipo": "app_enabled",
+   "proceso": "claude.exe",
+   "padre": "bash.exe",
+   "dedup": "start:11072",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 93.2,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13664",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 93.2,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:7644",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 94.2,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:6940",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 94.3,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:7028",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 94.3,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13152",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 94.3,
+   "tipo": "app_disabled",
+   "proceso": "claude.exe",
+   "padre": null,
+   "dedup": "end:11072",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 94.3,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:13664",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 96.3,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:3904",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 96.3,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:6940",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 96.3,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:7028",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 96.3,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:13152",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 97.4,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:6476",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 97.4,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:6676",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 97.4,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:12220",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 97.4,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:3904",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 99.5,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:2956",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 99.5,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:6476",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 99.5,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:6676",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 99.5,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:12220",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 100.5,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:7320",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 100.5,
+   "tipo": "app_enabled",
+   "proceso": "git.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13044",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 100.5,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:2956",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 101.6,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:4968",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 101.6,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:6984",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 101.6,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13636",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 101.6,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:7320",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 101.6,
+   "tipo": "app_disabled",
+   "proceso": "git.exe",
+   "padre": null,
+   "dedup": "end:13044",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 103.7,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:8196",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 103.7,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:4968",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 103.7,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:6984",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 103.7,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13636",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 104.7,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:2268",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 104.8,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:10424",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 104.8,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13464",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 104.8,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:8196",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 107.8,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:4728",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 107.8,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:2268",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 107.8,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:10424",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 107.8,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13464",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 108.9,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:3460",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 108.9,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:9084",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 109.0,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:12644",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 109.0,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:4728",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 111.0,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:12180",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 111.0,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:3460",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 111.0,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:9084",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 111.0,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:12644",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 112.0,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:1688",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 112.1,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:5764",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 112.1,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:11092",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 112.1,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:12180",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 115.1,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:13528",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 115.1,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:1688",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 115.1,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:5764",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 115.1,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11092",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 116.2,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:4032",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 116.2,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:11048",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 116.3,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:11804",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 116.3,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:13528",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 118.3,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:11156",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 118.3,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:4032",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 118.3,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11048",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 118.3,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11804",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 119.3,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:3904",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 119.4,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:9368",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 119.4,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:13532",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 119.4,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:11156",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 122.5,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:13952",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 122.5,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:3904",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 122.5,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:9368",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 122.5,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13532",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 123.5,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:2656",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 123.6,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:12664",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 123.6,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13888",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 123.6,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:13952",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 125.6,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:9116",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 125.6,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:2656",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 125.6,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:12664",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 125.6,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:13888",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 126.7,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:3524",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 126.7,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:5640",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 126.7,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:14220",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 126.7,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:9116",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 129.8,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:13304",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 129.8,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:3524",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 129.8,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:5640",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 129.8,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:14220",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 130.8,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:10244",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 130.9,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:10424",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 130.9,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:11552",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 130.9,
+   "tipo": "app_disabled",
+   "proceso": "SearchFilterHost.exe",
+   "padre": null,
+   "dedup": "end:5020",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 130.9,
+   "tipo": "app_disabled",
+   "proceso": "SearchProtocolHost.exe",
+   "padre": null,
+   "dedup": "end:11812",
+   "dueno": "desconocido",
+   "sesion": "None",
+   "terminal": false
+  },
+  {
+   "t": 130.9,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:13304",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 132.9,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:8500",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 132.9,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:10244",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 132.9,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:10424",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 132.9,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:11552",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 134.0,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "python.exe",
+   "dedup": "start:5908",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 134.0,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "padre": "bash.exe",
+   "dedup": "start:7616",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 134.1,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "padre": "bash.exe",
+   "dedup": "start:13792",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 134.1,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:8500",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 137.1,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "start:7800",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  },
+  {
+   "t": 137.1,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:5908",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 137.1,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "padre": null,
+   "dedup": "end:7616",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 137.1,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "padre": null,
+   "dedup": "end:13792",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": true
+  },
+  {
+   "t": 138.1,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "padre": null,
+   "dedup": "end:7800",
+   "dueno": "agente",
+   "sesion": "interactiva",
+   "terminal": false
+  }
+ ],
+ "senales_con_coalescencia_de_consola": [
+  {
+   "t": 0.0,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "dedup": "end:10784"
+  },
+  {
+   "t": 0.0,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "dedup": "end:11048"
+  },
+  {
+   "t": 0.0,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "dedup": "end:12732"
+  },
+  {
+   "t": 0.0,
+   "tipo": "app_enabled",
+   "proceso": "sleep.exe",
+   "dedup": "consola:start:sleep.exe"
+  },
+  {
+   "t": 1.1,
+   "tipo": "app_enabled",
+   "proceso": "python.exe",
+   "dedup": "consola:start:python.exe"
+  },
+  {
+   "t": 1.1,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "dedup": "consola:start:bash.exe"
+  },
+  {
+   "t": 14.7,
+   "tipo": "app_enabled",
+   "proceso": "FileCoAuth.exe",
+   "dedup": "start:588"
+  },
+  {
+   "t": 21.1,
+   "tipo": "app_disabled",
+   "proceso": "FileCoAuth.exe",
+   "dedup": "end:588"
+  },
+  {
+   "t": 45.1,
+   "tipo": "app_enabled",
+   "proceso": "bash.exe",
+   "dedup": "start:9084"
+  },
+  {
+   "t": 46.1,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "dedup": "end:9084"
+  },
+  {
+   "t": 100.5,
+   "tipo": "app_enabled",
+   "proceso": "git.exe",
+   "dedup": "consola:start:git.exe"
+  },
+  {
+   "t": 111.0,
+   "tipo": "app_disabled",
+   "proceso": "git.exe",
+   "dedup": "consola:end:git.exe"
+  },
+  {
+   "t": 130.8,
+   "tipo": "app_disabled",
+   "proceso": "SearchFilterHost.exe",
+   "dedup": "end:5020"
+  },
+  {
+   "t": 130.8,
+   "tipo": "app_disabled",
+   "proceso": "SearchProtocolHost.exe",
+   "dedup": "end:11812"
+  },
+  {
+   "t": 146.1,
+   "tipo": "app_disabled",
+   "proceso": "python.exe",
+   "dedup": "consola:end:python.exe"
+  },
+  {
+   "t": 146.1,
+   "tipo": "app_disabled",
+   "proceso": "bash.exe",
+   "dedup": "consola:end:bash.exe"
+  },
+  {
+   "t": 147.1,
+   "tipo": "app_disabled",
+   "proceso": "sleep.exe",
+   "dedup": "consola:end:sleep.exe"
+  }
+ ]
+}

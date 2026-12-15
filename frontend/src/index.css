@@ -1,0 +1,270 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+
+  --bg: #020617;
+  --surface: #0f172a;
+  --surface-hover: #1e293b;
+  --border: #1e293b;
+  --border-strong: #334155;
+  --text: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --brand: #3760d6;
+  --brand-hover: #5478e0;
+  --accent: #d97706;
+  --accent-hover: #f59e0b;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+
+  --risk-low-bg: rgba(16, 185, 129, 0.12);
+  --risk-low-text: #34d399;
+  --risk-low-border: rgba(16, 185, 129, 0.35);
+
+  --risk-medium-bg: rgba(245, 158, 11, 0.12);
+  --risk-medium-text: #fbbf24;
+  --risk-medium-border: rgba(245, 158, 11, 0.35);
+
+  --risk-high-bg: rgba(249, 115, 22, 0.14);
+  --risk-high-text: #fb923c;
+  --risk-high-border: rgba(249, 115, 22, 0.4);
+
+  --risk-critical-bg: rgba(239, 68, 68, 0.16);
+  --risk-critical-text: #f87171;
+  --risk-critical-border: rgba(239, 68, 68, 0.45);
+
+  /* RF-13: posicion 5 y 6 de la lista ordenada de niveles (hasta 6 soportados).
+     Colores PROPUESTOS, pendientes de aprobacion visual del autor. */
+  --risk-fifth-bg: rgba(190, 18, 60, 0.16);
+  --risk-fifth-text: #fb7185;
+  --risk-fifth-border: rgba(190, 18, 60, 0.45);
+
+  --risk-sixth-bg: rgba(147, 51, 234, 0.18);
+  --risk-sixth-text: #c084fc;
+  --risk-sixth-border: rgba(147, 51, 234, 0.5);
+
+  /* Puntos de graficos (EventRiskTimeline): en oscuro = color de texto. */
+  --risk-low-dot: #34d399;
+  --risk-medium-dot: #fbbf24;
+  --risk-high-dot: #fb923c;
+  --risk-critical-dot: #f87171;
+  --risk-fifth-dot: #fb7185;
+  --risk-sixth-dot: #c084fc;
+
+  --coverage-full-bg: rgba(59, 130, 246, 0.12);
+  --coverage-full-text: #60a5fa;
+  --coverage-full-border: rgba(59, 130, 246, 0.35);
+
+  --coverage-partial-bg: rgba(100, 116, 139, 0.16);
+  --coverage-partial-text: #cbd5e1;
+  --coverage-partial-border: rgba(100, 116, 139, 0.35);
+
+  --coverage-none-bg: rgba(100, 116, 139, 0.1);
+  --coverage-none-text: #64748b;
+  --coverage-none-border: rgba(100, 116, 139, 0.25);
+
+  --learning-bg: rgba(59, 130, 246, 0.12);
+  --learning-text: #60a5fa;
+  --learning-border: rgba(59, 130, 246, 0.35);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-hover: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --brand: #2648b8;
+  --brand-hover: #1e3a8a;
+  --accent: #b45309;
+  --accent-hover: #92400e;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.06);
+
+  --risk-low-bg: #dcfce7;
+  --risk-low-text: #166534;
+  --risk-low-border: #bbf7d0;
+
+  --risk-medium-bg: #fef9c3;
+  --risk-medium-text: #854d0e;
+  --risk-medium-border: #fef08a;
+
+  --risk-high-bg: #ffedd5;
+  --risk-high-text: #9a3412;
+  --risk-high-border: #fed7aa;
+
+  --risk-critical-bg: #fee2e2;
+  --risk-critical-text: #991b1b;
+  --risk-critical-border: #fecaca;
+
+  --risk-fifth-bg: #ffe4e6;
+  --risk-fifth-text: #9f1239;
+  --risk-fifth-border: #fecdd3;
+
+  --risk-sixth-bg: #f3e8ff;
+  --risk-sixth-text: #6b21a8;
+  --risk-sixth-border: #e9d5ff;
+
+  /* En claro el color de texto es casi negro (medio y critico se confundian
+     como puntos): tonos 500, distinguibles sobre las franjas claras. */
+  --risk-low-dot: #10b981;
+  --risk-medium-dot: #eab308;
+  --risk-high-dot: #f97316;
+  --risk-critical-dot: #dc2626;
+  --risk-fifth-dot: #e11d48;
+  --risk-sixth-dot: #9333ea;
+
+  --coverage-full-bg: #dbeafe;
+  --coverage-full-text: #1e40af;
+  --coverage-full-border: #bfdbfe;
+
+  --coverage-partial-bg: #f1f5f9;
+  --coverage-partial-text: #334155;
+  --coverage-partial-border: #e2e8f0;
+
+  --coverage-none-bg: #f8fafc;
+  --coverage-none-text: #94a3b8;
+  --coverage-none-border: #f1f5f9;
+
+  --learning-bg: #dbeafe;
+  --learning-text: #1e40af;
+  --learning-border: #bfdbfe;
+}
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+
+  --shadow-card-sm: var(--shadow-sm);
+  --shadow-card-md: var(--shadow-md);
+
+  --color-risk-low-bg: var(--risk-low-bg);
+  --color-risk-low-text: var(--risk-low-text);
+  --color-risk-low-border: var(--risk-low-border);
+  --color-risk-medium-bg: var(--risk-medium-bg);
+  --color-risk-medium-text: var(--risk-medium-text);
+  --color-risk-medium-border: var(--risk-medium-border);
+  --color-risk-high-bg: var(--risk-high-bg);
+  --color-risk-high-text: var(--risk-high-text);
+  --color-risk-high-border: var(--risk-high-border);
+  --color-risk-critical-bg: var(--risk-critical-bg);
+  --color-risk-critical-text: var(--risk-critical-text);
+  --color-risk-critical-border: var(--risk-critical-border);
+  --color-risk-fifth-bg: var(--risk-fifth-bg);
+  --color-risk-fifth-text: var(--risk-fifth-text);
+  --color-risk-fifth-border: var(--risk-fifth-border);
+  --color-risk-sixth-bg: var(--risk-sixth-bg);
+  --color-risk-sixth-text: var(--risk-sixth-text);
+  --color-risk-sixth-border: var(--risk-sixth-border);
+
+  --color-coverage-full-bg: var(--coverage-full-bg);
+  --color-coverage-full-text: var(--coverage-full-text);
+  --color-coverage-full-border: var(--coverage-full-border);
+  --color-coverage-partial-bg: var(--coverage-partial-bg);
+  --color-coverage-partial-text: var(--coverage-partial-text);
+  --color-coverage-partial-border: var(--coverage-partial-border);
+  --color-coverage-none-bg: var(--coverage-none-bg);
+  --color-coverage-none-text: var(--coverage-none-text);
+  --color-coverage-none-border: var(--coverage-none-border);
+
+  --color-learning-bg: var(--learning-bg);
+  --color-learning-text: var(--learning-text);
+  --color-learning-border: var(--learning-border);
+}
+
+html {
+  font-family: var(--font-sans);
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  min-height: 100vh;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.page-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.section-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Capa visual de demo: pulso en la fila que se acaba de actualizar.
+   Solo background-color — nada de transform, tamaño ni box-shadow: un <tr> es
+   display:table-row dentro de una tabla con border-collapse, donde transform
+   rompe el layout y box-shadow no pinta de forma confiable. El color arranca
+   opaco (color-mix sobre --surface) y vuelve exactamente a --surface, así que
+   al terminar la fila queda idéntica a como estaba. La regla de
+   prefers-reduced-motion de arriba ya lo neutraliza.
+   Para apagarlo: DEMO_ROW_PULSE_ENABLED = false en src/lib/demoNotifications.ts */
+@keyframes demo-pulso {
+  0% {
+    background-color: var(--surface);
+  }
+  12% {
+    background-color: var(--pulso-color);
+  }
+  100% {
+    background-color: var(--surface);
+  }
+}
+
+.demo-pulso {
+  --pulso-color: color-mix(in srgb, var(--brand) 28%, var(--surface));
+  animation: demo-pulso 1.8s ease-out 1;
+}
+
+.demo-pulso-medio {
+  --pulso-color: color-mix(in srgb, var(--risk-medium-text) 30%, var(--surface));
+}
+
+.demo-pulso-alto {
+  --pulso-color: color-mix(in srgb, var(--risk-high-text) 32%, var(--surface));
+}
+
+.demo-pulso-critico {
+  --pulso-color: color-mix(in srgb, var(--risk-critical-text) 35%, var(--surface));
+}

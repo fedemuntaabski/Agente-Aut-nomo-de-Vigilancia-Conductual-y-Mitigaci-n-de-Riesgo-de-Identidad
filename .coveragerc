@@ -1,0 +1,27 @@
+# Alcance de cobertura del producto.
+# Se mide todo el codigo que corre en ejecucion: la API (PDP), los dos modulos
+# de scripts/ que la API importa en ejecucion y el agente (PEP). API y agente
+# se miden por separado (cada suite solo importa su componente); los comandos
+# exactos estan en scripts/cobertura_local.ps1.
+#
+# Las rutas son relativas a la raiz del repo: correr pytest/coverage desde ahi
+# y con `--cov` sin argumento (un `--cov=<ruta>` pisaria este include).
+[run]
+branch = True
+include =
+    api/app/*
+    agent/*
+    scripts/_score_common.py
+    scripts/_audit_common.py
+omit =
+    */tests/*
+
+[report]
+show_missing = True
+skip_empty = True
+# Unicas dos exclusiones (01_cobertura.md §4.3):
+#  - el envoltorio sys.exit(main()) del entrypoint del agente;
+#  - load_lstm_split_arrays: la API no la llama, solo scripts/analysis (offline).
+exclude_also =
+    if __name__ == .__main__.:
+    def load_lstm_split_arrays

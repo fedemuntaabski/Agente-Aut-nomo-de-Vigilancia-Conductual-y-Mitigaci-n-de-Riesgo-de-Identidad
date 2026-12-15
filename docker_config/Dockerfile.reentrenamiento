@@ -1,0 +1,51 @@
+# Job de vida corta (no un servidor): corre scripts/run_reentrenamiento_task.py
+# una vez y sale. Pensado para un scheduled task (ECS/EventBridge en AWS, cron
+# local mientras tanto) -- NO reemplaza el loop en-proceso de
+# app.scoring.reentrenamiento_scheduler (ese sigue viviendo en Dockerfile.api,
+# sin cambios). No wireado a docker-compose.yml -- se builda standalone:
+#   docker build -f docker_config/Dockerfile.reentrenamiento -t reentrenamiento-task:dev .
+# (desde la raiz del repo, mismo patron de `context: ..` que ya usan
+# Dockerfile.api en docker-compose.yml).
+#
+# Base scripts/requirements.txt (Python 3.12, numpy 1.26.4, tensorflow 2.16.1,
+# psycopg2 2.9.9 -- entorno confirmado sano), no
+# api/requirements.txt (numpy/tensorflow sin pin, deriva confirmada).
+# Ya trae requests + python-dotenv (usados por run_reentrenamiento_task.py)
+# y redis/sqlalchemy/psycopg2-binary (usados por config_store.py/history_store.py/
+# redis_state.py) -- sin requirements combinado nuevo.
+#
+# NOTA: data/clue.json (~14.8GB) y data/clue_combinado.json (generado
+# on-demand por scripts/export_clue_combinado.py, duplica ~14.8GB
+# transitoriamente) NUNCA se copian a esta imagen -- viven en un volumen/EFS
+# montado en runtime en el despliegue real de AWS (todavia no escrito). Este
+# Dockerfile solo empaqueta codigo.
+FROM python:3.12-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY scripts/requirements.txt scripts/requirements.txt
+RUN pip install --no-cache-dir -r scripts/requirements.txt
+
+# Todo scripts/ (notebooks son opacas a analisis estatico -- mas robusto
+# copiar el directorio completo que enumerar imports internos de cada
+# notebook). api/app/scoring/ completo: aunque run_reentrenamiento_task.py
+# solo importa config_store/history_store/metricas_service/
+# reentrenamiento_scheduler directamente, metricas_service.py importa
+# artifacts.py transitivamente -- copiar el paquete entero evita una
+# allowlist fragil que se rompe con el proximo import nuevo agregado ahi.
+# routes.py/main.py/auth.py quedan de peso muerto inofensivo (sin instalar
+# fastapi/uvicorn/aioredis/python-jose/cryptography de api/requirements.txt,
+# ninguno de esos modulos se importa en el path real de este script).
+COPY scripts/ scripts/
+COPY api/app/__init__.py api/app/__init__.py
+COPY api/app/scoring/ api/app/scoring/
+
+RUN useradd --create-home --uid 1000 reentrenamiento
+USER reentrenamiento
+
+ENV PYTHONUNBUFFERED=1
+
+CMD ["python", "scripts/run_reentrenamiento_task.py"]

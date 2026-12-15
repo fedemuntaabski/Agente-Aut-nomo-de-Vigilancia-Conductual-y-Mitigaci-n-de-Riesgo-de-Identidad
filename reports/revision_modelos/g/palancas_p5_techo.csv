@@ -1,0 +1,5 @@
+score,pr_auc,roc_auc,pr_auc_pond,roc_auc_pond,pr_auc_R2,margen_2x
+P5a features del IF + linea base propia,0.2505,0.8456,0.0924,0.3950,0.1274,False
+P5b P5a + compartición y link público (parcialmente circular),0.3316,0.8538,0.1427,0.8085,0.2435,False
+vigente hibrido_decay,0.2021,0.7102,0.0857,0.6671,0.0212,False
+vigente risk_iso,0.2487,0.8564,0.1024,0.5669,0.0553,False

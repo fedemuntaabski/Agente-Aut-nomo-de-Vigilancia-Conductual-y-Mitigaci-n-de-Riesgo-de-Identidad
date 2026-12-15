@@ -1,0 +1,69 @@
+{
+ "fase6_columnas": [
+  "uid",
+  "date",
+  "n_events",
+  "n_distinct_types",
+  "n_distinct_countries",
+  "n_file_events",
+  "n_login_events",
+  "avg_hour",
+  "off_hours_ratio",
+  "type_entropy",
+  "decision_function_raw",
+  "is_anomaly",
+  "risk_score"
+ ],
+ "b_calibracion": {
+  "json": [
+   80.00040776382319,
+   95.01508726145816,
+   99.00002038819116
+  ],
+  "recalculado": [
+   80.00040776382319,
+   95.01508726145816,
+   99.00002038819116
+  ],
+  "n_json": 49048,
+  "n_recalculado": 49048,
+  "max_abs_diff": 0.0
+ },
+ "c_fuga": {
+  "len_iso_train_reference": 49048,
+  "dias_fase6_hasta_corte": 49048,
+  "dias_fase6_despues_del_corte": 12235,
+  "fecha_max_fase6": "2022-09-29",
+  "referencia_igual_a_dias_de_train": true,
+  "referencia_coincide_con_decision_de_train": true,
+  "max_diff_referencia_vs_train": 0.0
+ },
+ "d_uso_features": {
+  "nodos_internos": 10572,
+  "por_feature": {
+   "n_events": 1669,
+   "n_distinct_types": 1182,
+   "n_distinct_countries": 0,
+   "n_file_events": 1478,
+   "n_login_events": 1579,
+   "avg_hour": 1867,
+   "off_hours_ratio": 1419,
+   "type_entropy": 1378
+  },
+  "contamination": 0.02,
+  "n_estimators": 200,
+  "max_samples": 256
+ },
+ "i_sesgo_train_servicio": {
+  "dias_cruzados": 6132,
+  "con_diff_gt_1e-9": 0,
+  "con_diff_gt_1e-4": 0,
+  "max_diff": 0.0,
+  "anom_iso_distinto": 0
+ },
+ "j_sin_calibrar": {
+  "fraccion_train_risk_ge_70": 0.30005300929701517,
+  "fraccion_train_risk_ge_90": 0.10000407763823194,
+  "nota": "sin calibrar (menos de 3 dias de historia) el umbral 70 cae en el percentil 70 de train: ~30 % de los dias tipicos quedaria >= alto"
+ }
+}

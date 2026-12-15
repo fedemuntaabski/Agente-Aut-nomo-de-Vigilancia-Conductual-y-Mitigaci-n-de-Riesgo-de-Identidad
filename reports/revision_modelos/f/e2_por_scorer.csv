@@ -1,0 +1,6 @@
+scorer,n,positivos,precision
+D1b_ratio,35,1,0.0286
+D2,35,1,0.0286
+D3,35,0,0.0000
+alerta_D1b,17,1,0.0588
+alerta_D3,8,0,0.0000
