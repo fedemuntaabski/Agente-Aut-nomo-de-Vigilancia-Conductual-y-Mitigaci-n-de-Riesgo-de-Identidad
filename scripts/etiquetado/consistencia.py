@@ -9,10 +9,14 @@ del etiquetador al hacer la segunda pasada. Como caso_id se asignó al azar, es 
 import argparse
 import csv
 import random
+import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 
 DOC = Path("docs/etiquetado")
-R1, R2 = DOC / "etiquetas_provisionales.csv", DOC / "consistencia_r2.csv"
+R2 = DOC / "consistencia_r2.csv"
 SEMILLA, N, POOL = 20261112, 40, 211
 
 
@@ -39,7 +43,8 @@ if __name__ == "__main__":
     if ap.parse_args().muestra:
         print(" ".join(muestra()))
         raise SystemExit
-    r1, r2 = leer(R1), leer(R2)
+    r1 = {f["caso_id"]: f for f in etiquetas.provisionales(dtype=str, keep_default_na=False).to_dict("records")}
+    r2 = leer(R2)
     ids = muestra()
     assert sorted(r2) == ids, "consistencia_r2.csv no coincide con la muestra sorteada"
     for campo in ("veredicto", "categoria"):

@@ -13,16 +13,18 @@ Cruza con categoria_final, motivo y comentario de la analista. Escribe reports/r
 import hashlib
 import json
 import pickle
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "reports/revision_modelos/c_errores"
 OUT.mkdir(parents=True, exist_ok=True)
-FIN = REPO / "reports/matriz_confusion/etiquetas_finales.csv"
-assert hashlib.sha256(FIN.read_bytes()).hexdigest().startswith("cbb8e5cc")
 A = ["alto", "critico"]
 GRUPOS = {
     "lecturas": ["file_accessed"], "escrituras": ["file_written", "file_created", "file_updated"],
@@ -69,8 +71,8 @@ grupo = er.groupby(["uid", "date"]).usuarios_raiz.max().sub(1).rename("otros_usu
 dia = dia.merge(grupo, on=["uid", "date"], how="left").fillna({"otros_usuarios_misma_raiz": 0})
 
 clave = pd.read_csv(REPO / "data/sandbox/20261207/clave_vigente.csv")
-fin = pd.read_csv(FIN)
-plan = pd.read_csv(REPO / "planilla_revision_analista.csv", encoding="utf-8-sig", dtype=str, keep_default_na=False)
+fin = etiquetas.finales_r1()
+plan = etiquetas.planilla_r1(dtype=str, keep_default_na=False)
 ctl = pd.read_parquet(REPO / "data/benchmark/ampliado/scores_rev_control_1111.parquet")[["uid", "date", "nivel_decay"]]
 vig = pd.read_parquet(REPO / "data/benchmark/ampliado/scores_rev_vigente.parquet")
 x = clave.merge(fin, on="caso_id").merge(plan[["caso_id", "motivo", "comentario"]], on="caso_id") \

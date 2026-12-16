@@ -12,6 +12,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmark"))
 from clasificacion import confusion, tasas  # noqa: E402
@@ -50,7 +53,7 @@ def linea(nombre, d, f, escala=1.0, fmt="{:.1%}"):
 
 
 def cargar():
-    e = pd.read_csv(DOC / "etiquetas_provisionales.csv", dtype=str).fillna("")
+    e = etiquetas.provisionales(dtype=str).fillna("")
     p = DOC / "planilla_analista.csv"
     if p.exists():
         a = pd.read_csv(p, dtype=str, encoding="utf-8-sig").fillna("").set_index("caso_id")

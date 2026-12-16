@@ -10,10 +10,14 @@
 import argparse
 import hashlib
 import shutil
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 
 REPO = Path(__file__).resolve().parents[2]
 B = REPO / "data/benchmark/ampliado"
@@ -31,7 +35,7 @@ vig = pd.read_parquet(B / "scores_rev_vigente.parquet")
 ctl = pd.read_parquet(B / "scores_rev_control_1111.parquet")[["uid", "date", "hibrido_decay", "nivel_decay"]]
 assert vig["dev"].all() and not vig["holdout"].any() and len(vig) == 6132
 clave1 = pd.read_csv(REPO / "docs/etiquetado/clave.csv")
-fin1 = pd.read_csv(REPO / "reports/matriz_confusion/etiquetas_finales.csv")
+fin1 = etiquetas.finales_r1()
 mapa = pd.read_csv(R1 / "mapa_uid.csv")
 u2m = dict(zip(mapa.uid, mapa.usuario))
 

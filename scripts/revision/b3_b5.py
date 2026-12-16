@@ -1,7 +1,7 @@
 """B3 (por componente), B4 (ranking), B5 (carga y concentracion) y B6h (sensibilidad a empates del percentil ISO).
 
 Sobre CLUE DEV post-corte (scores_rev_vigente / scores_rev_control_1111) y las etiquetas de la analista
-(reports/matriz_confusion/etiquetas_finales.csv, sha verificado). Escribe CSV en reports/revision_modelos/b3_b5/.
+(docs/etiquetado/etiquetas_finales.csv). Escribe CSV en reports/revision_modelos/b3_b5/.
 
     python scripts/revision/b3_b5.py
 """
@@ -20,6 +20,9 @@ sys.path.insert(0, str(REPO / "reports/matriz_confusion"))
 import puntuar  # noqa: E402  (importa artifacts antes que pandas)
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 from sklearn.metrics import average_precision_score, matthews_corrcoef, roc_auc_score  # noqa: E402
 
 import matriz_confusion as mc  # noqa: E402
@@ -28,13 +31,11 @@ OUT = REPO / "reports/revision_modelos/b3_b5"
 OUT.mkdir(parents=True, exist_ok=True)
 B = REPO / "data/benchmark/ampliado"
 A = ["alto", "critico"]
-FIN = REPO / "reports/matriz_confusion/etiquetas_finales.csv"
-assert hashlib.sha256(FIN.read_bytes()).hexdigest().startswith("cbb8e5cc"), "etiquetas_finales cambio"
 
 vig = pd.read_parquet(B / "scores_rev_vigente.parquet")
 ctl = pd.read_parquet(B / "scores_rev_control_1111.parquet")
 clave = pd.read_csv(REPO / "docs/etiquetado/clave.csv")
-fin = pd.read_csv(FIN)
+fin = etiquetas.finales_r1()
 lab = clave[["caso_id", "uid", "date", "usuario", "estrato", "peso"]].merge(fin, on="caso_id")
 lab["y"] = lab.veredicto_final == "merece_revision"
 

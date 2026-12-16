@@ -4,10 +4,14 @@
 Escribe reports/evaluacion_comparticion/j_*.csv y j_resumen.json. No cambia nada del default.
 """
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 
 REPO = Path(__file__).resolve().parents[2]
 R1 = REPO / "data/sandbox/20261111/etiquetado"
@@ -21,7 +25,7 @@ def datos():
     assert s["dev"].all() and not s["holdout"].any() and len(s) == 6132
     mapa = pd.read_csv(R1 / "mapa_uid.csv")
     s["usuario"] = s.uid.map(dict(zip(mapa.uid, mapa.usuario)))
-    e = pd.read_csv(OUT / "etiquetas_unidas_r3.csv")
+    e = etiquetas.unidas_r3()
     e = e[e.veredicto != "no_se_puede_saber"]
     s = s.merge(e[["usuario", "date", "y", "w", "categoria", "categoria_2", "veredicto"]], on=["usuario", "date"], how="left")
     s["etiquetado"] = s.y.notna()

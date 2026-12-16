@@ -17,6 +17,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 from sklearn.metrics import average_precision_score
 
 REPO = Path(__file__).resolve().parents[2]
@@ -30,8 +33,7 @@ B = REPO / "data/benchmark/ampliado"
 A = ["alto", "critico"]
 VARS = ["vigente", "D1", "D1b", "D2", "D3", "D4", "D5"]
 SEMILLA, REPLICAS = 20261207, 2000
-SHAS = {REPO / "reports/matriz_confusion/etiquetas_finales.csv": "cbb8e5cc", F / "etiquetas_e1.csv": "bc215fdc",
-        F / "etiquetas_e2.csv": "9ab99766", REPO / "data/sandbox/20261207/f1/clave_f1.csv": "7b3db671",
+SHAS = {REPO / "data/sandbox/20261207/f1/clave_f1.csv": "7b3db671",
         REPO / "data/sandbox/20261207/f2/clave_f2.csv": "db589f8c"}
 
 
@@ -52,16 +54,16 @@ def cargar():
                 "estrato_e1"]].merge(al, on=["uid", "date"], validate="1:1")
 
     r1 = pd.read_csv(REPO / "data/sandbox/20261207/clave_vigente.csv")[["caso_id", "usuario", "uid", "date", "estrato", "peso"]]
-    r1 = r1.merge(pd.read_csv(REPO / "reports/matriz_confusion/etiquetas_finales.csv"), on="caso_id", validate="1:1")
-    plan = pd.read_csv(REPO / "planilla_revision_analista.csv", encoding="utf-8-sig", dtype=str, keep_default_na=False)
+    r1 = r1.merge(etiquetas.finales_r1(), on="caso_id", validate="1:1")
+    plan = etiquetas.planilla_r1(dtype=str, keep_default_na=False)
     r1 = r1.merge(plan[["caso_id", "comentario"]], on="caso_id", how="left")
     r1 = r1.rename(columns={"veredicto_final": "veredicto", "categoria_final": "categoria", "peso": "peso_diseno"})
     r1["ronda"], r1["bloque"], r1["confianza"] = "R1", "R1:" + r1.estrato.str.replace("usuario_", "", regex=False), np.nan
 
     k1 = pd.read_csv(REPO / "data/sandbox/20261207/f1/clave_f1.csv")
-    e1 = pd.read_csv(F / "etiquetas_e1.csv", dtype=str, keep_default_na=False)
+    e1 = etiquetas.entrega_r2(1, dtype=str, keep_default_na=False)
     k2 = pd.read_csv(REPO / "data/sandbox/20261207/f2/clave_f2.csv")
-    e2 = pd.read_csv(F / "etiquetas_e2.csv", dtype=str, keep_default_na=False)
+    e2 = etiquetas.entrega_r2(2, dtype=str, keep_default_na=False)
     cols = ["caso_id", "usuario", "uid", "date", "bloque", "scorers", "estrato", "peso", "caso_r1", "veredicto", "categoria",
             "categoria_2", "severidad", "confianza", "comentario"]
     r2 = pd.concat([k1.merge(e1, on="caso_id", validate="1:1").assign(entrega=1),

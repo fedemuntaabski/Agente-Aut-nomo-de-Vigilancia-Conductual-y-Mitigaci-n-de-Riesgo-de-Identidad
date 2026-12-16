@@ -19,6 +19,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 
 AQUI = Path(__file__).resolve().parent
 REPO = AQUI.parents[1]
@@ -148,7 +151,7 @@ def analizar(a):
     hd = r4[r4.hibrido_decay >= 70]
     res["alt3_r4_hibrido_ge_70"] = {"dias": len(hd), "positivos": int(hd.y.sum())}
     # union
-    un = pd.read_csv(OUT / "etiquetas_unidas_r3.csv")
+    un = etiquetas.unidas_r3()
     mapa = pd.read_csv(R4 / "mapa_uid.csv")
     un["uid"] = un.usuario.map(dict(zip(mapa.usuario, mapa.uid)))
     cols = ["uid", "date", "usuario", "y", "nsps", "veredicto", "categoria", "categoria_2", "ronda"]

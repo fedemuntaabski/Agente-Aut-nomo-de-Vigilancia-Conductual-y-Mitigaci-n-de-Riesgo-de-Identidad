@@ -18,6 +18,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "reports/matriz_confusion"))
@@ -119,8 +122,8 @@ def cruzar(a):
         pk.to_csv(OUT / f"e{a.entrega}_por_scorer.csv", index=False, float_format="%.4f")
         print(pk.to_string(index=False))
     if a.entrega == 1:
-        fin = pd.read_csv(REPO / "reports/matriz_confusion/etiquetas_finales.csv")
-        rev = pd.read_csv(REPO / "planilla_revision_analista.csv", encoding="utf-8-sig", dtype=str, keep_default_na=False)
+        fin = etiquetas.finales_r1()
+        rev = etiquetas.planilla_r1(dtype=str, keep_default_na=False)
         r = d[d.bloque == "D"].merge(fin.rename(columns={"caso_id": "caso_r1"}), on="caso_r1") \
             .merge(rev[["caso_id", "veredicto"]].rename(columns={"caso_id": "caso_r1", "veredicto": "propuesta_r1"}), on="caso_r1")
         for ref in ("veredicto_final", "propuesta_r1"):

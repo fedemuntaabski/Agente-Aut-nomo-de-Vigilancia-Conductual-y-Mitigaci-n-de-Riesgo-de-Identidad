@@ -10,6 +10,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 
 AQUI = Path(__file__).resolve().parent
 REPO = AQUI.parents[1]
@@ -34,7 +37,7 @@ def main():
     u = pd.read_parquet(REPO / "data/sandbox/20261207/g/etiquetas_unidas.parquet")
     suf = ""
     if "--r3" in sys.argv:  # peso = w de h_analisis.py, que reconstruye los dias de DEV
-        r3 = pd.read_csv(OUT / "etiquetas_unidas_r3.csv").merge(u[["usuario", "uid"]].drop_duplicates(), on="usuario", validate="m:1")
+        r3 = etiquetas.unidas_r3().merge(u[["usuario", "uid"]].drop_duplicates(), on="usuario", validate="m:1")
         assert r3.uid.notna().all() and len(r3.drop_duplicates(["uid", "date"])) == len(r3)
         u, suf = r3.rename(columns={"w": "peso_union"}), "_r3"
     u = u[~u.nsps][["uid", "date", "usuario", "y", "ronda", "peso_union", "categoria"]]

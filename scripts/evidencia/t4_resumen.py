@@ -13,13 +13,16 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "api"))
 import pandas as pd  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 
 from app.scoring.metricas_service import NIVELES_ALTO, decidir, metricas_benchmark  # noqa: E402
 
 holdout = "--holdout" in sys.argv
 tags = [a for a in sys.argv[1:] if not a.startswith("--")]
 clave = pd.read_csv(REPO / "docs/etiquetado/clave.csv")
-etiq = pd.read_csv(REPO / "docs/etiquetado/etiquetas_provisionales.csv")
+etiq = etiquetas.provisionales()
 lab = clave.merge(etiq[["caso_id", "veredicto"]], on="caso_id")
 lab["date"] = lab["date"].astype(str)
 merece = lab[lab["veredicto"] == "merece_revision"]

@@ -37,4 +37,4 @@ Ante cualquier discrepancia entre un documento y el código, el código es la fu
 |---|---|
 | [requerimientos/](requerimientos/) | Requerimientos, casos de uso e historias de usuario (v7.5) |
 | [piloto_optc.md](piloto_optc.md) | Piloto de transferencia sobre DARPA OpTC |
-| [etiquetado/](etiquetado/) | Etiquetado de CLUE DEV: protocolo, etiquetas y resultado |
+| [etiquetado/](etiquetado/README.md) | Etiquetado de CLUE DEV: protocolo, etiquetas y resultado |

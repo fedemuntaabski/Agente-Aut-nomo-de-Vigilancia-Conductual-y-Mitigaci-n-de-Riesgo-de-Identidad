@@ -9,9 +9,13 @@ revision.html es una forma cómoda de llenarla (un archivo, sin servidor ni libr
 import argparse
 import json
 import zipfile
+import sys
 from pathlib import Path
 
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 
 DOC = Path("docs/etiquetado")
 ANALISTA = ["analista_confirma", "veredicto_analista", "categoria_analista", "comentario", "analista", "fecha_revision"]
@@ -122,7 +126,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", type=Path, required=True)
     d = ap.parse_args().dir
-    e = pd.read_csv(DOC / "etiquetas_provisionales.csv", dtype=str).fillna("")
+    e = etiquetas.provisionales(dtype=str).fillna("")
     casos = pd.read_csv(d / "casos.csv", dtype=str)
     p = casos.merge(e, on="caso_id", validate="1:1").sort_values("caso_id")
     assert len(p) == 403

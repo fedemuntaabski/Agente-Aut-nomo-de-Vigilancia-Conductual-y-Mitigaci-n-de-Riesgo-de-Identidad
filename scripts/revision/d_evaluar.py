@@ -12,6 +12,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, matthews_corrcoef, roc_auc_score
 from sklearn.preprocessing import StandardScaler
@@ -27,8 +30,6 @@ OUT.mkdir(parents=True, exist_ok=True)
 SB = REPO / "data/sandbox/20261207/d"
 B = REPO / "data/benchmark/ampliado"
 A = ["alto", "critico"]
-FIN = REPO / "reports/matriz_confusion/etiquetas_finales.csv"
-assert hashlib.sha256(FIN.read_bytes()).hexdigest().startswith("cbb8e5cc")
 
 vig = pd.read_parquet(B / "scores_rev_vigente.parquet")
 base = vig[["uid", "date"]].copy()
@@ -55,7 +56,7 @@ VARS = ["vigente", "D1", "D1b", "D2", "D3_control", "D3", "D4", "D5"]
 base.to_parquet(SB / "alertas_variantes.parquet", index=False)
 
 clave = pd.read_csv(REPO / "docs/etiquetado/clave.csv")
-fin = pd.read_csv(FIN)
+fin = etiquetas.finales_r1()
 lab = clave[["caso_id", "uid", "date", "usuario", "peso"]].merge(fin, on="caso_id").merge(base, on=["uid", "date"])
 lab["y"] = lab.veredicto_final == "merece_revision"
 mapa = pd.read_csv(REPO / "data/sandbox/20261111/etiquetado/mapa_uid.csv")

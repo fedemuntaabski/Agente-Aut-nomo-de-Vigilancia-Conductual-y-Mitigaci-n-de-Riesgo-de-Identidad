@@ -9,6 +9,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "etiquetado"))
+import etiquetas  # noqa: E402
+
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
@@ -72,7 +75,7 @@ def evaluar(s, pred, peso):
 
 def con_r4(s):
     """Sensibilidad: etiquetas R1-R4 con peso w4 (no decide nada)."""
-    e = pd.read_csv(OUT / "etiquetas_unidas_r4.csv")
+    e = etiquetas.unidas_r4()
     e = e[~e.nsps.astype(bool)]
     base = s.drop(columns=["y", "w", "etiquetado", "categoria", "categoria_2", "veredicto"])
     d = base.merge(e[["usuario", "date", "y", "w4"]], on=["usuario", "date"], how="left")
