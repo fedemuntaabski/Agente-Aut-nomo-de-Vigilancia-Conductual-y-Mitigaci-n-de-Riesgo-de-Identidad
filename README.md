@@ -6,6 +6,8 @@ El sistema apunta al uso indebido de credenciales válidas, como una sesión rob
 
 Proyecto Final Integrador.
 
+**Autores:** Federico Muntaabski y Santiago Mociulsky.
+
 ## Arquitectura
 
 El diseño sigue el modelo Zero Trust de NIST SP 800-207 y separa el punto que aplica las políticas (PEP) del punto que las decide (PDP):
