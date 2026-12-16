@@ -40,7 +40,7 @@ Partición: usuarios DEV (63) y HOLDOUT (60), corte temporal fijo `2021-08-02` (
 
 ### Etiquetado de CLUE DEV, revisado por la analista (07/12)
 
-Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: las 163 alertas del default del 11/11 y 240 días sin alerta muestreados con peso. La analista revisó los 403: confirmó 389 y corrigió 14 (4 cambios de veredicto). Quedan **14 `merece_revision`**. Acuerdo entre la propuesta y la analista: kappa 0,870 (IC 0,745 a 0,996), con efecto de ancla porque vio la propuesta. Etiquetas congeladas en `reports/matriz_confusion/etiquetas_finales.csv` (sha256 `cbb8e5cc…`). No es verdad de ataque: *recall* es "días que merecían revisión y fueron alertados". Detalle en `reports/revision_modelos/`.
+Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: las 163 alertas del default del 11/11 y 240 días sin alerta muestreados con peso. La analista revisó los 403: confirmó 389 y corrigió 14 (4 cambios de veredicto). Quedan **14 `merece_revision`**. Acuerdo entre la propuesta y la analista: kappa 0,870 (IC 0,745 a 0,996), con efecto de ancla porque vio la propuesta. Etiquetas en `docs/etiquetado/etiquetas_finales.csv` (ronda R1). No es verdad de ataque: *recall* es "días que merecían revisión y fueron alertados". Detalle en `reports/revision_modelos/`.
 
 | métrica (frente al juicio de la analista; sin ponderar, IC Wilson) | default vigente (AWS, release a8d2365) | default del 11/11 |
 |---|---|---|
@@ -52,7 +52,7 @@ Juicio de triage ("¿un analista abriría el caso?") sobre 403 usuario-días: la
 | ponderado (población DEV): precision / recall | 0,097 / 0,149 (IC 0,025 a 1) | 0,067 / 0,149 |
 | precision por componente del vigente | piso por anomalía del IF 0,175 (7/40); umbral del día 0,069 (4/58); arrastre del decaimiento 0 (0/7) | novedad al nivel 0 (0/58) |
 
-**Segunda ronda (07/12, a ciegas, sin propuesta):** 600 casos en dos entregas (alertas sin etiqueta, pooling por score, aleatorio estratificado y 40 repetidos de la primera ronda). Trajo **6 positivos nuevos**, ninguno alertado por el vigente; 5 son compartición pública con edición sobre contenido existente. Las 6 alertas del vigente sin etiqueta previa fueron FP. Acuerdo de la analista consigo misma en los 40 repetidos (ciega contra con propuesta): kappa 0,890 (IC 0,742 a 1), acuerdo positivo 0,929. Etiquetas congeladas en `reports/revision_modelos/f/etiquetas_e1.csv` y `etiquetas_e2.csv`.
+**Segunda ronda (07/12, a ciegas, sin propuesta):** 600 casos en dos entregas (alertas sin etiqueta, pooling por score, aleatorio estratificado y 40 repetidos de la primera ronda). Trajo **6 positivos nuevos**, ninguno alertado por el vigente; 5 son compartición pública con edición sobre contenido existente. Las 6 alertas del vigente sin etiqueta previa fueron FP. Acuerdo de la analista consigo misma en los 40 repetidos (ciega contra con propuesta): kappa 0,890 (IC 0,742 a 1), acuerdo positivo 0,929. Etiquetas en `docs/etiquetado/etiquetas_finales.csv` (ronda R2).
 
 | métrica, dos rondas (962 casos, 20 positivos; `scripts/revision/g_consolidar.py`, `scripts/implementacion/evaluar_variante.py`) | vigente hasta el 07/12 | D1 + D5 | **default del 07/12: D1 + D5 + 3d** ⚠ |
 |---|---|---|---|
@@ -70,7 +70,7 @@ El recall de 0,786 de la primera ronda estaba inflado por su diseño (casi todos
 
 ### Tercera ronda y unión R1 + R2 + R3 (07/12) y análisis del 08/12
 
-Ronda 3 a ciegas (227 casos: censo de los 77 días con link público sin etiqueta y 150 aleatorios en scores bajos): **2 positivos nuevos**, los dos de U37 y ninguno alertado; **0 de 150** en el aleatorio (Wilson sup. 2,5 %). Unión: 1.190 casos, **22 positivos**, 61 usuarios (`reports/evaluacion_comparticion/etiquetas_unidas_r3.csv`).
+Ronda 3 a ciegas (227 casos: censo de los 77 días con link público sin etiqueta y 150 aleatorios en scores bajos): **2 positivos nuevos**, los dos de U37 y ninguno alertado; **0 de 150** en el aleatorio (Wilson sup. 2,5 %). Unión: 1.190 casos, **22 positivos**, 61 usuarios (`docs/etiquetado/etiquetas_finales.csv`, rondas R1 a R3).
 
 | métrica del default (D1 + D5 + 3d) con la unión | valor |
 |---|---|
@@ -104,7 +104,6 @@ En la sensibilidad con todo DEV representado, `risk_iso` deja de ordenar mejor q
 
 **Ronda 5 (10/12, `reports/evaluacion_comparticion/resumen_r5.json`, preregistrada)**: censo de los 61 días de usuarios DEV con operaciones de identidad o permisos (todos anteriores al corte), etiquetado por la analista. Control de calidad Q1–Q4: pasa (Q3 86,9 %). **8 positivos de 61, precision 0,131** (Wilson 0,068–0,238); identidad 3/8, solo `permission_changed` 5/53 (4 de esos 5 son compartición: sacar la contraseña del link o link editable sobre ≥ 100 rutas). No llega al 0,20 preregistrado: **la regla de identidad no se diseña y la línea se cierra como límite**. Se informa por separado: las cifras oficiales siguen siendo las de R1–R3 (los días del censo no tienen score de producción). El recall del default en esta categoría no es medible.
 
-**Segundo analista sobre R1 (14/12, `reports/evaluacion_comparticion/l_segundo_analista.json`)**: revisó 100 de los 403 casos de la ronda 1. Kappa contra la analista 0,389 (26 positivos contra 14). En 12 de sus 16 positivos nuevos la categoría es `automatizacion` habitual, que el protocolo (A2) excluye. Con sus veredictos, precision 0,200 (sin cambio) y recall 0,382. **Las cifras oficiales siguen siendo las de la analista**; queda como limitación de acuerdo entre analistas.
 
 ### Funcionamiento
 

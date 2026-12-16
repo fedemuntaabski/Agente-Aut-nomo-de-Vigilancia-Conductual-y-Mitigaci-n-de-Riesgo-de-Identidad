@@ -57,7 +57,7 @@ Los números son guías fijadas de antemano, no umbrales duros: lo que decide es
 ## 7. Procedimiento
 1. Lotes de 20. Antes de cada lote releo §3, §4 y los casos ancla.
 2. Leo la ficha entera antes de decidir.
-3. Guardo el lote en `etiquetas_provisionales.csv` al terminarlo. No vuelvo sobre lotes cerrados.
+3. Guardo el lote al terminarlo (hoy en las columnas `*_provisional` de `etiquetas_finales.csv`). No vuelvo sobre lotes cerrados.
 4. Al final, 40 casos al azar se reetiquetan sin ver la primera etiqueta: kappa conmigo mismo. Se reporta; no se corrige nada.
 5. Commit de congelado. Recién ahí se abre la clave.
 

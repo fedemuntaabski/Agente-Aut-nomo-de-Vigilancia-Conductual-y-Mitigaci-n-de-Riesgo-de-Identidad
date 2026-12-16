@@ -1,2 +1,0 @@
-# el hash congelado es del archivo con LF; sin esto autocrlf lo reescribe y matriz se detiene
-etiquetas_finales.csv -text

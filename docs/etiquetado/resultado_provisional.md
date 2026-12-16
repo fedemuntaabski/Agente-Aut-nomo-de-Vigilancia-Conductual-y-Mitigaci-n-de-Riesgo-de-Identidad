@@ -2,12 +2,12 @@
 
 Protocolo: `protocolo_etiquetado.md`.
 
-**Todo lo de este documento es provisional.** Las etiquetas todavía no las confirmó ningún analista. Son juicio de triage ("¿un analista abriría el caso?"), no prueba de ataque: CLUE no tiene dueño de cuenta que confirme nada.
+Este documento describe el etiquetado provisional. Después, la analista revisó los 403 casos: confirmó 389 y corrigió 14 (4 cambios de veredicto). Las etiquetas validadas de todas las rondas, junto con las provisionales de esta, están en `etiquetas_finales.csv` (columnas `*_provisional`). Son juicio de triage ("¿un analista abriría el caso?"), no prueba de ataque: CLUE no tiene dueño de cuenta que confirme nada.
 
 ## 1. Qué se hizo
 - Muestra de **403 usuario-días** reales de CLUE DEV posteriores al corte: las **163 alertas** del default vigente (ISO + novedad, nivel alto o crítico) y **240 días sin alerta** en 4 estratos de 60, con peso conocido (representan los 5.969 días sin alerta).
 - Etiquetado **a ciegas**: sin score, nivel, detector ni estrato, y con los usuarios enmascarados. Criterios escritos antes de ver casos y congelados tras un piloto de 20 días. La clave se abrió después del commit que congela las etiquetas (`228b98c`), con el SHA-256 verificado.
-- Cada caso tiene veredicto, categoría, severidad, confianza, motivo y evidencia (`etiquetas_provisionales.csv`).
+- Cada caso tiene veredicto, categoría, severidad, confianza, motivo y evidencia (columnas `*_provisional` de `etiquetas_finales.csv`).
 - No se cambió ningún modelo, umbral ni parámetro. No se abrió HOLDOUT, GUIDE_Test, LANL 2015 ni OpTC.
 
 ## 2. Cifras (provisionales, `etiquetado/cruce.md`)
@@ -56,7 +56,7 @@ Cada caso se decidió solo con su ficha. Al leer aparecieron relaciones que la f
 ## 6. Archivos
 | qué | dónde |
 |---|---|
-| Etiquetas congeladas | `etiquetas_provisionales.csv` |
+| Etiquetas (provisionales y finales) | `etiquetas_finales.csv` |
 | Segunda pasada de consistencia | `etiquetado/consistencia_r2.csv` |
 | Clave (alerta, origen, estrato, peso) | `etiquetado/clave.csv` |
 | Cruce | `etiquetado/cruce.md` |
